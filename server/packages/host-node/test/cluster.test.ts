@@ -171,6 +171,38 @@ describe('backups in the program as the image runs it', () => {
     if (data) fs.rmSync(data, { recursive: true, force: true });
   });
 
+  // A run on GitHub once had the first edit refused: the port was open before the notebook processes were up.
+  it('lets nobody in until its notebook processes are up, however slow they are', async () => {
+    const file = await bundle();
+    data = tempData();
+    const port = await freePort();
+    const slow = `data:text/javascript,${encodeURIComponent('if (Number(process.env.OPENOTE_PROCESS) > 0) await new Promise((r) => setTimeout(r, 1500))')}`; // sleep-ok: a slow machine
+    child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--import', slow, file], {
+      env: { PATH: process.env.PATH, OPENOTE_ADDRESS: 'http://127.0.0.1:' + port, OPENOTE_PORT: String(port), OPENOTE_DATA: data, OPENOTE_PROCESSES: '3', ...TEST_ENV },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const host = fetcher(`http://127.0.0.1:${port}`);
+    // The first answer of any kind, then straight to the notebooks of both processes.
+    let first: Response | null = null;
+    for (let i = 0; i < 800 && !first; i++) {
+      first = await host('/.well-known/openote').catch(() => null);
+      if (!first) await new Promise((r) => setTimeout(r, 10)); // sleep-ok: the server starting
+    }
+    expect(first?.status).toBe(200);
+    const ids = [1, 2].map((p) => {
+      for (;;) {
+        const id = crypto.randomUUID();
+        if (ownerOf('notebook', id, 3) === p) return id;
+      }
+    });
+    for (const id of ids) expect((await host(`/api/v1/n/${id}/wait?pos=0`)).status).not.toBe(503);
+    const exited = new Promise<number | null>((resolve) => child!.once('exit', (code) => resolve(code)));
+    child.kill('SIGTERM');
+    expect(await exited).toBe(0);
+    child = null;
+    fs.rmSync(data, { recursive: true, force: true });
+  }, 30_000);
+
   it('backs up and restores in a process of its own, while people go on writing, and starts again by itself', async () => {
     const file = await bundle();
     data = tempData();

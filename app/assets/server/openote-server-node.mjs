@@ -32974,6 +32974,7 @@ async function startNode(o) {
   if (role?.worker) await listenLocal(server, role.worker.socket);
   else {
     const { port: port2, host } = o.listen;
+    await o.ready;
     await new Promise((resolve2, reject) => {
       server.once("error", reject);
       server.listen(port2, host ?? "0.0.0.0", resolve2);
@@ -34010,18 +34011,26 @@ function settingsFrom(env) {
     }
   };
 }
+var UP = "up";
+var UP_MS = 15e3;
 async function runWorker(s, i) {
   const node = await startNode({ ...s.base, role: roleOf(s.base.data, i, s.processes) });
   const stop = () => void node.stop().finally(() => process.exit(0));
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
   process.on("disconnect", stop);
+  process.send?.(UP);
 }
 async function runRouter(s) {
   applyPendingRestore(s.base.data, stdoutLog);
   loadSecrets(s.base.data, s.base.env);
   let stopping = false;
   const workers = /* @__PURE__ */ new Map();
+  const starting = new Set(Array.from({ length: s.processes - 1 }, (_, i) => i + 1));
+  let allUp = () => {
+  };
+  const up = new Promise((resolve2) => allUp = resolve2);
+  if (!starting.size) allUp();
   const spawn = (i) => {
     const child = fork2(process.argv[1], process.argv.slice(2), {
       env: { ...process.env, OPENOTE_PROCESS: String(i) },
@@ -34029,6 +34038,9 @@ async function runRouter(s) {
       stdio: "inherit"
     });
     workers.set(i, child);
+    child.on("message", (m) => {
+      if (m === UP && starting.delete(i) && !starting.size) allUp();
+    });
     child.on("exit", (code, signal) => {
       if (stopping) return;
       stdoutLog.event("host.restart", { process: i, code, signal });
@@ -34043,8 +34055,15 @@ async function runRouter(s) {
   };
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node;
+  const late = new Promise((resolve2) => {
+    const timer = setTimeout(() => {
+      stdoutLog.event("host.start-late", { processes: [...starting] });
+      resolve2();
+    }, UP_MS);
+    void up.then(() => clearTimeout(timer));
+  });
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...s.base.env?.OPENOTE_BACKUP_TIME === "off" ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
+    node = await startNode({ ...s.base, ready: Promise.race([up, late]), role: roleOf(s.base.data, 0, s.processes), updater, ...s.base.env?.OPENOTE_BACKUP_TIME === "off" ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
       if (!supervised) return false;
       setTimeout(() => stopWith(RESTART), 1e3).unref();
       return true;
@@ -34059,7 +34078,7 @@ async function runRouter(s) {
   if (line) process.stdout.write(line + "\n");
   if (supervised) {
     const res = await node.front(new Request(new URL("/.well-known/openote", s.base.address))).catch(() => null);
-    if (res?.status === 200) markHealthy(s.base.data, SERVER_VERSION);
+    if (res?.status === 200) void up.then(() => stopping || markHealthy(s.base.data, SERVER_VERSION));
   }
   stopWith = (code) => {
     if (stopping) return;

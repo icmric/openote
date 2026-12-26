@@ -21,6 +21,8 @@ export interface NodeOptions {
   address: string;
   /** Where to listen (the router, or a single process). */
   listen: { port: number; host?: string };
+  /** Waited for before people are let in: the router's notebook processes. */
+  ready?: Promise<unknown>;
   trustProxy?: boolean;
   /** The host fact `timeZone`, only when the person running it set one (never guessed). */
   timeZone?: string;
@@ -186,6 +188,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   if (role?.worker) await listenLocal(server, role.worker.socket);
   else {
     const { port, host } = o.listen;
+    await o.ready;
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(port, host ?? '0.0.0.0', resolve);

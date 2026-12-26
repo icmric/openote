@@ -93,6 +93,11 @@ export function settingsFrom(env: Record<string, string | undefined>): Settings 
   };
 }
 
+/** What a notebook process tells the router once it answers. */
+const UP = 'up';
+/** The longest people are kept out for one; then the server opens, and its notebooks answer busy until it is up. */
+const UP_MS = 15_000;
+
 async function runWorker(s: Settings, i: number): Promise<void> {
   const node = await startNode({ ...s.base, role: roleOf(s.base.data, i, s.processes) });
   const stop = () => void node.stop().finally(() => process.exit(0));
@@ -100,6 +105,7 @@ async function runWorker(s: Settings, i: number): Promise<void> {
   process.on('SIGINT', stop);
   // The router went away: so does this process.
   process.on('disconnect', stop);
+  process.send?.(UP);
 }
 
 async function runRouter(s: Settings): Promise<void> {
@@ -108,6 +114,11 @@ async function runRouter(s: Settings): Promise<void> {
   loadSecrets(s.base.data, s.base.env); // made once, before the other processes read it
   let stopping = false;
   const workers = new Map<number, ChildProcess>();
+  // Opening the port before the notebook processes are up would refuse the first edits after every start.
+  const starting = new Set(Array.from({ length: s.processes - 1 }, (_, i) => i + 1));
+  let allUp = () => {};
+  const up = new Promise<void>((resolve) => (allUp = resolve));
+  if (!starting.size) allUp();
   const spawn = (i: number) => {
     const child = fork(process.argv[1]!, process.argv.slice(2), {
       env: { ...process.env, OPENOTE_PROCESS: String(i) },
@@ -115,6 +126,9 @@ async function runRouter(s: Settings): Promise<void> {
       stdio: 'inherit',
     });
     workers.set(i, child);
+    child.on('message', (m) => {
+      if (m === UP && starting.delete(i) && !starting.size) allUp();
+    });
     child.on('exit', (code, signal) => {
       if (stopping) return;
       stdoutLog.event('host.restart', { process: i, code, signal });
@@ -129,8 +143,15 @@ async function runRouter(s: Settings): Promise<void> {
   let stopWith = (_code: number) => {};
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
+  const late = new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      stdoutLog.event('host.start-late', { processes: [...starting] });
+      resolve();
+    }, UP_MS);
+    void up.then(() => clearTimeout(timer));
+  });
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
+    node = await startNode({ ...s.base, ready: Promise.race([up, late]), role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
       // The swap happens as the server starts again; only a supervised server does that by itself.
       if (!supervised) return false;
       setTimeout(() => stopWith(RESTART), 1000).unref();
@@ -144,10 +165,11 @@ async function runRouter(s: Settings): Promise<void> {
   stdoutLog.event('host.start', { address: s.base.address, port: node.port, processes: s.processes });
   const line = await setupLine(node, s.base.address, !!s.base.env?.OPENOTE_SETUP_TOKEN).catch(() => null);
   if (line) process.stdout.write(line + '\n');
-  // A new build is the build once it has opened the organisation's database and answered.
+  // A new build is the build once it has opened the organisation's database and answered, and so have its
+  // notebook processes. (They may be late: not waited for here.)
   if (supervised) {
     const res = await node.front(new Request(new URL('/.well-known/openote', s.base.address))).catch(() => null);
-    if (res?.status === 200) markHealthy(s.base.data, SERVER_VERSION);
+    if (res?.status === 200) void up.then(() => stopping || markHealthy(s.base.data, SERVER_VERSION));
   }
   stopWith = (code: number) => {
     if (stopping) return;
