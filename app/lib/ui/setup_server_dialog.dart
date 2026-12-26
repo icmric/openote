@@ -484,6 +484,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final p = _pendingRec;
     if (p != null) await widget.app.removePendingServer(p.id);
     _pendingRec = null;
+    // A new server has a notebook of its own to write in straight away.
+    final account = _account;
+    if (account != null) {
+      await widget.app.ensureStarterNotebook(account);
+    }
     if (!mounted) return;
     setState(() {
       _joined = (origin: _account!.origin, account: _account);

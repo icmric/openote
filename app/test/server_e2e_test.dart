@@ -372,6 +372,71 @@ void main() {
     }, skip: skip, timeout: _long);
   }
 
+  // The starter notebook of a new server. Run one at a time, each on a fresh
+  // server: --plain-name "starter: made once" and --plain-name "starter: kept".
+  Future<({AppState a, ServerAccount acc})> startedServer() async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final acc = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    return (a: a, acc: acc);
+  }
+
+  test(
+      'starter: made once, however often asked, and gone when the person '
+      'moves their own notebook on and the starter is untouched', () async {
+    final (:a, :acc) = await startedServer();
+    final before = a.notebooks.length;
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    expect(a.notebooks.length, before + 1, reason: 'one starter, not three');
+    final starter = a.notebooks.last.id;
+    expect(a.isServerNotebook(starter), isTrue);
+    final onServer = ServerNotebookState.load(a.notebookLogDir(starter)!)
+        .notebook!;
+    await acc.manage('GET', '/api/v1/notebooks/$onServer/sharing');
+
+    // Their own notebook goes on: the starter leaves the list and the server.
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final mine = a.notebookId!;
+    expect(await a.moveNotebookToServer(mine, acc), isNull);
+    expect(a.notebooks.any((n) => n.id == starter), isFalse);
+    expect(a.isServerNotebook(mine), isTrue);
+    await expectLater(acc.manage('GET', '/api/v1/notebooks/$onServer/sharing'),
+        throwsA(isA<ServerProblem>()));
+    // And it is never made again.
+    expect(await a.ensureStarterNotebook(acc), isFalse);
+  }, skip: skip, timeout: _long);
+
+  test(
+      'starter: kept when something was written in it, even after the person '
+      'moves their own notebook on', () async {
+    final (:a, :acc) = await startedServer();
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    final starter = a.notebooks.last.id;
+    final onServer = ServerNotebookState.load(a.notebookLogDir(starter)!)
+        .notebook!;
+    await a.selectNotebook(starter);
+    await a.addSection(nameIt: false);
+    await _until(() => ServerNotebookState.load(a.notebookLogDir(starter)!).sent > 1);
+
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final mine = a.notebookId!;
+    expect(await a.moveNotebookToServer(mine, acc), isNull);
+    expect(a.notebooks.any((n) => n.id == starter), isTrue);
+    await acc.manage('GET', '/api/v1/notebooks/$onServer/sharing');
+  }, skip: skip, timeout: _long);
+
   test(
       'a notebook on this device moves to a personal server, keeps its '
       'pages, and someone it is shared with gets it and writes back', () async {
