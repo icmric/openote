@@ -324,8 +324,8 @@ void main() {
 
   Future<void> shot(WidgetTester tester, AppState app, Brightness b,
       String name,
-      {OnoteAppearance? appearance}) async {
-    tester.view.physicalSize = const Size(1440, 900);
+      {OnoteAppearance? appearance, Size size = const Size(1440, 900)}) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
@@ -552,11 +552,17 @@ void main() {
   }
 
   // **Marking** (feedback design, 25 Dec 2026): a lead marks a member's handed-in page beside it.
-  for (final b in Brightness.values) {
-    testWidgets('marking ${b.name}', (t) async {
+  for (final (b, lang, size, tag) in [
+    for (final b in Brightness.values) (b, 'en', const Size(1440, 900), ''),
+    // The longest words, in a narrow window: the buttons beside a question must never be cut off.
+    for (final b in Brightness.values) (b, 'it', const Size(1000, 700), '_it_narrow'),
+    for (final b in Brightness.values) (b, 'de', const Size(1000, 700), '_de_narrow'),
+  ]) {
+    testWidgets('marking${tag.isEmpty ? '' : tag} ${b.name}', (t) async {
       if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final app = await seed(t, more: ['Drafts', 'Feedback']);
+      if (lang != 'en') app.uiLocale = Locale(lang);
       await t.runAsync(() async {
         final nbs = app.notebooks;
         final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
@@ -586,7 +592,7 @@ void main() {
         app.debugMarking(MarkingTarget(
             nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback));
       });
-      await shot(t, app, b, 'marking_${b.name}');
+      await shot(t, app, b, 'marking${tag}_${b.name}', size: size);
     });
   }
 

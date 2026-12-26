@@ -15,6 +15,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../ui/marking_panel.dart' show kPageMarkWidth;
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
@@ -46,7 +47,7 @@ class ReadOnlyPage extends StatelessWidget {
     // Room to the right of the questions for their marks.
     if ((app.markingTarget?.page == pageId || app.feedbackShown(pageId).latest != null) &&
         source.blocks.any((b) => (b.worth ?? 0) > 0)) {
-      rect = Rect.fromLTRB(rect.left, rect.top, rect.right + 280, rect.bottom);
+      rect = Rect.fromLTRB(rect.left, rect.top, rect.right + kPageMarkWidth + 24, rect.bottom);
     }
     final width = math.max(rect.width, _minWidth);
     return PageZoomScroll(

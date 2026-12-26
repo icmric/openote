@@ -41,7 +41,8 @@ class MarkingPanel extends StatelessWidget {
         final business = questions.isEmpty;
         final s = context.surfaces;
         return SidePanel(
-          title: l.markingTitle,
+          // A page with nothing to mark is decided on, so the panel is headed for that and not for marks.
+          title: business ? l.handoutReview : l.markingTitle,
           icon: Icons.rule,
           onClose: app.closeMarking,
           banner: _Who(target: target),
@@ -357,6 +358,9 @@ class _Who extends StatelessWidget {
 
 /// **Marks beside a question, on the page** (feedback design, 25 Dec 2026). A lead gives them here as well as in the
 /// panel: Full, Half and None with the mark so far. A member sees the mark given and nothing to press.
+/// The room beside a box that its mark and the three buttons live in. The page keeps this much to the right.
+const double kPageMarkWidth = 320;
+
 class PageMark extends StatelessWidget {
   const PageMark({super.key, required this.app, required this.block, required this.page});
   final AppState app;
@@ -378,13 +382,27 @@ class PageMark extends StatelessWidget {
         style: OnoteType.uiStrong.copyWith(color: s.textPrimary));
     if (!lead) return value;
     Widget one(String label, double v) => TextButton(
-        onPressed: () => app.markingGive(block.id, v, of), child: Text(label));
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      value,
-      const SizedBox(width: OnoteSpace.x2),
-      one(l.markingFull, of),
-      one(l.markingHalf, of / 2),
-      one(l.markingNone, 0),
-    ]);
+        style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x2)),
+        onPressed: () => app.markingGive(block.id, v, of),
+        child: Text(label));
+    // However long the words are in another language, the buttons wrap onto a second line inside the room the
+    // page keeps for them. They are never cut off by the page's edge.
+    return SizedBox(
+      width: kPageMarkWidth,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: OnoteSpace.x1,
+        runSpacing: 0,
+        children: [
+          value,
+          const SizedBox(width: OnoteSpace.x1),
+          one(l.markingFull, of),
+          one(l.markingHalf, of / 2),
+          one(l.markingNone, 0),
+        ],
+      ),
+    );
   }
 }
