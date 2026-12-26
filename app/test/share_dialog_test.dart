@@ -61,9 +61,11 @@ class _Fake implements ShareActions {
   @override
   Future<ShareState> remove(String person) => _say('remove $person');
   List<FoundPerson> found = const [];
+  Object? findThrows;
   @override
   Future<List<FoundPerson>> find(String text) async {
     calls.add('find $text');
+    if (findThrows != null) throw findThrows!;
     return found;
   }
 
@@ -380,10 +382,10 @@ void main() {
     await t.pumpAndSettle();
     // One letter is not a search.
     await t.enterText(find.byType(TextField), 's');
-    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 600));
     expect(f.calls, ['load']);
     await t.enterText(find.byType(TextField), 'sam');
-    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 600));
     await t.pumpAndSettle();
     expect(f.calls.last, 'find sam');
     expect(find.text('Sam Nguyen'), findsOneWidget);
@@ -396,6 +398,35 @@ void main() {
     expect(find.text('Sam Nguyen added'), findsOneWidget);
   });
 
+  testWidgets('what the person can do is chosen when adding', (t) async {
+    tall(t);
+    final f = _Fake()..found = const [FoundPerson('p9', 'Sam Nguyen', null)];
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'sam');
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(SegmentedButton<String>, 'Can edit').first);
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(OutlinedButton, 'Add'));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'add p9 write');
+  });
+
+  testWidgets('a server too old to search says it needs an update', (t) async {
+    tall(t);
+    final f = _Fake()..findThrows = const ServerNeedsUpdate();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'sam');
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pumpAndSettle();
+    expect(find.textContaining('needs an update'), findsOneWidget);
+    expect(find.textContaining('No one on this server matches'), findsNothing);
+  });
+
   testWidgets('nobody found says so, and that the link is how they join',
       (t) async {
     tall(t);
@@ -404,7 +435,7 @@ void main() {
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'zed');
-    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 600));
     await t.pumpAndSettle();
     expect(
         find.textContaining('No one on this server matches'), findsOneWidget);

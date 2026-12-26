@@ -2742,5 +2742,9 @@
   "shareAddPeople": "Personen nach Name oder E-Mail hinzufügen",
   "shareFindNone": "Niemand auf diesem Server passt. Mit dem Link können sie beitreten.",
   "shareAdd": "Hinzufügen",
-  "shareAddedToast": "{name} hinzugefügt"
+  "shareAddedToast": "{name} hinzugefügt",
+  "serverNewShared": "Neu",
+  "serverSharedBy": "Geteilt von {name}",
+  "shareFindOld": "Dieser Server braucht ein Update, bevor er Personen finden kann. Aktualisiere ihn unter Server.",
+  "shareAddAs": "Hinzufügen als"
 }

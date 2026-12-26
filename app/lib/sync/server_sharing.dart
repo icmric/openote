@@ -3,6 +3,7 @@
 // call needs `manage` of the notebook, which only its owner has.
 import '../model/models.dart' show NotebookRef;
 import 'server_account.dart';
+import 'server_client.dart' show ServerProblem;
 
 class ShareCode {
   ShareCode.fromJson(Map j)
@@ -104,6 +105,11 @@ class ShareState {
       codes.where((c) => c.level == level).firstOrNull;
 }
 
+/// This server is too old to find people: it needs an update first.
+class ServerNeedsUpdate implements Exception {
+  const ServerNeedsUpdate();
+}
+
 /// Someone already on the server who matches what was typed.
 class FoundPerson {
   const FoundPerson(this.id, this.name, this.hint);
@@ -187,8 +193,16 @@ class NotebookSharing implements ShareActions {
 
   @override
   Future<List<FoundPerson>> find(String text) async {
-    final r = await account.manage(
-        'GET', '$_n/people/find?q=${Uri.encodeQueryComponent(text)}');
+    final Map<String, dynamic> r;
+    try {
+      r = await account.manage(
+          'GET', '$_n/people/find?q=${Uri.encodeQueryComponent(text)}');
+    } on ServerProblem catch (e) {
+      // This notebook was just read, so a 404 here is a route the server does
+      // not have yet.
+      if (e.status == 404) throw const ServerNeedsUpdate();
+      rethrow;
+    }
     return [
       for (final x in (r['people'] as List? ?? const []))
         if (x is Map && x['person'] is String && x['name'] is String)

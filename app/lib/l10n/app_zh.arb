@@ -2742,5 +2742,9 @@
   "shareAddPeople": "按姓名或邮箱添加人员",
   "shareFindNone": "此服务器上没有匹配的人。他们可以通过链接加入。",
   "shareAdd": "添加",
-  "shareAddedToast": "已添加{name}"
+  "shareAddedToast": "已添加{name}",
+  "serverNewShared": "新",
+  "serverSharedBy": "由{name}分享",
+  "shareFindOld": "此服务器需要先更新才能查找人员。请在“服务器”中更新。",
+  "shareAddAs": "添加为"
 }

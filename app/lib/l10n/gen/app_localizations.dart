@@ -16565,6 +16565,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{name} added'**
   String shareAddedToast(String name);
+
+  /// No description provided for @serverNewShared.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get serverNewShared;
+
+  /// Under a notebook someone shared. name is who shared it.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by {name}'**
+  String serverSharedBy(String name);
+
+  /// No description provided for @shareFindOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This server needs an update before it can find people. Update it from Servers.'**
+  String get shareFindOld;
+
+  /// No description provided for @shareAddAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as'**
+  String get shareAddAs;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -10599,4 +10599,19 @@ class LPt extends L {
   String shareAddedToast(String name) {
     return '$name adicionado(a)';
   }
+
+  @override
+  String get serverNewShared => 'Novo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Compartilhado por $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Este servidor precisa de uma atualização para encontrar pessoas. Atualize-o em Servidores.';
+
+  @override
+  String get shareAddAs => 'Adicionar como';
 }

@@ -103,8 +103,12 @@ describe('finding someone on a personal server', () => {
     expect((await maya.req('GET', `/api/v1/notebooks/${a}/people/find?q=sam`)).status).toBe(404);
     s.clock.advance(1);
     expect((await maya.req('POST', `/api/v1/notebooks/${a}/people`, { person: 'x', level: 'read' })).status).toBe(404);
+    // Close to the limit (set directly: five thousand real calls would only be slow).
+    const org = s.sqlOf('org', 'org');
+    const me = org.one<{ id: string }>("SELECT id FROM person WHERE name = 'Eric'")!.id;
+    org.run('INSERT OR REPLACE INTO rate_limit (key, window_start, count) VALUES (?, ?, ?)', `find:${me}`, s.clock.now(), 4998);
     let limited = 0;
-    for (let i = 0; i < 130; i++) {
+    for (let i = 0; i < 4; i++) {
       s.clock.advance(1);
       const r = await admin.req('GET', `/api/v1/notebooks/${b}/people/find?q=${i}x`);
       if (r.status === 429) limited++;

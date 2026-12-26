@@ -10628,4 +10628,19 @@ class LIt extends L {
   String shareAddedToast(String name) {
     return '$name aggiunto/a';
   }
+
+  @override
+  String get serverNewShared => 'Nuovo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Condiviso da $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Questo server va aggiornato prima di poter cercare persone. Aggiornalo da Server.';
+
+  @override
+  String get shareAddAs => 'Aggiungi come';
 }

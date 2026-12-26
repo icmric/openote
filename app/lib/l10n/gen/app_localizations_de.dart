@@ -10648,4 +10648,19 @@ class LDe extends L {
   String shareAddedToast(String name) {
     return '$name hinzugefügt';
   }
+
+  @override
+  String get serverNewShared => 'Neu';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Geteilt von $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Dieser Server braucht ein Update, bevor er Personen finden kann. Aktualisiere ihn unter Server.';
+
+  @override
+  String get shareAddAs => 'Hinzufügen als';
 }

@@ -10039,4 +10039,18 @@ class LZh extends L {
   String shareAddedToast(String name) {
     return '已添加$name';
   }
+
+  @override
+  String get serverNewShared => '新';
+
+  @override
+  String serverSharedBy(String name) {
+    return '由$name分享';
+  }
+
+  @override
+  String get shareFindOld => '此服务器需要先更新才能查找人员。请在“服务器”中更新。';
+
+  @override
+  String get shareAddAs => '添加为';
 }

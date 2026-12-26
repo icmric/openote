@@ -58,6 +58,12 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
   /// is typed.
   List<FoundPerson>? _found;
 
+  /// What a person added from the search can do; Can view until chosen.
+  String _addLevel = 'read';
+
+  /// The server could not search: it has to be updated first.
+  bool _tooOld = false;
+
   @override
   void dispose() {
     _findTimer?.cancel();
@@ -73,21 +79,29 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
       setState(() => _found = null);
       return;
     }
-    _findTimer = Timer(const Duration(milliseconds: 300), () async {
+    _findTimer = Timer(const Duration(milliseconds: 450), () async {
       List<FoundPerson> r;
+      var old = false;
       try {
         r = await widget.sharing.find(q);
+      } on ServerNeedsUpdate {
+        r = const [];
+        old = true;
       } catch (_) {
         r = const [];
       }
-      if (mounted && _findCtl.text.trim() == q) setState(() => _found = r);
+      if (!mounted || _findCtl.text.trim() != q) return;
+      setState(() {
+        _found = r;
+        _tooOld = old;
+      });
     });
   }
 
   Future<void> _add(FoundPerson p) async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
-    final ok = await _run(() => widget.sharing.add(p.id, 'read'));
+    final ok = await _run(() => widget.sharing.add(p.id, _addLevel));
     if (!ok || !mounted) return;
     _findCtl.clear();
     setState(() => _found = null);
@@ -110,7 +124,23 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
       if (found != null && found.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(l.shareFindNone, style: OnoteType.small.quiet(context)),
+          child: Text(_tooOld ? l.shareFindOld : l.shareFindNone,
+              style: OnoteType.small.quiet(context)),
+        ),
+      if (found != null && found.isNotEmpty)
+        DialogSplit(
+          words: Text(l.shareAddAs, style: OnoteType.small.quiet(context)),
+          actions: [
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: 'read', label: Text(l.serverCanView)),
+                ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
+              ],
+              selected: {_addLevel},
+              onSelectionChanged: (v) => setState(() => _addLevel = v.first),
+            ),
+          ],
         ),
       if (found != null)
         for (final p in found)

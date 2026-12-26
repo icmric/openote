@@ -159,7 +159,7 @@ export const Q = {
   grantsOf: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject',
   grantPut: 'INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at',
   grantsClear: 'DELETE FROM access_grant WHERE notebook_id = ?',
-  grantGet: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? AND subject = ?',
+  grantGet: 'SELECT subject, level, granted_by, granted_at FROM access_grant WHERE notebook_id = ? AND subject = ?',
   grantDelete: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?',
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',

@@ -10619,4 +10619,19 @@ class LEs extends L {
   String shareAddedToast(String name) {
     return '$name añadido/a';
   }
+
+  @override
+  String get serverNewShared => 'Nuevo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Compartido por $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Este servidor necesita una actualización para buscar personas. Actualízalo en Servidores.';
+
+  @override
+  String get shareAddAs => 'Añadir como';
 }

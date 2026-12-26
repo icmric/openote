@@ -10662,4 +10662,19 @@ class LFr extends L {
   String shareAddedToast(String name) {
     return '$name ajouté(e)';
   }
+
+  @override
+  String get serverNewShared => 'Nouveau';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Partagé par $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Ce serveur doit être mis à jour pour trouver des personnes. Mets-le à jour dans Serveurs.';
+
+  @override
+  String get shareAddAs => 'Ajouter comme';
 }

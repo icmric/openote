@@ -5013,7 +5013,7 @@ var Q = {
   grantsOf: "SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject",
   grantPut: "INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at",
   grantsClear: "DELETE FROM access_grant WHERE notebook_id = ?",
-  grantGet: "SELECT subject, level FROM access_grant WHERE notebook_id = ? AND subject = ?",
+  grantGet: "SELECT subject, level, granted_by, granted_at FROM access_grant WHERE notebook_id = ? AND subject = ?",
   grantDelete: "DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?",
   grantsKeepOnly: "DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?",
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
@@ -23734,7 +23734,12 @@ function notebooksFor(a, personId, browser = false) {
       if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? "read" : void 0;
     }
-    if (level) out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) {
+      const mine2 = nb.owner_id === personId;
+      const g = mine2 ? void 0 : a.env.sql.one(Q.grantGet, nb.id, `person:${personId}`);
+      const by = g?.granted_by ? a.env.sql.one(Q.personGet, g.granted_by)?.name : void 0;
+      out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {} });
+    }
   }
   return out7.sort((x, y) => x.title.localeCompare(y.title));
 }
@@ -27415,7 +27420,7 @@ function stopSharing(a, call, id) {
   a.audit(w.person, w.device.id, "notebook.share.stop", `notebook:${nb.id}`, { declined: waiting.length });
   return json({ people: peopleOf(a, nb) });
 }
-var FIND_PER_HOUR = 120;
+var FIND_PER_HOUR = 5e3;
 var FIND_SHOWN = 8;
 var FIND_MIN = 2;
 function findRate(a, person2) {
@@ -27468,7 +27473,6 @@ function personAdd(a, call, id) {
   const b = call.json();
   if (typeof b.person !== "string") fail("bad_request", "person is a person id", { field: "person" });
   if (b.level !== "read" && b.level !== "write") fail("bad_request", "level is read or write", { field: "level" });
-  findRate(a, w.person.id);
   const p = a.env.sql.one(Q.personGet, b.person);
   const may = findable(a, w);
   if (!p || p.status !== "active" || p.id === w.person.id || may && !may.has(p.id)) fail("not_found");

@@ -13925,5 +13925,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "serverNewShared": "New",
+  "serverSharedBy": "Shared by {name}",
+  "@serverSharedBy": {
+    "description": "Under a notebook someone shared. name is who shared it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFindOld": "This server needs an update before it can find people. Update it from Servers.",
+  "shareAddAs": "Add as"
 }

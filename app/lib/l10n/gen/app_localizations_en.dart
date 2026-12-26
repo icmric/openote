@@ -10517,4 +10517,19 @@ class LEn extends L {
   String shareAddedToast(String name) {
     return '$name added';
   }
+
+  @override
+  String get serverNewShared => 'New';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Shared by $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'This server needs an update before it can find people. Update it from Servers.';
+
+  @override
+  String get shareAddAs => 'Add as';
 }

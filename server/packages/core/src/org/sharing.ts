@@ -156,8 +156,10 @@ export function stopSharing(a: OrgActor, call: Call, id: string): Response {
 
 // ---- Adding someone who is already on the server (owner, 26 Dec 2026) ----
 
-/** Searches one person may make in an hour: enough to type a name, not enough to read the whole list. */
-const FIND_PER_HOUR = 120;
+/** Searches one person may make in an hour: a teacher adding a class of several hundred, with a search
+ * every few letters, is well inside it. Whom they may find is decided before any of this, so it is a
+ * brake on a stuck or hostile client, not on a person. */
+const FIND_PER_HOUR = 5000;
 const FIND_SHOWN = 8;
 const FIND_MIN = 2;
 
@@ -226,7 +228,6 @@ export function personAdd(a: OrgActor, call: Call, id: string): Response {
   const b = call.json<{ person?: unknown; level?: unknown }>();
   if (typeof b.person !== 'string') fail('bad_request', 'person is a person id', { field: 'person' });
   if (b.level !== 'read' && b.level !== 'write') fail('bad_request', 'level is read or write', { field: 'level' });
-  findRate(a, w.person.id);
   const p = a.env.sql.one<PersonRow>(Q.personGet, b.person as string);
   const may = findable(a, w);
   if (!p || p.status !== 'active' || p.id === w.person.id || (may && !may.has(p.id))) fail('not_found');
