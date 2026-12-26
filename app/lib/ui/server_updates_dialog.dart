@@ -172,8 +172,22 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         }));
   }
 
+  /// A Cloudflare server that holds no Cloudflare access, so it is updated
+  /// from here by signing in (a server made by sign-in never holds any).
+  bool get _bySignIn =>
+      widget.onSetUpAgain != null &&
+      (_blocked == 'no_key' || _blocked == 'set_up_again');
+
+  /// Whether this is a Cloudflare server: on workers.dev, or one the server
+  /// itself says is updated by signing in.
+  bool get _cloudflare =>
+      _bySignIn ||
+      (Uri.tryParse(widget.origin)?.host ?? '').endsWith('.workers.dev');
+
   String? _blockedText(L l) => switch (_blocked) {
         null => null,
+        'no_key' || 'set_up_again' when widget.onSetUpAgain != null =>
+          l.serverUpdatesSignIn,
         'set_up_again' => l.serverUpdatesSetUpAgain,
         _ => l.serverUpdatesCannot,
       };
@@ -260,10 +274,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                 icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                 label: Text(l.serverPage)),
           ),
-          if (_viewer == false &&
-              widget.onSetUpAgain != null &&
-              (Uri.tryParse(widget.origin)?.host ?? '')
-                  .endsWith('.workers.dev')) ...[
+          if (_viewer == false && widget.onSetUpAgain != null && _cloudflare) ...[
             const SizedBox(height: 8),
             Text(l.serverNoViewer, style: body),
             Tooltip(
@@ -279,9 +290,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                   label: Text(l.serverAddViewer)),
             ),
           ],
-          if (widget.onSetUpAgain != null &&
-              (Uri.tryParse(widget.origin)?.host ?? '')
-                  .endsWith('.workers.dev'))
+          if (widget.onSetUpAgain != null && _cloudflare && !_bySignIn)
             Tooltip(
               message: l.serverSetUpAgainTip,
               child: TextButton.icon(
@@ -297,7 +306,20 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         ],
       ),
       actions: [
-        if (canInstall) ...[
+        if (_bySignIn) ...[
+          if (!page)
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.updateNotNow)),
+          FilledButton(
+              onPressed: _installing
+                  ? null
+                  : () {
+                      if (!page) Navigator.pop(context);
+                      widget.onSetUpAgain!();
+                    },
+              child: Text(l.serverUpdateSignInButton)),
+        ] else if (canInstall) ...[
           if (!page)
             TextButton(
                 onPressed: () => Navigator.pop(context),

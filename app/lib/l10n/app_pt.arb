@@ -2260,6 +2260,8 @@
   "cfErrNoRightsSignIn": "Sua entrada na Cloudflare não inclui uma permissão de que o Openote precisa. Nada foi alterado.",
   "cfErrSignInEnded": "Sua entrada na Cloudflare expirou. Entre de novo.",
   "cfStepCheckSignIn": "Entrada e conta verificadas",
+  "serverUpdatesSignIn": "Para atualizar este servidor, entre na Cloudflare. Nada fica guardado no servidor nem neste dispositivo.",
+  "serverUpdateSignInButton": "Atualizar com a Cloudflare",
   "navIconAndColour": "Ícone e cor",
   "navAddDivider": "Adicionar divisor",
   "navDivider": "Divisor",

@@ -8882,6 +8882,13 @@ class LPt extends L {
   String get cfStepCheckSignIn => 'Entrada e conta verificadas';
 
   @override
+  String get serverUpdatesSignIn =>
+      'Para atualizar este servidor, entre na Cloudflare. Nada fica guardado no servidor nem neste dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Atualizar com a Cloudflare';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override

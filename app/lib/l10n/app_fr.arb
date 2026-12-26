@@ -2260,6 +2260,8 @@
   "cfErrNoRightsSignIn": "Votre connexion à Cloudflare n’inclut pas une autorisation dont Openote a besoin. Rien n’a été modifié.",
   "cfErrSignInEnded": "Votre connexion à Cloudflare a expiré. Connectez-vous de nouveau.",
   "cfStepCheckSignIn": "Connexion et compte vérifiés",
+  "serverUpdatesSignIn": "Pour mettre à jour ce serveur, connectez-vous à Cloudflare. Rien n’est conservé sur le serveur ni sur cet appareil.",
+  "serverUpdateSignInButton": "Mettre à jour avec Cloudflare",
   "navIconAndColour": "Icône et couleur",
   "navAddDivider": "Ajouter un séparateur",
   "navDivider": "Séparateur",

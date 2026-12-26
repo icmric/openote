@@ -8899,6 +8899,13 @@ class LEs extends L {
       'Se comprobaron el inicio de sesión y la cuenta';
 
   @override
+  String get serverUpdatesSignIn =>
+      'Para actualizar este servidor, inicia sesión en Cloudflare. No se guarda nada en el servidor ni en este dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Actualizar con Cloudflare';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override

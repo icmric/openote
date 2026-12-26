@@ -8908,6 +8908,13 @@ class LIt extends L {
   String get cfStepCheckSignIn => 'Accesso e account controllati';
 
   @override
+  String get serverUpdatesSignIn =>
+      'Per aggiornare questo server, accedi a Cloudflare. Non viene conservato nulla sul server né su questo dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Aggiorna con Cloudflare';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

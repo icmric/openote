@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/ui/onote_dialog.dart' show InPage;
 
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
@@ -174,6 +175,39 @@ void main() {
       final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
       expect(find.text(l.serverNoViewer), has ? findsNothing : findsOneWidget);
       expect(find.text(l.serverAddViewer), has ? findsNothing : findsOneWidget);
+    }
+  });
+
+  testWidgets(
+      'a Cloudflare server that holds no access is updated by signing in, on '
+      'its own domain too, and a Docker server is not offered that',
+      (tester) async {
+    for (final (origin, blocked, offered) in [
+      ('https://notes.school.example', 'no_key', true),
+      ('https://notes.eric.workers.dev', 'no_key', true),
+      ('https://notes.school.example', 'not_supervised', false),
+    ]) {
+      var pressed = 0;
+      answers = [answer(blocked: blocked)];
+      await tester.pumpWidget(testApp(Scaffold(
+          body: InPage(
+              child: ServerUpdatesDialog(
+                  key: ValueKey('$origin$blocked'),
+                  orgName: 'Eric',
+                  origin: origin,
+                  call: call,
+                  onSetUpAgain: () => pressed++,
+                  debugViewer: true)))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+      final button =
+          find.widgetWithText(FilledButton, l.serverUpdateSignInButton);
+      expect(button, offered ? findsOneWidget : findsNothing);
+      if (offered) {
+        expect(find.text(l.serverUpdatesSignIn), findsOneWidget);
+        await tester.tap(button);
+        expect(pressed, 1);
+      }
     }
   });
 }

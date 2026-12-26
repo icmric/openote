@@ -13667,6 +13667,18 @@ abstract class L {
   /// **'Checked the sign-in and the account'**
   String get cfStepCheckSignIn;
 
+  /// Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.'**
+  String get serverUpdatesSignIn;
+
+  /// Main button in the server updates window for a Cloudflare server: signs in and updates it.
+  ///
+  /// In en, this message translates to:
+  /// **'Update with Cloudflare'**
+  String get serverUpdateSignInButton;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:

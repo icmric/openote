@@ -8419,6 +8419,12 @@ class LZh extends L {
   String get cfStepCheckSignIn => '已检查登录和账户';
 
   @override
+  String get serverUpdatesSignIn => '要更新此服务器，请登录 Cloudflare。服务器和此设备上都不会保存任何内容。';
+
+  @override
+  String get serverUpdateSignInButton => '使用 Cloudflare 更新';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

@@ -2260,6 +2260,8 @@
   "cfErrNoRightsSignIn": "Tu inicio de sesión en Cloudflare no incluye un permiso que Openote necesita. No se cambió nada.",
   "cfErrSignInEnded": "Tu inicio de sesión en Cloudflare ha caducado. Inicia sesión de nuevo.",
   "cfStepCheckSignIn": "Se comprobaron el inicio de sesión y la cuenta",
+  "serverUpdatesSignIn": "Para actualizar este servidor, inicia sesión en Cloudflare. No se guarda nada en el servidor ni en este dispositivo.",
+  "serverUpdateSignInButton": "Actualizar con Cloudflare",
   "navIconAndColour": "Icono y color",
   "navAddDivider": "Añadir separador",
   "navDivider": "Separador",

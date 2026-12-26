@@ -2260,6 +2260,8 @@
   "cfErrNoRightsSignIn": "你的 Cloudflare 登录不包含 Openote 需要的权限。未做任何更改。",
   "cfErrSignInEnded": "你的 Cloudflare 登录已过期。请重新登录。",
   "cfStepCheckSignIn": "已检查登录和账户",
+  "serverUpdatesSignIn": "要更新此服务器，请登录 Cloudflare。服务器和此设备上都不会保存任何内容。",
+  "serverUpdateSignInButton": "使用 Cloudflare 更新",
   "navIconAndColour": "图标和颜色",
   "navAddDivider": "添加分隔线",
   "navDivider": "分隔线",

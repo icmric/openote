@@ -8936,6 +8936,13 @@ class LFr extends L {
   String get cfStepCheckSignIn => 'Connexion et compte vérifiés';
 
   @override
+  String get serverUpdatesSignIn =>
+      'Pour mettre à jour ce serveur, connectez-vous à Cloudflare. Rien n’est conservé sur le serveur ni sur cet appareil.';
+
+  @override
+  String get serverUpdateSignInButton => 'Mettre à jour avec Cloudflare';
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override

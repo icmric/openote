@@ -8814,6 +8814,13 @@ class LEn extends L {
   String get cfStepCheckSignIn => 'Checked the sign-in and the account';
 
   @override
+  String get serverUpdatesSignIn =>
+      'To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.';
+
+  @override
+  String get serverUpdateSignInButton => 'Update with Cloudflare';
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override

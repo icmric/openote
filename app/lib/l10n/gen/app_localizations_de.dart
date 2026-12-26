@@ -8921,6 +8921,13 @@ class LDe extends L {
   String get cfStepCheckSignIn => 'Anmeldung und Konto geprüft';
 
   @override
+  String get serverUpdatesSignIn =>
+      'Melde dich bei Cloudflare an, um diesen Server zu aktualisieren. Auf dem Server und diesem Gerät wird nichts gespeichert.';
+
+  @override
+  String get serverUpdateSignInButton => 'Mit Cloudflare aktualisieren';
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override

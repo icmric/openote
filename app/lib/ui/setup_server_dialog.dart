@@ -604,6 +604,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             open: l.signInPageOpen
           ));
       await _checkKey(grant.accessToken, oauth: true);
+      // An update has nothing more to ask when the account is plain: it goes
+      // on by itself.
+      if (mounted && _updating && _cf?.account != null && _step == _Step.cfKey) {
+        unawaited(_afterKey());
+      }
     } on CloudflareSignInException catch (e) {
       if (mounted && e.problem != CloudflareSignInProblem.unfinished) {
         final said = e.details;

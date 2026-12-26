@@ -11710,6 +11710,14 @@
   "@cfStepCheckSignIn": {
     "description": "Setup progress line: the first check, when the person signed in."
   },
+  "serverUpdatesSignIn": "To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.",
+  "@serverUpdatesSignIn": {
+    "description": "Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in."
+  },
+  "serverUpdateSignInButton": "Update with Cloudflare",
+  "@serverUpdateSignInButton": {
+    "description": "Main button in the server updates window for a Cloudflare server: signs in and updates it."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."
