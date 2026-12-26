@@ -1916,6 +1916,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
 | **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
 | **Team** | A group of people and notebooks on an organisation's server, with its team leads | class, space, course |
+| **Layout** | The ready-made start of a new notebook or team: **Blank**, **Class** or **Project** (26 Dec 2026). A few starter sections, written once, with no link back. **Class** is the layout's name only; the group of people is still a *team*. Chosen as three `ChoiceCard`s under the name field (`ui/new_notebook_dialog.dart`, the New team window) | template, preset, scaffold |
+| **Send to a team** | Putting an imported OneNote class notebook into a team. Student folders are held for the team leads until a lead has chosen who each student is (`ui/send_class_dialog.dart`) | export, migrate |
 | **Team material** | A team's notebook of the team leads’ material (§7b-3) | Class material, Content library |
 | **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
 | **Team lead**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
