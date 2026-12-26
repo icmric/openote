@@ -19,10 +19,14 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 |---|---|
 | The window, the kinds it offers and their starting shapes | `ui/diagram_picker.dart`, `model/diagram_kinds.dart` |
 | Diagrams whose parts each have a place: timeline, sequence, circuit and 16 more | `model/diagram_starters.dart`, `ui/placed_picture.dart` |
+| What each kind is made of: gates, components, lenses | `model/flow_parts.dart` |
+| What works itself out: the rays, the critical path, the other answer | `state/diagram_follow.dart`, `model/ray_optics.dart`, `model/critical_path.dart`, `model/answers.dart` |
+| Going into line, and one outline becoming another | `state/flow_magnet.dart`, `canvas/flow_morph.dart` |
 | Tidy and every other layout | `model/diagram_layout.dart` |
 | A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
 | Step through | `model/diagram_walk.dart`, `canvas/diagram_walk_view.dart` |
 | Run: a flowchart's sums, and its Python | `model/flow_code.dart`, `model/flow_python.dart`, `canvas/diagram_walk_view.dart` |
+| Playing logic gates, and the truth table | `model/logic_run.dart`, `canvas/logic_play_view.dart` |
 | Study: a diagram's words as flashcards | `study/flashcards.dart`, `ui/diagram_card.dart` (`card` on a shape) |
 | Charts | `model/chart.dart`, `model/chart_drawing.dart`, `state/chart_ops.dart` |
 | One picture for the page, SVG, PNG and PDF | `model/drawing.dart`, `export/diagram_drawing.dart` |
@@ -83,7 +87,7 @@ Known limits:
   as near as it can judge how big the words are. A sequence and a Gantt chart
   in days can be saved as Mermaid again. The other placed ones cannot, because
   a flowchart of them would lose what the places mean.
-- A Gantt chart has one colour to a part. What Mermaid calls done has a ✓, and
+- A Gantt chart from Mermaid has one colour to a part, and the same name twice in a part is one line. What Mermaid calls done has a ✓, and
   what it calls critical or active looks like the rest.
 - Visio pages are put one below another. The old kind of file, `.vsd`, is kept
   as a file. Shading that fades is one colour, and shadows are left out.

@@ -371,6 +371,73 @@ void main() {
     expect(f.calls, contains('web on'));
   });
 
+  testWidgets('the owner sees how many opened the link, never who', (t) async {
+    tall(t);
+    for (final n in [0, 1, 3]) {
+      final f = _Fake()
+        ..next = ({
+          ..._state(),
+          'web': {'on': true, 'allowed': true, 'viewer': true, 'watching': n}
+        });
+      await t.pumpWidget(testApp(Scaffold(
+          body: ShareDialog(
+              key: ValueKey(n), sharing: f, title: 'Recipes'))));
+      await t.pumpAndSettle();
+      await more(t);
+      expect(find.textContaining('opened it in a browser'),
+          n == 0 ? findsNothing : findsOneWidget);
+    }
+    expect(find.text('3 people have opened it in a browser'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a server with no web viewer says so, and an admin is taken to add it',
+      (t) async {
+    tall(t);
+    for (final admin in [true, false]) {
+      final f = _Fake()
+        ..next = ({
+          ..._state(),
+          'web': {'on': false, 'allowed': false, 'viewer': false}
+        });
+      await t.pumpWidget(testApp(Scaffold(
+          body: ShareDialog(
+              key: ValueKey(admin),
+              sharing: f,
+              title: 'Recipes',
+              onAddViewer: admin ? () {} : null))));
+      await t.pumpAndSettle();
+      await more(t);
+      expect(find.textContaining('has no web viewer yet'), findsOneWidget);
+      expect(
+          find.text('Add web viewer'), admin ? findsOneWidget : findsNothing);
+      expect(find.text('Also open in a web browser'), findsNothing);
+    }
+  });
+
+  testWidgets('Add web viewer closes Share and goes where it is added',
+      (t) async {
+    tall(t);
+    var added = 0;
+    final f = _Fake()
+      ..next = ({
+        ..._state(),
+        'web': {'on': false, 'allowed': false, 'viewer': false}
+      });
+    await t.pumpWidget(testApp(Builder(
+        builder: (c) => TextButton(
+            onPressed: () =>
+                showShareDialog(c, f, 'Recipes', onAddViewer: () => added++),
+            child: const Text('open')))));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await more(t);
+    await t.tap(find.text('Add web viewer'));
+    await t.pumpAndSettle();
+    expect(added, 1);
+    expect(find.byType(ShareDialog), findsNothing);
+  });
+
   testWidgets(
       'typing a name finds people already on the server, and Add adds them',
       (t) async {

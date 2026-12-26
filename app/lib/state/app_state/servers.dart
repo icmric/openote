@@ -399,6 +399,7 @@ extension AppServers on AppState {
   Future<ServerAccount> joinServer(
       {required String address,
       required String? code,
+      String? token,
       required String name,
       String? memberId,
       String? email,
@@ -409,6 +410,7 @@ extension AppServers on AppState {
         workspace: _repo.workspaceDir.path,
         address: address,
         code: code,
+        token: token,
         name: name,
         memberId: memberId,
         email: email,
@@ -532,8 +534,12 @@ extension AppServers on AppState {
   /// Where server notebook [nb] sits in a class, or null when it is not in
   /// one (or not on a server). Read from its own `server.json`, which the
   /// bridge keeps, and kept until the next sync change.
-  ClassNotebookInfo? classInfoOf(String nb) => _classInfo.putIfAbsent(nb, () {
-        if (debugClassInfo != null) return debugClassInfo!(nb);
+  ClassNotebookInfo? classInfoOf(String nb) {
+    if (debugClassInfo != null) return debugClassInfo!(nb);
+    return _classInfoRead(nb);
+  }
+
+  ClassNotebookInfo? _classInfoRead(String nb) => _classInfo.putIfAbsent(nb, () {
         final raw = _repo.getSetting(AppState._serverKey(nb));
         if (raw is! Map || raw['space'] is! String || raw['org'] is! String) {
           return null;
@@ -686,6 +692,14 @@ extension AppServers on AppState {
     if (session.spaces.isNotEmpty) _widenForClasses();
     _classInfo.clear();
     navRevision++;
+  }
+
+  /// Takes in what [session] says about this server's teams, so notebooks of a team made just now (or on
+  /// another device) are grouped under its name. Every place that asks the server for the session calls this,
+  /// not only the full "bring in my notebooks" pass, so a team never sits in the sidebar as plain notebooks.
+  void rememberClasses(ServerAccount account, ServerSession session) {
+    _keepClasses(account, session);
+    _changed();
   }
 
   /// **One person on all their devices**: every so often, brings onto this

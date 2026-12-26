@@ -12,13 +12,23 @@ const double _gap = 2;
 const double _words = 11, _corner = 3;
 
 /// Draw [cells] as [kind] in [size]. [format] writes a number the reader's way.
+/// [across] and [up] are written along its axes, and [own] are the colours of
+/// parts that have one, by name. [keep] is the scale to stay with.
 Drawing drawChart(ChartKind kind, List<List<String>> cells, Size size,
         {String title = '',
         String? color,
+        String across = '',
+        String up = '',
+        Map<String, String> own = const {},
+        List<List<double>> keep = const [],
         required Measure measure,
         required String Function(double) format,
         String Function(DateTime, {bool hour})? day}) =>
-    _kept(_Chart(kind, cells, size, measure, format, color, day).draw(title.trim()), measure);
+    _kept(
+        _Chart(kind, cells, size, measure, format, color, day,
+                across: across, up: up == title.trim() ? '' : up, own: own, keep: keep)
+            .draw(title.trim()),
+        measure);
 
 /// [d] with every word on it: moved in from an edge it would run over, and cut
 /// if it is wider than the whole.
@@ -31,7 +41,10 @@ Drawing _kept(Drawing d, Measure measure) => Drawing(
         else
           m
     ],
-    d.spots);
+    d.spots,
+    d.parts,
+    d.grips,
+    d.scale);
 
 WordMark _keptWord(WordMark m, double room, Measure measure) {
   const edge = 2.0;
@@ -60,12 +73,17 @@ List<double> chartTicks(double lo, double hi, {int about = 5}) {
 
 class _Chart {
   _Chart(this.kind, this.cells, this.size, this.measure, this._format,
-      String? color, this._day)
+      String? color, this._day,
+      {required this.across, required this.up, required this.own, required this.keep})
       : d = ChartData.of(cells),
         _colours = chartColours(color);
 
   final List<String> _colours;
-  String _colour(int i) => _colours[i % _colours.length];
+  String _colour(int i, [String name = '']) =>
+      own[name] ?? _colours[i % _colours.length];
+  final String across, up;
+  final Map<String, String> own;
+  final List<List<double>> keep;
 
   final ChartKind kind;
   final List<List<String>> cells;
@@ -76,6 +94,48 @@ class _Chart {
   final ChartData d;
   final marks = <Mark>[];
   final spots = <Spot>[];
+  final parts = <({Path area, String name})>[];
+  final grips = <Grip>[];
+  List<List<double>> scale = const [];
+
+  Drawing get _done => Drawing(size, marks, spots, parts, grips, scale);
+
+  void part(Path area, String name) {
+    if (name.isNotEmpty) parts.add((area: area, name: name));
+  }
+
+  /// The number in [row] of [s] can be pulled at [at]: [per] is how much it is
+  /// for one px of the way it goes, and [along] that way.
+  void grip(Offset at, Series s, int row, double per,
+      {double wide = 22, Offset along = const Offset(0, -1), GripWay way = GripWay.up}) {
+    final v = s.values[row]!;
+    final least = _all.any((v) => v < 0) ? -double.infinity : 0.0;
+    grips.add(Grip(at, Rect.fromCenter(center: at, width: wide, height: 20), way,
+        (by) => _put(s, row, _near(v + (by.dx * along.dx + by.dy * along.dy) * per, per, s.values)
+            .clamp(least, double.infinity).toDouble())));
+  }
+
+  Map<(int, int), String> _put(Series s, int row, double v) {
+    final r = d.rowOf[row];
+    final line = cells[r];
+    return {
+      (r, s.col): withNumber(s.col < line.length ? line[s.col] : '', v, comma: s.comma)
+    };
+  }
+
+  /// [v] as round as a pointer can put it, where a px is [per]: whole when the
+  /// others are.
+  static double _near(double v, double per, Iterable<double?> others) {
+    if (!(per > 0)) return v;
+    final ten = math.pow(10.0, (math.log(per) / math.ln10).floor()).toDouble();
+    var step = [1, 2, 5, 10].map((m) => m * ten).firstWhere((s) => s >= per * .999,
+        orElse: () => 10 * ten);
+    if (step < 1 && others.every((x) => x == null || x == x.roundToDouble())) step = 1;
+    // By the whole of it when it is under one, so that .3 is not .30000000004.
+    return step < 1
+        ? (v * (1 / step).roundToDouble()).roundToDouble() / (1 / step).roundToDouble()
+        : (v / step).roundToDouble() * step;
+  }
 
   String number(double v) => v < 0 && d.before.isNotEmpty
       ? '-${d.before}${_format(-v)}${d.after}'
@@ -124,17 +184,17 @@ class _Chart {
     if (kind == ChartKind.sankey) {
       final flows = flowsIn(cells);
       if (flows.isNotEmpty) _sankey(room, flows);
-      return Drawing(size, marks, spots);
+      return _done;
     }
     if (kind == ChartKind.gantt) {
       final plan = tasksIn(cells);
       if (plan.tasks.isNotEmpty && room.width > 60 && room.height > 40) {
         _gantt(room, plan.tasks, plan.dated);
       }
-      return Drawing(size, marks, spots);
+      return _done;
     }
     if (d.isEmpty || room.width < 30 || room.height < 30) {
-      return Drawing(size, marks, spots);
+      return _done;
     }
     // One colour needs no key, and neither does one that names each part.
     final keyed = switch (kind) {
@@ -153,6 +213,9 @@ class _Chart {
             in kind == ChartKind.scatter ? d.numbers.skip(1) : d.series)
           s.name
       ]);
+    }
+    if (hasAxes(kind)) {
+      room = _titled(room);
     }
     switch (kind) {
       case ChartKind.bar:
@@ -182,7 +245,23 @@ class _Chart {
       case ChartKind.sankey || ChartKind.gantt:
         break;
     }
-    return Drawing(size, marks, spots);
+    return _done;
+  }
+
+  /// The words along the axes, in the room under and beside the chart.
+  Rect _titled(Rect room) {
+    final (left, below) = (up.isEmpty ? 0.0 : 18.0, across.isEmpty ? 0.0 : 18.0);
+    if (up.isNotEmpty) {
+      marks.add(WordMark(cutToFit(up, room.height - below, _words, measure),
+          Offset(room.left + 6, room.top + (room.height - below) / 2),
+          turn: -math.pi / 2, color: Tint.soft));
+    }
+    if (across.isNotEmpty) {
+      marks.add(WordMark(cutToFit(across, room.width - left, _words, measure),
+          Offset(room.left + left + (room.width - left) / 2, room.bottom - 5),
+          color: Tint.soft));
+    }
+    return Rect.fromLTRB(room.left + left, room.top, room.right, room.bottom - below);
   }
 
   /// What each colour is, across the top. Returns the room left under it.
@@ -206,7 +285,7 @@ class _Chart {
       var at = room.center.dx -
           (row.fold(0.0, (s, e) => s + e.$3) - apart) / 2;
       for (final (i, t, w) in row) {
-        rect(Rect.fromLTWH(at, y - swatch / 2, swatch, swatch), _colour(i),
+        rect(Rect.fromLTWH(at, y - swatch / 2, swatch, swatch), _colour(i, names[i]),
             round: 2);
         marks.add(WordMark(t, Offset(at + swatch + 5, y),
             align: -1, color: Tint.soft));
@@ -225,8 +304,12 @@ class _Chart {
 
   /// The scale up the side and its lines. Leaves [plot], [lo] and [hi] set.
   void _scale(Rect room, double least, double most, double below) {
-    final ticks = chartTicks(least, most,
-        about: (room.height / 44).floor().clamp(2, 6));
+    final kept = keep.firstOrNull;
+    final ticks = kept != null && least >= kept.first && most <= kept.last
+        ? kept
+        : chartTicks(least, most,
+            about: (room.height / 44).floor().clamp(2, 6));
+    scale = [ticks];
     lo = ticks.first;
     hi = ticks.last;
     final side = ticks.fold(0.0, (w, t) => math.max(w, wide(number(t))));
@@ -325,7 +408,10 @@ class _Chart {
         }
         // One lot of bars: each its own colour, while there are enough.
         final colour =
-            _colour(k == 1 ? (n <= kChartColours.length ? r : 0) : j);
+            _colour(k == 1 ? (n <= kChartColours.length ? r : 0) : j, k == 1 ? d.labels[r] : s.name);
+        part(Path()..addRect(bar), k == 1 ? d.labels[r] : s.name);
+        grip(Offset(bar.center.dx, v >= 0 ? bar.top : bar.bottom), s, r,
+            (hi - lo) / plot.height, wide: math.max(14, bar.width));
         if (stack || bar.height < _corner) {
           rect(bar, colour, round: stack ? 1.5 : 0);
         } else {
@@ -340,7 +426,7 @@ class _Chart {
         }
         if (tell) {
           marks.add(WordMark(number(v),
-              Offset(bar.center.dx, v >= 0 ? bar.top - 8 : bar.bottom + 8)));
+              Offset(bar.center.dx, v >= 0 ? bar.top - 11 : bar.bottom + 11)));
         }
         say(
             stack
@@ -394,19 +480,23 @@ class _Chart {
           under.lineTo(at.dx, at.dy);
         }
       }
-      if (fill) marks.add(PathMark(under, fill: _colour(j), alpha: .22));
-      marks.add(PathMark(top, stroke: _colour(j), width: 2));
+      final colour = _colour(j, s.name);
+      if (fill) marks.add(PathMark(under, fill: colour, alpha: .22));
+      marks.add(PathMark(top, stroke: colour, width: 2));
       for (var i = 0; i < n; i++) {
         final v = s.values[i];
         if (v == null) continue;
         final at = Offset(x(i), yOf(v));
         final alone = (i == 0 || s.values[i - 1] == null) &&
             (i == n - 1 || s.values[i + 1] == null);
-        if (alone || (!fill && slot > 18)) _dot(at, _colour(j), 3.5);
+        if (alone || (!fill && slot > 18)) _dot(at, colour, 3.5);
+        grip(at, s, i, (hi - lo) / plot.height);
+        final near = Path()
+          ..addOval(Rect.fromCircle(
+              center: at, radius: math.max(8, math.min(16, slot / 2))));
+        part(near, s.name);
         spots.add((
-          area: Path()
-            ..addOval(Rect.fromCircle(
-                center: at, radius: math.max(8, math.min(16, slot / 2)))),
+          area: near,
           says: '${named(i, s)}: ${number(v)}',
         ));
       }
@@ -431,15 +521,19 @@ class _Chart {
             if (xs == null ? i + 1.0 : xs.values[i] case final x?) (j, i, x, y)
     ];
     if (points.isEmpty) return;
-    final named = xs != null && xs.name.isNotEmpty;
+    final named = xs != null && xs.name.isNotEmpty && across.isEmpty;
     final yMin = points.map((p) => p.$4).reduce(math.min);
     final yMax = points.map((p) => p.$4).reduce(math.max);
     _scale(room, yMin > 0 && yMin < yMax * .6 ? 0 : yMin, yMax,
         named ? 36 : 20);
     final xMin = points.map((p) => p.$3).reduce(math.min);
     final xMax = points.map((p) => p.$3).reduce(math.max);
-    final ticks = chartTicks(xMin > 0 && xMin < xMax * .6 ? 0 : xMin, xMax,
-        about: (plot.width / 60).floor().clamp(2, 8));
+    final kept = keep.elementAtOrNull(1);
+    final ticks = kept != null && xMin >= kept.first && xMax <= kept.last
+        ? kept
+        : chartTicks(xMin > 0 && xMin < xMax * .6 ? 0 : xMin, xMax,
+            about: (plot.width / 60).floor().clamp(2, 8));
+    scale = [scale.first, ticks];
     double x(double v) =>
         plot.left +
         (v - ticks.first) / (ticks.last - ticks.first) * (plot.width - 10);
@@ -477,13 +571,24 @@ class _Chart {
             b = math.min(b, math.max(p, q));
           }
           if (b > a) {
-            line(at(a), at(b), colour: _colour(j), width: 1.4, dash: true);
+            line(at(a), at(b), colour: _colour(j, ys.length > 1 ? s.name : ''), width: 1.4, dash: true);
           }
         }
       }
       for (final p in mine) {
         final at = Offset(x(p.$3), yOf(p.$4));
-        _dot(at, _colour(j), 4.5);
+        _dot(at, _colour(j, ys.length > 1 ? s.name : ''), 4.5);
+        if (ys.length > 1) {
+          part(Path()..addOval(Rect.fromCircle(center: at, radius: 9)), s.name);
+        }
+        final perX = (ticks.last - ticks.first) / (plot.width - 10);
+        final perY = (hi - lo) / plot.height;
+        grips.add(Grip(at, Rect.fromCenter(center: at, width: 22, height: 22),
+            xs == null ? GripWay.up : GripWay.any, (by) => {
+                  ..._put(s, p.$2, _near(p.$4 - by.dy * perY, perY, s.values)),
+                  if (xs != null)
+                    ..._put(xs, p.$2, _near(p.$3 + by.dx * perX, perX, xs.values)),
+                }));
         spots.add((
           area: Path()..addOval(Rect.fromCircle(center: at, radius: 9)),
           says: [
@@ -497,19 +602,49 @@ class _Chart {
     }
   }
 
+  /// What is on each line of a plan: the name of a part of it, or the pieces of
+  /// one thing to do. The same name again in the same part is the same thing,
+  /// done with a break in it, unless the two run over each other.
+  static List<List<Task>> _linesOf(List<Task> tasks) {
+    final out = <List<Task>>[];
+    var part = 0;
+    for (final t in tasks) {
+      if (t.start == null) {
+        out.add([t]);
+        part = out.length;
+        continue;
+      }
+      final same = out.skip(part).where((l) =>
+          t.name.isNotEmpty &&
+          l.first.name == t.name &&
+          l.every((o) => o.end! <= t.start! || t.end! <= o.start!));
+      same.isEmpty ? out.add([t]) : same.first.add(t);
+    }
+    return out;
+  }
+
   /// Each piece of work across the time it takes.
   void _gantt(Rect room, List<Task> tasks, bool dated) {
+    final lines = _linesOf(tasks);
     final timed = [for (final t in tasks) if (t.start != null) t];
     final least = timed.map((t) => t.start!).reduce(math.min);
     var most = timed.map((t) => t.end!).reduce(math.max);
     if (most <= least) most = least + 1;
     final names = [
-      for (final t in tasks)
-        cutToFit(t.name, room.width * .36, _words, measure, bold: t.start == null)
+      for (final l in lines)
+        cutToFit(l.first.name, room.width * .36, _words, measure,
+            bold: l.first.start == null)
     ];
     final side = [
-      for (final (i, t) in names.indexed) measure(t, _words, tasks[i].start == null)
+      for (final (i, t) in names.indexed)
+        measure(t, _words, lines[i].first.start == null)
     ].reduce(math.max);
+    if (across.isNotEmpty) {
+      marks.add(WordMark(cutToFit(across, room.width - side - 20, _words, measure),
+          Offset((room.left + side + room.right) / 2, room.bottom - 5),
+          color: Tint.soft));
+      room = Rect.fromLTRB(room.left, room.top, room.right, room.bottom - 18);
+    }
     plot = Rect.fromLTRB(room.left + (side > 0 ? side + 10 : 0), room.top,
         room.right - 10, room.bottom - 20);
     final hours = dated && most - least < 2;
@@ -517,56 +652,115 @@ class _Chart {
         ? _format(v)
         : _day?.call(dayAt(v), hour: hours) ??
             dayAt(v).toIso8601String().substring(hours ? 11 : 5, hours ? 16 : 10);
-    final ticks = dated
-        ? _dayTicks(least, most, (plot.width / 56).floor().clamp(2, 10))
-        : chartTicks(least, most, about: (plot.width / 50).floor().clamp(2, 10));
-    lo = math.min(least, ticks.first);
-    hi = math.max(most, ticks.last);
+    final kept = keep.length > 1 && least >= keep[1].first && most <= keep[1].last;
+    final ticks = kept
+        ? keep.first
+        : dated
+            ? _dayTicks(least, most, (plot.width / 56).floor().clamp(2, 10))
+            : chartTicks(least, most, about: (plot.width / 50).floor().clamp(2, 10));
+    lo = kept ? keep[1].first : math.min(least, ticks.first);
+    hi = kept ? keep[1].last : math.max(most, ticks.last);
+    scale = [ticks, [lo, hi]];
     double x(double v) => plot.left + (v - lo) / (hi - lo) * plot.width;
     for (final t in ticks) {
       line(Offset(x(t), plot.top), Offset(x(t), plot.bottom), width: .8);
       marks.add(WordMark(when(t), Offset(x(t), plot.bottom + 11), color: Tint.soft));
     }
-    final slot = plot.height / tasks.length;
+    final slot = plot.height / lines.length;
     final deep = math.min(slot * .66, 22.0);
-    final parted = tasks.any((t) => t.start == null);
+    // Only when all of it is in one part or another: a name with no days yet is
+    // something being added, and must not repaint the rest.
+    final parted = tasks.first.start == null;
+    final per = (hi - lo) / plot.width;
     // As with the names under a chart: thinned out where they would run
     // together.
     final every = math.max(1, (13 / slot).ceil());
     var part = -1, shown = 0;
-    for (final (i, t) in tasks.indexed) {
+    for (final (i, l) in lines.indexed) {
       final y = plot.top + slot * (i + .5);
+      final name = l.first.name;
       if (i % every == 0) {
         marks.add(WordMark(names[i], Offset(room.left, y),
-            align: -1, bold: t.start == null));
+            align: -1,
+            // Over the ones under it, when there are any.
+            bold: l.first.start == null && i + 1 < lines.length));
       }
-      if (t.start == null) {
+      if (l.first.start == null) {
         part++;
         continue;
       }
       // A colour for each part of the plan, or for each piece of work.
-      final c = _colour(parted ? math.max(0, part) : shown++);
-      final a = x(t.start!), b = x(t.end!);
-      if (t.end == t.start) {
-        // No time at all is a moment to reach.
-        final r = math.min(deep / 2, 8.0);
-        marks.add(PathMark(
-            Path()
-              ..addPolygon([
-                Offset(a, y - r), Offset(a + r, y), Offset(a, y + r), Offset(a - r, y), //
-              ], true),
-            fill: c));
-      } else {
-        rect(Rect.fromLTRB(a, y - deep / 2, math.max(b, a + 2), y + deep / 2), c,
-            round: math.min(_corner, deep / 3));
+      final c = _colour(parted ? math.max(0, part) : shown++, name);
+      for (final t in l) {
+        final a = x(t.start!), b = x(t.end!);
+        if (t.end == t.start) {
+          // No time at all is a moment to reach.
+          final r = math.min(deep / 2, 8.0);
+          marks.add(PathMark(
+              Path()
+                ..addPolygon([
+                  Offset(a, y - r), Offset(a + r, y), Offset(a, y + r), Offset(a - r, y), //
+                ], true),
+              fill: c));
+        } else {
+          rect(Rect.fromLTRB(a, y - deep / 2, math.max(b, a + 2), y + deep / 2), c,
+              round: math.min(_corner, deep / 3));
+        }
+        final last = dated && !hours && t.end! > t.start! ? t.end! - 1 : t.end!;
+        final all = Rect.fromLTRB(a - 6, y - slot / 2, math.max(b, a + 6), y + slot / 2);
+        say(all, [
+          if (name.isNotEmpty) '$name: ',
+          when(t.start!),
+          if (last > t.start!) ' – ${when(last)}',
+        ].join());
+        this.part(Path()..addRect(all), name);
+        // By its middle it is moved, and by an end made longer or shorter.
+        final ends = t.end! > t.start!;
+        if (!ends || b - a > 34) {
+          grips.add(Grip(Offset((a + b) / 2, y),
+              Rect.fromCenter(center: Offset((a + b) / 2, y), width: ends ? b - a - 20 : 22, height: math.max(14, deep)),
+              GripWay.along, (by) => _planned(t, by.dx * per, by.dx * per, per, dated), dot: !ends));
+        }
+        if (ends) {
+          for (final (at, start) in [(a, true), (b, false)]) {
+            grips.add(Grip(Offset(at, y),
+                Rect.fromCenter(center: Offset(at, y), width: 16, height: math.max(14, deep)),
+                GripWay.along,
+                (by) => _planned(t, start ? by.dx * per : 0, start ? 0 : by.dx * per, per, dated)));
+          }
+        }
       }
-      final last = dated && !hours && t.end! > t.start! ? t.end! - 1 : t.end!;
-      say(Rect.fromLTRB(a - 6, y - slot / 2, math.max(b, a + 6), y + slot / 2), [
-        if (t.name.isNotEmpty) '${t.name}: ',
-        when(t.start!),
-        if (last > t.start!) ' – ${when(last)}',
-      ].join());
     }
+  }
+
+  /// The row of [t] with its start and its end moved by so many days.
+  Map<(int, int), String> _planned(
+      Task t, double start, double end, double per, bool dated) {
+    final row = cells[t.row];
+    String at(int c) => c < row.length ? row[c] : '';
+    // Whole days, unless it is all within a few of them.
+    double near(double v) {
+      if (dated) return per > 1 / 96 ? v.roundToDouble() : (v * 24).roundToDouble() / 24;
+      return _near(v, per, [
+        for (final r in cells) ...[
+          if (r.length > 1) numberIn(r[1]),
+          if (r.length > 2) numberIn(r[2]),
+        ]
+      ]);
+    }
+
+    var a = t.start!, b = t.end!;
+    if (start != 0) a = a + near(start);
+    if (end != 0) b = b + near(end);
+    if (start != 0 && end == 0) a = math.min(a, b);
+    if (end != 0 && start == 0) b = math.max(a, b);
+    return {
+      if (a != t.start) (t.row, 1): dated ? dayText(a) : withNumber(at(1), a),
+      if (dated && dayIn(at(2)) != null)
+        (t.row, 2): dayText(b == b.roundToDouble() ? math.max(a, b - 1) : b)
+      else if (b - a != t.end! - t.start!)
+        (t.row, 2): withNumber(at(2), b - a),
+    };
   }
 
   /// Days for a scale from [from] to [to], no more than [most] of them: whole
@@ -618,7 +812,7 @@ class _Chart {
       final says = '${number(edges[i])} – ${number(edges[i + 1])}: $c';
       final r = Rect.fromLTRB(plot.left + w * i + _gap / 2, yOf(c.toDouble()),
           plot.left + w * (i + 1) - _gap / 2, plot.bottom);
-      rect(r, 'ink', round: 1.5);
+      rect(r, _colour(0), round: 1.5);
       say(Rect.fromLTRB(r.left, plot.top, r.right, r.bottom), says);
     }
     final every = math.max(
@@ -682,7 +876,8 @@ class _Chart {
       final low = v.firstWhere((x) => x >= q1 - reach);
       final high = v.lastWhere((x) => x <= q3 + reach);
       final x = plot.left + slot * (i + .5), w = math.min(slot * .5, 54.0);
-      final c = _colour(i);
+      final c = _colour(i, names[i]);
+      part(Path()..addRect(Rect.fromLTRB(x - w / 2, yOf(high) - 6, x + w / 2, yOf(low) + 6)), names[i]);
       for (final (a, b) in [(low, q1), (q3, high)]) {
         line(Offset(x, yOf(a)), Offset(x, yOf(b)), colour: c, width: 1.5);
       }
@@ -754,7 +949,8 @@ class _Chart {
           ..close();
       }
       marks.add(PathMark(slice,
-          fill: _colour(i), stroke: Tint.page, width: _gap));
+          fill: _colour(i, d.labels[i]), stroke: Tint.page, width: _gap));
+      part(slice, d.labels[i]);
       spots.add((
         area: slice,
         says: '${d.labels[i]}: ${number(v)} (${share(v)})',
@@ -769,13 +965,31 @@ class _Chart {
         }
       }
       from += sweep;
+      // The edge between two slices: what one gains the other loses.
+      final n = parts.indexWhere((p) => p.$1 == i);
+      if (n + 1 < parts.length) {
+        final (next, w) = parts[n + 1];
+        final edge = from;
+        final at = c + Offset(math.cos(edge), math.sin(edge)) * r * .92;
+        final per = total / (2 * math.pi * r);
+        grips.add(Grip(at, Rect.fromCenter(center: at, width: 22, height: 22),
+            GripWay.any, (by) {
+          final to = at + by - c;
+          var turned = math.atan2(to.dy, to.dx) - edge;
+          turned -= (turned / (2 * math.pi)).roundToDouble() * 2 * math.pi;
+          final got = _near(v + turned / (2 * math.pi) * total, per, s.values)
+              .clamp(0.0, v + w)
+              .toDouble();
+          return {..._put(s, i, got), ..._put(s, next, v + w - got)};
+        }));
+      }
     }
     if (beside) {
       final show = math.min(parts.length, (room.height / 18).floor());
       var y = room.center.dy - (show - 1) * 9;
       final x = c.dx + r + 16;
       for (var n = 0; n < show; n++) {
-        rect(Rect.fromLTWH(x, y - 4.5, 9, 9), _colour(parts[n].$1), round: 2);
+        rect(Rect.fromLTWH(x, y - 4.5, 9, 9), _colour(parts[n].$1, d.labels[parts[n].$1]), round: 2);
         marks
           ..add(WordMark(rows[n], Offset(x + 14, y), align: -1))
           ..add(WordMark(share(parts[n].$2), Offset(x + keyWide, y),
@@ -789,7 +1003,10 @@ class _Chart {
     final n = d.rows;
     if (n < 3) return;
     final most = math.max(1e-9, _all.reduce(math.max));
-    final ticks = chartTicks(0, most, about: 4);
+    final kept = keep.firstOrNull;
+    final ticks =
+        kept != null && most <= kept.last ? kept : chartTicks(0, most, about: 4);
+    scale = [ticks];
     final names = [for (final l in d.labels) cutToFit(l, 90, _words, measure)];
     final side = names.map((t) => wide(t)).reduce(math.max) + 10;
     final r = math.max(
@@ -823,14 +1040,19 @@ class _Chart {
       ];
       marks.add(PathMark(
           Path()..addPolygon([for (final p in points) p.$3], true),
-          fill: _colour(j),
+          fill: _colour(j, s.name),
           alpha: .16,
-          stroke: _colour(j),
+          stroke: _colour(j, s.name),
           width: 2));
       for (final (i, v, p) in points) {
-        _dot(p, _colour(j), 3.5);
+        _dot(p, _colour(j, s.name), 3.5);
+        final near = Path()..addOval(Rect.fromCircle(center: p, radius: 9));
+        part(near, s.name);
+        final a = -math.pi / 2 + i / n * math.pi * 2;
+        grip(p, s, i, ticks.last / r,
+            along: Offset(math.cos(a), math.sin(a)), way: GripWay.any);
         spots.add((
-          area: Path()..addOval(Rect.fromCircle(center: p, radius: 9)),
+          area: near,
           says: '${named(i, s)}: ${number(v)}',
         ));
       }
@@ -855,7 +1077,7 @@ class _Chart {
         final r = Rect.fromLTWH(plot.left + w * j, plot.top + h * i, w, h)
             .deflate(h > 6 && w > 6 ? _gap / 2 : 0);
         final much = most > least ? (v - least) / (most - least) : 1.0;
-        rect(r, 'ink', alpha: .1 + much * .9, round: 2);
+        rect(r, _colour(0), alpha: .1 + much * .9, round: 2);
         final t = number(v);
         if (h > 15 && wide(t) + 6 < w) {
           marks.add(WordMark(t, r.center,
@@ -926,7 +1148,8 @@ class _Chart {
 
   void _tile(Rect r, int row, double v) {
     final box = r.deflate(_gap / 2);
-    rect(box, _colour(row), alpha: .3, round: 3);
+    rect(box, _colour(row, d.labels[row]), alpha: .3, round: 3);
+    part(Path()..addRect(box), d.labels[row]);
     say(box, '${d.labels[row]}: ${number(v)}');
     if (box.width < 30 || box.height < 18) return;
     final both = box.height > 38;
@@ -977,7 +1200,13 @@ class _Chart {
           Offset(c + bottom, b),
           Offset(c - bottom, b),
         ], true);
-      marks.add(PathMark(layer, fill: _colour(i)));
+      marks.add(PathMark(layer, fill: _colour(i, d.labels[i])));
+      part(layer, d.labels[i]);
+      final s = d.series.first;
+      if (funnel) {
+        grip(Offset(c + (top + bottom) / 2, (y + b) / 2), s, i, most / half,
+            along: const Offset(1, 0), way: GripWay.along);
+      }
       spots.add((area: layer, says: '${d.labels[i]}: ${number(v)}'));
       final mid = (y + b) / 2;
       if (h > 16 && wide(number(v)) + 12 < top + bottom) {
@@ -1071,12 +1300,13 @@ class _Chart {
         ..lineTo(x1, y1 + h)
         ..cubicTo(m, y1 + h, m, y0 + h, x0, y0 + h)
         ..close();
-      marks.add(PathMark(band, fill: _colour(names.indexOf(f.from)), alpha: .32));
+      marks.add(PathMark(band, fill: _colour(names.indexOf(f.from), f.from), alpha: .32));
       spots.add((area: band, says: '${f.from}, ${f.to}: ${_format(f.much)}'));
     }
     for (final n in names) {
       final r = box[n]!;
-      rect(r, _colour(names.indexOf(n)), round: 2);
+      rect(r, _colour(names.indexOf(n), n), round: 2);
+      part(Path()..addRect(r), n);
       spots.add((area: Path()..addRect(r), says: '$n: ${_format(size[n]!)}'));
       if (r.height > 9) {
         marks.add(WordMark(cutToFit(n, 120, _words, measure),

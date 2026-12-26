@@ -23,15 +23,21 @@ import 'toast.dart';
 import 'server_calls.dart';
 
 Future<void> showShareDialog(
-        BuildContext context, ShareActions sharing, String title) =>
+        BuildContext context, ShareActions sharing, String title,
+        {VoidCallback? onAddViewer}) =>
     showOnoteDialog<void>(
       context: context,
-      builder: (_) => ShareDialog(sharing: sharing, title: title),
+      builder: (_) =>
+          ShareDialog(sharing: sharing, title: title, onAddViewer: onAddViewer),
     );
 
 class ShareDialog extends StatefulWidget {
   const ShareDialog(
-      {super.key, required this.sharing, required this.title, this.debugState});
+      {super.key,
+      required this.sharing,
+      required this.title,
+      this.debugState,
+      this.onAddViewer});
   final ShareActions sharing;
 
   /// The notebook's name.
@@ -39,6 +45,10 @@ class ShareDialog extends StatefulWidget {
 
   /// For the screenshots and tests: show this instead of asking the server.
   final ShareState? debugState;
+
+  /// Takes an admin to where a server gets its web viewer; null for anyone
+  /// else, who is only told it is missing.
+  final VoidCallback? onAddViewer;
 
   @override
   State<ShareDialog> createState() => _ShareDialogState();
@@ -179,6 +189,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
       };
 
   String _linkOf(ShareCode c) =>
+      c.link ??
       '${widget.sharing.address.replaceFirst(RegExp(r'/+$'), '')}/j/${c.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}';
 
   /// Puts [text] on the clipboard and says what was copied: the code alone,
@@ -364,14 +375,42 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
   Widget _webRow() {
     final l = L.of(context);
     final w = _state?.web;
+    if (w != null && !w.allowed && !w.viewer) {
+      // Said, not left out: links open in Openote only until the server has
+      // the viewer, and an admin can add it from here.
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child:
+              Text(l.shareWebNoViewer, style: OnoteType.small.quiet(context)),
+        ),
+        if (widget.onAddViewer != null)
+          TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                widget.onAddViewer!();
+              },
+              icon: const Icon(Icons.public, size: OnoteIcon.sm),
+              label: Text(l.serverAddViewer)),
+      ]);
+    }
     if (w == null || !w.allowed) return const SizedBox.shrink();
-    return DialogSwitch(
-      title: l.shareWebTitle,
-      hint: w.on ? (_open ? l.shareWebOnOpen : l.shareWebOn) : l.shareWebOff,
-      value: w.on,
-      onChanged:
-          isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      DialogSwitch(
+        title: l.shareWebTitle,
+        hint: w.on ? (_open ? l.shareWebOnOpen : l.shareWebOn) : l.shareWebOff,
+        value: w.on,
+        onChanged:
+            isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
+      ),
+      // Only a count: people who open a view link give no name.
+      if (w.on && w.watching > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(l.shareWatching(w.watching),
+              style: OnoteType.small.quiet(context)),
+        ),
+    ]);
   }
 
   /// **Who can find it**: private (only a code lets people in) or

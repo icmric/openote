@@ -219,7 +219,7 @@ class _Writer {
 
   // ── Steps ──
 
-  List<String> _does(FlowPart part) => [
+  List<String> _does(CodePart part) => [
         if (part.does.isEmpty && part.ways.length < 2 && part.words.isNotEmpty)
           for (final l in part.words.split('\n')) '# $l',
         for (final d in part.does)
@@ -246,7 +246,7 @@ class _Writer {
 
   /// When each way on from [part] is taken, the one for all else last with
   /// none. [first] is what has to be asked before that is known.
-  ({List<String> first, List<(FlowSum?, String)> on}) _ways(FlowPart part) {
+  ({List<String> first, List<(FlowSum?, String)> on}) _ways(CodePart part) {
     final to = next[part.id]!;
     final asks = part.asks, when = part.when;
     if (to.length == 1) return (first: const [], on: [(null, to.single)]);

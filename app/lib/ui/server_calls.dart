@@ -40,7 +40,17 @@ mixin ServerCalls<T extends StatefulWidget> on State<T> {
       await work();
       return true;
     } on ServerProblem catch (e) {
-      if (mounted) setState(() => error = problemText(L.of(context), e));
+      if (mounted) {
+        final l = L.of(context);
+        final text = problemText(l, e);
+        // The words say what to do; the line under them says what happened.
+        final vague = e.code == 'busy' ||
+            e.code == 'bad_answer' ||
+            e.code == 'maintenance';
+        setState(() => error = vague && e.status > 0
+            ? '$text\n${l.serverErrDetails(e.said)}'
+            : text);
+      }
       return false;
     } finally {
       if (mounted) setState(() => _underWay.remove(key));

@@ -132,3 +132,13 @@ usable viewer build can drop pdfium and the desktop-only parts.
 - Trying a viewer before a release carries one: in a development build, run `.\tools\dev.ps1` from the Openote folder (Windows, PowerShell). It builds the viewer from the code in the folder (again only when something it is made from changed), then runs the app with `--dart-define=OPENOTE_DEV_VIEWER=<folder>`; Set up and Update then upload that folder, unsigned. Released builds never look there and keep checking the signed viewer in a release. The workflow *dev viewer script* runs the script from a clean checkout on Windows.
 - `openote://` links are registered by the Windows installer only (per user, `HKCU\Software\Classes\openote`, since 20 Dec 2026), the .deb and .rpm, and the macOS app. A portable zip or a `flutter run` build registers nothing, and an installer older than 20 Dec has no such entry, so *Open in Openote* then does nothing.
 - Not yet: the release pipeline publishing the Docker image.
+
+## View links (server 1.1.3)
+
+A notebook's link is `https://<server>/j/<code>#<secret>`. The secret is 43 characters made from the organisation key and the code's id, so the owner's app can show the link whenever it likes while the server keeps only a hash of it. It follows the `#`, so a browser never sends it: it is in no log and no referrer (the link and viewer pages also send `Referrer-Policy: no-referrer`). The link page copies it on to `openote://join?...&token=` and to `/web/#<code>.<secret>`. If a chat app cuts the `#...` off, the page says so and the person is asked as before.
+
+- **View links need no asking.** A browser that joins with the secret of a `read` code joins as one shared stand-in person ("Web viewers", member id `link:<code id>`). It has no name and no form, is not listed under People or in the organisation's people, can read only that notebook, and sees nobody. The owner sees a count (`web.watching`).
+- **Limits.** 300 devices per link (the longest unused is replaced) and 300 joins per network per hour.
+- **It ends with the link.** A new link, replacing the code or Stop sharing ends the stand-in's devices and its access.
+- **Edit links and typed codes still ask**, unless the owner's "without asking" switch is on.
+- **Dev builds** have a "Reinstall this version" button on the Updates page, to put the app's own server and viewer on a server again.

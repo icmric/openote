@@ -10544,6 +10544,198 @@ class LIt extends L {
       'Chiunque abbia il link può leggerlo in un browser. Non può modificarlo.';
 
   @override
+  String get partBox => 'Casella';
+
+  @override
+  String get partRounded => 'Casella arrotondata';
+
+  @override
+  String get partCircle => 'Cerchio';
+
+  @override
+  String get partDiamond => 'Rombo';
+
+  @override
+  String get partCell => 'Pila';
+
+  @override
+  String get partBattery => 'Batteria';
+
+  @override
+  String get partAc => 'Generatore in alternata';
+
+  @override
+  String get partSwitchOpen => 'Interruttore aperto';
+
+  @override
+  String get partSwitchClosed => 'Interruttore chiuso';
+
+  @override
+  String get partResistor => 'Resistore';
+
+  @override
+  String get partResistorZigzag => 'Resistore (zigzag)';
+
+  @override
+  String get partVariableResistor => 'Resistore variabile';
+
+  @override
+  String get partThermistor => 'Termistore';
+
+  @override
+  String get partLdr => 'Fotoresistore';
+
+  @override
+  String get partLamp => 'Lampada';
+
+  @override
+  String get partDiode => 'Diodo';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Condensatore';
+
+  @override
+  String get partInductor => 'Induttore';
+
+  @override
+  String get partFuse => 'Fusibile';
+
+  @override
+  String get partMotor => 'Motore';
+
+  @override
+  String get partAmmeter => 'Amperometro';
+
+  @override
+  String get partVoltmeter => 'Voltmetro';
+
+  @override
+  String get partGround => 'Terra';
+
+  @override
+  String get partJunction => 'Nodo';
+
+  @override
+  String get partAnd => 'AND';
+
+  @override
+  String get partOr => 'OR';
+
+  @override
+  String get partNot => 'NOT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Lente convessa';
+
+  @override
+  String get partConcaveLens => 'Lente concava';
+
+  @override
+  String get partConcaveMirror => 'Specchio concavo';
+
+  @override
+  String get partConvexMirror => 'Specchio convesso';
+
+  @override
+  String get partPlaneMirror => 'Specchio piano';
+
+  @override
+  String get partMale => 'Maschio';
+
+  @override
+  String get partMaleCarrier => 'Maschio, portatore';
+
+  @override
+  String get partMaleHas => 'Maschio, affetto';
+
+  @override
+  String get partFemale => 'Femmina';
+
+  @override
+  String get partFemaleCarrier => 'Femmina, portatrice';
+
+  @override
+  String get partFemaleHas => 'Femmina, affetta';
+
+  @override
+  String get partPointIn => 'Incluso';
+
+  @override
+  String get partPointOut => 'Escluso';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Inizio';
+
+  @override
+  String get partStateEnd => 'Fine';
+
+  @override
+  String get partPerson => 'Persona';
+
+  @override
+  String get partComputer => 'PC fisso';
+
+  @override
+  String get partLaptop => 'Portatile';
+
+  @override
+  String get partPhone => 'Telefono';
+
+  @override
+  String get partPrinter => 'Stampante';
+
+  @override
+  String get partServer => 'Server';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Cloud';
+
+  @override
+  String get flowTurn => 'Ruota';
+
+  @override
+  String get flowMoveAll => 'Sposta tutto il diagramma';
+
+  @override
+  String get logicTable => 'Tabella di verità';
+
+  @override
+  String get chartAxisUp => 'Asse verticale';
+
+  @override
+  String get chartAxisAcross => 'Asse orizzontale';
+
+  @override
   String get serverRecoverUse => 'Usa un codice di ripristino';
 
   @override
@@ -10595,6 +10787,46 @@ class LIt extends L {
 
   @override
   String get cfSignOut => 'Esci';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer.';
+
+  @override
+  String get serverErrBroken =>
+      'Il server ha avuto un problema e non ha risposto correttamente. Riprova più tardi.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Dettagli: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'Il server non ha potuto cercare una versione più recente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Apri «$what»';
+  }
+
+  @override
+  String get viewerOpen => 'Apri';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count persone l’hanno aperto in un browser',
+      one: '1 persona l’ha aperto in un browser',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get shareNoLink => 'Ancora nessun link';

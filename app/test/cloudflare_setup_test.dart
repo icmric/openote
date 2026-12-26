@@ -521,6 +521,32 @@ void main() {
     expect(cf.lastMetadata!.containsKey('assets'), isFalse);
   });
 
+  test(
+      'a server made without a viewer is given one by updating it: the files '
+      'go up as assets, and nothing says to keep ones that were never there',
+      () async {
+    final plain = setupWith(_Api('good-key', base: cf.base));
+    await plain.checkKey();
+    await plain.run();
+    expect(cf.lastMetadata!.containsKey('assets'), isFalse);
+    final viewer = {
+      '/index.html': Uint8List.fromList(utf8.encode('<html></html>')),
+      '/boot.js': Uint8List.fromList(utf8.encode('boot();')),
+    };
+    final again = CloudflareSetup(
+        api: _Api('good-key', base: cf.base),
+        module: module,
+        viewer: viewer,
+        random: Random(7),
+        readyWait: const Duration(seconds: 2),
+        readyEvery: const Duration(milliseconds: 10));
+    await again.checkKey();
+    await again.run();
+    expect(cf.assetManifest!.keys.toSet(), viewer.keys.toSet());
+    expect(cf.lastMetadata!.containsKey('assets'), isTrue);
+    expect(cf.lastMetadata!['keep_assets'], isNot(true));
+  });
+
   test('without a viewer a server is made as before: no assets anywhere',
       () async {
     final s = setupWith(_Api('good-key', base: cf.base));

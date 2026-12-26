@@ -203,23 +203,58 @@ void main() {
       expect(CloudflareSession.remembered, isTrue);
     });
 
-    test('a client that cannot stay signed in is asked again without it',
-        () async {
+    test(
+        'a client that cannot stay signed in is sent on in the same tab, '
+        'with no second browser and no error page', () async {
       final asked = <String>[];
-      CloudflareOAuth.debugOpenBrowser = _browser((s) {
-        asked.add(s.queryParameters['scope']!);
-        return s.queryParameters['scope']!.contains('offline_access')
-            ? {'error': 'invalid_scope', 'error_description': 'offline_access'}
-            : {'code': 'c', 'state': s.queryParameters['state']!};
-      });
+      var opened = 0;
+      CloudflareOAuth.debugOpenBrowser = (url) async {
+        opened++;
+        final sent = Uri.parse(url);
+        asked.add(sent.queryParameters['scope']!);
+        final back = Uri.parse(sent.queryParameters['redirect_uri']!)
+            .replace(queryParameters: {
+          'error': 'invalid_scope',
+          'error_description': 'The scope offline_access is not allowed',
+          'state': sent.queryParameters['state']!
+        });
+        unawaited(Future(() async {
+          final c = HttpClient()..autoUncompress = false;
+          final req = await c.getUrl(back);
+          req.followRedirects = false;
+          final r = await req.close();
+          expect(r.statusCode, 302);
+          final next = Uri.parse(r.headers.value('location')!);
+          asked.add(next.queryParameters['scope']!);
+          await r.drain<void>();
+          final r2 = await (await c.getUrl(
+                  Uri.parse(sent.queryParameters['redirect_uri']!).replace(
+                      queryParameters: {
+                'code': 'c',
+                'state': next.queryParameters['state']!
+              })))
+              .close();
+          await r2.drain<void>();
+          c.close(force: true);
+        }));
+        return true;
+      };
       CloudflareOAuth.debugTokenEndpoint =
           (_) async => (200, {'access_token': 'at'});
       final g =
           await CloudflareOAuth().signIn(scopes: ['a.read'], words: _words);
       expect(g.accessToken, 'at');
+      expect(opened, 1);
       expect(asked, ['a.read offline_access', 'a.read']);
       expect(g.refreshToken, isNull);
       expect(await CloudflareSession.remember(g), isFalse);
+    });
+
+    test('a refresh token given without the scope is kept all the same',
+        () async {
+      final g = await signedIn(refresh: 'given-anyway');
+      expect(await CloudflareSession.remember(g), isTrue);
+      expect(CloudflareSession.saved()!.token, 'given-anyway');
     });
 
     test('signing out forgets it here', () async {

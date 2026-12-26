@@ -16416,6 +16416,390 @@ abstract class L {
   /// **'Anyone with the link can read it in a browser. They cannot change it.'**
   String get shareWebOnOpen;
 
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get partBox;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded box'**
+  String get partRounded;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get partCircle;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get partDiamond;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell'**
+  String get partCell;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get partBattery;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'AC supply'**
+  String get partAc;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Open switch'**
+  String get partSwitchOpen;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed switch'**
+  String get partSwitchClosed;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistor'**
+  String get partResistor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistor (zigzag)'**
+  String get partResistorZigzag;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable resistor'**
+  String get partVariableResistor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermistor'**
+  String get partThermistor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Light-dependent resistor'**
+  String get partLdr;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Lamp'**
+  String get partLamp;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Diode'**
+  String get partDiode;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'LED'**
+  String get partLed;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacitor'**
+  String get partCapacitor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Inductor'**
+  String get partInductor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuse'**
+  String get partFuse;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Motor'**
+  String get partMotor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Ammeter'**
+  String get partAmmeter;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltmeter'**
+  String get partVoltmeter;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Earth'**
+  String get partGround;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Junction'**
+  String get partJunction;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'AND'**
+  String get partAnd;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'OR'**
+  String get partOr;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'NOT'**
+  String get partNot;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'NAND'**
+  String get partNand;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'NOR'**
+  String get partNor;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'XOR'**
+  String get partXor;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'XNOR'**
+  String get partXnor;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Convex lens'**
+  String get partConvexLens;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Concave lens'**
+  String get partConcaveLens;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Concave mirror'**
+  String get partConcaveMirror;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Convex mirror'**
+  String get partConvexMirror;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat mirror'**
+  String get partPlaneMirror;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get partMale;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Male, carrier'**
+  String get partMaleCarrier;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Male, affected'**
+  String get partMaleHas;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get partFemale;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Female, carrier'**
+  String get partFemaleCarrier;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Female, affected'**
+  String get partFemaleHas;
+
+  /// A filled dot on a number line: that number counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get partPointIn;
+
+  /// A hollow dot on a number line: that number does not count.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included'**
+  String get partPointOut;
+
+  /// A point in a diagram of code history. A word from Git.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit'**
+  String get partCommit;
+
+  /// Where two branches meet in a diagram of code history. A word from Git.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get partMerge;
+
+  /// Where a state diagram begins.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get partStateStart;
+
+  /// Where a state diagram ends.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get partStateEnd;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get partPerson;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get partComputer;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Laptop'**
+  String get partLaptop;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get partPhone;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer'**
+  String get partPrinter;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get partServer;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Router'**
+  String get partRouter;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get partSwitch;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewall'**
+  String get partFirewall;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get partCloud;
+
+  /// Button: turns a symbol in a circuit a quarter round.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn'**
+  String get flowTurn;
+
+  /// Tooltip of the grip that chooses and moves a whole diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the whole diagram'**
+  String get flowMoveAll;
+
+  /// Tooltip: shows every answer a diagram of logic gates can give, as a table of noughts and ones.
+  ///
+  /// In en, this message translates to:
+  /// **'Truth table'**
+  String get logicTable;
+
+  /// Hint in the empty box for the words up the side of a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical axis'**
+  String get chartAxisUp;
+
+  /// Hint in the empty box for the words along the bottom of a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal axis'**
+  String get chartAxisAcross;
+
   /// Button and dialog title: get back into a server with its recovery code.
   ///
   /// In en, this message translates to:
@@ -16505,6 +16889,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get cfSignOut;
+
+  /// Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed).
+  ///
+  /// In en, this message translates to:
+  /// **'Openote could not open a browser on this device. Set up and update servers from a computer.'**
+  String get cfErrNoBrowser;
+
+  /// Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem and did not answer properly. Try again later.'**
+  String get serverErrBroken;
+
+  /// A small line under an error: what the server or Cloudflare said, for someone looking into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Details: {said}'**
+  String serverErrDetails(String said);
+
+  /// Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not check for a newer version.'**
+  String get serverUpdatesCheckFailed;
+
+  /// No description provided for @shareWebNoViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no web viewer yet, so these links open only in Openote.'**
+  String get shareWebNoViewer;
+
+  /// Web viewer: the title when a link lets people in without asking. what is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{what}”'**
+  String viewerOpenTitle(String what);
+
+  /// No description provided for @viewerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get viewerOpen;
+
+  /// Share window: how many people have opened the link in a web browser, with no name and no asking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}'**
+  String shareWatching(int count);
 
   /// No description provided for @shareNoLink.
   ///

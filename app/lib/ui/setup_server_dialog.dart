@@ -631,9 +631,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         final said = e.details;
         setState(() => _error = e.problem == CloudflareSignInProblem.offline
             ? l.cfErrOffline
-            : said == null || said.isEmpty
-                ? l.cfErrRefused
-                : '${l.cfErrRefused}\n${l.cfSignInSaid(said)}');
+            : e.problem == CloudflareSignInProblem.noBrowser
+                ? l.cfErrNoBrowser
+                : said == null || said.isEmpty
+                    ? l.cfErrRefused
+                    : '${l.cfErrRefused}\n${l.cfSignInSaid(said)}');
       }
     } finally {
       if (identical(_oauth, oauth)) _oauth = null;

@@ -475,7 +475,8 @@ class _AskedApp extends AppState {
   Future<void> refreshJoinAsks() async {}
 
   @override
-  Future<ServerLookup> lookupServerCode(String address, String code) async {
+  Future<ServerLookup> lookupServerCode(String address, String code,
+      {String? token}) async {
     asked.add(address);
     throw ServerProblem('not_found');
   }

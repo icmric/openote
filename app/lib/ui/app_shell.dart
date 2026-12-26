@@ -140,6 +140,9 @@ class _AppShellState extends State<AppShell> {
     // until this shell is mounted.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // The web viewer reads one notebook for someone who may never have used
+      // Openote: no tour, no tips, nothing to dismiss first.
+      if (inWebViewer) return;
       // The hand-off notice takes the slot when there is one. On a fresh
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
@@ -197,7 +200,7 @@ class _AppShellState extends State<AppShell> {
     if (link != null) {
       app.pendingJoinLink = null;
       await showJoinServerDialog(context, app,
-          address: link.address, code: link.code);
+          address: link.address, code: link.code, token: link.token);
       return;
     }
     // An Openote file handed over (a double-click on one): opened as a new
@@ -684,6 +687,10 @@ class _AppShellState extends State<AppShell> {
     // the dialog's own text field on the way past. Traversal already
     // checked this; the ladder never did.
     if (_routeOnTop) return false;
+    if (app.logicPlay.value != null) {
+      app.logicPlay.value = null;
+      return true;
+    }
     if (app.diagramWalk.value != null) {
       app.diagramWalk.value = null;
       return true;
@@ -957,13 +964,13 @@ class _AppShellState extends State<AppShell> {
         // default ScrollAction, which asserts when more than one primary
         // scrollable exists (the sidebar and the page both do).
         SingleActivator(LogicalKeyboardKey.arrowLeft, control: true):
-            _NudgeIntent(-1, 0, fine: false),
+            _GoIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
-            _NudgeIntent(1, 0, fine: false),
+            _GoIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, control: true):
-            _NudgeIntent(0, -1, fine: false),
+            _GoIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, control: true):
-            _NudgeIntent(0, 1, fine: false),
+            _GoIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft,
             control: true, shift: true): _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight,
@@ -973,21 +980,30 @@ class _AppShellState extends State<AppShell> {
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
         // Drawing a diagram: the arrow keys alone add to it (_SpatialIntent),
-        // Alt goes round it, and Shift changes how what is chosen looks.
+        // Ctrl goes round it, Alt moves what is chosen, and Shift changes how it
+        // looks.
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
-            _GoIntent(FlowSide.top),
+            _NudgeIntent(0, -1, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowUp, alt: true, shift: true):
+            _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowUp, shift: true):
             _LookIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowRight, alt: true):
-            _GoIntent(FlowSide.right),
+            _NudgeIntent(1, 0, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowRight, alt: true, shift: true):
+            _NudgeIntent(1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight, shift: true):
             _LookIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
-            _GoIntent(FlowSide.bottom),
+            _NudgeIntent(0, 1, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowDown, alt: true, shift: true):
+            _NudgeIntent(0, 1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown, shift: true):
             _LookIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
-            _GoIntent(FlowSide.left),
+            _NudgeIntent(-1, 0, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true, shift: true):
+            _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true):
             _LookIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.backspace, includeRepeats: false):
@@ -1002,13 +1018,13 @@ class _AppShellState extends State<AppShell> {
         // in the app, and what the shortcut list shows there. Control+arrows
         // are taken by macOS for switching desktops.
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true):
-            _NudgeIntent(-1, 0, fine: false),
+            _GoIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true):
-            _NudgeIntent(1, 0, fine: false),
+            _GoIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, meta: true):
-            _NudgeIntent(0, -1, fine: false),
+            _GoIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, meta: true):
-            _NudgeIntent(0, 1, fine: false),
+            _GoIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true, shift: true):
             _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true, shift: true):
@@ -1035,7 +1051,12 @@ class _AppShellState extends State<AppShell> {
               (i) => _arrow(i.dx, i.dy)),
           _EditIntent:
               _CanvasAction<_EditIntent>(_canvasFocus, (_) => _editSelected()),
-          _GoIntent: _DrawAction<_GoIntent>(_canGo, (i) => _go(i.way)),
+          _GoIntent: _DrawAction<_GoIntent>(
+              () => _canGo() || _canvasFocus.hasPrimaryFocus,
+              // Any other box has nowhere to go: it is moved, as it always was.
+              (i) => _flowOne != null && _canGo()
+                  ? _go(i.way)
+                  : _nudge(i.way.out.dx, i.way.out.dy, fine: false)),
           _LookIntent: _DrawAction<_LookIntent>(
               () => _drawing && _looks() != null, (i) => _look(i.way)),
           _TakeBackIntent: _DrawAction<_TakeBackIntent>(_canTakeBack, (_) {
@@ -1411,8 +1432,8 @@ class _AppShellState extends State<AppShell> {
               ? FlowSide.top
               : FlowSide.bottom;
 
-  /// From the words too, except on a Mac: Option with an arrow key walks the
-  /// words there.
+  /// From the words too, except on a Mac: Cmd with an arrow key goes to the end
+  /// of the line there.
   bool _canGo() =>
       _drawing ||
       _flowOne != null &&
@@ -1443,7 +1464,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   /// What Shift with the arrow keys can change now.
-  ({FlowChoices across, FlowChoices down})? _looks({bool undo = true}) {
+  ({FlowChoices? across, FlowChoices down})? _looks({bool undo = true}) {
     if (app.flowJoin.value != null) return null;
     final chosen = [
       for (final b in app.blocks)
@@ -1462,7 +1483,8 @@ class _AppShellState extends State<AppShell> {
     if (looks == null) return;
     final by = way == FlowSide.right || way == FlowSide.bottom ? 1 : -1;
     final across = way.out.dx != 0;
-    final list = (across ? looks.across : looks.down).items;
+    final list = (across ? looks.across : looks.down)?.items;
+    if (list == null) return;
     final now = list.indexWhere((c) => c.on);
     list[now < 0 ? (by > 0 ? 0 : list.length - 1) : (now + by) % list.length]
         .pick();

@@ -167,7 +167,8 @@ class CloudflareOAuth {
   }
 
   /// Signs in, asking to stay signed in when [remember] is set. A client that
-  /// cannot be given that is asked again without it, once.
+  /// cannot be given that is sent on, in the same browser tab, to the same
+  /// request without it: the person sees nothing of it.
   Future<CloudflareGrant> signIn({
     List<String> scopes = kCloudflareSetupScopes,
     Duration timeout = const Duration(minutes: 5),
@@ -175,50 +176,34 @@ class CloudflareOAuth {
     required SignInWords words,
     bool remember = true,
   }) async {
-    if (!remember) {
-      return _signInOnce(scopes, timeout, onPrompt, words);
-    }
-    try {
-      return await _signInOnce(
-          [...scopes, kCloudflareOfflineScope], timeout, onPrompt, words);
-    } on CloudflareSignInException catch (e) {
-      if (e.problem == CloudflareSignInProblem.refused &&
-          (e.details ?? '').contains('invalid_scope')) {
-        return _signInOnce(scopes, timeout, onPrompt, words);
-      }
-      rethrow;
-    }
-  }
-
-  Future<CloudflareGrant> _signInOnce(
-    List<String> scopes,
-    Duration timeout,
-    void Function(String url)? onPrompt,
-    SignInWords words,
-  ) async {
     final verifier = _random(64);
     final state = _random(24);
     final server = await _bind();
     _listening = server;
     final redirect = 'http://127.0.0.1:${server.port}/callback';
+    String urlFor(List<String> sc) =>
+        kCloudflareAuthorize.replace(queryParameters: {
+          'client_id': clientId,
+          'response_type': 'code',
+          'redirect_uri': redirect,
+          'scope': sc.join(' '),
+          'code_challenge': challengeFor(verifier),
+          'code_challenge_method': 'S256',
+          'state': state,
+        }).toString();
     try {
-      final url = kCloudflareAuthorize.replace(queryParameters: {
-        'client_id': clientId,
-        'response_type': 'code',
-        'redirect_uri': redirect,
-        'scope': scopes.join(' '),
-        'code_challenge': challengeFor(verifier),
-        'code_challenge_method': 'S256',
-        'state': state,
-      }).toString();
+      final first = remember ? [...scopes, kCloudflareOfflineScope] : scopes;
+      final url = urlFor(first);
       onPrompt?.call(url);
       final opened = await (debugOpenBrowser ?? PlatformOpen.url)(url);
       if (!opened) {
         throw CloudflareSignInException(CloudflareSignInProblem.noBrowser);
       }
-      final code = await _awaitCode(server, state, words).timeout(timeout,
-          onTimeout: () => throw CloudflareSignInException(
-              CloudflareSignInProblem.unfinished));
+      final code = await _awaitCode(server, state, words,
+              retryWithout: remember ? urlFor(scopes) : null)
+          .timeout(timeout,
+              onTimeout: () => throw CloudflareSignInException(
+                  CloudflareSignInProblem.unfinished));
       // Closed before the exchange: a browser holding the redirect open
       // would otherwise keep the exchange waiting.
       _listening = null;
@@ -249,8 +234,9 @@ class CloudflareOAuth {
         details: 'no free loopback port');
   }
 
-  Future<String> _awaitCode(
-      HttpServer server, String state, SignInWords words) async {
+  Future<String> _awaitCode(HttpServer server, String state, SignInWords words,
+      {String? retryWithout}) async {
+    var retry = retryWithout;
     await for (final request in server) {
       if (request.uri.path != '/callback') {
         request.response.statusCode = HttpStatus.notFound;
@@ -266,6 +252,20 @@ class CloudflareOAuth {
               .where((e) => e.isNotEmpty)
               .join(': ');
       final code = q['code'];
+      // A client that cannot give a longer sign-in refuses the scope for it:
+      // the same browser tab goes on to the request without it, once.
+      if (error == 'invalid_scope' &&
+          retry != null &&
+          q['state'] == state) {
+        request.response
+          ..statusCode = HttpStatus.found
+          ..headers.set(HttpHeaders.locationHeader, retry)
+          ..headers.set(HttpHeaders.connectionHeader, 'close')
+          ..persistentConnection = false;
+        await request.response.close();
+        retry = null;
+        continue;
+      }
       final ok = error == null && code != null && q['state'] == state;
       request.response
         ..statusCode = HttpStatus.ok
