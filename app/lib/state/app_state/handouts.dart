@@ -56,6 +56,16 @@ class HandoutForMe {
 
 bool _collectingHandouts = false;
 
+/// The page exactly as it is handed in, as the bytes kept for the hand-in (feedback design, 25 Dec 2026). Versioned,
+/// so a later build can still read one made now.
+Uint8List handedInPageBytes(String page, PageData data) =>
+    Uint8List.fromList(utf8.encode(jsonEncode({
+      'v': 1,
+      'page': page,
+      'props': data.props.toJson(),
+      'blocks': [for (final b in data.blocks) b.toJson()],
+    })));
+
 extension AppHandouts on AppState {
   /// The id the server knows local notebook [nb] by.
   String? serverNotebookIdOf(String nb) {
@@ -212,11 +222,20 @@ extension AppHandouts on AppState {
     if (mine == null || !mine.handout.handIn) return false;
     final print = _handoutFingerprint(nb, page);
     try {
+      // First the page as it is now, stored in this person's own notebook. If it cannot be stored the page is not
+      // handed in: the hand-in must always have something to show what was handed in.
+      final remote = serverNotebookIdOf(nb);
+      if (remote == null) return false;
+      final bytes = handedInPageBytes(page, _repo.readPage(nb, page));
+      final file = sha256.convert(bytes).toString();
+      await AccountLink(mine.account)
+          .putFile(remote, file, bytes, mime: 'application/json');
       await mine.account.manage('PUT', '/api/v1/handouts/${mine.handout.id}/copy',
           body: {
             'state': 'handed_in',
             'version': mine.handout.mineVersion ?? mine.handout.version,
             'page': page,
+            'submission': {'file': file},
             if (_handoutSnapshot(nb, page) case final snap?) 'snapshot': snap,
           });
     } catch (_) {

@@ -1,5 +1,6 @@
 // A hand-out lands in the member's own notebook as an ordinary page, with new block ids, under a named section;
 // a second copy for an unchanged hand-out replaces that page and makes nothing new.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,13 @@ void main() {
     // The copy remembers which block of the handout it came from, and what a question is worth travels with it.
     expect(data.blocks.single.origin, {'p': src.id, 'b': block.id});
     expect(data.blocks.single.worth, 3);
+    // What is kept at hand-in is the whole page, readable later, with what each block remembers.
+    final kept = jsonDecode(utf8.decode(handedInPageBytes(id, data))) as Map;
+    expect(kept['v'], 1);
+    final keptBlock = (kept['blocks'] as List).single as Map;
+    expect((keptBlock['content'] as Map)['text'], 'Measure.');
+    expect(keptBlock['origin'], {'p': src.id, 'b': block.id});
+    expect(keptBlock['worth'], 3);
     expect(data.blocks.single.id, isNot(block.id));
 
     // Again, replacing: still one page, no second section.
