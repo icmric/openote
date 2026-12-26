@@ -13903,5 +13903,9 @@
   "viewerMissingBody": "Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?",
   "@viewerMissingBody": {"description": "Server setup: what carrying on without the viewer means."},
   "viewerMissingGoOn": "Carry on without it",
-  "@viewerMissingGoOn": {"description": "Server setup: button to carry on without the web viewer."}
+  "@viewerMissingGoOn": {"description": "Server setup: button to carry on without the web viewer."},
+  "cfSignOut": "Sign out",
+  "@cfSignOut": {
+    "description": "Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare."
+  }
 }

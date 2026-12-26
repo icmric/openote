@@ -23,6 +23,7 @@ import '../core/bytes.dart';
 import '../core/sign_in_page.dart';
 import '../core/window_focus.dart';
 import '../core/platform_open.dart';
+import '../core/secret_store.dart';
 
 /// Openote's own registration with Cloudflare for setting up a server. A
 /// public client (no secret), so it is fine to publish.
@@ -41,6 +42,8 @@ final Uri kCloudflareAuthorize =
     Uri.parse('https://dash.cloudflare.com/oauth2/auth');
 final Uri kCloudflareToken =
     Uri.parse('https://dash.cloudflare.com/oauth2/token');
+final Uri kCloudflareRevoke =
+    Uri.parse('https://dash.cloudflare.com/oauth2/revoke');
 
 /// What a Worker setup asks Cloudflare for. The names are from Cloudflare's
 /// own scope catalogue (GET /oauth/scopes), and the client holds them.
@@ -112,7 +115,10 @@ class CloudflareSignInException implements Exception {
 /// The result of a sign-in. Held in memory only.
 class CloudflareGrant {
   const CloudflareGrant(
-      {required this.accessToken, this.idToken, this.refreshToken});
+      {required this.accessToken,
+      this.idToken,
+      this.refreshToken,
+      this.scopes = const []});
 
   /// What the API calls carry, as an ordinary bearer token.
   final String accessToken;
@@ -120,7 +126,14 @@ class CloudflareGrant {
   /// Cloudflare's signed statement of who signed in, when it gave one.
   final String? idToken;
   final String? refreshToken;
+
+  /// The scopes Cloudflare says it granted, when it says.
+  final List<String> scopes;
 }
+
+/// Asks for a longer sign-in. Cloudflare lists it among its scopes; a client
+/// without it is refused, and the sign-in is then asked for without it.
+const kCloudflareOfflineScope = 'offline_access';
 
 class CloudflareOAuth {
   CloudflareOAuth({this.clientId = kCloudflareClientId, HttpClient? client})
@@ -134,8 +147,8 @@ class CloudflareOAuth {
   @visibleForTesting
   static Future<bool> Function(String url)? debugOpenBrowser;
   @visibleForTesting
-  static Future<(int, Map<String, dynamic>)> Function(
-      Map<String, String> body)? debugTokenEndpoint;
+  static Future<(int, Map<String, dynamic>)> Function(Map<String, String> body)?
+      debugTokenEndpoint;
 
   @visibleForTesting
   static String challengeFor(String verifier) =>
@@ -153,12 +166,36 @@ class CloudflareOAuth {
     s?.close(force: true);
   }
 
+  /// Signs in, asking to stay signed in when [remember] is set. A client that
+  /// cannot be given that is asked again without it, once.
   Future<CloudflareGrant> signIn({
     List<String> scopes = kCloudflareSetupScopes,
     Duration timeout = const Duration(minutes: 5),
     void Function(String url)? onPrompt,
     required SignInWords words,
+    bool remember = true,
   }) async {
+    if (!remember) {
+      return _signInOnce(scopes, timeout, onPrompt, words);
+    }
+    try {
+      return await _signInOnce(
+          [...scopes, kCloudflareOfflineScope], timeout, onPrompt, words);
+    } on CloudflareSignInException catch (e) {
+      if (e.problem == CloudflareSignInProblem.refused &&
+          (e.details ?? '').contains('invalid_scope')) {
+        return _signInOnce(scopes, timeout, onPrompt, words);
+      }
+      rethrow;
+    }
+  }
+
+  Future<CloudflareGrant> _signInOnce(
+    List<String> scopes,
+    Duration timeout,
+    void Function(String url)? onPrompt,
+    SignInWords words,
+  ) async {
     final verifier = _random(64);
     final state = _random(24);
     final server = await _bind();
@@ -192,7 +229,7 @@ class CloudflareOAuth {
         'code': code,
         'redirect_uri': redirect,
         'code_verifier': verifier,
-      });
+      }, asked: scopes);
     } finally {
       if (identical(_listening, server)) _listening = null;
       await server.close(force: true);
@@ -212,8 +249,8 @@ class CloudflareOAuth {
         details: 'no free loopback port');
   }
 
-  Future<String> _awaitCode(HttpServer server, String state,
-      SignInWords words) async {
+  Future<String> _awaitCode(
+      HttpServer server, String state, SignInWords words) async {
     await for (final request in server) {
       if (request.uri.path != '/callback') {
         request.response.statusCode = HttpStatus.notFound;
@@ -259,7 +296,8 @@ class CloudflareOAuth {
     throw CloudflareSignInException(CloudflareSignInProblem.unfinished);
   }
 
-  Future<CloudflareGrant> _exchange(Map<String, String> body) async {
+  Future<CloudflareGrant> _exchange(Map<String, String> body,
+      {List<String> asked = const []}) async {
     final int status;
     final Map<String, dynamic> j;
     final seam = debugTokenEndpoint;
@@ -293,6 +331,126 @@ class CloudflareOAuth {
     return CloudflareGrant(
         accessToken: token,
         idToken: j['id_token'] as String?,
-        refreshToken: j['refresh_token'] as String?);
+        refreshToken: j['refresh_token'] as String?,
+        scopes: j['scope'] is String && (j['scope'] as String).isNotEmpty
+            ? (j['scope'] as String).split(' ')
+            : [
+                for (final a in asked)
+                  if (a != kCloudflareOfflineScope) a
+              ]);
+  }
+
+  /// A new access token from a saved refresh token, with [scopes] if that is
+  /// less than was granted. Null when Cloudflare no longer accepts it
+  /// (expired or revoked): the caller signs in again. Throws `offline` when
+  /// Cloudflare cannot be reached, which says nothing about the token.
+  Future<CloudflareGrant?> refresh(String refreshToken,
+      {List<String>? scopes}) async {
+    try {
+      final g = await _exchange({
+        'client_id': clientId,
+        'grant_type': 'refresh_token',
+        'refresh_token': refreshToken,
+        if (scopes != null) 'scope': scopes.join(' '),
+      }, asked: scopes ?? const []);
+      return CloudflareGrant(
+          accessToken: g.accessToken,
+          idToken: g.idToken,
+          // A refresh may hand out a new one: the old may then be dead.
+          refreshToken: g.refreshToken ?? refreshToken,
+          scopes: g.scopes);
+    } on CloudflareSignInException catch (e) {
+      if (e.problem == CloudflareSignInProblem.offline) rethrow;
+      return null;
+    }
+  }
+
+  /// Tells Cloudflare to stop honouring [token]. Best effort: a device that
+  /// is offline still forgets it.
+  Future<void> revoke(String token) async {
+    try {
+      final req = await _client
+          .postUrl(kCloudflareRevoke)
+          .timeout(const Duration(seconds: 15));
+      // stays-english: an HTTP header
+      req.headers.contentType =
+          ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
+      req.write(
+          Uri(queryParameters: {'client_id': clientId, 'token': token}).query);
+      await (await req.close().timeout(const Duration(seconds: 15)))
+          .drain<void>();
+    } on Object {
+      // Nothing more to do: the saved copy is removed either way.
+    }
+  }
+}
+
+/// The remembered sign-in: only a refresh token, only in the operating
+/// system's password storage. Never in a file, never on a server. Without
+/// such a storage nothing is remembered and every sign-in is a new one.
+class CloudflareSession {
+  CloudflareSession({CloudflareOAuth? oauth}) : _oauth = oauth;
+  final CloudflareOAuth? _oauth;
+  CloudflareOAuth get _o => _oauth ?? CloudflareOAuth();
+
+  static const _key = 'cloudflare-sign-in';
+
+  /// The scopes a stored sign-in holds, null when there is none.
+  static ({String token, List<String> scopes})? saved() {
+    final raw = SecretStore.read(_key);
+    if (raw == null) return null;
+    try {
+      final j = jsonDecode(raw) as Map;
+      final t = j['token'];
+      if (t is! String || t.isEmpty) return null;
+      return (token: t, scopes: [...(j['scopes'] as List).cast<String>()]);
+    } on Object {
+      return null;
+    }
+  }
+
+  static bool get remembered => saved() != null;
+
+  /// Admin includes Edit: a sign-in that can make a Worker can update one.
+  static bool covers(List<String> held, List<String> need) {
+    bool has(String s) =>
+        held.contains(s) ||
+        (s == 'workers-scripts.edit' && held.contains('workers-scripts.admin'));
+    return need.every(has);
+  }
+
+  /// Remember [grant]; false when there is nowhere safe to keep it.
+  static Future<bool> remember(CloudflareGrant grant) async {
+    final t = grant.refreshToken;
+    if (t == null || t.isEmpty) return false;
+    return SecretStore.write(
+        _key, jsonEncode({'token': t, 'scopes': grant.scopes}));
+  }
+
+  /// A working sign-in for [need] without asking the person, or null when
+  /// there is none (nothing kept, kept for less, or no longer accepted).
+  /// Asks for only [need], so an update takes no more than updating needs.
+  Future<CloudflareGrant?> quiet(List<String> need) async {
+    final s = saved();
+    if (s == null || !covers(s.scopes, need)) return null;
+    // Narrowed first; a Cloudflare that will not narrow gives the whole grant.
+    final g =
+        await _o.refresh(s.token, scopes: need) ?? await _o.refresh(s.token);
+    if (g == null) {
+      SecretStore.delete(_key);
+      return null;
+    }
+    if (g.refreshToken != s.token) {
+      await SecretStore.write(
+          _key, jsonEncode({'token': g.refreshToken, 'scopes': s.scopes}));
+    }
+    return g;
+  }
+
+  /// Forget the sign-in here and at Cloudflare.
+  Future<void> signOut() async {
+    final s = saved();
+    SecretStore.delete(_key);
+    if (s != null) await _o.revoke(s.token);
   }
 }

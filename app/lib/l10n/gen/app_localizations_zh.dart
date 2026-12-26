@@ -10004,4 +10004,7 @@ class LZh extends L {
 
   @override
   String get viewerMissingGoOn => '不带它继续';
+
+  @override
+  String get cfSignOut => '退出登录';
 }

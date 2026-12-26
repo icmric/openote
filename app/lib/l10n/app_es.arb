@@ -2731,5 +2731,6 @@
   "serverNotFinishedLost": "Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.",
   "viewerMissingTitle": "No se pudo obtener el visor web",
   "viewerMissingBody": "Sin él, los enlaces para compartir no se pueden abrir en un navegador. Puedes añadirlo más tarde desde Servidor. ¿Continuar sin él?",
-  "viewerMissingGoOn": "Continuar sin él"
+  "viewerMissingGoOn": "Continuar sin él",
+  "cfSignOut": "Cerrar sesión"
 }

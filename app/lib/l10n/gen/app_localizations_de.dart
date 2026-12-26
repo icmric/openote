@@ -10612,4 +10612,7 @@ class LDe extends L {
 
   @override
   String get viewerMissingGoOn => 'Ohne fortfahren';
+
+  @override
+  String get cfSignOut => 'Abmelden';
 }

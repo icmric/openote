@@ -10592,4 +10592,7 @@ class LIt extends L {
 
   @override
   String get viewerMissingGoOn => 'Continua senza';
+
+  @override
+  String get cfSignOut => 'Esci';
 }

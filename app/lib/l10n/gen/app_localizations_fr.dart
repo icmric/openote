@@ -10626,4 +10626,7 @@ class LFr extends L {
 
   @override
   String get viewerMissingGoOn => 'Continuer sans elle';
+
+  @override
+  String get cfSignOut => 'Se déconnecter';
 }

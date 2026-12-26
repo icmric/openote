@@ -10583,4 +10583,7 @@ class LEs extends L {
 
   @override
   String get viewerMissingGoOn => 'Continuar sin él';
+
+  @override
+  String get cfSignOut => 'Cerrar sesión';
 }

@@ -2731,5 +2731,6 @@
   "serverNotFinishedLost": "Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.",
   "viewerMissingTitle": "Non è stato possibile scaricare il visualizzatore web",
   "viewerMissingBody": "Senza, i link di condivisione non si aprono in un browser. Puoi aggiungerlo più tardi da Server. Continuare senza?",
-  "viewerMissingGoOn": "Continua senza"
+  "viewerMissingGoOn": "Continua senza",
+  "cfSignOut": "Esci"
 }

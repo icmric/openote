@@ -2731,5 +2731,6 @@
   "serverNotFinishedLost": "Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.",
   "viewerMissingTitle": "Die Browser-Ansicht konnte nicht geladen werden",
   "viewerMissingBody": "Ohne sie lassen sich Freigabe-Links nicht im Browser öffnen. Du kannst sie später unter Server hinzufügen. Ohne fortfahren?",
-  "viewerMissingGoOn": "Ohne fortfahren"
+  "viewerMissingGoOn": "Ohne fortfahren",
+  "cfSignOut": "Abmelden"
 }

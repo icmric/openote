@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/core/secret_store.dart';
 import 'package:openote/sync/cloudflare_oauth.dart';
 
 const _words = (
@@ -32,7 +33,9 @@ Future<bool> Function(String) _browser(
 }
 
 void main() {
+  setUp(() => SecretStore.debugBackend = {});
   tearDown(() {
+    SecretStore.debugBackend = null;
     CloudflareOAuth.debugOpenBrowser = null;
     CloudflareOAuth.debugTokenEndpoint = null;
   });
@@ -71,7 +74,7 @@ void main() {
     expect(q['client_id'], 'cid');
     expect(q['response_type'], 'code');
     expect(q['code_challenge_method'], 'S256');
-    expect(q['scope'], 'a.read b.write');
+    expect(q['scope'], 'a.read b.write offline_access');
     expect(q['redirect_uri'], startsWith('http://127.0.0.1:5368'));
     expect(q['redirect_uri'], endsWith('/callback'));
     expect(exchanged!['code'], 'the-code');
@@ -96,8 +99,8 @@ void main() {
   });
 
   test('Cloudflare refusing is reported, and no browser is reported', () async {
-    CloudflareOAuth.debugOpenBrowser = _browser(
-        (s) => {'error': 'access_denied', 'state': s.queryParameters['state']!});
+    CloudflareOAuth.debugOpenBrowser = _browser((s) =>
+        {'error': 'access_denied', 'state': s.queryParameters['state']!});
     await expectLater(
         CloudflareOAuth().signIn(words: _words),
         throwsA(isA<CloudflareSignInException>().having(
@@ -122,5 +125,107 @@ void main() {
     await CloudflareOAuth().signIn(words: _words);
     expect(sent!.queryParameters['redirect_uri'],
         isNot(contains(':${kCloudflareLoopbackPorts.first}/')));
+  });
+
+  group('staying signed in', () {
+    const setupHeld = [...kCloudflareSetupScopes];
+
+    Future<CloudflareGrant> signedIn(
+        {String refresh = 'r1', List<String> scopes = setupHeld}) async {
+      CloudflareOAuth.debugOpenBrowser =
+          _browser((s) => {'code': 'c', 'state': s.queryParameters['state']!});
+      CloudflareOAuth.debugTokenEndpoint = (_) async => (
+            200,
+            {
+              'access_token': 'at',
+              'refresh_token': refresh,
+              'scope': scopes.join(' ')
+            }
+          );
+      return CloudflareOAuth().signIn(scopes: scopes, words: _words);
+    }
+
+    test('only a refresh token is kept, in the password storage', () async {
+      final g = await signedIn();
+      expect(await CloudflareSession.remember(g), isTrue);
+      expect(CloudflareSession.saved()!.token, 'r1');
+      expect(SecretStore.debugBackend!.length, 1);
+      // Nothing to keep without one.
+      SecretStore.debugBackend!.clear();
+      expect(
+          await CloudflareSession.remember(
+              const CloudflareGrant(accessToken: 'a')),
+          isFalse);
+      expect(CloudflareSession.remembered, isFalse);
+    });
+
+    test(
+        'a kept sign-in gives a new one without the browser, asking for only '
+        'what is needed, and keeps a new refresh token', () async {
+      await CloudflareSession.remember(await signedIn());
+      Map<String, String>? asked;
+      CloudflareOAuth.debugOpenBrowser = (_) async => fail('no browser');
+      CloudflareOAuth.debugTokenEndpoint = (b) async {
+        asked = b;
+        return (200, {'access_token': 'at2', 'refresh_token': 'r2'});
+      };
+      final g = await CloudflareSession().quiet(kCloudflareUpdateScopes);
+      expect(g!.accessToken, 'at2');
+      expect(asked!['grant_type'], 'refresh_token');
+      expect(asked!['refresh_token'], 'r1');
+      expect(asked!['scope'], kCloudflareUpdateScopes.join(' '));
+      expect(CloudflareSession.saved()!.token, 'r2');
+      // The held scopes stay what the person agreed to, not the narrowed ones.
+      expect(CloudflareSession.saved()!.scopes, setupHeld);
+    });
+
+    test('an update-only sign-in is not used to make a server', () async {
+      await CloudflareSession.remember(
+          await signedIn(scopes: kCloudflareUpdateScopes));
+      CloudflareOAuth.debugTokenEndpoint = (_) async => fail('not asked');
+      expect(await CloudflareSession().quiet(kCloudflareSetupScopes), isNull);
+      expect(CloudflareSession.remembered, isTrue);
+    });
+
+    test('an ended sign-in is forgotten without a word', () async {
+      await CloudflareSession.remember(await signedIn());
+      CloudflareOAuth.debugTokenEndpoint =
+          (_) async => (400, {'error': 'invalid_grant'});
+      expect(await CloudflareSession().quiet(kCloudflareUpdateScopes), isNull);
+      expect(CloudflareSession.remembered, isFalse);
+    });
+
+    test('being offline keeps the sign-in', () async {
+      await CloudflareSession.remember(await signedIn());
+      CloudflareOAuth.debugTokenEndpoint = (_) async => throw 'unreachable';
+      await expectLater(CloudflareSession().quiet(kCloudflareUpdateScopes),
+          throwsA(anything));
+      expect(CloudflareSession.remembered, isTrue);
+    });
+
+    test('a client that cannot stay signed in is asked again without it',
+        () async {
+      final asked = <String>[];
+      CloudflareOAuth.debugOpenBrowser = _browser((s) {
+        asked.add(s.queryParameters['scope']!);
+        return s.queryParameters['scope']!.contains('offline_access')
+            ? {'error': 'invalid_scope', 'error_description': 'offline_access'}
+            : {'code': 'c', 'state': s.queryParameters['state']!};
+      });
+      CloudflareOAuth.debugTokenEndpoint =
+          (_) async => (200, {'access_token': 'at'});
+      final g =
+          await CloudflareOAuth().signIn(scopes: ['a.read'], words: _words);
+      expect(g.accessToken, 'at');
+      expect(asked, ['a.read offline_access', 'a.read']);
+      expect(g.refreshToken, isNull);
+      expect(await CloudflareSession.remember(g), isFalse);
+    });
+
+    test('signing out forgets it here', () async {
+      await CloudflareSession.remember(await signedIn());
+      await CloudflareSession().signOut();
+      expect(CloudflareSession.remembered, isFalse);
+    });
   });
 }

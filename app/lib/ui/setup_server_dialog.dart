@@ -587,19 +587,31 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _checking = true;
     });
     try {
-      final grant = await oauth.signIn(
-          scopes: docker
-              ? kCloudflareDockerScopes
-              : _updating
-                  ? kCloudflareUpdateScopes
-                  : kCloudflareSetupScopes,
-          words: (
-            done: l.graphPageSignedIn,
-            failed: l.graphPageFailed,
-            doneBody: l.graphPageBack,
-            failedBody: l.graphPageClose,
-            open: l.signInPageOpen
-          ));
+      final need = docker
+          ? kCloudflareDockerScopes
+          : _updating
+              ? kCloudflareUpdateScopes
+              : kCloudflareSetupScopes;
+      // A sign-in kept on this device is used without asking; an ended one
+      // is simply asked for again.
+      CloudflareGrant? grant;
+      try {
+        grant = await CloudflareSession(oauth: oauth).quiet(need);
+      } on CloudflareSignInException {
+        grant = null;
+      }
+      if (grant == null) {
+        grant = await oauth.signIn(scopes: need, words: (
+          done: l.graphPageSignedIn,
+          failed: l.graphPageFailed,
+          doneBody: l.graphPageBack,
+          failedBody: l.graphPageClose,
+          open: l.signInPageOpen
+        ));
+        // Only the operating system's password storage; none, none kept.
+        await CloudflareSession.remember(grant);
+        if (mounted) setState(() {});
+      }
       if (docker) {
         await _dkCheckKey(grant.accessToken);
       } else {
@@ -627,6 +639,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (identical(_oauth, oauth)) _oauth = null;
       if (mounted) setState(() => _checking = false);
     }
+  }
+
+  /// Forget the sign-in here and end it at Cloudflare; the next one asks again.
+  Future<void> _signOutCloudflare() async {
+    setState(() => _checking = true);
+    await CloudflareSession().signOut();
+    if (!mounted) return;
+    setState(() {
+      _cf = null;
+      _error = null;
+      _checking = false;
+    });
   }
 
   Future<void> _checkKey(String key) async {
@@ -1441,6 +1465,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   style: OnoteType.small
                       .copyWith(color: context.surfaces.success)),
             ),
+            if (CloudflareSession.remembered)
+              TextButton(
+                  onPressed: _checking ? null : _signOutCloudflare,
+                  child: Text(l.cfSignOut)),
           ]),
         ),
       if (_checking) ...[
@@ -1567,6 +1595,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                 style:
                     OnoteType.small.copyWith(color: context.surfaces.success)),
           ),
+          if (CloudflareSession.remembered)
+            TextButton(
+                onPressed: _checking ? null : _signOutCloudflare,
+                child: Text(l.cfSignOut)),
         ]),
       if (_checking) ...[
         const SizedBox(height: 8),

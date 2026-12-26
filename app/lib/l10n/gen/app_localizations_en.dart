@@ -10481,4 +10481,7 @@ class LEn extends L {
 
   @override
   String get viewerMissingGoOn => 'Carry on without it';
+
+  @override
+  String get cfSignOut => 'Sign out';
 }

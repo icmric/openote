@@ -16499,6 +16499,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Carry on without it'**
   String get viewerMissingGoOn;
+
+  /// Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cfSignOut;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

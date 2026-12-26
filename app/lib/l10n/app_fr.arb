@@ -2731,5 +2731,6 @@
   "serverNotFinishedLost": "Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.",
   "viewerMissingTitle": "La vue web n’a pas pu être récupérée",
   "viewerMissingBody": "Sans elle, les liens de partage ne peuvent pas s’ouvrir dans un navigateur. Vous pourrez l’ajouter plus tard depuis Serveur. Continuer sans elle ?",
-  "viewerMissingGoOn": "Continuer sans elle"
+  "viewerMissingGoOn": "Continuer sans elle",
+  "cfSignOut": "Se déconnecter"
 }

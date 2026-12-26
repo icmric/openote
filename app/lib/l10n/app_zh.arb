@@ -2731,5 +2731,6 @@
   "serverNotFinishedLost": "这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。",
   "viewerMissingTitle": "无法获取网页查看器",
   "viewerMissingBody": "没有它，分享链接无法在浏览器中打开。你可以稍后在“服务器”中添加。要不带它继续吗？",
-  "viewerMissingGoOn": "不带它继续"
+  "viewerMissingGoOn": "不带它继续",
+  "cfSignOut": "退出登录"
 }

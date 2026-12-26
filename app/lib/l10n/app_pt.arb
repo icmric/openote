@@ -2731,5 +2731,6 @@
   "serverNotFinishedLost": "Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.",
   "viewerMissingTitle": "Não foi possível obter o visualizador web",
   "viewerMissingBody": "Sem ele, as ligações de partilha não abrem no navegador. Podes adicioná-lo mais tarde em Servidor. Continuar sem ele?",
-  "viewerMissingGoOn": "Continuar sem ele"
+  "viewerMissingGoOn": "Continuar sem ele",
+  "cfSignOut": "Terminar sessão"
 }

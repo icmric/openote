@@ -10563,4 +10563,7 @@ class LPt extends L {
 
   @override
   String get viewerMissingGoOn => 'Continuar sem ele';
+
+  @override
+  String get cfSignOut => 'Terminar sessão';
 }
