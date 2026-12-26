@@ -89,6 +89,12 @@ const DEVICE_DOC_LIMIT = 64 * 1024;
 type R = Route<NotebookActor, Caller | null>;
 const routes: R[] = [
   { method: 'PUT', path: '/api/v1/n/:id/_access', auth: 'internal', handle: (a, req) => a.putAccess(req) },
+  { method: 'POST', path: '/api/v1/n/:id/_pin', auth: 'internal', handle: async (a, req) => {
+      const b = (await req.json()) as { file?: unknown; reason?: unknown };
+      if (typeof b.file !== 'string' || typeof b.reason !== 'string') return json({ error: 'bad_request' }, 400);
+      const f = files.pinFile(a, b.file, b.reason);
+      return f ? json({ ok: true, ...f }) : json({ error: 'not_found' }, 404);
+    } },
   { method: 'POST', path: '/api/v1/n/:id/_export', auth: 'internal', handle: async (a, req) => json(await exportNotebook(a.env, ((await req.json()) as { cursor: NbCursor | null }).cursor)) },
   { method: 'POST', path: '/api/v1/n/:id/_import', auth: 'internal', handle: async (a, req) => {
       const b = (await req.json()) as { records?: unknown; finish?: boolean };

@@ -682,5 +682,17 @@ ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `
 -- additive
 UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
+-- What each hand-in held (feedback design): the page as handed in, a file in the member's own notebook that the
+-- server keeps (pins) so it cannot be let go or replaced. A hand-in again makes the next one; none is overwritten.
+CREATE TABLE handout_submission (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  notebook_id TEXT NOT NULL,
+  file_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id, n)
+);
 `,
 ];
