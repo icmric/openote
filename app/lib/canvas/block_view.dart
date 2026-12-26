@@ -22,6 +22,7 @@ import '../editor/table_block_view.dart';
 import '../editor/text_block_view.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/ray_measures.dart' show drawnRound;
 import '../state/app_state.dart';
 import '../state/number_line_ops.dart';
 import '../theme/onote_theme.dart';
@@ -1076,7 +1077,10 @@ class _BlockViewState extends State<BlockView> {
     // Only the edge and the name of a frame can be pressed: inside it are the
     // page and what is on it.
     final isFrame =
-        isShape && FlowShape.ofBlock(b) == FlowShape.frame && !editing;
+        isShape &&
+            !editing &&
+            // Nor can the thin lines round a ray diagram that is measured.
+            (FlowShape.ofBlock(b) == FlowShape.frame || drawnRound(b));
     final body = MouseRegion(
       hitTestBehavior: isFrame ? HitTestBehavior.deferToChild : null,
       onEnter: (_) => _setHover(body: true),

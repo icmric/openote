@@ -2937,5 +2937,8 @@
   "reviewNoOne": "Noch niemand in diesem Team kann prüfen.",
   "reviewSend": "Senden",
   "reviewDone": "Zur Prüfung gesendet",
-  "reviewFailed": "Das Senden hat nicht geklappt. Versuche es noch einmal."
+  "reviewFailed": "Das Senden hat nicht geklappt. Versuche es noch einmal.",
+  "rayMeasures": "Maße",
+  "rayReal": "Reell",
+  "rayVirtual": "Virtuell"
 }

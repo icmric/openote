@@ -615,6 +615,8 @@ DiagramKind? diagramKindOf(Block b) => DiagramKind.of(b.content['diagram']);
 List<FlowPart> partsFor(Block b) {
   // The line and its numbers are not points on it.
   if (b.content['line'] case final String r when r != 'point') return const [];
+  // Nor is what light goes through anything but that.
+  if (b.content['ray'] case final String r when r != 'optic') return const [];
   final part = FlowPart.of(b), kind = diagramKindOf(b);
   if (kind == null) {
     return b.content['layout'] == null || part != null ? _flowParts : const [];

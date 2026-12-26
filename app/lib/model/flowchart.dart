@@ -242,6 +242,8 @@ void relinkFlow(Iterable<Block> blocks, Map<String, String> oldToNew) {
           ..remove('ray')
           ..remove('optics')
           ..remove('scale')
+          ..remove('measure')
+          ..remove('key')
           ..removeWhere((k, v) =>
               k == 'line' && v != 'point' && v != 'span' || k == 'tick' || k == 'said'))
         : {...b.content, 'whole': fresh[whole as Object] ??= newId()};

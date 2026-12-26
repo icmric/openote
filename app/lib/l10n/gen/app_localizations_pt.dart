@@ -11163,4 +11163,13 @@ class LPt extends L {
 
   @override
   String get reviewFailed => 'Não foi possível enviar. Tenta de novo.';
+
+  @override
+  String get rayMeasures => 'Medidas';
+
+  @override
+  String get rayReal => 'Real';
+
+  @override
+  String get rayVirtual => 'Virtual';
 }

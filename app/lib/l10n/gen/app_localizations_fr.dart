@@ -11226,4 +11226,13 @@ class LFr extends L {
 
   @override
   String get reviewFailed => 'L’envoi a échoué. Réessaie.';
+
+  @override
+  String get rayMeasures => 'Mesures';
+
+  @override
+  String get rayReal => 'Réelle';
+
+  @override
+  String get rayVirtual => 'Virtuelle';
 }

@@ -2937,5 +2937,8 @@
   "reviewNoOne": "Personne dans cette équipe ne peut encore relire.",
   "reviewSend": "Envoyer",
   "reviewDone": "Envoyée pour relecture",
-  "reviewFailed": "L’envoi a échoué. Réessaie."
+  "reviewFailed": "L’envoi a échoué. Réessaie.",
+  "rayMeasures": "Mesures",
+  "rayReal": "Réelle",
+  "rayVirtual": "Virtuelle"
 }

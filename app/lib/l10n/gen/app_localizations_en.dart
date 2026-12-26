@@ -11080,4 +11080,13 @@ class LEn extends L {
 
   @override
   String get reviewFailed => 'It could not be sent. Try again.';
+
+  @override
+  String get rayMeasures => 'Measurements';
+
+  @override
+  String get rayReal => 'Real';
+
+  @override
+  String get rayVirtual => 'Virtual';
 }

@@ -29,6 +29,7 @@ import '../model/card_upgrade.dart' show cardIdOf;
 import '../model/flowchart.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
+import '../model/ray_measures.dart' show kMeasure;
 import '../model/page_stats.dart' show plainTextOf;
 import '../model/tags.dart';
 
@@ -265,7 +266,10 @@ List<Flashcard> cardsFromBlock(Block block, String pageId, String pageTitle,
 
 /// What a flashcard made from the shape [b] answers. Empty for none.
 String shapeAnswer(Block b) =>
-    b.type != BlockType.shape || FlowShape.ofBlock(b) == FlowShape.frame
+    b.type != BlockType.shape ||
+            FlowShape.ofBlock(b) == FlowShape.frame ||
+            // Worked out, and not something to learn.
+            '${b.content['ray']}'.startsWith(kMeasure)
         ? ''
         : plainTextOf(flowPictureIn(b)?.words ?? '${b.content['text'] ?? ''}')
             .trim();

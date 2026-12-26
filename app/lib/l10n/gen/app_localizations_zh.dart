@@ -10592,4 +10592,13 @@ class LZh extends L {
 
   @override
   String get reviewFailed => '发送失败。请再试一次。';
+
+  @override
+  String get rayMeasures => '测量';
+
+  @override
+  String get rayReal => '实像';
+
+  @override
+  String get rayVirtual => '虚像';
 }

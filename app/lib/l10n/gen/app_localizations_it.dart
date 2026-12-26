@@ -11192,4 +11192,13 @@ class LIt extends L {
 
   @override
   String get reviewFailed => 'Non è stato possibile inviarla. Riprova.';
+
+  @override
+  String get rayMeasures => 'Misure';
+
+  @override
+  String get rayReal => 'Reale';
+
+  @override
+  String get rayVirtual => 'Virtuale';
 }

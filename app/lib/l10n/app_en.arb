@@ -14591,5 +14591,17 @@
   "reviewDone": "Sent for review",
   "@reviewDone": {"description": "Toast after a page was sent for review."},
   "reviewFailed": "It could not be sent. Try again.",
-  "@reviewFailed": {"description": "Shown when sending a page for review failed."}
+  "@reviewFailed": {"description": "Shown when sending a page for review failed."},
+  "rayMeasures": "Measurements",
+  "@rayMeasures": {
+    "description": "Turns distances and angles on a ray diagram on or off"
+  },
+  "rayReal": "Real",
+  "@rayReal": {
+    "description": "Physics: a real image, one light goes through"
+  },
+  "rayVirtual": "Virtual",
+  "@rayVirtual": {
+    "description": "Physics: a virtual image, one light only seems to come from"
+  }
 }

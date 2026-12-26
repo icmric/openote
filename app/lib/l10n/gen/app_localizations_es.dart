@@ -11183,4 +11183,13 @@ class LEs extends L {
 
   @override
   String get reviewFailed => 'No se pudo enviar. Inténtalo de nuevo.';
+
+  @override
+  String get rayMeasures => 'Medidas';
+
+  @override
+  String get rayReal => 'Real';
+
+  @override
+  String get rayVirtual => 'Virtual';
 }

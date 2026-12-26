@@ -22,6 +22,7 @@ import '../model/flow_look.dart';
 import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/ray_measures.dart' show drawnRoundBy;
 import '../model/drawing.dart' show Tint;
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -401,6 +402,9 @@ class _RenderFlowShape extends RenderShiftedBox {
   /// it, or behind it.
   @override
   bool hitTestSelf(Offset position) =>
+      !drawnRoundBy(_w.said) && _hitsShape(position);
+
+  bool _hitsShape(Offset position) =>
       _w.look.kind != FlowShape.frame ||
       (_w.look.turned
           ? position.dx < (_w.look.band ?? 30)
