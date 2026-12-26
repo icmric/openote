@@ -752,6 +752,39 @@ void main() {
             .having((e) => e.code, 'code', 'no_account')));
   });
 
+  test(
+      'a server on an own address is updated from its address: found by the '
+      'address, keeps its session key and its domain', () async {
+    final first = setupWith(_Api('good-key', base: cf.base));
+    await first.checkKey();
+    await first.findServers();
+    final plan =
+        await first.planNew('notes', zone: (id: 'z1', name: 'example.com'));
+    first
+      ..name = plan.name
+      ..hostname = plan.hostname
+      ..zoneId = plan.zoneId
+      ..mustBeNew = true;
+    await first.run();
+    final key = cf.secrets['SESSION_KEY'];
+    expect(cf.domains['notes.example.com'], isNotNull);
+
+    // Later, from the server's own page: sign in, find the Worker by address.
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.findServers();
+    final found = await s.checkAddress('z1', 'notes.example.com');
+    expect(found.state, AddressState.existing);
+    s
+      ..name = found.owner!
+      ..hostname = 'notes.example.com'
+      ..zoneId = 'z1';
+    await s.run();
+    expect(cf.secrets['SESSION_KEY'], key, reason: 'nobody is signed out');
+    expect(cf.domains['notes.example.com'], found.owner);
+    expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+  });
+
   test('Update on one server finds only that Worker, by its address', () {
     expect(
         workerNameOfAddress('https://openote-2.eric.workers.dev'), 'openote-2');
