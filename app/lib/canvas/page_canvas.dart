@@ -28,6 +28,7 @@ import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/diagram_blocks.dart' show isFrame;
 import '../state/app_state.dart';
+import '../state/diagram_follow.dart';
 import '../state/flowchart_ops.dart';
 import '../ui/flow_choices.dart';
 import '../ui/look_strips.dart';
@@ -1974,6 +1975,8 @@ class _PageCanvasState extends State<PageCanvas> {
           () => app.walkDiagram(flow)),
       if (app.canTidy(flow))
         (Icons.account_tree_outlined, l.flowTidy, () => app.tidyDiagram(flow)),
+      if (app.rayAxisOf(flow) case final axis?)
+        (Icons.straighten, l.rayMeasures, () => app.toggleMeasures(axis)),
       if (app.canTurn(flow))
         (Icons.rotate_90_degrees_cw_outlined, l.flowTurn,
           () => app.turnFlowParts(flow)),

@@ -17,6 +17,7 @@ import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/number_line.dart' show LineScale;
+import '../model/ray_measures.dart' show kMeasure;
 import '../state/app_state.dart';
 import '../state/diagram_blocks.dart' show wholeIds;
 import '../state/flow_magnet.dart';
@@ -724,6 +725,8 @@ class _FlowHandlesState extends State<FlowHandles>
   // ── An arrow ───────────────────────────────────────────────────────────
 
   List<Widget> _arrowEnds(BuildContext context, Block arrow, Color primary) {
+    // A distance goes from what it is of to what it is to.
+    if ('${arrow.content['ray']}'.startsWith(kMeasure)) return const [];
     final path = app.flow.pathOf(arrow);
     return [
       for (final start in const [true, false])

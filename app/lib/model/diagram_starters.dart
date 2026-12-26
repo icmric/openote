@@ -372,7 +372,7 @@ List<List<double>> standingPath({bool down = false}) => [
 /// Light from a thing at twice the focal length, through a lens.
 DiagramPlan raysStarter() {
   final p = _Put(DiagramKind.rays);
-  const wide = 500.0, y = 110.0, lens = 250.0, f = 85.0, high = 60.0;
+  const wide = 500.0, y = 110.0, lens = 250.0, f = 85.0, high = 59.5;
   // Where everything goes is worked out from these three once they are on the
   // page (`placeRays`): the line, the lens and the thing it is of.
   final axis = p.symbol(axisPath(wide, const [lens - f, lens + f]), 0, y - 7, wide, 14,

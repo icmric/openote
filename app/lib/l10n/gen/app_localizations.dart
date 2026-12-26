@@ -17345,6 +17345,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save'**
   String get layoutSaveButton;
+
+  /// Turns distances and angles on a ray diagram on or off
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get rayMeasures;
+
+  /// Physics: a real image, one light goes through
+  ///
+  /// In en, this message translates to:
+  /// **'Real'**
+  String get rayReal;
+
+  /// Physics: a virtual image, one light only seems to come from
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual'**
+  String get rayVirtual;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

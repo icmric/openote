@@ -2873,5 +2873,8 @@
   "layoutSaveTitle": "Enregistrer comme modèle",
   "layoutForEveryone": "Pour tout le monde",
   "layoutNameHint": "Nom du modèle",
-  "layoutSaveButton": "Enregistrer"
+  "layoutSaveButton": "Enregistrer",
+  "rayMeasures": "Mesures",
+  "rayReal": "Réelle",
+  "rayVirtual": "Virtuelle"
 }

@@ -2873,5 +2873,8 @@
   "layoutSaveTitle": "Als Vorlage speichern",
   "layoutForEveryone": "Für alle",
   "layoutNameHint": "Name der Vorlage",
-  "layoutSaveButton": "Speichern"
+  "layoutSaveButton": "Speichern",
+  "rayMeasures": "Maße",
+  "rayReal": "Reell",
+  "rayVirtual": "Virtuell"
 }

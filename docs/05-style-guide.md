@@ -1679,6 +1679,13 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   a focus each move the rest as the light would, and the line between them
   moves all of it. The thing goes onto a focus, or twice as far out, when it is
   near. Ctrl leaves it free.
+- **A ruler on its bar measures a ray diagram**, and takes that away again (owner,
+  26 December). Distances are thin lines under it, the shortest first. Beside the
+  image are *Real* or *Virtual*, how many times as large it is and how tall. Angles
+  are a thin arc and a number. All of it is 12 px in `textSecondary`, clear of the
+  rays, with no letters such as *u* or *v*, which differ between countries. Write
+  over a distance or a height and the diagram becomes that. While it is measured,
+  dragging goes in halves of a centimetre.
 - **A number line** is one thing with one frame. Drag the line or a number to move
   all of it, and a point to move that along the line, onto a number when it is
   near one. In between it has its value over it. A pill at each end is pulled

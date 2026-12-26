@@ -22,6 +22,7 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | What each kind is made of: gates, components, lenses | `model/flow_parts.dart` |
 | What works itself out: the rays, the critical path, the other answer | `state/diagram_follow.dart`, `model/ray_optics.dart`, `model/critical_path.dart`, `model/answers.dart` |
 | What each kind's arrows can say | `model/arrow_sorts.dart` |
+| Distances and angles on a ray diagram | `model/ray_measures.dart` |
 | A number line | `model/number_line.dart`, `state/number_line_ops.dart` |
 | Going into line, and one outline becoming another | `state/flow_magnet.dart`, `canvas/flow_morph.dart` |
 | Tidy and every other layout | `model/diagram_layout.dart` |

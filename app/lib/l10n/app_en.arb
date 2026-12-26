@@ -14463,5 +14463,17 @@
   "layoutSaveButton": "Save",
   "@layoutSaveButton": {
     "description": "Button that saves a layout."
+  },
+  "rayMeasures": "Measurements",
+  "@rayMeasures": {
+    "description": "Turns distances and angles on a ray diagram on or off"
+  },
+  "rayReal": "Real",
+  "@rayReal": {
+    "description": "Physics: a real image, one light goes through"
+  },
+  "rayVirtual": "Virtual",
+  "@rayVirtual": {
+    "description": "Physics: a virtual image, one light only seems to come from"
   }
 }

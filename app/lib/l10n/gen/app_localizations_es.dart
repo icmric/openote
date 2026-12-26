@@ -11040,4 +11040,13 @@ class LEs extends L {
 
   @override
   String get layoutSaveButton => 'Guardar';
+
+  @override
+  String get rayMeasures => 'Medidas';
+
+  @override
+  String get rayReal => 'Real';
+
+  @override
+  String get rayVirtual => 'Virtual';
 }

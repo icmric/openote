@@ -11070,4 +11070,13 @@ class LDe extends L {
 
   @override
   String get layoutSaveButton => 'Speichern';
+
+  @override
+  String get rayMeasures => 'Maße';
+
+  @override
+  String get rayReal => 'Reell';
+
+  @override
+  String get rayVirtual => 'Virtuell';
 }

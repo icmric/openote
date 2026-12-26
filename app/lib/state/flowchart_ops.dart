@@ -808,6 +808,7 @@ extension FlowchartOps on AppState {
 
   /// The sides of [b] that something can be added on.
   Set<FlowSide> sidesOf(Block b) {
+    if (b.content['ray'] != null) return const {};
     if (numberLineOf(b) != null) {
       return switch (lineRole(b)) {
         'axis' => const {FlowSide.left, FlowSide.top, FlowSide.right},

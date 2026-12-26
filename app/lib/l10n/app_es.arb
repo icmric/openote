@@ -2873,5 +2873,8 @@
   "layoutSaveTitle": "Guardar como diseño",
   "layoutForEveryone": "Para todos",
   "layoutNameHint": "Nombre del diseño",
-  "layoutSaveButton": "Guardar"
+  "layoutSaveButton": "Guardar",
+  "rayMeasures": "Medidas",
+  "rayReal": "Real",
+  "rayVirtual": "Virtual"
 }

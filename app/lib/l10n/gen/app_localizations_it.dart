@@ -11049,4 +11049,13 @@ class LIt extends L {
 
   @override
   String get layoutSaveButton => 'Salva';
+
+  @override
+  String get rayMeasures => 'Misure';
+
+  @override
+  String get rayReal => 'Reale';
+
+  @override
+  String get rayVirtual => 'Virtuale';
 }

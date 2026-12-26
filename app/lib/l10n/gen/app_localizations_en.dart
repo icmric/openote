@@ -10938,4 +10938,13 @@ class LEn extends L {
 
   @override
   String get layoutSaveButton => 'Save';
+
+  @override
+  String get rayMeasures => 'Measurements';
+
+  @override
+  String get rayReal => 'Real';
+
+  @override
+  String get rayVirtual => 'Virtual';
 }

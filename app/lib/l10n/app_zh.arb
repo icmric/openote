@@ -2873,5 +2873,8 @@
   "layoutSaveTitle": "保存为模板",
   "layoutForEveryone": "对所有人",
   "layoutNameHint": "模板名称",
-  "layoutSaveButton": "保存"
+  "layoutSaveButton": "保存",
+  "rayMeasures": "测量",
+  "rayReal": "实像",
+  "rayVirtual": "虚像"
 }

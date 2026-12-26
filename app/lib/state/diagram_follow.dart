@@ -17,8 +17,11 @@ import '../model/diagram_starters.dart';
 import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/number_line.dart' show numberIn;
+import '../model/ray_measures.dart';
 import '../model/ray_optics.dart';
 import 'app_state.dart';
+import 'diagram_blocks.dart' show flowShapeBlock;
 import 'flowchart_ops.dart';
 import 'number_line_ops.dart';
 
@@ -56,7 +59,12 @@ extension DiagramFollow on AppState {
   static String? _roleOf(Block b) =>
       b.content['ray'] as String? ?? lineRole(b);
 
-  static const _carriers = {'axis', 'number', 'value'};
+  /// Whether taking [b] takes all of the diagram.
+  static bool _carries(Block b) {
+    final r = _roleOf(b);
+    return const {'axis', 'number', 'value'}.contains(r) ||
+        r != null && r.startsWith(kMeasure);
+  }
 
   /// What goes with [ids] when they are moved: everything on a line the rest
   /// stands on, and with what joins two points, those.
@@ -64,7 +72,7 @@ extension DiagramFollow on AppState {
     final wholes = {
       for (final b in blocks)
         if (ids.contains(b.id) &&
-            _carriers.contains(_roleOf(b)) &&
+            _carries(b) &&
             b.content['whole'] != null)
           b.content['whole']
     };
@@ -87,7 +95,7 @@ extension DiagramFollow on AppState {
         if (carried.contains(b.id) && !b.locked) b
     ];
     if (mine.isEmpty ||
-        mine.any((b) => _roleOf(b) == null || _carriers.contains(_roleOf(b)))) {
+        mine.any((b) => _roleOf(b) == null || _carries(b))) {
       return null;
     }
     return {for (final b in mine) b.id: Offset(b.x, b.y)};
@@ -100,10 +108,23 @@ extension DiagramFollow on AppState {
       final at = from[b.id];
       if (at == null || b.type != BlockType.shape) continue;
       b.x = at.dx + by.dx;
+      if (!snapOverride && b.content['ray'] != null) _toMeasure(b);
       if (!snapOverride && b.content['ray'] == 'object') _toFocus(b);
       if (!snapOverride && lineRole(b) == 'point') snapToNumber(b);
     }
     followDiagrams();
+  }
+
+  /// Where distances are shown they go in halves of a centimetre.
+  void _toMeasure(Block b) {
+    Block? part(String r) => blocks
+        .where((o) => o.content['ray'] == r && o.content['whole'] == b.content['whole'])
+        .firstOrNull;
+    final optic = part('optic');
+    if (part('axis')?.content['measure'] != true || optic == null || optic == b) return;
+    const half = kRayCm / 2;
+    final x = blockRect(optic).center.dx, off = b.x + b.w / 2 - x;
+    b.x = x + (off / half).round() * half - b.w / 2;
   }
 
   /// A thing near a focus, or twice as far off, is put on it: that is where
@@ -119,6 +140,21 @@ extension DiagramFollow on AppState {
     for (final to in [x - f, x - 2 * f, x + f, x + 2 * f]) {
       if ((b.x + b.w / 2 - to).abs() < 5 / canvas.scale) b.x = to - b.w / 2;
     }
+  }
+
+  void _box(Block b, Rect r) {
+    if ((b.x - r.left).abs() < .05 &&
+        (b.y - r.top).abs() < .05 &&
+        (b.w - r.width).abs() < .05 &&
+        ((b.h ?? 0) - r.height).abs() < .05) {
+      return;
+    }
+    b
+      ..x = r.left
+      ..y = r.top
+      ..w = r.width
+      ..h = r.height
+      ..updatedAt = nowMs();
   }
 
   void _set(Block b, Map<String, dynamic> put, [Set<String> drop = const {}]) {
@@ -218,9 +254,36 @@ extension DiagramFollow on AppState {
             role[r] == null ? 0 : blockRect(role[r]!).height.roundToDouble(),
         ];
     final at = now(), before = had['at'];
+    final measured = axis.content['measure'] == true;
+    final marks = {
+      for (final e in role.entries)
+        if (e.key.startsWith(kMeasure)) e.key: e.value
+    };
+    // What somebody has written over one of them, once they are done.
+    var comma = had['comma'] == true;
+    final wrote = <String, double>{};
+    for (final MapEntry(key: r, value: b) in marks.entries) {
+      if (b.id == editingBlockId) {
+        waitingToFollow = b.id;
+        continue;
+      }
+      final text = '${b.content['text'] ?? ''}';
+      if (text == b.content['said'] ||
+          !const {'f', 'u', 'v', 'hu'}.contains(r.substring(kMeasure.length))) {
+        continue;
+      }
+      final v = numberIn(measureIn(text));
+      if (v == null || v <= 0) continue;
+      wrote[r.substring(kMeasure.length)] = v * kRayCm;
+      comma = text.contains(',') || comma && !text.contains('.');
+      // Its own again.
+      _set(b, {'said': text, 'key': ''});
+    }
     bool moved(int i) =>
         before is List && before.length == at.length && before[i] != at[i];
     if (before is List &&
+        !measured &&
+        marks.isEmpty &&
         had['with'] == part.name &&
         ![for (var i = 0; i < at.length; i++) i].any(moved) &&
         (blockRect(optic).center.dy - y).abs() < .6 &&
@@ -250,6 +313,14 @@ extension DiagramFollow on AppState {
         if (by > .02) tall = blockRect(image).height / by;
       }
     }
+    if (wrote['f'] case final v?) f = v.clamp(24.0, 600.0);
+    if (wrote['u'] case final v?) away = v;
+    if (wrote['hu'] case final v?) tall = v;
+    if (wrote['v'] case final v? when image != null) {
+      // On the side it is on already.
+      final u = awayFor(part, (mid(image) - x) * right < 0 ? -v : v, f);
+      if (u != null) away = u;
+    }
     away = math.max(10, away);
     tall = tall.clamp(8.0, 600.0);
     final half = glass.height / 2;
@@ -259,21 +330,6 @@ extension DiagramFollow on AppState {
     final put = [for (final r in had['put'] is List ? had['put'] as List : role.keys) '$r'];
     final gone = <String>{};
     Offset on(double along, double up) => Offset(x + along * right, y - up);
-    void box(Block b, Rect r) {
-      if ((b.x - r.left).abs() < .05 &&
-          (b.y - r.top).abs() < .05 &&
-          (b.w - r.width).abs() < .05 &&
-          ((b.h ?? 0) - r.height).abs() < .05) {
-        return;
-      }
-      b
-        ..x = r.left
-        ..y = r.top
-        ..w = r.width
-        ..h = r.height
-        ..updatedAt = nowMs();
-    }
-
     // [r]'s block, made from [like] where there has not been one. Null where
     // somebody took it away.
     Block? one(String r, Block? like) {
@@ -298,7 +354,7 @@ extension DiagramFollow on AppState {
       if (b != null) gone.add(b.id);
     }
 
-    box(optic, Rect.fromCenter(center: Offset(x, y), width: glass.width, height: glass.height));
+    _box(optic, Rect.fromCenter(center: Offset(x, y), width: glass.width, height: glass.height));
     final path = part.pathAt();
     final facing = right > 0
         ? path
@@ -310,14 +366,14 @@ extension DiagramFollow on AppState {
       _set(optic, {'path': facing});
     }
     final wide = blockRect(thing).width;
-    box(thing, Rect.fromLTWH(on(-away, 0).dx - wide / 2, y - tall, wide, tall));
+    _box(thing, Rect.fromLTWH(on(-away, 0).dx - wide / 2, y - tall, wide, tall));
 
     final there = seen.image;
     if (there == null) {
       none('image');
     } else if (one('image', thing) case final b?) {
       final down = there.tall < 0, h = math.max(2.0, there.tall.abs());
-      box(b, Rect.fromLTWH(on(there.along, 0).dx - wide / 2, down ? y : y - h, wide, h));
+      _box(b, Rect.fromLTWH(on(there.along, 0).dx - wide / 2, down ? y : y - h, wide, h));
       final virtual = seen.rays.first.back != null;
       final drawn = standingPath(down: down);
       if ('${b.content['path']}' != '$drawn' || (b.content['dash'] == true) != virtual) {
@@ -336,7 +392,7 @@ extension DiagramFollow on AppState {
             final label = one(r, role[r == 'near' ? 'far' : 'near']);
             if (label != null) {
               final size = blockRect(label).size;
-              box(label, Rect.fromLTWH(on(d, 0).dx - size.width / 2,
+              _box(label, Rect.fromLTWH(on(d, 0).dx - size.width / 2,
                   r == 'near' ? y + 8 : y - 8 - size.height, size.width, size.height));
             }
             return on(d, 0).dx;
@@ -348,7 +404,7 @@ extension DiagramFollow on AppState {
       if (there != null) ...[on(there.along, 0).dx - 60, on(there.along, 0).dx + 60],
     ];
     final left = math.max(0.0, reach.reduce(math.min)), stop = reach.reduce(math.max);
-    box(axis, Rect.fromLTRB(left, line.top, stop, line.bottom));
+    _box(axis, Rect.fromLTRB(left, line.top, stop, line.bottom));
     final ruled = axisPath(stop - left, [
       for (final d in shown)
         if (d != null) d - left,
@@ -400,6 +456,21 @@ extension DiagramFollow on AppState {
             end(tip.$1, on(ray.back!.dx, ray.back!.dy), tip.$2));
       }
     }
+    if (measured) {
+      final says = strings;
+      final all = measuresOf(part, seen,
+          away: away, tall: tall, focus: f, half: half, comma: comma,
+          real: says.rayReal, virtual: says.rayVirtual);
+      _measure(axis, role, put, all, on);
+      final said = {for (final m in all.marks) m.role, '${kMeasure}lines', '${kMeasure}arcs'};
+      for (final r in marks.keys) {
+        if (!said.contains(r)) none(r);
+      }
+    } else {
+      for (final r in {...marks.keys, for (final r in put) if (r.startsWith(kMeasure)) r}) {
+        none(r);
+      }
+    }
     if (gone.isNotEmpty) {
       blocks.removeWhere((b) => gone.contains(b.id));
       selectedIds.removeAll(gone);
@@ -409,9 +480,9 @@ extension DiagramFollow on AppState {
       if (c.type == BlockType.connector) framedArrow(c, flow.pathOf(c));
     }
     final base = blockRect(axis).left;
-    _set(axis, {
-      'optics': {
+    final optics = {
         'f': f,
+        if (comma) 'comma': true,
         'with': part.name,
         'at': [
           for (final v in [
@@ -423,7 +494,115 @@ extension DiagramFollow on AppState {
             role[r] == null ? 0.0 : blockRect(role[r]!).height.roundToDouble(),
         ],
         'put': put,
-      },
-    });
+    };
+    if ('${axis.content['optics']}' != '$optics') _set(axis, {'optics': optics});
+  }
+
+  /// Puts what [all] says on the page. One somebody has taken away stays away
+  /// ([put]) until measuring is turned off and on.
+  void _measure(Block axis, Map<String, Block> role, List<String> put,
+      RayMeasures all, Offset Function(double along, double up) on) {
+    Offset at(Offset p) => on(p.dx, p.dy);
+    Block? one(String r, Block Function() made) {
+      if (role[r] case final b?) return b;
+      if (put.contains(r)) return null;
+      final b = made();
+      b
+        ..z = axis.z
+        ..content = {
+          ...b.content,
+          for (final k in const ['layout', 'diagram', 'whole'])
+            if (axis.content[k] case final v?) k: v,
+          'ray': r,
+        };
+      put.add(r);
+      // Drawings go under everything, and words over it.
+      final drawn = r == '${kMeasure}lines' || r == '${kMeasure}arcs';
+      blocks.insert(drawn ? blocks.indexOf(axis) : blocks.length, b);
+      return role[r] = b;
+    }
+
+    for (final m in all.marks) {
+      final b = one(
+          m.role,
+          () => m.to == null
+              ? (flowShapeBlock(FlowShape.words, const Rect.fromLTWH(0, 0, 64, 24))
+                ..content = {
+                  'shape': FlowShape.words.wire, 'text': '', 'said': '', //
+                  'textColor': 'soft', 'fontSize': 12, 'pad': [0, 0],
+                })
+              : Block(type: BlockType.connector, x: 0, y: 0, content: {
+                  'text': '', 'said': '', 'route': 'straight', 'lineWidth': 1, //
+                  'tips': ['arrow', 'arrow'], 'tipSize': 6, 'heads': 'both', 'fontSize': 12,
+                }));
+      if (b == null) continue;
+      // What somebody has written that is not a measure is theirs.
+      if (b.id != editingBlockId &&
+          b.content['text'] == b.content['said'] &&
+          b.content['key'] != m.key) {
+        _set(b, {'text': m.says, 'said': m.says, 'key': m.key});
+      }
+      if (m.to case final to?) {
+        final ends = [at(m.at), at(to)]..sort((a, b) => a.dx.compareTo(b.dx));
+        final from = FlowEnd(at: ends.first).toJson(), till = FlowEnd(at: ends.last).toJson();
+        if ('${b.content['from']}${b.content['to']}' != '$from$till') {
+          _set(b, {'from': from, 'to': till});
+        }
+      } else {
+        // As large as its words.
+        final said = '${b.content['text']}'.split('\n');
+        final wide = said.map((s) => s.runes.fold(0.0, (w, c) => w + (c > 0x2e80 ? 13 : 7)));
+        _box(b, Rect.fromCenter(
+            center: at(m.at), width: wide.reduce(math.max) + 18, height: 16.0 * said.length));
+      }
+    }
+    for (final (r, runs) in [('lines', all.lines), ('arcs', all.arcs)]) {
+      if (runs.isEmpty) continue;
+      final b = one(
+          '$kMeasure$r',
+          () => flowShapeBlock(FlowShape.step, Rect.zero)
+            ..content = {
+              'shape': FlowShape.step.wire, 'text': '', 'fill': 'none', 'lineWidth': 1, //
+              if (r == 'lines') ...{'dash': true, 'dashes': [2, 3]},
+            });
+      if (b == null) continue;
+      final placed = [for (final run in runs) [for (final p in run) at(p)]];
+      final every = placed.expand((r) => r);
+      final box = Rect.fromLTRB(
+          every.map((p) => p.dx).reduce(math.min), every.map((p) => p.dy).reduce(math.min),
+          every.map((p) => p.dx).reduce(math.max), every.map((p) => p.dy).reduce(math.max));
+      final path = [
+        for (final run in placed)
+          [
+            for (final p in run) ...[
+              ((p.dx - box.left) / math.max(1, box.width) * 1e4).round() / 100,
+              ((p.dy - box.top) / math.max(1, box.height) * 1e4).round() / 100,
+            ]
+          ]
+      ];
+      if ('${b.content['path']}' != '$path') _set(b, {'path': path});
+      _box(b, box);
+    }
+  }
+
+  /// The line of the ray diagram [chosen] is in. Null for anything else.
+  Block? rayAxisOf(List<Block> chosen) {
+    final whole = {for (final b in chosen) b.content['ray'] == null ? null : b.content['whole']};
+    if (whole.length != 1 || whole.single == null) return null;
+    return blocks
+        .where((b) =>
+            b.content['ray'] == 'axis' &&
+            b.content['optics'] != null &&
+            b.content['whole'] == whole.single)
+        .firstOrNull;
+  }
+
+  /// Shows how far, how tall and how steep everything in a ray diagram is, or
+  /// stops.
+  void toggleMeasures(Block axis) {
+    pushUndo();
+    final on = axis.content['measure'] == true;
+    _set(axis, {if (!on) 'measure': true}, {'measure'});
+    updateBlock(axis);
   }
 }
