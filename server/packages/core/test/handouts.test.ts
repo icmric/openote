@@ -1,4 +1,5 @@
 // Hand-outs: a lead hands a page of the team's material out; each member's own device reports on its copy.
+import nodeCrypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { TestServer, type TestDevice } from '@openote/testkit';
 
@@ -20,7 +21,7 @@ async function school() {
     return d;
   };
   const material = ((await j(await admin.signIn())).body.notebooks as { id: string; kind: string; space: string }[]).find((n) => n.kind === 'material' && n.space === sp.id)!.id;
-  return { admin, as, person, space: sp.id as string, material };
+  return { s, admin, as, person, space: sp.id as string, material };
 }
 
 describe('hand-outs', () => {
@@ -81,3 +82,76 @@ describe('hand-outs', () => {
     expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'working', version: 1 })).status).toBe(404);
   });
 });
+
+describe('what a hand-in held', () => {
+  const sha = (b: Uint8Array) => nodeCrypto.createHash('sha256').update(b).digest('hex');
+  const page = (text: string) => new TextEncoder().encode(JSON.stringify({ blocks: [{ id: 'b1', content: { text } }] }));
+
+  it('the page as handed in is a file the server keeps: one per hand-in, never let go, readable by the lead', async () => {
+    const { s, admin, as, person, space, material } = await school();
+    const kim = await person('Kim');
+    const h = (await as(admin, 'POST', `/api/v1/spaces/${space}/handouts`, { notebook: material, page: 'p1', title: 'Lab 1' })).body;
+    const mine = ((await j(await kim.signIn())).body.notebooks as { id: string; kind: string }[]).find((n) => n.kind === 'part')!.id;
+    await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'collected', version: 1, page: 'k1' });
+    const first = page('3 Hz');
+    const id1 = sha(first);
+    // A file that is not stored cannot be what was handed in, and the hand-in does not happen.
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1, submission: { file: id1 } })).status).toBe(400);
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1, submission: { file: 'nope' } })).status).toBe(400);
+    expect((await as(admin, 'GET', `/api/v1/spaces/${space}/handouts`)).body.items[0].people[0].state).toBe('collected');
+    expect((await kim.putFile(mine, id1, first)).status).toBe(201);
+    const done = (await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1, submission: { file: id1 } })).body;
+    expect(done).toMatchObject({ state: 'handed_in', submission: 1 });
+    // A second hand-in adds the next one; the first stays.
+    const second = page('30 Hz');
+    expect((await kim.putFile(mine, sha(second), second)).status).toBe(201);
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1, submission: { file: sha(second) } })).body.submission).toBe(2);
+    const subs = (await as(admin, 'GET', `/api/v1/spaces/${space}/handouts`)).body.items[0].people[0].submissions;
+    expect(subs.map((x: any) => [x.n, x.file, x.notebook])).toEqual([[1, id1, mine], [2, sha(second), mine]]);
+    // The member cannot let it go afterwards, however long they wait; the lead can still read it.
+    const spare = page('not handed in');
+    expect((await kim.putFile(mine, sha(spare), spare)).status).toBe(201);
+    s.clock.advance(31 * 86_400_000);
+    await s.runAlarms();
+    await kim.signIn();
+    await admin.signIn();
+    const m = s.sqlOf('notebook', mine).one<{ epoch: string; last_pos: number }>('SELECT epoch, last_pos FROM meta')!;
+    const gone = await j(await kim.nb('POST', `/api/v1/n/${mine}/files/let-go`, { ids: [id1, sha(spare)], epoch: m.epoch, pos: m.last_pos }));
+    // Control: a file nobody handed in is let go. The one handed in is not.
+    expect(gone.body.letGo).toEqual([sha(spare)]);
+    const got = await admin.getFile(mine, id1);
+    expect(got.status).toBe(200);
+    expect(sha(new Uint8Array(await got.arrayBuffer()))).toBe(id1);
+    // Someone else's file id in someone else's notebook is not accepted.
+    const sam = await person('Sam');
+    await as(sam, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'collected', version: 1, page: 's1' });
+    expect((await as(sam, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1, submission: { file: id1 } })).status).toBe(400);
+  });
+});
+
+describe('where feedback lives', () => {
+  it("each member has a Feedback notebook they read and leads write; the team's Drafts are for leads only", async () => {
+    const { admin, as, person, space } = await school();
+    const kim = await person('Kim');
+    const sam = await person('Sam');
+    const made = (await as(admin, 'POST', `/api/v1/spaces/${space}/feedback/${(await personId(as, admin, space, 'Kim'))}`)).body;
+    expect(made.feedback).toBeTruthy();
+    expect(made.drafts).toBeTruthy();
+    // Safe to ask again: the same ones.
+    expect((await as(admin, 'POST', `/api/v1/spaces/${space}/feedback/${(await personId(as, admin, space, 'Kim'))}`)).body).toEqual(made);
+    const levels = async (d: TestDevice) => Object.fromEntries(((await j(await d.signIn())).body.notebooks as { id: string; level: string; purpose: string | null }[]).filter((n) => n.purpose).map((n) => [n.purpose, n.level]));
+    expect(await levels(admin)).toEqual({ feedback: 'manage', drafts: 'manage' });
+    expect(await levels(kim)).toEqual({ feedback: 'read' });
+    expect(await levels(sam)).toEqual({});
+    // Members cannot make them, or ask for someone else's.
+    expect((await as(kim, 'POST', `/api/v1/spaces/${space}/feedback/${(await personId(as, admin, space, 'Kim'))}`)).status).toBe(403);
+    // Not a member of this team: refused.
+    expect((await as(admin, 'POST', `/api/v1/spaces/${space}/feedback/${crypto.randomUUID()}`)).status).toBe(400);
+  });
+});
+
+async function personId(as: (d: TestDevice, m: string, p: string) => Promise<{ body: any }>, admin: TestDevice, space: string, name: string): Promise<string> {
+  const members = (await as(admin, 'GET', `/api/v1/spaces/${space}/members`)).body.items as { name: string; personId?: string; person?: string; id?: string }[];
+  const m = members.find((x) => x.name === name)!;
+  return (m.personId ?? m.person ?? m.id)!;
+}

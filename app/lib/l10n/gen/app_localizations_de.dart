@@ -10519,6 +10519,18 @@ class LDe extends L {
   String get handoutLateMark => 'Nach der Abgabe';
 
   @override
+  String get handoutEditedLate => 'Nach der Abgabe geändert';
+
+  @override
+  String get handoutWasLabel => 'Abgegeben';
+
+  @override
+  String get handoutNowLabel => 'Jetzt';
+
+  @override
+  String get handoutNowGone => 'Nicht mehr auf der Seite';
+
+  @override
   String get serverSignInOrganisation => 'Mit deiner Organisation anmelden';
 
   @override
@@ -10793,6 +10805,119 @@ class LDe extends L {
   @override
   String get serverNotFinishedLost =>
       'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
+
+  @override
+  String get markingTitle => 'Bewerten';
+
+  @override
+  String get markingFull => 'Voll';
+
+  @override
+  String get markingHalf => 'Halb';
+
+  @override
+  String get markingNone => 'Keine';
+
+  @override
+  String get markingTotal => 'Gesamt';
+
+  @override
+  String get markingSend => 'Senden';
+
+  @override
+  String get markingSent => 'Gesendet';
+
+  @override
+  String get markingDraft => 'Entwurf';
+
+  @override
+  String get markingEmpty =>
+      'Noch kein Feld auf dieser Seite hat eine Punktzahl.';
+
+  @override
+  String get markingQuestion => 'Frage';
+
+  @override
+  String get markingOutOf => 'von';
+
+  @override
+  String get markingMarks => 'Punkte';
+
+  @override
+  String get markingWorth => 'Punktzahl';
+
+  @override
+  String get markingWorthRemove => 'Punktzahl entfernen';
+
+  @override
+  String get markingSendAll => 'Alle senden';
+
+  @override
+  String get markingBack => 'Ihre Punkte und Rückmeldungen sind da';
+
+  @override
+  String get markingNotSent => 'Noch nicht gesendet';
+
+  @override
+  String get markingShow => 'Anzeigen';
+
+  @override
+  String get feedbackTitle => 'Rückmeldung';
+
+  @override
+  String get feedbackEmpty => 'Noch keine Rückmeldung auf dieser Seite.';
+
+  @override
+  String get feedbackNote => 'Notiz';
+
+  @override
+  String get feedbackAdd => 'Hinzufügen';
+
+  @override
+  String get feedbackWords => 'Wörter';
+
+  @override
+  String get feedbackInstead => 'Stattdessen';
+
+  @override
+  String get feedbackUse => 'Übernehmen';
+
+  @override
+  String get feedbackUsed => 'Übernommen';
+
+  @override
+  String get feedbackOpen => 'Offen';
+
+  @override
+  String get feedbackResubmit => 'Erneut einreichen';
+
+  @override
+  String get decisionPending => 'Ausstehend';
+
+  @override
+  String get decisionApproved => 'Genehmigt';
+
+  @override
+  String get decisionChanges => 'Änderungen nötig';
+
+  @override
+  String get decisionRejected => 'Abgelehnt';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'So angezeigt, wie abgegeben. Hier nicht änderbar.';
+
+  @override
+  String get markingNext => 'Weiter';
+
+  @override
+  String get markingOf => 'von';
+
+  @override
+  String get feedbackDone => 'Erledigt';
+
+  @override
+  String get markingWaiting => 'Wartet auf Senden';
 
   @override
   String get viewerMissingTitle =>

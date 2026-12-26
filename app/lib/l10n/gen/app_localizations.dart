@@ -16332,6 +16332,30 @@ abstract class L {
   /// **'After hand-in'**
   String get handoutLateMark;
 
+  /// The label on a box whose text was changed after a hand-in
+  ///
+  /// In en, this message translates to:
+  /// **'Edited after hand-in'**
+  String get handoutEditedLate;
+
+  /// A copy of the page as it was handed in
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get handoutWasLabel;
+
+  /// A copy of the page as it is now
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get handoutNowLabel;
+
+  /// A box that was handed in and is no longer on the page
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the page now'**
+  String get handoutNowGone;
+
   /// Join: button for the sign-in of the server's organisation.
   ///
   /// In en, this message translates to:
@@ -16865,6 +16889,228 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
   String get serverNotFinishedLost;
+
+  /// Marking panel: markingTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Marking'**
+  String get markingTitle;
+
+  /// Marking panel: markingFull
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get markingFull;
+
+  /// Marking panel: markingHalf
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get markingHalf;
+
+  /// Marking panel: markingNone
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get markingNone;
+
+  /// Marking panel: markingTotal
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get markingTotal;
+
+  /// Marking panel: markingSend
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get markingSend;
+
+  /// Marking panel: markingSent
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get markingSent;
+
+  /// Marking panel: markingDraft
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get markingDraft;
+
+  /// Marking panel: markingEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No box on this page has a worth yet.'**
+  String get markingEmpty;
+
+  /// Marking panel: markingQuestion
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get markingQuestion;
+
+  /// Marking panel: markingOutOf
+  ///
+  /// In en, this message translates to:
+  /// **'out of'**
+  String get markingOutOf;
+
+  /// Marking panel: markingMarks
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get markingMarks;
+
+  /// Marking panel: markingWorth
+  ///
+  /// In en, this message translates to:
+  /// **'Worth'**
+  String get markingWorth;
+
+  /// Marking panel: markingWorthRemove
+  ///
+  /// In en, this message translates to:
+  /// **'Remove worth'**
+  String get markingWorthRemove;
+
+  /// Marking panel: markingSendAll
+  ///
+  /// In en, this message translates to:
+  /// **'Send all'**
+  String get markingSendAll;
+
+  /// Marking panel: markingBack
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks and feedback are back'**
+  String get markingBack;
+
+  /// Marking panel: markingNotSent
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent yet'**
+  String get markingNotSent;
+
+  /// Marking panel: markingShow
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get markingShow;
+
+  /// Marking panel: feedbackTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get feedbackTitle;
+
+  /// Marking panel: feedbackEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No feedback on this page yet.'**
+  String get feedbackEmpty;
+
+  /// Marking panel: feedbackNote
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get feedbackNote;
+
+  /// Marking panel: feedbackAdd
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get feedbackAdd;
+
+  /// Marking panel: feedbackWords
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get feedbackWords;
+
+  /// Marking panel: feedbackInstead
+  ///
+  /// In en, this message translates to:
+  /// **'Use instead'**
+  String get feedbackInstead;
+
+  /// Marking panel: feedbackUse
+  ///
+  /// In en, this message translates to:
+  /// **'Use this'**
+  String get feedbackUse;
+
+  /// Marking panel: feedbackUsed
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get feedbackUsed;
+
+  /// Marking panel: feedbackOpen
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get feedbackOpen;
+
+  /// Marking panel: feedbackResubmit
+  ///
+  /// In en, this message translates to:
+  /// **'Resubmit'**
+  String get feedbackResubmit;
+
+  /// Marking panel: decisionPending
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get decisionPending;
+
+  /// Marking panel: decisionApproved
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get decisionApproved;
+
+  /// Marking panel: decisionChanges
+  ///
+  /// In en, this message translates to:
+  /// **'Changes needed'**
+  String get decisionChanges;
+
+  /// Marking panel: decisionRejected
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get decisionRejected;
+
+  /// Marking panel: handoutShownAsHandedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Shown as it was handed in. It cannot be changed here.'**
+  String get handoutShownAsHandedIn;
+
+  /// Marking panel: markingNext
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get markingNext;
+
+  /// Marking panel: markingOf
+  ///
+  /// In en, this message translates to:
+  /// **'of'**
+  String get markingOf;
+
+  /// Marking panel: feedbackDone
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get feedbackDone;
+
+  /// Marking panel: markingWaiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get markingWaiting;
 
   /// Server setup: the web viewer files could not be fetched.
   ///

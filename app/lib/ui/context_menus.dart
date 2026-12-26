@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import 'onote_dialog.dart' show promptForText;
 import '../canvas/portal_view.dart';
 import '../media/pdf_pages.dart';
 import '../model/diagram_walk.dart' show waysOn;
@@ -442,6 +443,12 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
     // page link)"* — because the two are the same intention at different
     // sizes, and which one you want is often clear only once you can see
     // the window taking up a third of the page.
+    // What a question is worth, set where a team's hand-out is written. Marking starts from the boxes that have one.
+    if (app.classInfoOf(app.notebookId ?? '')?.kind == 'material') ...[
+      _item('worth', Icons.rule, l.markingWorth),
+      if (b.worth != null)
+        _item('worth-clear', Icons.clear, l.markingWorthRemove),
+    ],
     if (b.type == BlockType.embed && PortalRef.parse(b.content) != null)
       _item('to-link', Icons.link, l.menuChangeToLink),
     // **Joining handwriting.** A stroke is its own block, so the lasso is
@@ -588,6 +595,23 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
           app.updateBlock(b);
         }
       }
+    case 'worth':
+      final v = context.mounted
+          ? await promptForText(context,
+              title: l.markingWorth,
+              okLabel: l.commonOk,
+              hintText: b.worth == null ? null : b.worth.toString())
+          : null;
+      final n = double.tryParse((v ?? '').replaceAll(',', '.'));
+      if (n != null && n > 0) {
+        app.pushUndo();
+        b.worth = n;
+        app.updateBlock(b);
+      }
+    case 'worth-clear':
+      app.pushUndo();
+      b.worth = null;
+      app.updateBlock(b);
     case 'bg-clear':
       app.pushUndo();
       b.content.remove('bg');

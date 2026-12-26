@@ -57,6 +57,8 @@ import 'package:openote/ui/recover_server_dialog.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
+import 'package:openote/model/handin_view.dart';
+import 'package:openote/model/feedback_records.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
@@ -548,6 +550,163 @@ void main() {
     }
   }
 
+  // **Marking** (feedback design, 25 Dec 2026): a lead marks a member's handed-in page beside it.
+  for (final b in Brightness.values) {
+    testWidgets('marking ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t, more: ['Drafts', 'Feedback']);
+      await t.runAsync(() async {
+        final nbs = app.notebooks;
+        final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
+        final drafts = nbs.firstWhere((n) => n.title == 'Drafts').id;
+        final feedback = nbs.firstWhere((n) => n.title == 'Feedback').id;
+        final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+        final qs = [
+          Block(type: BlockType.text, x: 40, y: 60, w: 520, content: {
+            'text': '1. What is a tautology?\nA formula true under every valuation.'
+          })
+            ..worth = 4,
+          Block(type: BlockType.text, x: 40, y: 200, w: 520, content: {
+            'text': '2. Simplify p AND (p OR q).\nIt is p.'
+          })
+            ..worth = 2,
+          Block(type: BlockType.text, x: 40, y: 320, w: 520, content: {
+            'text': '3. State De Morgan\'s law.\nNot (p and q) is not p or not q.'
+          })
+            ..worth = 4,
+        ];
+        app.debugPurpose(drafts, 'drafts');
+        app.debugPurpose(feedback, 'feedback');
+        app.importPage(home, page, qs, PageProps());
+        app.markQuestion(drafts, page, 1, FeedbackMark.full(qs[0].id, 4));
+        app.markQuestion(drafts, page, 1, FeedbackMark.half(qs[2].id, 4));
+        await app.selectPage(page);
+        app.debugMarking(MarkingTarget(
+            nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback));
+      });
+      await shot(t, app, b, 'marking_${b.name}');
+    });
+  }
+
+  // **Notes, decisions and the member's own Feedback panel** on a worksheet of three questions (feedback design,
+  // 25 Dec 2026).
+  for (final b in Brightness.values) {
+    for (final who in ['lead', 'business', 'member']) {
+      testWidgets('feedback $who ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t, more: ['Drafts', 'Feedback']);
+        await t.runAsync(() async {
+          final nbs = app.notebooks;
+          final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
+          final drafts = nbs.firstWhere((n) => n.title == 'Drafts').id;
+          final feedback = nbs.firstWhere((n) => n.title == 'Feedback').id;
+          app.debugPurpose(drafts, 'drafts');
+          app.debugPurpose(feedback, 'feedback');
+          final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+          app.renameNode(page, who == 'business' ? 'Launch plan' : 'Doppler worksheet');
+          Block q(String id, double y, String text, double? worth) => Block(
+              id: id, type: BlockType.text, x: 60, y: y, w: 520, content: {'text': text})
+            ..worth = worth;
+          final handedIn = who == 'business'
+              ? [q('p1', 120, 'We will launch in the spring and finish the pilot by June.', null)]
+              : [
+                  q('q1', 110, 'Q1. Why does the pitch rise as an ambulance comes closer?\nThe waves bunch up, so the frequency is higher.', 4),
+                  q('q2', 250, 'Q2. What is the speed of sound in air?\nAbout 340 m/s.', 2),
+                  q('q3', 390, 'Q3. Name the effect.\nThe Doppler effect.', 4),
+                ];
+          app.importPage(home, page, handedIn, PageProps());
+          await app.selectPage(page);
+          final bytes = handedInPageBytes(page, app.readPageOf(home, page));
+          final target = MarkingTarget(
+              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,
+              who: 'Ana Silva', place: (at: 3, of: 28), next: () async {});
+          if (who == 'lead') {
+            // After hand-in the student added a line to question 1.
+            final now = [
+              Block.fromJson({
+                ...handedIn[0].toJson(),
+                'content': {'text': '${handedIn[0].content['text']} It also gets quieter once it has passed.'}
+              }),
+              handedIn[1],
+              handedIn[2],
+            ];
+            app.importPage(home, page, now, PageProps());
+            await app.showHandedInPage(
+                home, page, readHandInView(bytes, app.readPageOf(home, page).blocks)!);
+            app.debugMarking(target);
+            app.markingGive('q1', 4, 4);
+            app.markingGive('q2', 1, 2);
+            app.setPageSelection('About 340 m/s');
+            app.feedbackAddNote('Say what temperature.');
+            app.setPageSelection('');
+            app.selectedBlockId = 'q3';
+            app.feedbackAddNote('Good. Say who found it.');
+          } else if (who == 'business') {
+            app.debugMarking(target);
+            app.selectedBlockId = 'p1';
+            app.setPageSelection('in the spring');
+            app.feedbackAddNote('Which spring?', instead: 'in September');
+            app.setPageSelection('');
+            app.markingDecide(FeedbackDecision.changesNeeded);
+          } else {
+            app.debugMarking(target);
+            app.markingGive('q1', 4, 4);
+            app.markingGive('q2', 1, 2);
+            app.markingGive('q3', 3, 4);
+            app.setPageSelection('About 340 m/s');
+            app.feedbackAddNote('Say what temperature.', instead: 'About 343 m/s at 20 degrees');
+            app.setPageSelection('');
+            app.markingSend();
+            app.closeMarking();
+            await app.selectPage(page);
+            app.showFeedbackPanel();
+          }
+        });
+        await shot(t, app, b, 'feedback_${who}_${b.name}');
+      });
+    }
+  }
+
+  // **A page shown as it was handed in**, with the chip in the header (feedback design, 25 Dec 2026).
+  for (final b in Brightness.values) {
+    testWidgets('handed in ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      await t.runAsync(() async {
+        final nb = app.notebooks.first.id;
+        final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+        final one = Block(id: 'q1', type: BlockType.text, x: 40, y: 120, w: 520, content: {
+          'text': 'The pitch rises as the source moves closer.'
+        });
+        final two = Block(id: 'q2', type: BlockType.text, x: 40, y: 180, w: 520, content: {
+          'text': 'The wave speed is 340 m/s.'
+        });
+        app.importPage(nb, page, [one, two], PageProps());
+        final bytes = handedInPageBytes(page, app.readPageOf(nb, page));
+        // After hand-in: words added to one box, another box reworded, and a new box.
+        final added = Block.fromJson({
+          ...one.toJson(),
+          'content': {'text': 'The pitch rises as the source moves closer and the waves bunch up.'}
+        });
+        final reworded = Block.fromJson({
+          ...two.toJson(),
+          'content': {'text': 'The wave speed is 343 m/s.'}
+        });
+        final fresh = Block(id: 'q3', type: BlockType.text, x: 40, y: 300, w: 520, content: {
+          'text': 'Extra: this is the Doppler effect.'
+        });
+        app.importPage(nb, page, [added, reworded, fresh], PageProps());
+        await app.selectPage(page);
+        final view = readHandInView(bytes, app.readPageOf(nb, page).blocks)!;
+        await app.showHandedInPage(nb, page, view);
+      });
+      await shot(t, app, b, 'handed_in_${b.name}');
+    });
+  }
+
   // **Icons, colours and search across notebooks** (issue #117, 23 December).
   for (final b in Brightness.values) {
     for (final what in
@@ -620,6 +779,19 @@ void main() {
             arrange: (app) => app.select(app.blocks
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
+  }
+  // **What a member added or changed after handing in**, marked on their page for the lead.
+  for (final b in Brightness.values) {
+    testWidgets('late work marked ${b.name}',
+        (t) => run(t, 'handout_late_${b.name}', brightness: b, arrange: (app) {
+              final texts = app.blocks
+                  .where((x) => x.type == BlockType.text)
+                  .toList();
+              debugMarkLate(app.pageId!, {
+                if (texts.isNotEmpty) texts.first.id: false,
+                for (final x in texts.skip(1).take(1)) x.id: true,
+              });
+            }));
   }
   // **What each diagram starts as**, three to a page, with words in.
   for (final b in Brightness.values) {

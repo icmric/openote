@@ -16,6 +16,7 @@ import * as collections from './collections.js';
 import * as held from './held.js';
 import * as layouts from './layouts.js';
 import * as handouts from './handouts.js';
+import * as feedback from './feedback.js';
 import * as discover from './discover.js';
 import * as identity from './identity.js';
 import * as manage from './manage.js';
@@ -166,6 +167,7 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutCreate(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/handouts/:id/update', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutUpdate(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/handouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutWithdraw(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/feedback/:person', auth: 'session+signed', handle: (a, _r, p, c) => feedback.feedbackEnsure(a, c!, p.id!, p.person!) },
   { method: 'PUT', path: '/api/v1/handouts/:id/copy', auth: 'session+signed', handle: (a, _r, p, c) => handouts.copyReport(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/handouts/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => handouts.copyReturn(a, c, p.id!, p.person!) },
   { method: 'PUT', path: '/api/v1/spaces/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.spaceCollectionPut(a, c, p.id!) },

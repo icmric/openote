@@ -701,4 +701,28 @@ CREATE TABLE layout_preset (
   created_at INTEGER NOT NULL
 );
 `,
+  /* 26: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+     a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
+     level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten.
+     (This was 23 before layouts took 24. Positional: it sits after 24, and the find-a-person work takes the next place after it.) */
+`
+-- additive
+UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
+-- What each hand-in held (feedback design): the page as handed in, a file in the member's own notebook that the
+-- server keeps (pins) so it cannot be let go or replaced. A hand-in again makes the next one; none is overwritten.
+-- What a notebook is for when its kind is not enough: 'feedback' (a member's returned feedback, marks and decisions)
+-- or 'drafts' (a team's feedback not yet sent). Null for every other notebook.
+ALTER TABLE notebook ADD COLUMN purpose TEXT;
+CREATE TABLE handout_submission (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  notebook_id TEXT NOT NULL,
+  file_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id, n)
+);
+`,
 ];

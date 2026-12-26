@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../model/handin_diff.dart' show HandInChangeKind;
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
@@ -67,15 +68,55 @@ class _HandoutBoardState extends State<HandoutBoard> {
     }
   }
 
-  /// What this member added or changed after handing in, read from their copy on this device.
-  Future<void> _review(Map<String, dynamic> p) async {
+  /// Everyone who has handed this hand-out in, in the order the lead sees them.
+  List<Map<String, dynamic>> _handedIn(String handout) {
+    final h = (_items ?? const []).where((x) => x['id'] == handout).firstOrNull;
+    return [
+      for (final x in (h?['people'] as List? ?? const []))
+        if (x is Map && x['submissions'] is List && (x['submissions'] as List).isNotEmpty)
+          x.cast<String, dynamic>()
+    ];
+  }
+
+  /// Opens one member's hand-in as it was handed in, with marking beside it, and a way on to the next member. If
+  /// marking cannot be opened the page is still there to read.
+  Future<void> _markPage(Map<String, dynamic> p, String handout, List<Map<String, dynamic>> queue) async {
+    final app = widget.app;
+    final key = '${widget.account.org}/${widget.spaceId}';
+    final nb = app.memberNotebookOf(key, p['name'] as String);
+    final page = p['page'];
+    if (nb == null || page is! String) return;
+    final view = await app.handedInViewOf(nb, page, widget.account, p);
+    if (view == null) return;
+    final subs = p['submissions'] as List;
+    final n = subs.last is Map ? ((subs.last as Map)['n'] as num?)?.toInt() ?? 1 : 1;
+    await app.showHandedInPage(nb, page, view);
+    final i = queue.indexWhere((x) => x['person'] == p['person']);
+    await app.openMarking(widget.account, widget.spaceId, p['person'] as String, nb, page, n,
+        handout: handout,
+        who: p['name'] as String,
+        place: i < 0 ? null : (at: i + 1, of: queue.length),
+        next: i >= 0 && i + 1 < queue.length
+            ? () => _markPage(queue[i + 1], handout, queue)
+            : null);
+  }
+
+  /// What this member added or changed after handing in, set against the kept copy of the page as handed in.
+  Future<void> _review(Map<String, dynamic> p, String handout) async {
     final l = L.of(context);
     final key = '${widget.account.org}/${widget.spaceId}';
     final nb = widget.app.memberNotebookOf(key, p['name'] as String);
-    final late = nb == null
+    final page = p['page'] as String;
+    final view = nb == null
         ? null
-        : widget.app.lateWork(
-            nb, p['page'] as String, (p['snapshot'] as Map).cast<String, dynamic>());
+        : await widget.app.handedInViewOf(nb, page, widget.account, p);
+    if (!mounted) return;
+    final late = view == null ? null : widget.app.handInList(view, nb!, page);
+    String kindWord(HandInChangeKind k) => switch (k) {
+          HandInChangeKind.added => l.handoutAdded,
+          HandInChangeKind.edited => l.handoutEdited,
+          HandInChangeKind.removed => l.handoutNowGone,
+        };
     await showOnoteDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
@@ -90,14 +131,21 @@ class _HandoutBoardState extends State<HandoutBoard> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(w.added ? l.handoutAdded : l.handoutEdited,
-                            style: OnoteType.caption.quiet(context)),
+                        Text(kindWord(w.kind), style: OnoteType.caption.quiet(context)),
                         const SizedBox(width: 8),
                         Expanded(child: Text(w.preview, style: OnoteType.ui)),
                       ]),
                     ),
               ]),
               actions: [
+                if (view != null)
+                  OutlinedButton(
+                      onPressed: () async {
+                        // The window and this list close, so the page is what is left to look at.
+                        Navigator.of(this.context).popUntil((r) => r.isFirst);
+                        await _markPage(p, handout, _handedIn(handout));
+                      },
+                      child: Text(l.handoutShowOnPage)),
                 FilledButton(
                     onPressed: () => Navigator.pop(context),
                     child: Text(l.commonDone)),
@@ -164,7 +212,7 @@ class _HandoutBoardState extends State<HandoutBoard> {
                         style: OnoteType.caption.quiet(context)),
                     if (p['snapshot'] is Map && p['page'] is String)
                       TextButton(
-                          onPressed: () => _review(p),
+                          onPressed: () => _review(p, id),
                           child: Text(l.handoutReview)),
                     if (p['state'] == 'handed_in' || p['state'] == 'changed')
                       TextButton(

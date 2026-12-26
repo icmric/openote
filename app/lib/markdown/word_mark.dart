@@ -95,6 +95,7 @@ class WordMark extends SingleChildRenderObjectWidget {
     required this.word,
     required this.occurrence,
     required this.color,
+    this.outline = true,
     super.child,
   });
 
@@ -104,21 +105,32 @@ class WordMark extends SingleChildRenderObjectWidget {
   final int occurrence;
   final Color color;
 
+  /// A solid edge as well as the fill. Off for a quiet mark that only tints the words (what was added after a hand-in).
+  final bool outline;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderWordMark(word, occurrence, color);
+      _RenderWordMark(word, occurrence, color, outline);
 
   @override
   void updateRenderObject(BuildContext context, _RenderWordMark r) {
     r
       ..word = word
       ..occurrence = occurrence
-      ..color = color;
+      ..color = color
+      ..outline = outline;
   }
 }
 
 class _RenderWordMark extends RenderProxyBox {
-  _RenderWordMark(this._word, this._occurrence, this._color);
+  _RenderWordMark(this._word, this._occurrence, this._color, this._outline);
+
+  bool _outline;
+  set outline(bool v) {
+    if (v == _outline) return;
+    _outline = v;
+    markNeedsPaint();
+  }
 
   String _word;
   int _occurrence;
@@ -171,7 +183,8 @@ class _RenderWordMark extends RenderProxyBox {
           final to = p.getTransformTo(this);
           // A strong fill and a solid outline in the finding's colour, so the
           // word stands out from the page at a glance, not just on looking.
-          final fill = Paint()..color = _color.withValues(alpha: .42);
+          final fill = Paint()
+            ..color = _color.withValues(alpha: _outline ? .42 : .3);
           final edge = Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2
@@ -181,7 +194,7 @@ class _RenderWordMark extends RenderProxyBox {
             final rr = RRect.fromRectAndRadius(
                 r.shift(offset), const Radius.circular(5));
             context.canvas.drawRRect(rr, fill);
-            context.canvas.drawRRect(rr, edge);
+            if (_outline) context.canvas.drawRRect(rr, edge);
           }
           left = -1;
           break;

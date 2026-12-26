@@ -81,7 +81,10 @@ void main() {
 
   // Review writing has its own tests (`review_writing_test.dart`) and is only
   // there for people writing English.
-  final kinds = SidePanelKind.values.where((k) => k != SidePanelKind.review);
+  // Marking only opens while a page is being marked: `ui_screenshots_test`
+  // screenshots cover it, and it shares this same panel frame.
+  final kinds = SidePanelKind.values
+      .where((k) => k != SidePanelKind.review && k != SidePanelKind.marking);
 
   for (final kind in kinds) {
     testWidgets('${kind.name}: dragged wider by its left edge, and remembered',

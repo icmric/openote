@@ -10390,6 +10390,18 @@ class LEn extends L {
   String get handoutLateMark => 'After hand-in';
 
   @override
+  String get handoutEditedLate => 'Edited after hand-in';
+
+  @override
+  String get handoutWasLabel => 'Handed in';
+
+  @override
+  String get handoutNowLabel => 'Now';
+
+  @override
+  String get handoutNowGone => 'Not on the page now';
+
+  @override
   String get serverSignInOrganisation => 'Sign in with your organisation';
 
   @override
@@ -10663,6 +10675,118 @@ class LEn extends L {
   @override
   String get serverNotFinishedLost =>
       'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.';
+
+  @override
+  String get markingTitle => 'Marking';
+
+  @override
+  String get markingFull => 'Full';
+
+  @override
+  String get markingHalf => 'Half';
+
+  @override
+  String get markingNone => 'None';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Send';
+
+  @override
+  String get markingSent => 'Sent';
+
+  @override
+  String get markingDraft => 'Draft';
+
+  @override
+  String get markingEmpty => 'No box on this page has a worth yet.';
+
+  @override
+  String get markingQuestion => 'Question';
+
+  @override
+  String get markingOutOf => 'out of';
+
+  @override
+  String get markingMarks => 'Marks';
+
+  @override
+  String get markingWorth => 'Worth';
+
+  @override
+  String get markingWorthRemove => 'Remove worth';
+
+  @override
+  String get markingSendAll => 'Send all';
+
+  @override
+  String get markingBack => 'Your marks and feedback are back';
+
+  @override
+  String get markingNotSent => 'Not sent yet';
+
+  @override
+  String get markingShow => 'Show';
+
+  @override
+  String get feedbackTitle => 'Feedback';
+
+  @override
+  String get feedbackEmpty => 'No feedback on this page yet.';
+
+  @override
+  String get feedbackNote => 'Note';
+
+  @override
+  String get feedbackAdd => 'Add';
+
+  @override
+  String get feedbackWords => 'Words';
+
+  @override
+  String get feedbackInstead => 'Use instead';
+
+  @override
+  String get feedbackUse => 'Use this';
+
+  @override
+  String get feedbackUsed => 'Used';
+
+  @override
+  String get feedbackOpen => 'Open';
+
+  @override
+  String get feedbackResubmit => 'Resubmit';
+
+  @override
+  String get decisionPending => 'Pending';
+
+  @override
+  String get decisionApproved => 'Approved';
+
+  @override
+  String get decisionChanges => 'Changes needed';
+
+  @override
+  String get decisionRejected => 'Rejected';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Shown as it was handed in. It cannot be changed here.';
+
+  @override
+  String get markingNext => 'Next';
+
+  @override
+  String get markingOf => 'of';
+
+  @override
+  String get feedbackDone => 'Done';
+
+  @override
+  String get markingWaiting => 'Waiting to send';
 
   @override
   String get viewerMissingTitle => 'The web viewer could not be fetched';

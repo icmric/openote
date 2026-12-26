@@ -36,13 +36,13 @@ describe('a student joins a class (04 §2, §3)', () => {
     ]);
     const kimPart = (await notebooks(kim)).find((n) => n.kind === 'part')!;
     expect(samNbs.find((n) => n.id === kimPart.id)).toBeUndefined();
-    // The teacher manages both students' work.
+    // The teacher reads both students' work and cannot change it (feedback goes in its own layer).
     const tNbs = await notebooks(teacher);
-    expect(tNbs.filter((n) => n.kind === 'part').map((n) => n.level)).toEqual(['manage', 'manage']);
+    expect(tNbs.filter((n) => n.kind === 'part').map((n) => n.level)).toEqual(['read', 'read']);
     // And the notebooks' own copies agree (02 §4.2).
     const copy = s.accessCopy(kimPart.id);
     expect(copy.people[kim.person!.id]).toBe('write');
-    expect(copy.people[teacher.person!.id]).toBe('manage');
+    expect(copy.people[teacher.person!.id]).toBe('read');
     expect(copy.people[sam.person!.id]).toBeUndefined();
     expect(copy.devices).toContain(kim.id);
     expect(copy.devices).not.toContain(sam.id);
@@ -185,18 +185,29 @@ describe('access changes are in force before the answer (04 §5)', () => {
 });
 
 describe('grants and the fixed rules of each kind (04 §3)', () => {
-  it('a student’s own work: nobody else may be added, whatever a manager asks', async () => {
-    const { student, teacher, s } = await aClass();
+  it('a student’s own work: a lead cannot change who has it, or what is in it, unless an admin gives leads that permission', async () => {
+    const { student, teacher, admin, s } = await aClass();
     const sam = await student('Sam Lee');
-    const kim = await student('Kim Ng');
     const part = (await notebooks(sam)).find((n) => n.kind === 'part')!;
     s.clock.advance(1);
-    const grants = (await j(await teacher.req('GET', `/api/v1/notebooks/${part.id}/grants`))).body.grants;
-    s.clock.advance(1);
-    const r = await j(await teacher.req('PUT', `/api/v1/notebooks/${part.id}/grants`, { grants: [...grants, { subject: `person:${kim.person!.id}`, level: 'read' }] }));
-    expect(r.body.error).toBe('forbidden');
-    // Students cannot see the grants of their own work (they do not manage it).
+    // Leads read it. They do not manage it, so the grants are not theirs to see or change.
+    expect((await notebooks(teacher)).find((n) => n.id === part.id)!.level).toBe('read');
+    expect((await j(await teacher.req('GET', `/api/v1/notebooks/${part.id}/grants`))).body.error).toBe('forbidden');
     expect((await j(await sam.req('GET', `/api/v1/notebooks/${part.id}/grants`))).body.error).toBe('forbidden');
+    // The permission is off by default, and an admin can give it to leads. It gives write, never manage.
+    const org = (await j(await admin.req('GET', '/api/v1/org/settings'))).body;
+    expect(org['permissions.lead.editMemberPages']).toMatchObject({ value: false, editable: true });
+    s.clock.advance(1);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'permissions.lead.editMemberPages': true })).status).toBe(200);
+    expect((await notebooks(teacher)).find((n) => n.id === part.id)!.level).toBe('write');
+    expect(s.accessCopy(part.id).people[teacher.person!.id]).toBe('write');
+    expect((await j(await teacher.req('GET', `/api/v1/notebooks/${part.id}/grants`))).body.error).toBe('forbidden');
+    s.clock.advance(1);
+    await admin.req('PATCH', '/api/v1/org/settings', { 'permissions.lead.editMemberPages': false });
+    expect((await notebooks(teacher)).find((n) => n.id === part.id)!.level).toBe('read');
+    expect(s.accessCopy(part.id).people[teacher.person!.id]).toBe('read');
+    // A lead can not be given a bigger level on it by a hand-made grant either.
+    expect((await j(await admin.req('PUT', `/api/v1/notebooks/${part.id}/grants`, { grants: [] }))).body.error).toBeDefined();
   });
 
   it('Team material: members get read at most', async () => {

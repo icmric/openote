@@ -4886,6 +4886,30 @@ CREATE TABLE layout_preset (
   created_by TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+`,
+  /* 26: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+     a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
+     level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten.
+     (This was 23 before layouts took 24. Positional: it sits after 24, and the find-a-person work takes the next place after it.) */
+  `
+-- additive
+UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
+-- What each hand-in held (feedback design): the page as handed in, a file in the member's own notebook that the
+-- server keeps (pins) so it cannot be let go or replaced. A hand-in again makes the next one; none is overwritten.
+-- What a notebook is for when its kind is not enough: 'feedback' (a member's returned feedback, marks and decisions)
+-- or 'drafts' (a team's feedback not yet sent). Null for every other notebook.
+ALTER TABLE notebook ADD COLUMN purpose TEXT;
+CREATE TABLE handout_submission (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  notebook_id TEXT NOT NULL,
+  file_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id, n)
+);
 `
 ];
 
@@ -5013,6 +5037,8 @@ var Q = {
   notebookBumpAccess: "UPDATE notebook SET access_version = access_version + 1 WHERE id = ?",
   notebookPushed: "UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?",
   notebookUnpushed: "SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100",
+  notebookSetPurpose: "UPDATE notebook SET purpose = ? WHERE id = ?",
+  notebookByPurpose: "SELECT * FROM notebook WHERE space_id = ? AND purpose = ? AND owner_id IS ? AND state != 'deleted' ORDER BY created_at LIMIT 1",
   notebooksOfSpace: "SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at",
   collectionsAll: "SELECT * FROM collection ORDER BY name COLLATE NOCASE",
   collectionHasChildren: "SELECT 1 AS n FROM collection WHERE parent_id = ? LIMIT 1",
@@ -5038,6 +5064,9 @@ var Q = {
   handoutsOfSpace: "SELECT * FROM handout WHERE space_id = ? AND state = 'active' ORDER BY created_at",
   handoutBump: "UPDATE handout SET version = version + 1, updated_at = ? WHERE id = ?",
   handoutWithdraw: "UPDATE handout SET state = 'withdrawn', updated_at = ? WHERE id = ?",
+  handoutSubmissionsOf: "SELECT * FROM handout_submission WHERE handout_id = ? ORDER BY person_id, n",
+  handoutSubmissionLast: "SELECT * FROM handout_submission WHERE handout_id = ? AND person_id = ? ORDER BY n DESC LIMIT 1",
+  handoutSubmissionInsert: "INSERT INTO handout_submission (handout_id, person_id, n, notebook_id, file_id, size, at) VALUES (?, ?, ?, ?, ?, ?, ?)",
   handoutCopiesOf: "SELECT * FROM handout_copy WHERE handout_id = ?",
   handoutCopyGet: "SELECT * FROM handout_copy WHERE handout_id = ? AND person_id = ?",
   handoutCopyPut: "INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at, snapshot = COALESCE(excluded.snapshot, handout_copy.snapshot)",
@@ -23330,6 +23359,10 @@ var SETTINGS = {
   // Whether people may add their own devices with an Add device code (owner, 25 Dec 2026). Off, only an
   // admin can make a sign-in code for them. Admins can always add their own.
   "devices.selfAdd": { school: true, business: true, personal: true },
+  // Whether a team lead may edit a member's own pages directly (Eric, 25 Dec 2026). Off: leads can read them and
+  // give feedback, which lives in its own notebook, but cannot change them. A permission a role can be given; until
+  // roles can be edited it is this one switch, for the lead role.
+  "permissions.lead.editMemberPages": { school: false, business: false, personal: false },
   "personal.allowed": { school: true, business: true, personal: true },
   // On a personal server, whether people the owner shared with may also add notebooks of their own
   // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
@@ -23383,6 +23416,7 @@ var EDITABLE = {
   // Lowering it signs nobody out: it applies from the next device that joins.
   "devices.max": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 20,
   "devices.selfAdd": (v) => typeof v === "boolean",
+  "permissions.lead.editMemberPages": (v) => typeof v === "boolean",
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
   "backup.time": (v) => typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   "backup.keep": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 365
@@ -23623,7 +23657,7 @@ function defaultGrants(kind, spaceId, ownerId) {
     case "shared":
       return [lead, { subject: `space:${spaceId}:member`, level: "write" }];
     case "part":
-      return [lead, { subject: `person:${ownerId}`, level: "write" }];
+      return [{ subject: `space:${spaceId}:lead`, level: "read" }, { subject: `person:${ownerId}`, level: "write" }];
     case "group":
       return [lead];
     case "personal":
@@ -23639,7 +23673,7 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
         if (g.subject === `person:${nb.owner_id}`) {
           if (g.level !== "write") return "the owner always has write";
         } else if (g.subject === lead) {
-          if (g.level !== "manage") return "leads always have manage";
+          if (g.level !== "read") return "leads read a member\u2019s work";
         } else return "nobody else may be granted anything";
         break;
       case "group":
@@ -23660,7 +23694,7 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
         break;
     }
   }
-  if (nb.kind === "part" && !grants.some((g) => g.subject === lead)) return "leads always have manage";
+  if (nb.kind === "part" && !grants.some((g) => g.subject === lead)) return "leads read a member\u2019s work";
   if (nb.kind === "part" && !grants.some((g) => g.subject === `person:${nb.owner_id}`)) return "the owner always has write";
   if (nb.kind === "personal" && !grants.some((g) => g.subject === `person:${nb.owner_id}` && g.level === "manage")) return "manage is the owner's alone";
   return null;
@@ -23681,6 +23715,7 @@ function resolve(a, nb) {
     let level = g.level;
     if (nb.kind === "material" && parts2[0] === "space" && parts2[2] === "member") level = cap(level, "read");
     if (nb.kind === "part" && g.subject !== `person:${nb.owner_id}` && !(parts2[0] === "space" && parts2[2] === "lead")) continue;
+    if (nb.kind === "part" && parts2[0] === "space" && parts2[2] === "lead") level = a.setting("permissions.lead.editMemberPages") ? "write" : "read";
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
@@ -23782,7 +23817,7 @@ function notebooksFor(a, personId, browser = false) {
       const mine2 = nb.owner_id === personId;
       const g = mine2 ? void 0 : a.env.sql.one(Q.grantGet, nb.id, `person:${personId}`);
       const by = g?.granted_by ? a.env.sql.one(Q.personGet, g.granted_by)?.name : void 0;
-      out8.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {} });
+      out8.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {} });
     }
   }
   return out8.sort((x, y) => x.title.localeCompare(y.title));
@@ -24664,7 +24699,7 @@ function settingsPatch(a, call) {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v, w.person.id, t);
   });
-  if (changes.some(([k]) => k === "web.allowed")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
+  if (changes.some(([k]) => k === "web.allowed" || k === "permissions.lead.editMemberPages")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, "org.settings", `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }
@@ -26047,6 +26082,16 @@ CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
   /* 6: a browser is a device that may only read (docs/server/27). The Org actor says which devices are browsers. */
   `
 ALTER TABLE access_device ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
+`,
+  /* 7: files kept for a hand-in (feedback design, 25 Dec 2026). The Org actor pins what a member handed in, so the
+     member cannot let it go afterwards and the lead can always see what was handed in. */
+  `
+-- additive
+CREATE TABLE file_pin (
+  file_id TEXT PRIMARY KEY,
+  reason TEXT NOT NULL,
+  pinned_at INTEGER NOT NULL
+);
 `
 ];
 
@@ -27372,11 +27417,20 @@ function handoutsList(a, call, spaceId) {
     return json({
       items: all.map((h) => {
         const copies = new Map(sql.all(Q.handoutCopiesOf, h.id).map((c) => [c.person_id, c]));
+        const subs = sql.all(Q.handoutSubmissionsOf, h.id);
         return {
           ...out4(h),
           people: members2.filter((m) => aimedAt(h, m.person_id)).map((m) => {
             const c = copies.get(m.person_id);
-            return { person: m.person_id, name: m.name, state: c ? c.state : "waiting", version: c?.version ?? null, page: c?.page_id ?? null, snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null };
+            return {
+              person: m.person_id,
+              name: m.name,
+              state: c ? c.state : "waiting",
+              version: c?.version ?? null,
+              page: c?.page_id ?? null,
+              snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null,
+              submissions: subs.filter((x) => x.person_id === m.person_id).map((x) => ({ n: x.n, notebook: x.notebook_id, file: x.file_id, size: x.size, at: x.at }))
+            };
           })
         };
       })
@@ -27428,7 +27482,7 @@ function handoutWithdraw(a, call, id) {
   return json({ ok: true });
 }
 var MEMBER_STATES = ["collected", "working", "handed_in", "changed"];
-function copyReport(a, call, id) {
+async function copyReport(a, call, id) {
   const w = call.who;
   const h = handoutOr404(a, id);
   if (roleIn3(a, h.space_id, w.person.id) !== "member" || !aimedAt(h, w.person.id)) fail("forbidden");
@@ -27444,12 +27498,38 @@ function copyReport(a, call, id) {
     if (!ok) fail("bad_request", "snapshot is block ids with short fingerprints", { field: "snapshot" });
     snapshot = JSON.stringify(snap);
   }
+  let submission = null;
+  if (b.state === "handed_in" && b.submission !== void 0 && b.submission !== null) {
+    const f = b.submission.file;
+    if (typeof f !== "string" || !/^[0-9a-f]{64}$/.test(f)) fail("bad_request", "submission is a stored file", { field: "submission" });
+    const part2 = a.env.sql.one(Q.partOf, h.space_id, w.person.id);
+    if (!part2) fail("bad_request", "no notebook of yours in this team", { field: "submission" });
+    submission = { notebook: part2.id, file: f, size: 0 };
+  }
   const had = a.env.sql.one(Q.handoutCopyGet, id, w.person.id);
   const handedIn = had?.state === "handed_in" || had?.state === "changed";
   if (b.state === "changed" && !handedIn) fail("bad_request", "nothing was handed in");
   if (handedIn && b.state !== "handed_in" && b.state !== "changed") fail("bad_request", "already handed in");
+  let n = null;
+  if (submission) {
+    const res = await a.env.actors.call(
+      "notebook",
+      submission.notebook,
+      new Request(`https://internal/api/v1/n/${submission.notebook}/_pin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", [`${INTERNAL_PREFIX}caller`]: "org" },
+        body: JSON.stringify({ file: submission.file, reason: `handout:${id}` })
+      })
+    );
+    if (!res.ok) fail("bad_request", "that file is not stored yet", { field: "submission" });
+    submission.size = (await res.json()).size;
+  }
   a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now(), snapshot);
-  return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in" });
+  if (submission) {
+    n = (a.env.sql.one(Q.handoutSubmissionLast, id, w.person.id)?.n ?? 0) + 1;
+    a.env.sql.run(Q.handoutSubmissionInsert, id, w.person.id, n, submission.notebook, submission.file, submission.size, a.env.clock.now());
+  }
+  return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in", ...n ? { submission: n } : {} });
 }
 function copyReturn(a, call, id, personId) {
   const h = handoutOr404(a, id);
@@ -27458,6 +27538,37 @@ function copyReturn(a, call, id, personId) {
   if (!had || had.state !== "handed_in" && had.state !== "changed") fail("bad_request", "only a handed-in copy is returned");
   a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now(), null);
   return json({ state: "returned" });
+}
+
+// packages/core/src/org/feedback.ts
+var TITLE = { feedback: "Feedback", drafts: "Drafts" };
+function feedbackEnsure(a, call, spaceId, personId) {
+  const w = call.who;
+  const sql = a.env.sql;
+  const found = sql.one(Q.spaceGet, spaceId);
+  if (!found || found.state === "deleted") return fail("not_found");
+  const space = found;
+  const mine2 = sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role;
+  if (w.person.role !== "admin" && mine2 !== "lead") fail("forbidden");
+  const theirs = sql.one(Q.spaceMembership, spaceId, personId)?.space_role;
+  if (theirs !== "member") fail("bad_request", "not a member of this team", { field: "person" });
+  const person2 = sql.one("SELECT name FROM person WHERE id = ?", personId);
+  const result = sql.tx(() => {
+    let feedback = sql.one(Q.notebookByPurpose, spaceId, "feedback", personId);
+    let drafts = sql.one(Q.notebookByPurpose, spaceId, "drafts", null);
+    if (!feedback) {
+      feedback = createNotebook(a, crypto.randomUUID(), `${person2.name} \xB7 ${TITLE.feedback}`, "group", spaceId, personId, w.person.id);
+      sql.run(Q.notebookSetPurpose, "feedback", feedback.id);
+      sql.run(Q.grantPut, feedback.id, `person:${personId}`, "read", w.person.id, a.env.clock.now());
+      touch(a, [feedback.id]);
+    }
+    if (!drafts) {
+      drafts = createNotebook(a, crypto.randomUUID(), `${space.name} \xB7 ${TITLE.drafts}`, "group", spaceId, null, w.person.id);
+      sql.run(Q.notebookSetPurpose, "drafts", drafts.id);
+    }
+    return { feedback: feedback.id, drafts: drafts.id };
+  });
+  return json(result);
 }
 
 // packages/core/src/org/discover.ts
@@ -30132,6 +30243,7 @@ var routes2 = [
   { method: "POST", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutCreate(a, c, p.id) },
   { method: "POST", path: "/api/v1/handouts/:id/update", auth: "session+signed", handle: (a, _r, p, c) => handoutUpdate(a, c, p.id) },
   { method: "DELETE", path: "/api/v1/handouts/:id", auth: "session+signed", handle: (a, _r, p, c) => handoutWithdraw(a, c, p.id) },
+  { method: "POST", path: "/api/v1/spaces/:id/feedback/:person", auth: "session+signed", handle: (a, _r, p, c) => feedbackEnsure(a, c, p.id, p.person) },
   { method: "PUT", path: "/api/v1/handouts/:id/copy", auth: "session+signed", handle: (a, _r, p, c) => copyReport(a, c, p.id) },
   { method: "PUT", path: "/api/v1/handouts/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => copyReturn(a, c, p.id, p.person) },
   { method: "PUT", path: "/api/v1/spaces/:id/collection", auth: "session+signed", handle: (a, _r, p, c) => spaceCollectionPut(a, c, p.id) },
@@ -30541,6 +30653,8 @@ var Q2 = {
   usageLogsByPerson: "SELECT person_id, COALESCE(SUM(bytes), 0) AS n FROM log GROUP BY person_id",
   usageFilesByPerson: "SELECT uploaded_by, COALESCE(SUM(size), 0) AS n FROM file WHERE state = 'ready' GROUP BY uploaded_by",
   refsAfter: "SELECT refs FROM batch WHERE pos > ? AND refs != '[]'",
+  filePin: "INSERT INTO file_pin (file_id, reason, pinned_at) VALUES (?, ?, ?) ON CONFLICT (file_id) DO NOTHING",
+  filePinned: "SELECT 1 AS n FROM file_pin WHERE file_id = ?",
   fileRefInsert: "INSERT INTO file_ref (file_id, log_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
   deviceDocGet: "SELECT * FROM device_doc WHERE device_id = ?",
   deviceDocPut: "INSERT INTO device_doc (device_id, doc, pos, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET doc = excluded.doc, pos = excluded.pos, updated_at = excluded.updated_at",
@@ -30947,6 +31061,7 @@ async function letGo(a, req, c) {
     for (const id of new Set(ids)) {
       const f = ready(a, id);
       if (!f || f.state !== "ready" || f.created_at > now4 - LET_GO_MS || unseen.has(id)) continue;
+      if (a.env.sql.one(Q2.filePinned, id)) continue;
       if (f.uploaded_by !== c.person && c.level !== "manage") continue;
       a.env.sql.run(Q2.letGoPut, id, f.kind, f.mime, f.size, f.uploaded_by, f.created_at, now4);
       a.env.sql.run(Q2.fileDelete, id);
@@ -31221,6 +31336,12 @@ async function pruneLetGo(a) {
   const next = sql.one(Q2.letGoNext);
   if (next?.at != null) await wantAlarm(a, next.at + LET_GO_MS);
 }
+function pinFile(a, id, reason) {
+  const f = ready(a, id);
+  if (!f || f.state !== "ready") return null;
+  a.env.sql.run(Q2.filePin, id, reason, a.env.clock.now());
+  return { size: f.size, mime: f.mime };
+}
 
 // packages/core/src/notebook/quota.ts
 var KEEP = 6e4;
@@ -31315,6 +31436,12 @@ var SINCE_BYTES = 8 * 1024 * 1024;
 var DEVICE_DOC_LIMIT = 64 * 1024;
 var routes3 = [
   { method: "PUT", path: "/api/v1/n/:id/_access", auth: "internal", handle: (a, req) => a.putAccess(req) },
+  { method: "POST", path: "/api/v1/n/:id/_pin", auth: "internal", handle: async (a, req) => {
+    const b = await req.json();
+    if (typeof b.file !== "string" || typeof b.reason !== "string") return json({ error: "bad_request" }, 400);
+    const f = pinFile(a, b.file, b.reason);
+    return f ? json({ ok: true, ...f }) : json({ error: "not_found" }, 404);
+  } },
   { method: "POST", path: "/api/v1/n/:id/_export", auth: "internal", handle: async (a, req) => json(await exportNotebook(a.env, (await req.json()).cursor)) },
   { method: "POST", path: "/api/v1/n/:id/_import", auth: "internal", handle: async (a, req) => {
     const b = await req.json();

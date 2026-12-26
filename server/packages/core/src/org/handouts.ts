@@ -3,6 +3,7 @@
 // writes into anyone's notebook. A copy that has not been reported is "not collected", which is not the same
 // as "not started". Hand-in is a status, not a lock; locking is a choice made for one hand-out.
 import { fail } from '../http/errors.js';
+import { INTERNAL_PREFIX } from '../internal.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import type { Call, Who } from './gate.js';
@@ -52,12 +53,14 @@ export function handoutsList(a: OrgActor, call: Call, spaceId: string): Response
     return json({
       items: all.map((h) => {
         const copies = new Map(sql.all<CopyRow>(Q.handoutCopiesOf, h.id).map((c) => [c.person_id, c]));
+        const subs = sql.all<{ person_id: string; n: number; notebook_id: string; file_id: string; size: number; at: number }>(Q.handoutSubmissionsOf, h.id);
         return {
           ...out(h),
           people: members.filter((m) => aimedAt(h, m.person_id)).map((m) => {
             const c = copies.get(m.person_id);
             // No report yet: the person's device has not collected it. Never shown as "not started".
-            return { person: m.person_id, name: m.name, state: c ? c.state : 'waiting', version: c?.version ?? null, page: c?.page_id ?? null, snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null };
+            return { person: m.person_id, name: m.name, state: c ? c.state : 'waiting', version: c?.version ?? null, page: c?.page_id ?? null, snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null,
+              submissions: subs.filter((x) => x.person_id === m.person_id).map((x) => ({ n: x.n, notebook: x.notebook_id, file: x.file_id, size: x.size, at: x.at })) };
           }),
         };
       }),
@@ -118,11 +121,11 @@ export function handoutWithdraw(a: OrgActor, call: Call, id: string): Response {
 const MEMBER_STATES = ['collected', 'working', 'handed_in', 'changed'] as const;
 
 /** `PUT /handouts/:id/copy`: a member's device says how its copy is going. */
-export function copyReport(a: OrgActor, call: Call, id: string): Response {
+export async function copyReport(a: OrgActor, call: Call, id: string): Promise<Response> {
   const w = call.who!;
   const h = handoutOr404(a, id);
   if (roleIn(a, h.space_id, w.person.id) !== 'member' || !aimedAt(h, w.person.id)) fail('forbidden');
-  const b = call.json<{ state?: unknown; version?: unknown; page?: unknown; snapshot?: unknown }>();
+  const b = call.json<{ state?: unknown; version?: unknown; page?: unknown; snapshot?: unknown; submission?: unknown }>();
   if (!MEMBER_STATES.includes(b.state as never)) fail('bad_request', 'state is collected, working, handed_in or changed', { field: 'state' });
   if (b.state === 'handed_in' && h.hand_in !== 1) fail('bad_request', 'this hand-out is not handed in', { field: 'state' });
   const version = typeof b.version === 'number' && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail('bad_request', 'version', { field: 'version' });
@@ -136,6 +139,16 @@ export function copyReport(a: OrgActor, call: Call, id: string): Response {
     if (!ok) fail('bad_request', 'snapshot is block ids with short fingerprints', { field: 'snapshot' });
     snapshot = JSON.stringify(snap);
   }
+  // The page as it was handed in: a file the member's device stored in their own notebook. The server pins it, so it
+  // cannot be let go or swapped afterwards, and keeps one per hand-in. Without a real stored file the hand-in is refused.
+  let submission: { notebook: string; file: string; size: number } | null = null;
+  if (b.state === 'handed_in' && b.submission !== undefined && b.submission !== null) {
+    const f = (b.submission as { file?: unknown }).file;
+    if (typeof f !== 'string' || !/^[0-9a-f]{64}$/.test(f)) fail('bad_request', 'submission is a stored file', { field: 'submission' });
+    const part = a.env.sql.one<NotebookRow>(Q.partOf, h.space_id, w.person.id);
+    if (!part) fail('bad_request', 'no notebook of yours in this team', { field: 'submission' });
+    submission = { notebook: part!.id, file: f as string, size: 0 };
+  }
   const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, w.person.id);
   // After a hand-in the page stays editable. What is done after it shows as "changed" (not "working"), and a hand-in
   // can be made again. "Changed" only follows a hand-in; a stale report cannot undo a hand-in, and nobody but the
@@ -143,8 +156,26 @@ export function copyReport(a: OrgActor, call: Call, id: string): Response {
   const handedIn = had?.state === 'handed_in' || had?.state === 'changed';
   if (b.state === 'changed' && !handedIn) fail('bad_request', 'nothing was handed in');
   if (handedIn && b.state !== 'handed_in' && b.state !== 'changed') fail('bad_request', 'already handed in');
+  let n: number | null = null;
+  if (submission) {
+    const res = await a.env.actors.call(
+      'notebook',
+      submission.notebook,
+      new Request(`https://internal/api/v1/n/${submission.notebook}/_pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [`${INTERNAL_PREFIX}caller`]: 'org' },
+        body: JSON.stringify({ file: submission.file, reason: `handout:${id}` }),
+      }),
+    );
+    if (!res.ok) fail('bad_request', 'that file is not stored yet', { field: 'submission' });
+    submission.size = ((await res.json()) as { size: number }).size;
+  }
   a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state as string, version, page, a.env.clock.now(), snapshot);
-  return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === 'handed_in' });
+  if (submission) {
+    n = (a.env.sql.one<{ n: number }>(Q.handoutSubmissionLast, id, w.person.id)?.n ?? 0) + 1;
+    a.env.sql.run(Q.handoutSubmissionInsert, id, w.person.id, n, submission.notebook, submission.file, submission.size, a.env.clock.now());
+  }
+  return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === 'handed_in', ...(n ? { submission: n } : {}) });
 }
 
 /** `PUT /handouts/:id/people/:person`: the lead hands a copy back. */

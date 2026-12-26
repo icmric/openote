@@ -10471,6 +10471,18 @@ class LPt extends L {
   String get handoutLateMark => 'Depois de entregar';
 
   @override
+  String get handoutEditedLate => 'Editado depois de entregar';
+
+  @override
+  String get handoutWasLabel => 'Entregue';
+
+  @override
+  String get handoutNowLabel => 'Agora';
+
+  @override
+  String get handoutNowGone => 'Já não está na página';
+
+  @override
   String get serverSignInOrganisation => 'Iniciar sessão com a sua organização';
 
   @override
@@ -10745,6 +10757,118 @@ class LPt extends L {
   @override
   String get serverNotFinishedLost =>
       'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+
+  @override
+  String get markingTitle => 'Avaliação';
+
+  @override
+  String get markingFull => 'Tudo';
+
+  @override
+  String get markingHalf => 'Metade';
+
+  @override
+  String get markingNone => 'Nada';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Enviar';
+
+  @override
+  String get markingSent => 'Enviado';
+
+  @override
+  String get markingDraft => 'Rascunho';
+
+  @override
+  String get markingEmpty => 'Nenhuma caixa desta página tem valor ainda.';
+
+  @override
+  String get markingQuestion => 'Pergunta';
+
+  @override
+  String get markingOutOf => 'de';
+
+  @override
+  String get markingMarks => 'Pontos';
+
+  @override
+  String get markingWorth => 'Valor';
+
+  @override
+  String get markingWorthRemove => 'Remover valor';
+
+  @override
+  String get markingSendAll => 'Enviar tudo';
+
+  @override
+  String get markingBack => 'Suas notas e comentários chegaram';
+
+  @override
+  String get markingNotSent => 'Ainda não enviado';
+
+  @override
+  String get markingShow => 'Mostrar';
+
+  @override
+  String get feedbackTitle => 'Comentários';
+
+  @override
+  String get feedbackEmpty => 'Esta página ainda não tem comentários.';
+
+  @override
+  String get feedbackNote => 'Nota';
+
+  @override
+  String get feedbackAdd => 'Adicionar';
+
+  @override
+  String get feedbackWords => 'Palavras';
+
+  @override
+  String get feedbackInstead => 'Usar no lugar';
+
+  @override
+  String get feedbackUse => 'Usar isto';
+
+  @override
+  String get feedbackUsed => 'Usado';
+
+  @override
+  String get feedbackOpen => 'Aberto';
+
+  @override
+  String get feedbackResubmit => 'Reenviar';
+
+  @override
+  String get decisionPending => 'Pendente';
+
+  @override
+  String get decisionApproved => 'Aprovado';
+
+  @override
+  String get decisionChanges => 'Mudanças necessárias';
+
+  @override
+  String get decisionRejected => 'Rejeitado';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Mostrada como foi entregue. Não pode ser alterada aqui.';
+
+  @override
+  String get markingNext => 'Próximo';
+
+  @override
+  String get markingOf => 'de';
+
+  @override
+  String get feedbackDone => 'Feito';
+
+  @override
+  String get markingWaiting => 'Aguardando envio';
 
   @override
   String get viewerMissingTitle => 'Não foi possível obter o visualizador web';

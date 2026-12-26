@@ -2,6 +2,7 @@ import '../ui/touch_long_press.dart';
 import '../editor/chart_block_view.dart';
 import '../state/chart_ops.dart' show kChartSize;
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -28,7 +29,10 @@ import '../model/tags.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import '../theme/section_palette.dart' show sectionColorIn;
 import '../ui/color_picker.dart';
+import '../ui/hand_in_edit_dialog.dart';
+import '../ui/marking_panel.dart' show PageMark;
 import 'ink_painter.dart';
 
 /// Live page embeds (transclusion) — EMBED-2…7, Data Model Spec §7.
@@ -275,6 +279,24 @@ class PortalContent extends StatelessWidget {
                   children: [
                     for (final (i, b) in visible.indexed) ...[
                       if (i == arrowsAt && arrows != null) arrows,
+                      if (_marksOn && (b.worth ?? 0) > 0)
+                        Positioned(
+                          // One column to the right of the widest question, so the marks line up.
+                          left: visible
+                                  .where((x) => (x.worth ?? 0) > 0)
+                                  .map((x) =>
+                                      x.x +
+                                      (x.type == BlockType.text
+                                          ? TextBlockView.autoWidth(x, dark: dark)
+                                          : x.w))
+                                  .reduce(math.max) +
+                              12,
+                          top: b.y,
+                          child: PageMark(
+                              app: app,
+                              block: Block.fromJson({...b.toJson(), 'id': _rawId(b)}),
+                              page: chain.first),
+                        ),
                       Positioned(
                         left: b.x,
                         top: b.y,
@@ -289,7 +311,7 @@ class PortalContent extends StatelessWidget {
                                     Colors.transparent,
                             borderRadius: OnoteRadius.xlAll,
                           ),
-                          child: _contentFor(context, b, dark),
+                          child: _withLateMark(context, b, _contentFor(context, b, dark), dark),
                         ),
                       ),
                     ],
@@ -322,6 +344,46 @@ class PortalContent extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The page being shown as handed in, when this is it (the top page, never a window onto another).
+  String? get _handInPage {
+    if (chain.length != 1 || handInShownFor(chain.first) == null) return null;
+    return chain.first;
+  }
+
+  /// Marks are drawn beside the questions of the top page when it is being marked, or has marks sent for it.
+  bool get _marksOn =>
+      chain.length == 1 &&
+      (app.markingTarget?.page == chain.first ||
+          app.feedbackShown(chain.first).latest != null);
+
+  static String _rawId(Block b) =>
+      b.id.startsWith('portal:') ? b.id.substring('portal:'.length) : b.id;
+
+  /// A box done after hand-in gets the brass frame and its label, as on the editing page.
+  Widget _withLateMark(BuildContext context, Block b, Widget child, bool dark) {
+    final page = _handInPage;
+    if (page == null) return child;
+    final added = lateMarkOf(page, _rawId(b));
+    if (added == null) return child;
+    final brass = sectionColorIn(context, 'brass');
+    final fill = context.surfaces.canvas;
+    return Stack(clipBehavior: Clip.none, children: [
+      DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: brass, width: 1.5),
+        ),
+        child: child,
+      ),
+      Positioned(
+        top: -11,
+        right: 8,
+        child: HandInTag(app: app, blockId: _rawId(b), fill: fill, edge: brass, added: added),
+      ),
+    ]);
   }
 
   /// The same dispatch as `BlockView`, minus the chrome, applying the
@@ -362,6 +424,12 @@ class PortalContent extends StatelessWidget {
               // Tags are shown (they are part of how the page looks) but not
               // toggleable: no onToggleTag, no onToggleCheckbox.
               tagsByLine: NoteTag.byLine(b.content),
+              noted: chain.length == 1 ? app.notedRangesFor(chain.first, _rawId(b)) : const [],
+              notedColor: Theme.of(context).colorScheme.primary.withValues(alpha: .28),
+              late: _handInPage == null ? const [] : lateRangesFor(_handInPage, _rawId(b)),
+              lateColor: _handInPage == null || lateRangesFor(_handInPage, _rawId(b)).isEmpty
+                  ? null
+                  : sectionColorIn(context, 'brass'),
             ),
           ),
         );

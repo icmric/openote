@@ -12,7 +12,7 @@ import 'dart:async';
 import 'diagram_follow.dart';
 import 'flow_magnet.dart';
 import 'chart_ops.dart';
-import 'package:crypto/crypto.dart' show sha1;
+import 'package:crypto/crypto.dart' show sha1, sha256;
 import 'dart:convert';
 import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
@@ -22,7 +22,7 @@ import '../store/fs.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier, visibleForTesting;
 import 'package:flutter/material.dart'; // ThemeMode + widgets
 import 'package:path/path.dart' as p;
 import 'package:super_clipboard/super_clipboard.dart'
@@ -61,6 +61,9 @@ import '../onenote/graph_client.dart';
 import '../onenote/graph_import.dart';
 import '../onenote/unfinished_import.dart';
 import '../onenote/graph_links.dart';
+import '../model/feedback_records.dart';
+import '../model/handin_diff.dart';
+import '../model/handin_view.dart';
 import '../model/models.dart';
 import 'class_sidebar.dart';
 import '../model/table_conversion.dart';
@@ -141,6 +144,7 @@ import '../sync/version_choices.dart';
 part 'app_state/class_split.dart';
 part 'app_state/drive_folder.dart';
 part 'app_state/git.dart';
+part 'app_state/feedback.dart';
 part 'app_state/handouts.dart';
 part 'app_state/imports.dart';
 part 'app_state/page_tree.dart';
@@ -213,7 +217,11 @@ enum SidePanelKind {
   // Every spelling, grammar and punctuation suggestion on the page. Drawn as a
   // side panel on a wide window and as a sheet over the lower half of a narrow
   // one.
-  review;
+  review,
+  // A lead marking a member's handed-in page: a mark for each question, then Send.
+  marking,
+  // What a lead said about a page of the member's, read by the member.
+  feedback;
 
   // The names, which the toggle's tooltip and the panel's header both say,
   // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.
@@ -589,7 +597,10 @@ class AppState extends ChangeNotifier
   SaveProblem? _blobWriteError;
 
   /// Every notebook in the workspace (registry order).
-  List<NotebookRef> get notebooks => _repo.notebooks;
+  List<NotebookRef> get notebooks => [
+        for (final n in _repo.notebooks)
+          if (!isFeedbackNotebook(n.id)) n
+      ];
 
   /// The open notebook's registry entry.
   NotebookRef get currentNotebook =>
@@ -1085,6 +1096,7 @@ class AppState extends ChangeNotifier
   // folder the server bridge fills (docs/server/13-app-sync-plan.md). The
   // setting `serverSync:<nb>` says which server and notebook it is.
 
+  static const _purposeKey = 'nbPurpose:';
   static String _serverKey(String nb) => 'serverSync:$nb';
 
   final Map<String, ServerBridge> _serverBridges = {};
@@ -10419,7 +10431,7 @@ class AppState extends ChangeNotifier
     final order = ((_repo.getSetting(_nbOrderKey) as List?) ?? const [])
         .whereType<String>()
         .toList();
-    final all = _repo.notebooks;
+    final all = notebooks;
     int rank(NotebookRef n) {
       final i = order.indexOf(n.id);
       return i < 0 ? order.length + all.indexOf(n) : i;
@@ -10794,6 +10806,7 @@ class AppState extends ChangeNotifier
   Future<void> selectPage(String? id) async {
     // Only when actually leaving: reselecting the same page keeps what is there.
     if (id != pageId) _dropEmptyBoxBeingEdited();
+    if (id != pageId) _handInShown = null;
     _rememberView(); // keep your place when flicking between pages (§7a.5)
     if (!await _savedForLeaving() && id != pageId) return;
     // A window onto a locked page asks again on every visit (bug 33), and so
@@ -13729,13 +13742,17 @@ class AppState extends ChangeNotifier
   /// what stops is writing, because every op this device would append is a
   /// diff against a replay that is missing whatever those operations did.
   bool notebookIsReadOnly(String nb) =>
-      _logAhead.containsKey(nb) || (_serverBridgeFor(nb)?.readOnly ?? false);
+      _logAhead.containsKey(nb) ||
+      (_serverBridgeFor(nb)?.readOnly ?? false) ||
+      // A page shown as it was handed in is not the member's page as it is, so it is never written back.
+      (handInShownFor(pageId)?.nb == nb);
 
   /// Why [nb] can only be read, for the line above its page: null when it
   /// can be changed. The server's own problem comes first, because it says
   /// what to do; a person who may only view it comes next.
   ReadOnlyWhy? readOnlyWhy(String nb) {
     if (!notebookIsReadOnly(nb)) return null;
+    if (handInShownFor(pageId)?.nb == nb) return ReadOnlyWhy.viewOnly;
     final bridge = _serverBridgeFor(nb);
     if (bridge != null && !_logAhead.containsKey(nb)) {
       switch (bridge.problem) {

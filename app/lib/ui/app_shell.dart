@@ -42,6 +42,8 @@ import 'open_notice_dialog.dart';
 import 'planner_panel.dart';
 import 'phone_shell.dart';
 import 'command_faces.dart' show WordCount;
+import 'feedback_panel.dart';
+import 'marking_panel.dart';
 import 'review_panel.dart';
 import 'side_panel.dart';
 import 'protect_dialog.dart';
@@ -109,10 +111,23 @@ class _AppShellState extends State<AppShell> {
   /// clear-selection below it.
   bool _shortcutsOpen = false;
 
+  /// Marks the lead sent have arrived: said once, as a message.
+  void _marksBackSays() {
+    if (!mounted || !app.takeMarksBack()) return;
+    final l = L.of(context);
+    final shown = app.hasMarksBackPage;
+    ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
+        content: Text(l.markingBack),
+        action: !shown
+            ? null
+            : SnackBarAction(label: l.markingShow, onPressed: app.showMarksBack)));
+  }
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    app.addListener(_marksBackSays);
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
@@ -230,6 +245,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _resumeTimer?.cancel();
+    app.removeListener(_marksBackSays);
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
     app.leaveWords = null;
@@ -1305,6 +1321,9 @@ class _AppShellState extends State<AppShell> {
         // Gone for anyone not writing English.
         SidePanelKind.review =>
           !app.review.available ? null : ReviewPanel(app: app),
+        SidePanelKind.marking =>
+          app.markingTarget == null ? null : MarkingPanel(app: app),
+        SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
         null => null,
       };
 
