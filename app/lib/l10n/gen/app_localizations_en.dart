@@ -10653,4 +10653,32 @@ class LEn extends L {
   @override
   String get classFoundNote =>
       'It comes in as one notebook. Student folders stay as groups.';
+
+  @override
+  String get teamLeadsOnly => 'Team leads only';
+
+  @override
+  String get sendClassTitle => 'Send to a team';
+
+  @override
+  String get sendClassTeam => 'Team';
+
+  @override
+  String get sendClassNotJoined => 'Not joined yet';
+
+  @override
+  String get sendClassSend => 'Send';
+
+  @override
+  String get sendClassWorking => 'Sending';
+
+  @override
+  String get sendClassDone => 'Sent';
+
+  @override
+  String get sendClassStopped => 'Stopped. Send again to carry on.';
+
+  @override
+  String get sendClassNote =>
+      'Only that student and team leads can see their work.';
 }

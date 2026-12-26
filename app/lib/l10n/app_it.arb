@@ -2789,5 +2789,14 @@
   "classFoundTitle": "Quaderno di classe",
   "classFoundParts": "Trovato: raccolta di contenuti · spazio di collaborazione · solo docenti",
   "classFoundStudents": "{count, plural, =0{Nessuna cartella studente} =1{1 cartella studente} other{{count} cartelle studente}}",
-  "classFoundNote": "Arriva come un solo quaderno. Le cartelle degli studenti restano gruppi."
+  "classFoundNote": "Arriva come un solo quaderno. Le cartelle degli studenti restano gruppi.",
+  "teamLeadsOnly": "Solo responsabili",
+  "sendClassTitle": "Invia a un team",
+  "sendClassTeam": "Team",
+  "sendClassNotJoined": "Non ancora iscritto",
+  "sendClassSend": "Invia",
+  "sendClassWorking": "Invio in corso",
+  "sendClassDone": "Inviato",
+  "sendClassStopped": "Interrotto. Invia di nuovo per continuare.",
+  "sendClassNote": "Solo quello studente e i responsabili vedono il suo lavoro."
 }

@@ -16847,6 +16847,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'It comes in as one notebook. Student folders stay as groups.'**
   String get classFoundNote;
+
+  /// Name of the notebook only team leads can see, made when a class notebook is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'Team leads only'**
+  String get teamLeadsOnly;
+
+  /// Menu item and title: send an imported class notebook to a team.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to a team'**
+  String get sendClassTitle;
+
+  /// Label of the team choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get sendClassTeam;
+
+  /// Choice for a student who has not joined the server yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not joined yet'**
+  String get sendClassNotJoined;
+
+  /// Button that sends the class notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get sendClassSend;
+
+  /// Shown while sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get sendClassWorking;
+
+  /// Shown when sending finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sendClassDone;
+
+  /// Shown when sending stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Send again to carry on.'**
+  String get sendClassStopped;
+
+  /// Reassurance under the student list.
+  ///
+  /// In en, this message translates to:
+  /// **'Only that student and team leads can see their work.'**
+  String get sendClassNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

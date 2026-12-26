@@ -2789,5 +2789,14 @@
   "classFoundTitle": "Bloc-notes de classe",
   "classFoundParts": "Trouvé : bibliothèque de contenu · espace de collaboration · enseignants seulement",
   "classFoundStudents": "{count, plural, =0{Aucun dossier d’élève} =1{1 dossier d’élève} other{{count} dossiers d’élèves}}",
-  "classFoundNote": "Il arrive en un seul carnet. Les dossiers d’élèves restent des groupes."
+  "classFoundNote": "Il arrive en un seul carnet. Les dossiers d’élèves restent des groupes.",
+  "teamLeadsOnly": "Responsables seulement",
+  "sendClassTitle": "Envoyer à une équipe",
+  "sendClassTeam": "Équipe",
+  "sendClassNotJoined": "Pas encore inscrit",
+  "sendClassSend": "Envoyer",
+  "sendClassWorking": "Envoi en cours",
+  "sendClassDone": "Envoyé",
+  "sendClassStopped": "Arrêté. Renvoyez pour continuer.",
+  "sendClassNote": "Seul cet élève et les responsables voient son travail."
 }

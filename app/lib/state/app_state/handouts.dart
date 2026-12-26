@@ -72,6 +72,7 @@ extension AppHandouts on AppState {
     Future<void>.delayed(const Duration(seconds: 3), () async {
       try {
         await collectHandouts();
+        await collectHeldWork();
       } finally {
         _collectingHandouts = false;
       }

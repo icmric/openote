@@ -10763,4 +10763,32 @@ class LIt extends L {
   @override
   String get classFoundNote =>
       'Arriva come un solo quaderno. Le cartelle degli studenti restano gruppi.';
+
+  @override
+  String get teamLeadsOnly => 'Solo responsabili';
+
+  @override
+  String get sendClassTitle => 'Invia a un team';
+
+  @override
+  String get sendClassTeam => 'Team';
+
+  @override
+  String get sendClassNotJoined => 'Non ancora iscritto';
+
+  @override
+  String get sendClassSend => 'Invia';
+
+  @override
+  String get sendClassWorking => 'Invio in corso';
+
+  @override
+  String get sendClassDone => 'Inviato';
+
+  @override
+  String get sendClassStopped => 'Interrotto. Invia di nuovo per continuare.';
+
+  @override
+  String get sendClassNote =>
+      'Solo quello studente e i responsabili vedono il suo lavoro.';
 }

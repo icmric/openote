@@ -10754,4 +10754,32 @@ class LEs extends L {
   @override
   String get classFoundNote =>
       'Llega como un solo cuaderno. Las carpetas de alumnos quedan como grupos.';
+
+  @override
+  String get teamLeadsOnly => 'Solo responsables';
+
+  @override
+  String get sendClassTitle => 'Enviar a un equipo';
+
+  @override
+  String get sendClassTeam => 'Equipo';
+
+  @override
+  String get sendClassNotJoined => 'Aún no se ha unido';
+
+  @override
+  String get sendClassSend => 'Enviar';
+
+  @override
+  String get sendClassWorking => 'Enviando';
+
+  @override
+  String get sendClassDone => 'Enviado';
+
+  @override
+  String get sendClassStopped => 'Detenido. Envía de nuevo para continuar.';
+
+  @override
+  String get sendClassNote =>
+      'Solo ese alumno y los responsables ven su trabajo.';
 }

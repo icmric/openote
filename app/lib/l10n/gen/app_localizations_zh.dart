@@ -10182,4 +10182,31 @@ class LZh extends L {
 
   @override
   String get classFoundNote => '它会作为一个笔记本导入。学生文件夹保留为分组。';
+
+  @override
+  String get teamLeadsOnly => '仅负责人';
+
+  @override
+  String get sendClassTitle => '发送到团队';
+
+  @override
+  String get sendClassTeam => '团队';
+
+  @override
+  String get sendClassNotJoined => '尚未加入';
+
+  @override
+  String get sendClassSend => '发送';
+
+  @override
+  String get sendClassWorking => '正在发送';
+
+  @override
+  String get sendClassDone => '已发送';
+
+  @override
+  String get sendClassStopped => '已停止。再次发送即可继续。';
+
+  @override
+  String get sendClassNote => '只有该学生和负责人能看到其作业。';
 }

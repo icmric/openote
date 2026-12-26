@@ -2789,5 +2789,14 @@
   "classFoundTitle": "Cuaderno de clase",
   "classFoundParts": "Encontrado: biblioteca de contenido · espacio de colaboración · solo profesores",
   "classFoundStudents": "{count, plural, =0{Sin carpetas de alumnos} =1{1 carpeta de alumno} other{{count} carpetas de alumnos}}",
-  "classFoundNote": "Llega como un solo cuaderno. Las carpetas de alumnos quedan como grupos."
+  "classFoundNote": "Llega como un solo cuaderno. Las carpetas de alumnos quedan como grupos.",
+  "teamLeadsOnly": "Solo responsables",
+  "sendClassTitle": "Enviar a un equipo",
+  "sendClassTeam": "Equipo",
+  "sendClassNotJoined": "Aún no se ha unido",
+  "sendClassSend": "Enviar",
+  "sendClassWorking": "Enviando",
+  "sendClassDone": "Enviado",
+  "sendClassStopped": "Detenido. Envía de nuevo para continuar.",
+  "sendClassNote": "Solo ese alumno y los responsables ven su trabajo."
 }

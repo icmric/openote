@@ -32,6 +32,7 @@ import 'handout_dialog.dart';
 import 'onote_dialog.dart';
 import 'search_results.dart';
 import 'new_notebook_dialog.dart';
+import 'send_class_dialog.dart';
 import 'open_notebook.dart';
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -3986,6 +3987,11 @@ class _NotebookRowState extends State<_NotebookRow> {
         // belongs to the class (docs/server/19 §5).
         if (app.notebooks.length >= 2 && !widget.classRow)
           item('merge', Icons.merge_type, l.mergeMenu),
+        // A class notebook from OneNote, for someone who leads a team.
+        if (!widget.classRow &&
+            app.classShapeOf(notebook.id) != null &&
+            app.leadTeams().isNotEmpty)
+          item('sendclass', Icons.groups_outlined, l.sendClassTitle),
         const PopupMenuDivider(),
         if (!widget.classRow)
           item('divider', Icons.horizontal_rule, l.navAddDivider),
@@ -4022,6 +4028,8 @@ class _NotebookRowState extends State<_NotebookRow> {
         await showExportDialogForNotebook(context, app, notebook.id);
       case 'merge':
         await showMergeDialog(context, app, from: notebook.id);
+      case 'sendclass':
+        await showSendClassDialog(context, app, notebook.id);
       case 'divider':
         app.addNotebookDivider(notebook.id);
       case 'hide':

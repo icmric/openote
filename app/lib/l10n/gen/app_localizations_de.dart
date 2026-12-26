@@ -10784,4 +10784,32 @@ class LDe extends L {
   @override
   String get classFoundNote =>
       'Es kommt als ein Notizbuch. Schülerordner bleiben Gruppen.';
+
+  @override
+  String get teamLeadsOnly => 'Nur Leitung';
+
+  @override
+  String get sendClassTitle => 'An ein Team senden';
+
+  @override
+  String get sendClassTeam => 'Team';
+
+  @override
+  String get sendClassNotJoined => 'Noch nicht beigetreten';
+
+  @override
+  String get sendClassSend => 'Senden';
+
+  @override
+  String get sendClassWorking => 'Wird gesendet';
+
+  @override
+  String get sendClassDone => 'Gesendet';
+
+  @override
+  String get sendClassStopped => 'Gestoppt. Zum Fortfahren erneut senden.';
+
+  @override
+  String get sendClassNote =>
+      'Nur die Person selbst und die Leitung sehen ihre Arbeit.';
 }

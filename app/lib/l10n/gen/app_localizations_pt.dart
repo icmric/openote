@@ -10736,4 +10736,32 @@ class LPt extends L {
   @override
   String get classFoundNote =>
       'Chega como um só caderno. As pastas dos alunos ficam como grupos.';
+
+  @override
+  String get teamLeadsOnly => 'Só responsáveis';
+
+  @override
+  String get sendClassTitle => 'Enviar para uma equipe';
+
+  @override
+  String get sendClassTeam => 'Equipe';
+
+  @override
+  String get sendClassNotJoined => 'Ainda não entrou';
+
+  @override
+  String get sendClassSend => 'Enviar';
+
+  @override
+  String get sendClassWorking => 'Enviando';
+
+  @override
+  String get sendClassDone => 'Enviado';
+
+  @override
+  String get sendClassStopped => 'Parou. Envie de novo para continuar.';
+
+  @override
+  String get sendClassNote =>
+      'Só esse aluno e os responsáveis veem o trabalho dele.';
 }

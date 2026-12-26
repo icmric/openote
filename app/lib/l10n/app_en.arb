@@ -14154,5 +14154,41 @@
   "classFoundNote": "It comes in as one notebook. Student folders stay as groups.",
   "@classFoundNote": {
     "description": "What happens to a class notebook when it is imported."
+  },
+  "teamLeadsOnly": "Team leads only",
+  "@teamLeadsOnly": {
+    "description": "Name of the notebook only team leads can see, made when a class notebook is imported."
+  },
+  "sendClassTitle": "Send to a team",
+  "@sendClassTitle": {
+    "description": "Menu item and title: send an imported class notebook to a team."
+  },
+  "sendClassTeam": "Team",
+  "@sendClassTeam": {
+    "description": "Label of the team choice."
+  },
+  "sendClassNotJoined": "Not joined yet",
+  "@sendClassNotJoined": {
+    "description": "Choice for a student who has not joined the server yet."
+  },
+  "sendClassSend": "Send",
+  "@sendClassSend": {
+    "description": "Button that sends the class notebook."
+  },
+  "sendClassWorking": "Sending",
+  "@sendClassWorking": {
+    "description": "Shown while sending."
+  },
+  "sendClassDone": "Sent",
+  "@sendClassDone": {
+    "description": "Shown when sending finished."
+  },
+  "sendClassStopped": "Stopped. Send again to carry on.",
+  "@sendClassStopped": {
+    "description": "Shown when sending stopped part way."
+  },
+  "sendClassNote": "Only that student and team leads can see their work.",
+  "@sendClassNote": {
+    "description": "Reassurance under the student list."
   }
 }

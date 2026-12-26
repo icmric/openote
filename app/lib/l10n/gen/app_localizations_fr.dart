@@ -10799,4 +10799,32 @@ class LFr extends L {
   @override
   String get classFoundNote =>
       'Il arrive en un seul carnet. Les dossiers d’élèves restent des groupes.';
+
+  @override
+  String get teamLeadsOnly => 'Responsables seulement';
+
+  @override
+  String get sendClassTitle => 'Envoyer à une équipe';
+
+  @override
+  String get sendClassTeam => 'Équipe';
+
+  @override
+  String get sendClassNotJoined => 'Pas encore inscrit';
+
+  @override
+  String get sendClassSend => 'Envoyer';
+
+  @override
+  String get sendClassWorking => 'Envoi en cours';
+
+  @override
+  String get sendClassDone => 'Envoyé';
+
+  @override
+  String get sendClassStopped => 'Arrêté. Renvoyez pour continuer.';
+
+  @override
+  String get sendClassNote =>
+      'Seul cet élève et les responsables voient son travail.';
 }

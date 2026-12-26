@@ -55,6 +55,7 @@ import '../math/active_math.dart';
 import '../math/evaluate.dart';
 import '../math/linear_math.dart';
 import '../export/import_job.dart';
+import '../onenote/class_notebook.dart';
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../onenote/graph_import.dart';
