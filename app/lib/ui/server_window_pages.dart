@@ -27,6 +27,7 @@ import 'server_team_page.dart';
 import 'server_signin_dialog.dart' show ServerSignInDialog, showServerSignInDialog;
 import 'server_updates_dialog.dart' show ServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
+import 'new_notebook_dialog.dart';
 import 'toast.dart';
 import 'your_devices_dialog.dart' show showYourDevicesDialog;
 
@@ -172,11 +173,10 @@ class _NotebooksPageState extends State<NotebooksPage> {
   Future<void> _newNotebook() async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
-    final title = await promptForText(context,
-        title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-    if (title == null || !mounted) return;
+    final choice = await promptNewNotebook(context, _h.app);
+    if (choice == null || !mounted) return;
     await _h.act('new', () async {
-      await _h.app.createNotebook(title);
+      await _h.app.createNotebook(choice.title, sections: choice.layout.sections);
       final id = _h.app.notebookId;
       if (id == null) return;
       final problem = await _h.app.moveNotebookToServer(id, _h.account);
@@ -217,7 +217,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
               leadingIcon: const Icon(Icons.groups_outlined, size: OnoteIcon.sm),
               onPressed: () async {
                 final made = await showNewTeamDialog(context, a,
-                    teams: a.spaces.length);
+                    teams: a.spaces.length, app: _h.app);
                 if (made && mounted) {
                   await a.ensureSession(again: true);
                   await _h.reload();
@@ -603,7 +603,10 @@ class ServerPage extends StatelessWidget {
             origin: a.origin,
             call: a.manage,
             onSetUpAgain: () => showSetupServerDialog(context, app,
-                updateName: workerNameOfAddress(a.origin)))
+                updateName: workerNameOfAddress(a.origin),
+                updateHost: workerNameOfAddress(a.origin) == null
+                    ? Uri.tryParse(a.origin)?.host
+                    : null))
       ),
       (
         l.serverBackupsHeading,

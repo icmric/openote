@@ -21,6 +21,8 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | Diagrams whose parts each have a place: timeline, sequence, circuit and 16 more | `model/diagram_starters.dart`, `ui/placed_picture.dart` |
 | What each kind is made of: gates, components, lenses | `model/flow_parts.dart` |
 | What works itself out: the rays, the critical path, the other answer | `state/diagram_follow.dart`, `model/ray_optics.dart`, `model/critical_path.dart`, `model/answers.dart` |
+| What each kind's arrows can say | `model/arrow_sorts.dart` |
+| A number line | `model/number_line.dart`, `state/number_line_ops.dart` |
 | Going into line, and one outline becoming another | `state/flow_magnet.dart`, `canvas/flow_morph.dart` |
 | Tidy and every other layout | `model/diagram_layout.dart` |
 | A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
@@ -71,6 +73,11 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 - What Openote saves carries its own copy of each shape. It is used only while
   a sum of everything another app could change still matches, so a change made
   there always wins (`diagram/saved.dart`).
+
+Drawn, but not worked out (26 December): a circuit has no current in it, forces
+have no resultant, and the squares of a Punnett square do not follow the letters
+beside it. Ray diagrams and number lines put on a page before 26 December stay as
+they were drawn: only a new one moves by itself.
 
 Known limits:
 

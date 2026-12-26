@@ -24,10 +24,20 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../update/app_update.dart' show compareVersions;
+import 'server_address.dart' show addressHost, workerNameForPrefix;
 
 /// A refusal or failure from Cloudflare, or a check that did not pass.
 class CloudflareProblem implements Exception {
-  CloudflareProblem(this.code, {this.status = 0, this.cfCode});
+  CloudflareProblem(this.code,
+      {this.status = 0, this.cfCode, this.suggestion, this.said});
+
+  /// Which call Cloudflare answered and what it said, for showing beside the
+  /// error so a refusal can be told apart: `PUT /workers/scripts/x: 403, code
+  /// 10000, Authentication error`. Never holds a key or an account number.
+  final String? said;
+
+  /// For `address_taken` and `name_taken`: a free one to offer instead.
+  final String? suggestion;
 
   /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
   /// permission), `no_account`, `taken` (the name belongs to something else
@@ -65,6 +75,7 @@ class CloudflareApi {
   }
 
   final String key;
+
   final String base;
 
   /// Where [addressKnown] asks (DNS over HTTPS).
@@ -122,6 +133,12 @@ class CloudflareApi {
         ? errors.first as Map
         : const {};
     final cf = first['code'] is int ? first['code'] as int : null;
+    final scrubbed = path
+        .replaceFirst(RegExp(r'^/accounts/[^/]+'), '/accounts/…')
+        .replaceFirst(RegExp(r'\?.*$'), '');
+    final msg = first['message'] is String ? first['message'] as String : '';
+    final said =
+        '$method $scrubbed: ${r.status}${cf == null ? '' : ', code $cf'}${msg.isEmpty ? '' : ', $msg'}';
     throw CloudflareProblem(
         switch (r.status) {
           401 => 'bad_key',
@@ -130,7 +147,8 @@ class CloudflareApi {
           _ => r.status >= 500 ? 'offline' : 'refused',
         },
         status: r.status,
-        cfCode: cf);
+        cfCode: cf,
+        said: said);
   }
 
   /// The accounts this key can use.
@@ -142,23 +160,6 @@ class CloudflareApi {
         if (a is Map && a['id'] is String)
           CloudflareAccount(a['id'] as String, a['name'] as String? ?? '')
     ];
-  }
-
-  /// Whether the key is active: an account key is checked against its
-  /// account, a user key against the user.
-  Future<bool> keyIsActive(String account) async {
-    for (final path in [
-      '/accounts/$account/tokens/verify',
-      '/user/tokens/verify'
-    ]) {
-      try {
-        final r = await _call('GET', path);
-        return r is Map && r['status'] == 'active';
-      } on CloudflareProblem catch (e) {
-        if (e.code == 'offline') rethrow;
-      }
-    }
-    return false;
   }
 
   /// The Worker called [name], with its bindings and migration tag, or null
@@ -506,27 +507,19 @@ class CloudflareApi {
   }
 }
 
-/// The API token, kept in this device's own password storage (Windows
-/// Credential Manager, the macOS Keychain, libsecret) so a second server, a
-/// Set up again or a later session needs no new paste (Eric, 23 Dec). Like
-/// the GitHub key it is never written to a plain file; where the device has
-/// no password storage it is remembered until Openote closes only. Forgotten
-/// when Cloudflare refuses it, or when the person says so.
+/// Openote used to keep a pasted Cloudflare API token in this device's
+/// password storage. It no longer asks for one: Cloudflare is reached by
+/// signing in, and nothing is kept. A token saved by an earlier version is
+/// removed here, and the person is told once.
 abstract final class CloudflareTokenStore {
   // stays-english: the entry's name in the password storage
   static const _name = 'openote.cloudflare-token';
-  static String? _memory;
 
-  static String? get token => _memory ?? SecretStore.read(_name);
-
-  static Future<void> save(String token) async {
-    _memory = token;
-    await SecretStore.write(_name, token);
-  }
-
-  static void forget() {
-    _memory = null;
-    SecretStore.delete(_name);
+  /// Removes a token an earlier version saved; true when there was one.
+  static bool forgetSaved() {
+    final had = SecretStore.read(_name) != null;
+    if (had) SecretStore.delete(_name);
+    return had;
   }
 }
 
@@ -552,52 +545,6 @@ Future<({Uint8List module, String version})?> builtInServer(
     return null;
   }
 }
-
-/// Cloudflare's page for making an account key, with the two permissions the
-/// setup needs already ticked (plan 16 §2; Cloudflare's "account-owned token
-/// template" URLs). An account key cannot name the account in the link: the
-/// dashboard asks which one when there are several, and names any key it
-/// does not know, so a wrong key is seen there and not guessed past.
-Uri cloudflareKeyLink() => Uri.parse('https://dash.cloudflare.com/').replace(
-      queryParameters: {
-        // stays-english: the dashboard's own path and permission names
-        'to': '/:account/api-tokens',
-        'permissionGroupKeys': jsonEncode([
-          // stays-english: Cloudflare's permission key
-          {'key': 'workers_scripts', 'type': 'edit'},
-          // stays-english: Cloudflare's permission key
-          {'key': 'account_settings', 'type': 'read'},
-          // stays-english: Cloudflare's permission key (to list the account's domains)
-          {'key': 'zone', 'type': 'read'},
-          // stays-english: Cloudflare's permission key (to see an address is free)
-          {'key': 'dns', 'type': 'read'},
-        ]),
-        // stays-english: the key's name in the person's Cloudflare account
-        'name': 'Openote server',
-      },
-    );
-
-/// The same, for a server on Docker reached through a Cloudflare tunnel: the
-/// permissions to make the tunnel and its web address instead of a Worker.
-Uri cloudflareTunnelKeyLink() =>
-    Uri.parse('https://dash.cloudflare.com/').replace(
-      queryParameters: {
-        // stays-english: the dashboard's own path and permission names
-        'to': '/:account/api-tokens',
-        'permissionGroupKeys': jsonEncode([
-          // stays-english: Cloudflare's permission key
-          {'key': 'argotunnel', 'type': 'edit'},
-          // stays-english: Cloudflare's permission key
-          {'key': 'dns', 'type': 'edit'},
-          // stays-english: Cloudflare's permission key
-          {'key': 'zone', 'type': 'read'},
-          // stays-english: Cloudflare's permission key
-          {'key': 'account_settings', 'type': 'read'},
-        ]),
-        // stays-english: the key's name in the person's Cloudflare account
-        'name': 'Openote server',
-      },
-    );
 
 /// The steps of a setup, in order (D3).
 enum CloudflareStep { check, name, upload, address, ready }
@@ -649,14 +596,14 @@ String subdomainFrom(String accountName, Random r) {
 
 /// The settings uploaded with the server (plan 16 §3). [secrets] are only
 /// sent when the Worker is new; a re-run keeps the ones it has. [account],
-/// [script] and [token] let the server update itself later
-/// (docs/server/20-updates.md); the key is sent on every run, so a re-run
-/// with a new key gives the server the new one.
+/// [script] name the Worker, so the app can find it later. The server is
+/// given no Cloudflare access: it is updated from the app by signing in, and
+/// an upload without the old `CF_TOKEN` binding removes it from a server that
+/// had one.
 Map<String, Object?> workerMetadata(
         {required String? oldTag,
         String? account,
         String? script,
-        String? token,
         Map<String, String>? secrets,
         String? assetsJwt,
         bool keepAssets = false}) =>
@@ -681,9 +628,6 @@ Map<String, Object?> workerMetadata(
         // stays-english: binding names the Worker reads
         if (script != null)
           {'type': 'plain_text', 'name': 'CF_SCRIPT', 'text': script},
-        // stays-english: binding names the Worker reads
-        if (token != null)
-          {'type': 'secret_text', 'name': 'CF_TOKEN', 'text': token},
         // The web viewer's files (docs/server/27): new ones, or the ones the
         // Worker already has, which an update leaves where they are.
         if (assetsJwt != null || keepAssets)
@@ -814,9 +758,6 @@ class CloudflareSetup {
     running = CloudflareStep.check;
     final list = await api.accounts();
     if (list.isEmpty) throw CloudflareProblem('no_account');
-    if (!await api.keyIsActive(list.first.id)) {
-      throw CloudflareProblem('bad_key');
-    }
     accounts = list;
     if (list.length == 1) account = list.single;
     done.add(CloudflareStep.check);
@@ -850,6 +791,47 @@ class CloudflareSetup {
     subdomain = await api.subdomain(a.id);
   }
 
+  /// What a new server will be called and where, for the address the person
+  /// typed: [prefix] (finished) in the domain [zone], or on workers.dev when
+  /// there is none. The typed address is used exactly or refused with a
+  /// reason and a free one to offer, never swapped for another. Needs
+  /// [findServers] first. Reads only.
+  ///
+  /// The Worker is named after the address, so it is recognisable in the
+  /// person's Cloudflare account. Only the Worker's name, which the person
+  /// never types, may get a number when another Worker already has it.
+  Future<({String name, String? hostname, String? zoneId})> planNew(
+      String prefix,
+      {({String id, String name})? zone}) async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    if (zone == null) {
+      if (!validWorkerName(prefix)) throw CloudflareProblem('bad_name');
+      if (workerNames.contains(prefix)) {
+        throw CloudflareProblem('name_taken',
+            suggestion: nextFreeWorkerName(workerNames, base: prefix));
+      }
+      return (name: prefix, hostname: null, zoneId: null);
+    }
+    final host = addressHost(prefix, zone.name);
+    if (host == null) throw CloudflareProblem('bad_name');
+    Future<bool> free(String h) async =>
+        (await checkAddress(zone.id, h)).state == AddressState.free;
+    if (!await free(host)) {
+      String? other;
+      for (var n = 2; n <= 9 && other == null; n++) {
+        final h = addressHost('$prefix-$n', zone.name);
+        if (h != null && await free(h)) other = h;
+      }
+      throw CloudflareProblem('address_taken', suggestion: other);
+    }
+    return (
+      name: nextFreeWorkerName(workerNames, base: workerNameForPrefix(prefix)),
+      hostname: host,
+      zoneId: zone.id
+    );
+  }
+
   /// Looks at an own address before anything is set up: `free`, an Openote
   /// server of this account already there (`existing`, with its Worker in
   /// [owner]), or something else (`taken`: another Worker, or a record in
@@ -880,7 +862,7 @@ class CloudflareSetup {
       onStep?.call(step);
       switch (step) {
         case CloudflareStep.check:
-          if (!await api.keyIsActive(a.id)) throw CloudflareProblem('bad_key');
+          // Signed in: listing the accounts already showed it works.
         case CloudflareStep.name:
           if (!validWorkerName(name)) throw CloudflareProblem('bad_name');
           final w = await api.worker(a.id, name);
@@ -928,8 +910,7 @@ class CloudflareSetup {
                     oldTag: _migrationTag,
                     account: a.id,
                     script: name,
-                    token: api.key,
-                    secrets: secrets,
+                                        secrets: secrets,
                     assetsJwt: assets,
                     keepAssets: assets == null && _hasViewer));
           } catch (_) {

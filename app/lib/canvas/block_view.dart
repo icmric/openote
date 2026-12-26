@@ -23,6 +23,7 @@ import '../editor/text_block_view.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/number_line_ops.dart';
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
@@ -326,6 +327,12 @@ class _BlockViewState extends State<BlockView> {
       // Chosen already, so a second click means its numbers.
       app.select(b.id, edit: true);
     } else if (b.type == BlockType.shape && selected && !_groupTakesGesture) {
+      final at = _pressGlobal, box = context.findRenderObject();
+      if (at != null &&
+          box is RenderBox &&
+          app.pressNumberLine(b, b.x + box.globalToLocal(at).dx - _kChromePad)) {
+        return;
+      }
       // Chosen already, so a second click means the words in it.
       app.pendingCaretGlobal = _pressGlobal;
       app.select(b.id, edit: true);

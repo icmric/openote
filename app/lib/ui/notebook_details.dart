@@ -40,7 +40,7 @@ import 'export_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../sync/server_sharing.dart' show NotebookSharing;
-import 'server_window.dart' show showServerWindow;
+import 'server_window.dart' show ServerWindowPage, showServerWindow;
 import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
@@ -898,7 +898,14 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               if (sharing != null) ...[
                 const SizedBox(height: 8),
                 FilledButton.tonalIcon(
-                  onPressed: () => showShareDialog(context, sharing, _title),
+                  onPressed: () => showShareDialog(context, sharing, _title,
+                      // An admin of a server with no web viewer is taken to
+                      // where it is added.
+                      onAddViewer: sharing.account.isAdmin
+                          ? () => showServerWindow(
+                              context, app, sharing.account,
+                              page: ServerWindowPage.server)
+                          : null),
                   icon: const Icon(Icons.person_add_alt, size: OnoteIcon.sm),
                   label: Text(l.shareButton),
                 ),

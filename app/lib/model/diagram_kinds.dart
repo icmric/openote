@@ -83,15 +83,13 @@ enum DiagramKind implements AnyDiagram {
       DiagramLayout.right,
       [FlowShape.entity, FlowShape.entity],
       [(0, 1)],
-      colors: ['sky', 'orchid'],
-      heads: 'many'),
+      colors: ['sky', 'orchid']),
   classes(
       DiagramGroup.computing,
       DiagramLayout.down,
       [FlowShape.entity, FlowShape.entity, FlowShape.entity],
       [(0, 1), (0, 2)],
-      colors: ['orchid', 'orchid', 'orchid'],
-      heads: 'none'),
+      colors: ['orchid', 'orchid', 'orchid']),
   state(
       DiagramGroup.computing,
       DiagramLayout.right,

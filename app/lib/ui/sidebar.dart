@@ -31,6 +31,9 @@ import 'item_marks.dart';
 import 'handout_dialog.dart';
 import 'onote_dialog.dart';
 import 'search_results.dart';
+import 'new_notebook_dialog.dart';
+import 'save_layout_dialog.dart';
+import 'send_class_dialog.dart';
 import 'open_notebook.dart';
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -1380,9 +1383,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
         app.addSectionGroup();
       case 'notebook':
         if (!mounted) return;
-        final title = await promptForText(context,
-            title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-        if (title != null) await app.createNotebook(title);
+        await createNotebookFromPrompt(context, app);
     }
   }
 
@@ -3314,9 +3315,7 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
     case 'group':
       app.addSectionGroup();
     case 'notebook':
-      final title = await promptForText(context,
-          title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-      if (title != null) await app.createNotebook(title);
+      await createNotebookFromPrompt(context, app);
     case 'open':
       if (messenger != null) {
         await openNotebookFromFolder(context, app, messenger: messenger);
@@ -3989,6 +3988,13 @@ class _NotebookRowState extends State<_NotebookRow> {
         // belongs to the class (docs/server/19 §5).
         if (app.notebooks.length >= 2 && !widget.classRow)
           item('merge', Icons.merge_type, l.mergeMenu),
+        if (!widget.classRow && app.layoutTargets().isNotEmpty)
+          item('savelayout', Icons.dashboard_customize_outlined, l.layoutSaveTitle),
+        // A class notebook from OneNote, for someone who leads a team.
+        if (!widget.classRow &&
+            app.classShapeOf(notebook.id) != null &&
+            app.leadTeams().isNotEmpty)
+          item('sendclass', Icons.groups_outlined, l.sendClassTitle),
         const PopupMenuDivider(),
         if (!widget.classRow)
           item('divider', Icons.horizontal_rule, l.navAddDivider),
@@ -4025,6 +4031,10 @@ class _NotebookRowState extends State<_NotebookRow> {
         await showExportDialogForNotebook(context, app, notebook.id);
       case 'merge':
         await showMergeDialog(context, app, from: notebook.id);
+      case 'savelayout':
+        await showSaveLayoutDialog(context, app, notebook.id);
+      case 'sendclass':
+        await showSendClassDialog(context, app, notebook.id);
       case 'divider':
         app.addNotebookDivider(notebook.id);
       case 'hide':

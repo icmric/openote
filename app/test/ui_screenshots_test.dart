@@ -44,6 +44,11 @@ import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
+import 'package:openote/ui/new_notebook_dialog.dart';
+import 'package:openote/ui/class_found_dialog.dart';
+import 'package:openote/ui/send_class_dialog.dart';
+import 'package:openote/ui/save_layout_dialog.dart';
+import 'package:openote/onenote/class_notebook.dart';
 import 'package:openote/ui/merge_dialog.dart';
 import 'package:openote/ui/two_versions_dialog.dart';
 import 'package:openote/sync/version_choices.dart';
@@ -1700,6 +1705,26 @@ void main() {
   // laptop's, so the comfort pass can be looked at rather than assumed.
   final dialogs = <String, Future<void> Function(WidgetTester, AppState, BuildContext)>{
     'notebooks': (t, app, c) async => unawaited(showNotebookManager(c, app)),
+    // A team is one named group in Manage notebooks as well (Eric, 25 Dec 2026).
+    'manage-team': (t, app, c) async {
+      final byId = {for (final n in app.notebooks) n.id: n};
+      app.debugClassInfo = (id) {
+        final k = switch (byId[id]?.title) {
+          'Team material' => 'material',
+          'Shared' => 'shared',
+          _ => null,
+        };
+        return k == null
+            ? null
+            : ClassNotebookInfo(spaceKey: 'o/physics', kind: k, level: 'write');
+      };
+      app.debugClassSpace = (key) => ClassSpace(
+          key: key, name: 'Year 10 Physics', color: 'sky', lead: false);
+      app.navSectionsW = kClassColumnWidth;
+      app.setClassFolded('o/physics#students-open', false);
+      await t.pumpAndSettle();
+      unawaited(showNotebookManager(c, app));
+    },
     'sync': (t, app, c) async => unawaited(showNotebookManager(c, app, focusId: app.notebookId)),
     // Both folds open: Files and space, and Advanced (owner, 25 Nov).
     'sync-folds': (t, app, c) async {
@@ -1926,7 +1951,7 @@ void main() {
             title: 'Recipes',
             debugState: ShareState.fromJson({
               'codes': [
-                {'id': 'c1', 'short': 'K7QM-2XPA', 'level': 'read', 'mode': 'approve'},
+                {'id': 'c1', 'short': '482 9167', 'level': 'read', 'mode': 'approve'},
               ],
               'people': [
                 {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
@@ -1939,6 +1964,26 @@ void main() {
               ],
               'discover': {'level': 'read', 'mode': 'approve'},
             })))),
+    // Share with More options open: the code to read out, the web, who can find it.
+    'share-more': (t, app, c) async {
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ShareDialog(
+              sharing: _NoServer(),
+              title: 'Maths Term 3',
+              debugState: ShareState.fromJson({
+                'codes': [
+                  {'id': 'c1', 'short': '482 9167', 'level': 'read', 'mode': 'approve'},
+                ],
+                'people': [
+                  {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+                ],
+                'web': {'on': true, 'allowed': true},
+                'requests': [],
+              }))));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.shareMoreOptions));
+    },
     // Share, the menu behind a person: View, Edit, and the tick under Edit.
     'share-person-menu': (t, app, c) async {
       unawaited(showOnoteDialog<void>(
@@ -1960,6 +2005,54 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text(app.strings.serverCanManage));
     },
+    // Ready-made layouts and the class notebook import (Eric, 26 Dec 2026).
+    'layout-new-notebook': (t, app, c) async =>
+        unawaited(promptNewNotebook(c, app)),
+    'layout-class-found': (t, app, c) async => unawaited(confirmClassNotebook(
+        c,
+        detectClassNotebook(const [
+          '_Collaboration Space',
+          '_Content Library',
+          '_Teacher Only',
+          'Sam Chen',
+          'Priya Nair',
+          'Alex Wong'
+        ])!)),
+    'layout-send-class': (t, app, c) async {
+      _twoServers(app);
+      for (final g in const [
+        '_Collaboration Space',
+        '_Content Library',
+        '_Teacher Only',
+        'Sam Chen',
+        'Priya Nair',
+        'Alex Wong'
+      ]) {
+        app.addSectionGroup();
+        final id = app.nodes
+            .lastWhere((n) => n.kind == NodeKind.sectionGroup)
+            .id;
+        app.renameNode(id, g);
+      }
+      await t.pump();
+      unawaited(showSendClassDialog(c, app, app.notebookId ?? '',
+          debugTeams: [
+            (
+              account: app.serverAccounts().first,
+              spaceId: 'sp1',
+              name: 'Year 10 Science'
+            )
+          ],
+          debugPeople: const [
+            ServerPerson(id: 'p1', name: 'Sam Chen'),
+            ServerPerson(id: 'p2', name: 'Priya Nair'),
+            ServerPerson(id: 'p3', name: 'Alex Wong'),
+          ]));
+    },
+    'layout-save': (t, app, c) async {
+      _twoServers(app);
+      unawaited(showSaveLayoutDialog(c, app, app.notebookId ?? ''));
+    },
     'server-setup': (t, app, c) async =>
         unawaited(showSetupServerDialog(c, app)),
     'server-setup-where': (t, app, c) async => unawaited(showOnoteDialog<void>(
@@ -1968,9 +2061,6 @@ void main() {
     'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
-    'server-setup-cf-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
-        context: c,
-        builder: (_) => SetupServerDialog(app: app, debugStep: 9))),
     'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
@@ -2568,10 +2658,24 @@ void main() {
         await device(t, 'dialog_${d.key}_${size.width.toInt()}', size,
             touch: false,
             act: d.value,
-            more: d.key == 'merge' ? const ['Chemistry', 'School'] : const []);
+            more: d.key == 'merge'
+                ? const ['Chemistry', 'School']
+                : d.key == 'manage-team'
+                    ? const ['Team material', 'Shared']
+                    : const []);
       });
     }
   }
+
+  testWidgets('dialog manage-team dark', (t) async {
+    if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await device(t, 'dialog_manage-team_dark', const Size(1366, 768),
+        b: Brightness.dark,
+        touch: false,
+        act: dialogs['manage-team']!,
+        more: const ['Team material', 'Shared']);
+  });
 
   // The server screens on a phone (390 x 844, touch): they must fit and not
   // overflow. Pictures in goldens/dialog_<name>_phone.png.
@@ -2579,7 +2683,8 @@ void main() {
       d.key.startsWith('server') ||
       d.key.startsWith('add-device') ||
       d.key.startsWith('diagram') ||
-      d.key == 'share')) {
+      d.key == 'share' ||
+      d.key == 'share-more')) {
     testWidgets('dialog ${d.key} phone', (t) async {
       if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');

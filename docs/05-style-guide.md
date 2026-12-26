@@ -1257,6 +1257,29 @@ the card away, and there is none while somebody is waiting on an answer. The
 border is red only when something is wrong. A new kind of card uses this
 widget, never its own box.
 
+## 7k-1. The simpler Share window *(added 26 December — normative, replaces the layout below)*
+
+Built for a teacher who is not good with computers. The window shows only what
+is needed, top to bottom: **Add people** (a search box: *Add people by name or
+email*), then one link with **Copy link** (Secondary), then *Anyone with the
+link can* with **Can view** | **Can edit**, then *Waiting* (only when someone
+is), then *People*. The footer has **More options** (Quiet) on the left and
+**Done** (Primary) on the right.
+
+- **Add people.** Two letters or more search the people already on the
+  server after a short pause. Each result has a name, a masked address
+  (`s***@school.example`) to tell two of one name apart, and an **Add**
+  (Standard). Add gives **Can view**; the person's row has the menu to change
+  it. Nobody found says so and that they can join with the link. A server
+  that keeps members apart shows a team lead only their own people (§ docs/server/14).
+- **More options** opens in the same window: *Code to read out* (large, with
+  **Copy code** and a refresh), **Copy invitation**, *Let people in without
+  asking*, *Also open in a web browser*, *Who can find it*, and **Stop
+  sharing** (Quiet, danger) beside More options in the footer. Nothing here is
+  needed to share.
+- No control is shown that does nothing. The directory and email-invitation rows wait until
+  they work.
+
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
 A notebook on a Personal server can be shared with other people, a whole
@@ -1579,7 +1602,14 @@ mouse as it was, where a pen changes what the mouse does.
   JetBrains Mono for code, made smaller where the words would not fit.
 - **Words on an arrow never cover another arrow's**: shapes stand far enough
   apart for them, and two arrows between the same shapes run side by side.
-- **One to many** ends in three prongs in place of an arrowhead.
+- **Each kind of diagram offers the arrows that mean something in it**, and no
+  others (owner, 26 December). A database has *One to many*, *One to one* and
+  *Many to many*, then a list for each end with how many there are, named after
+  the table there. Classes have the six lines of UML, a sequence its calls and
+  replies, a process its messages. Where the line itself says something the bar
+  has no list of lines. *Swap ends* is there when the ends differ. The bar
+  shows the arrow just as it is, so one from another app keeps its look and is
+  none of the choices.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
   leaves pinned shapes where they are. One undo takes it all back. Pressed
   again on a diagram that is tidy, it turns it on its side.
@@ -1645,6 +1675,17 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   next colour. On a timeline it goes at the end, on the other side, and the line
   grows. A fishbone has two to a place and its head moves along. In a sequence
   diagram, across is one more person and down is the next thing said.
+- **A ray diagram works while it is dragged**: the thing, its image, the lens and
+  a focus each move the rest as the light would, and the line between them
+  moves all of it. The thing goes onto a focus, or twice as far out, when it is
+  near. Ctrl leaves it free.
+- **A number line** is one thing with one frame. Drag the line or a number to move
+  all of it, and a point to move that along the line, onto a number when it is
+  near one. In between it has its value over it. A pill at each end is pulled
+  for more numbers or fewer, and a + there adds one. Writing over a number
+  changes the range: 0 stays where it is and the others count in the new step.
+  The bar has the step. The + on top, or a press on the line once it is chosen,
+  adds a point. Pressing a chosen point empties or fills it.
 - **A Gantt chart** is a chart, so its numbers are in a table: what, start, how
   long. The scale is in days, weeks from a Monday, or months, written the
   reader's way. Colours go by the parts of the plan where it has them. Something
@@ -1660,14 +1701,17 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
-- **Where it is now cannot be missed**: a 3 px frame in the primary colour with
-  a halo, and its fill deeper. The ones gone through are paler than it.
+- **Where it is now cannot be missed**: a 3 px frame in the shape's own colour
+  with a halo, and its fill deeper (owner, 26 December). The colour is made darker or
+  lighter until it is 3.2 to 1 against the page. A shape that is only black,
+  white or grey has the text colour. An arrow lights up in its own colour, or
+  else in that of the shape it goes to. The ones gone through are paler.
 
 ### 7n.3c Logic gates
 
 - The same button plays them. **Press an input to turn it on or off**, or press
-  its number. What is on is lit all the way along: wires, gates and outputs in
-  the primary colour and thicker, each input and output with a 1 or a 0. What
+  its number. What is on is lit all the way along: gates and outputs in their own
+  colour, or the primary colour where they have none, and thicker, each input and output with a 1 or a 0. What
   is off is grey, because here it is not part of the answer.
 - The card at the foot has the inputs, the outputs and, behind an icon, the
   truth table with the row in force tinted. A gate with nothing on one of its
@@ -1758,7 +1802,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 
 ### 8.2 Pan & zoom (CANVAS-2)
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); middle-drag optional. **Two scroll bars** (`canvas/page_scroll_bars.dart`), down the right edge and along the bottom, each only while the page is larger than the window that way: click the track to jump, drag to scroll, brighter under the mouse, `primary` while held.
-- **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
+- **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. **What is under the cursor stays there.** Zooming in, always: the page may go past its right and bottom edges for it. Zooming out, until the page's top or left edge comes into view, which then stays put. A touchpad sample either zooms or moves, never both (`canvas/trackpad_pinch.dart`), because Windows reports a pinch as movement as well. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
 - Momentum/inertial scroll on touch; never trap the user with no way back to content (edge hints / minimap, CANVAS-10/12).
 - **A read-only page shown in a dialog** (Earlier versions) zooms the same way: Ctrl/⌘-scroll about the pointer, pinch, `Ctrl +/-`, and `Ctrl 0` to fit. It opens **fitted to the width, never above 100%**, and scrolls both ways with both bars showing. **− 100% +** sits in the bottom-right corner on a raised surface with a 1px border, not a shadow. Clicking the percentage fits the page again. The controls are `IconTap`, with no tooltips.
 
@@ -1865,7 +1909,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
 | **Run** | Doing what something says: a code box, or a flowchart with sums in it | execute, play, start |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
-| **Arrow** | The line joining two shapes | connector, edge |
+| **Arrow** | The line joining two shapes. What it says at its ends has the name used for it in that kind of diagram: *One to many*, *Inheritance*, *Reply* | connector, edge, cardinality |
 | **Auto shapes**, **Make shapes** | Rough drawings made neat: as they are drawn, or from what is chosen. Not *Snap*, which is the page's grid | ink to shape, recognise, convert |
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
@@ -1916,6 +1960,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
 | **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
 | **Team** | A group of people and notebooks on an organisation's server, with its team leads | class, space, course |
+| **Layout** | The ready-made start of a new notebook or team: **Blank**, **Class** or **Project** (26 Dec 2026). A few starter sections, written once, with no link back. **Class** is the layout's name only; the group of people is still a *team*. Chosen as three `ChoiceCard`s under the name field (`ui/new_notebook_dialog.dart`, the New team window) | template, preset, scaffold |
+| **Send to a team** | Putting an imported OneNote class notebook into a team. Student folders are held for the team leads until a lead has chosen who each student is (`ui/send_class_dialog.dart`) | export, migrate |
 | **Team material** | A team's notebook of the team leads’ material (§7b-3) | Class material, Content library |
 | **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
 | **Team lead**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |

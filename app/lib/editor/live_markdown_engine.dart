@@ -22,6 +22,7 @@ import '../markdown/md_syntax.dart';
 import '../core/focus_claim.dart';
 import '../core/ids.dart';
 import '../update/app_update.dart' show kAppVersion;
+import '../model/flowchart.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
@@ -1667,6 +1668,24 @@ class _LiveMarkdownSession extends OnoteEditSession {
         app.flowThroughId = null;
       }
     }
+    if (!part && app.flowThroughId == null && !hw.isShiftPressed) {
+      final way = switch (k) {
+        LogicalKeyboardKey.arrowLeft => FlowSide.left,
+        LogicalKeyboardKey.arrowRight => FlowSide.right,
+        LogicalKeyboardKey.arrowUp => FlowSide.top,
+        LogicalKeyboardKey.arrowDown => FlowSide.bottom,
+        _ => null,
+      };
+      final leave = app.leaveWords;
+      if (way != null &&
+          leave != null &&
+          (app.blockById(app.editingBlockId ?? '')?.type.isFlow ?? false) &&
+          _noMoreWords(way)) {
+        // One held down stops at the end of them.
+        if (event is KeyDownEvent) leave(way);
+        return KeyEventResult.handled;
+      }
+    }
     // The caret crossing an equation steps INSIDE it, one step, from either
     // side (v0.20 B.4). Only a plain arrow: Shift+arrow selects OVER the
     // equation as a unit, which is its own correct behaviour (E.4).
@@ -1845,6 +1864,24 @@ class _LiveMarkdownSession extends OnoteEditSession {
       // No layout yet, or the field went away between frames.
       return null;
     }
+  }
+
+  /// Whether the caret is as far [way] as the words go. Never while letters
+  /// are being put together, when the arrow keys pick from a list.
+  bool _noMoreWords(FlowSide way) {
+    final v = controller.value, sel = v.selection;
+    if (!sel.isValid ||
+        !sel.isCollapsed ||
+        v.composing.isValid && !v.composing.isCollapsed) {
+      return false;
+    }
+    if (way == FlowSide.left) return sel.start == 0;
+    if (way == FlowSide.right) return sel.end == v.text.length;
+    final r = _editableState()?.renderEditable;
+    if (r == null || !r.hasSize) return false;
+    double line(int at) => r.getLocalRectForCaret(TextPosition(offset: at)).center.dy;
+    final end = way == FlowSide.top ? 0 : v.text.length;
+    return (line(sel.start) - line(end)).abs() < 2;
   }
 
   @override

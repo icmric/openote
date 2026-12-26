@@ -212,7 +212,7 @@ export async function retryUnpushed(a: OrgActor): Promise<boolean> {
 
 /** Every notebook a person can use, with their level (for the session answer). */
 export function notebooksFor(a: OrgActor, personId: string, browser = false) {
-  const out: { id: string; title: string; kind: string; purpose: string | null; space: string | null; collection: string | null; level: Level; state: string; mine: boolean }[] = [];
+  const out: { id: string; title: string; kind: string; purpose: string | null; space: string | null; collection: string | null; level: Level; state: string; mine: boolean; sharedBy?: string; sharedAt?: number }[] = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
     if (!nb) continue;
@@ -222,7 +222,13 @@ export function notebooksFor(a: OrgActor, personId: string, browser = false) {
       if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? 'read' : undefined;
     }
-    if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) {
+      const mine = nb.owner_id === personId;
+      // Who gave it, and when, for a notebook someone shared or let this person into (so the app can say it is new).
+      const g = mine ? undefined : a.env.sql.one<{ granted_by: string | null; granted_at: number | null }>(Q.grantGet, nb.id, `person:${personId}`);
+      const by = g?.granted_by ? a.env.sql.one<{ name: string }>(Q.personGet, g.granted_by)?.name : undefined;
+      out.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine, ...(by ? { sharedBy: by, sharedAt: g!.granted_at ?? 0 } : {}) });
+    }
   }
   return out.sort((x, y) => x.title.localeCompare(y.title));
 }

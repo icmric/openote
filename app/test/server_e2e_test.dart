@@ -20,7 +20,7 @@ library;
 // at a time with --plain-name "set up, join", --plain-name "moves to",
 // --plain-name "same box", --plain-name "a cloud folder",
 // --plain-name "my other device", --plain-name "your devices:",
-// --plain-name "discoverable:", --plain-name "hand-outs:" and
+// --plain-name "discoverable:", --plain-name "hand-outs:", "class import:" and
 // --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
@@ -386,6 +386,71 @@ void main() {
       print('$word: moving a notebook answered ${result ?? 'moved'}');
     }, skip: skip, timeout: _long);
   }
+
+  // The starter notebook of a new server. Run one at a time, each on a fresh
+  // server: --plain-name "starter: made once" and --plain-name "starter: kept".
+  Future<({AppState a, ServerAccount acc})> startedServer() async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final acc = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    return (a: a, acc: acc);
+  }
+
+  test(
+      'starter: made once, however often asked, and gone when the person '
+      'moves their own notebook on and the starter is untouched', () async {
+    final (:a, :acc) = await startedServer();
+    final before = a.notebooks.length;
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    expect(a.notebooks.length, before + 1, reason: 'one starter, not three');
+    final starter = a.notebooks.last.id;
+    expect(a.isServerNotebook(starter), isTrue);
+    final onServer = ServerNotebookState.load(a.notebookLogDir(starter)!)
+        .notebook!;
+    await acc.manage('GET', '/api/v1/notebooks/$onServer/sharing');
+
+    // Their own notebook goes on: the starter leaves the list and the server.
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final mine = a.notebookId!;
+    expect(await a.moveNotebookToServer(mine, acc), isNull);
+    expect(a.notebooks.any((n) => n.id == starter), isFalse);
+    expect(a.isServerNotebook(mine), isTrue);
+    await expectLater(acc.manage('GET', '/api/v1/notebooks/$onServer/sharing'),
+        throwsA(isA<ServerProblem>()));
+    // And it is never made again.
+    expect(await a.ensureStarterNotebook(acc), isFalse);
+  }, skip: skip, timeout: _long);
+
+  test(
+      'starter: kept when something was written in it, even after the person '
+      'moves their own notebook on', () async {
+    final (:a, :acc) = await startedServer();
+    expect(await a.ensureStarterNotebook(acc), isTrue);
+    final starter = a.notebooks.last.id;
+    final onServer = ServerNotebookState.load(a.notebookLogDir(starter)!)
+        .notebook!;
+    await a.selectNotebook(starter);
+    await a.addSection(nameIt: false);
+    await _until(() => ServerNotebookState.load(a.notebookLogDir(starter)!).sent > 1);
+
+    await a.createNotebook('Kitchen');
+    await a.addSection(nameIt: false);
+    final mine = a.notebookId!;
+    expect(await a.moveNotebookToServer(mine, acc), isNull);
+    expect(a.notebooks.any((n) => n.id == starter), isTrue);
+    await acc.manage('GET', '/api/v1/notebooks/$onServer/sharing');
+  }, skip: skip, timeout: _long);
 
   test(
       'a notebook on this device moves to a personal server, keeps its '
@@ -1314,6 +1379,166 @@ void main() {
     final late = b.lateWork(mine, copy.id, snap)!;
     expect(late.map((w) => (w.added, w.preview)).toList(), [(true, 'A late thought.')]);
   }, skip: skip, timeout: _long);
+
+  test(
+      'class import: a class notebook goes to a team, a student\'s work is held for leads, '
+      'and only the matched student\'s own device collects it', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    final space = await accA.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'teal', 'layout': 'class'});
+    final spaceId = space['id'] as String;
+    final code = (space['code'] as Map)['short'] as String;
+    Future<(AppState, ServerAccount)> student(String id, String name) async {
+      final d = await device(id);
+      final acc = await d.joinServer(address: _server!, code: code, name: name);
+      final reqs = (await accA.manage('GET', '/api/v1/org/requests'))['items'] as List;
+      final req = reqs.firstWhere((r) => (r as Map)['name'] == name) as Map;
+      await accA.manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+      expect(await acc.waitForAnswer(), JoinState.approved);
+      await d.addServerNotebooks(acc);
+      return (d, acc);
+    }
+    final (b, accB) = await student('B', 'Priya');
+    final (c, accC) = await student('C', 'Sam');
+    await a.addServerNotebooks(accA);
+
+    // A class notebook as OneNote makes one, on the lead's device.
+    final nb = (await repos['A']!.createNotebook('Physics from OneNote')).id;
+    final r = repos['A']!;
+    var pos = 0;
+    String sec(String group, String title) {
+      final g = r.loadNodes(nb).where((n) => n.title == group).firstOrNull ??
+          r.upsertNode(nb, TreeNode(kind: NodeKind.sectionGroup, title: group, position: 'g${(pos++).toString().padLeft(3, '0')}'));
+      final s = r.upsertNode(nb, TreeNode(kind: NodeKind.section, title: title, parentId: g.id, position: 's${(pos++).toString().padLeft(3, '0')}'));
+      r.upsertNode(nb, TreeNode(kind: NodeKind.page, title: '$title page', parentId: s.id, position: 'p${(pos++).toString().padLeft(3, '0')}'));
+      return s.id;
+    }
+    sec('_Content Library', 'Using the Content Library');
+    sec('_Collaboration Space', 'Using the Collaboration Space');
+    sec('_Teacher Only', 'Marking notes');
+    sec('Priya', 'Homework');
+    sec('Sam', 'Homework');
+    final shape = a.classShapeOf(nb)!;
+    expect(shape.students, ['Priya', 'Sam']);
+
+    final members = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/members'))['items'] as List)
+        .cast<Map>();
+    String personOf(String name) =>
+        members.firstWhere((m) => m['name'] == name)['person'] as String;
+
+    // Sam is not matched yet. Priya is, because the lead said so.
+    final sent = await a.sendClassToTeam(
+      from: nb,
+      shape: shape,
+      account: accA,
+      spaceId: spaceId,
+      students: [
+        ClassStudentTarget('Priya', personOf('Priya')),
+        const ClassStudentTarget('Sam', null),
+      ],
+    );
+    expect(sent.failed, isNull);
+    // Run again: nothing is made twice.
+    final again = await a.sendClassToTeam(
+      from: nb,
+      shape: shape,
+      account: accA,
+      spaceId: spaceId,
+      students: [
+        ClassStudentTarget('Priya', personOf('Priya')),
+        const ClassStudentTarget('Sam', null),
+      ],
+    );
+    expect(again.done, isEmpty);
+
+    // The leads see both held notebooks.
+    final held = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/held'))['items'] as List).cast<Map>();
+    expect({for (final h in held) h['label']: h['state']}, {'Priya': 'matched', 'Sam': 'waiting'});
+
+    // Sam, matched to nothing, is told of nothing.
+    expect(((await accC.manage('GET', '/api/v1/spaces/$spaceId/held'))['items'] as List), isEmpty);
+    expect(await c.collectHeldWork(), 0);
+
+    // Priya's own device collects her work, once it has reached the server.
+    await _until(() => b.sidebarLayout.classes.isNotEmpty);
+    var collected = 0;
+    for (var i = 0; i < 100 && collected == 0; i++) {
+      collected = await b.collectHeldWork();
+      // sleep-ok: the server counts a copy once its usage is reported, about a minute
+      if (collected == 0) await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    expect(collected, 1);
+    String partOf(String who, AppState app) => repos[who]!
+        .notebooks
+        .firstWhere((n) =>
+            app.isServerNotebook(n.id) &&
+            ServerNotebookState.load(n.logDir!).kind == 'part')
+        .id;
+    final mine = partOf('B', b);
+    final titles = repos['B']!
+        .loadNodes(mine)
+        .where((n) => n.kind == NodeKind.section)
+        .map((n) => n.title)
+        .toList();
+    expect(titles, contains('Homework'));
+    expect(await b.collectHeldWork(), 0);
+    expect(repos['B']!.loadNodes(mine).where((n) => n.kind == NodeKind.section && n.title == 'Homework').length, 1);
+
+    // The lead sees it collected. The team's material and shared notebooks got their parts.
+    final after = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/held'))['items'] as List).cast<Map>();
+    expect({for (final h in after) h['label']: h['state']}, {'Priya': 'collected', 'Sam': 'waiting'});
+    // Sam's device never held Priya's work.
+    expect(repos['C']!.notebooks.any((n) => n.title == 'Priya'), isFalse);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 6)));
+
+  test(
+      'team notebooks: a team made after joining is one named group in the '
+      'sidebar, however its notebooks were brought in', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final acc = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    // The team is made AFTER this device joined, then its notebooks are added one at a time.
+    final team = await acc.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'sky', 'layout': 'class'});
+    final session = await acc.ensureSession(again: true);
+    final inTeam = [
+      for (final n in session.notebooks)
+        if (n['space'] == team['id']) n['id'] as String
+    ];
+    expect(inTeam, hasLength(2));
+    for (final id in inTeam) {
+      expect(await a.addServerNotebook(acc, id), isTrue);
+    }
+    final blocks = a.sidebarLayout.classes;
+    expect(blocks, hasLength(1));
+    expect(blocks.single.space.name, 'Physics');
+    expect(blocks.single.notebooks, hasLength(2));
+    expect(a.sidebarLayout.own, isEmpty,
+        reason: 'the team\'s notebooks are not loose notebooks');
+  }, skip: skip, timeout: _long);
+
   test(
       'feedback: marks, a note and a suggestion go from the lead to the member and back, '
       'and a draft or another person\'s feedback is never seen', () async {

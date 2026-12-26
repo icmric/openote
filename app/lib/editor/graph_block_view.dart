@@ -42,6 +42,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../canvas/drawing_view.dart';
+import '../canvas/trackpad_pinch.dart';
 import '../l10n/l10n.dart';
 import '../math/graph_plot.dart';
 import '../math/math_problem.dart';
@@ -172,9 +173,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
     });
   }
 
-  /// Cumulative scale since the LAST update, for a trackpad pinch — see
-  /// [_panZoomUpdate].
-  double _pzLastScale = 1.0;
+  final _pinch = TrackpadPinch();
 
   /// **A trackpad's two-finger pan and pinch, isolated from the page the
   /// same way the wheel and a mouse drag already are.**
@@ -193,7 +192,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
   /// declines to move for a pointer that is already claimed.
   void _panZoomStart(PointerPanZoomStartEvent e) {
     widget.app.claimedPointers.add(e.pointer);
-    _pzLastScale = 1.0;
+    _pinch.start();
   }
 
   void _panZoomUpdate(PointerPanZoomUpdateEvent e) {
@@ -209,23 +208,16 @@ class _GraphBlockViewState extends State<GraphBlockView> {
     // person asking to pan, and running it through the same conversion an
     // intentional two-finger PAN uses reads as a much bigger, unwanted
     // slide — the jaggedness on touch is this same stray pan, smaller but
-    // still there every frame.
-    //
-    // Which this frame actually is gets told apart by comparing the
-    // cumulative scale to what it was LAST frame, not to 1.0: an unchanged
-    // scale is an ordinary pan (exactly what already worked), a changed one
-    // is a pinch, and its own residual pan is discarded rather than
-    // trusted — zooming about the pointer already keeps the point under the
-    // fingers fixed, which is all a pinch is asking for.
-    if (e.scale != _pzLastScale) {
+    // still there every frame. [TrackpadPinch] tells the two apart.
+    final (:by, :pan) = _pinch.read(e);
+    if (by != null) {
       // Inverted relative to `CanvasController.zoomAt`'s convention: a
       // GraphView's factor multiplies its SPAN, so spreading fingers apart
       // (scale rising) must SHRINK the window to read as zooming in, the
       // opposite of a magnification level rising.
-      v = _zoomedAbout(v, _pzLastScale / e.scale, e.localPosition);
-      _pzLastScale = e.scale;
-    } else if (e.panDelta != Offset.zero) {
-      v = _panned(v, e.panDelta);
+      v = _zoomedAbout(v, 1 / by, e.localPosition);
+    } else if (pan != Offset.zero) {
+      v = _panned(v, pan);
     }
     _setView(v);
   }

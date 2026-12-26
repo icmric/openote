@@ -675,10 +675,37 @@ CREATE TABLE signin_custom (
 -- additive
 ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `,
-  /* 23: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+  /* 24: held student work, and ready-made layouts people add (Eric, 26 Dec 2026). A student's imported work waits in a
+     leads-only group notebook until a lead confirms who they are. A layout with no owner is for everybody. Positional: renumber when merged in order. */ `
+-- additive
+CREATE TABLE held_work (
+  notebook_id TEXT PRIMARY KEY REFERENCES notebook(id),
+  space_id TEXT NOT NULL,
+  label TEXT NOT NULL,
+  person_id TEXT,
+  matched_by TEXT,
+  matched_at INTEGER,
+  collected_at INTEGER,
+  collected_part TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX held_work_space ON held_work(space_id);
+CREATE TABLE layout_preset (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('notebook','team')),
+  sections TEXT NOT NULL,
+  owner_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`,
+  /* 26: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
      a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
      level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
-     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten. */
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten.
+     (This was 23 before layouts took 24. Positional: it sits after 24, and the find-a-person work takes the next place after it.) */
 `
 -- additive
 UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';

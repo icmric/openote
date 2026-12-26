@@ -3867,7 +3867,7 @@ import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
-var SERVER_VERSION = "1.1.2";
+var SERVER_VERSION = "1.1.3";
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
 var MIN_APP = "1.1.0";
@@ -3926,15 +3926,15 @@ var fail = (code, message3, extra) => {
 var SERVER_HEADER = `${SERVER_VERSION}; protocol=${PROTOCOL_MIN}-${PROTOCOL_MAX}; min-app=${MIN_APP}`;
 function finish(res) {
   if (res.status === 101) return res;
-  const out7 = new Response(res.body, res);
-  const h = out7.headers;
+  const out8 = new Response(res.body, res);
+  const h = out8.headers;
   h.set("Openote-Server", SERVER_HEADER);
   h.set("Strict-Transport-Security", "max-age=31536000");
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "no-referrer");
   if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
   if (!h.has("Content-Security-Policy")) h.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-  return out7;
+  return out8;
 }
 function json(body, status2 = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -3965,13 +3965,13 @@ async function readBytes(req, limit) {
     }
     parts2.push(value);
   }
-  const out7 = new Uint8Array(size);
+  const out8 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out7.set(p, at);
+    out8.set(p, at);
     at += p.byteLength;
   }
-  return out7;
+  return out8;
 }
 var JSON_LIMIT = 256 * 1024;
 async function readJson(req, limit = JSON_LIMIT) {
@@ -4860,10 +4860,38 @@ CREATE TABLE signin_custom (
 -- additive
 ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `,
-  /* 23: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+  /* 24: held student work, and ready-made layouts people add (Eric, 26 Dec 2026). A student's imported work waits in a
+     leads-only group notebook until a lead confirms who they are. A layout with no owner is for everybody. Positional: renumber when merged in order. */
+  `
+-- additive
+CREATE TABLE held_work (
+  notebook_id TEXT PRIMARY KEY REFERENCES notebook(id),
+  space_id TEXT NOT NULL,
+  label TEXT NOT NULL,
+  person_id TEXT,
+  matched_by TEXT,
+  matched_at INTEGER,
+  collected_at INTEGER,
+  collected_part TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX held_work_space ON held_work(space_id);
+CREATE TABLE layout_preset (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('notebook','team')),
+  sections TEXT NOT NULL,
+  owner_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`,
+  /* 26: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
      a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
      level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
-     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten. */
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten.
+     (This was 23 before layouts took 24. Positional: it sits after 24, and the find-a-person work takes the next place after it.) */
   `
 -- additive
 UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
@@ -4918,7 +4946,10 @@ var Q = {
   personSetName: "UPDATE person SET name = ?, updated_at = ? WHERE id = ?",
   personSetStatus: "UPDATE person SET status = ?, updated_at = ? WHERE id = ?",
   personSeen: "UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
-  personList: "SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?",
+  // Who a person leads (as a team lead), and finding people by what they typed: a name (any part) or an exact email or member id.
+  spacesLedBy: "SELECT space_id FROM space_member WHERE person_id = ? AND space_role = 'lead' AND ended_at IS NULL",
+  personFind: "SELECT * FROM person WHERE status = 'active' AND (member_id IS NULL OR member_id NOT LIKE 'link:%') AND (lower(name) LIKE ? ESCAPE '\\' OR lower(email) = ? OR lower(member_id) = ?) ORDER BY name LIMIT 40",
+  personList: "SELECT * FROM person WHERE id > ? AND status != ? AND (member_id IS NULL OR member_id NOT LIKE 'link:%') ORDER BY id LIMIT ?",
   countActiveAdmins: "SELECT COUNT(*) AS n FROM person WHERE role = 'admin' AND status = 'active'",
   // Devices
   deviceGet: "SELECT * FROM device WHERE id = ?",
@@ -4955,6 +4986,7 @@ var Q = {
   secretHashPut: "INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at",
   personFirstAdmin: "SELECT * FROM person WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1",
   // Codes
+  codeAnyForNotebook: "SELECT id FROM code WHERE notebook_id = ? LIMIT 1",
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
   codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
@@ -5014,6 +5046,19 @@ var Q = {
   collectionInsert: "INSERT INTO collection (id, name, parent_id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
   collectionUpdate: "UPDATE collection SET name = ?, parent_id = ?, updated_at = ? WHERE id = ?",
   collectionDelete: "DELETE FROM collection WHERE id = ?",
+  layoutsFor: "SELECT * FROM layout_preset WHERE owner_id IS NULL OR owner_id = ? ORDER BY owner_id IS NOT NULL, name",
+  layoutGet: "SELECT * FROM layout_preset WHERE id = ?",
+  layoutCountOf: "SELECT COUNT(*) AS n FROM layout_preset WHERE owner_id = ?",
+  layoutInsert: "INSERT INTO layout_preset (id, name, kind, sections, owner_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  layoutDelete: "DELETE FROM layout_preset WHERE id = ?",
+  heldGet: "SELECT * FROM held_work WHERE notebook_id = ?",
+  heldOfSpace: "SELECT * FROM held_work WHERE space_id = ? ORDER BY created_at, label",
+  heldOfPerson: "SELECT 1 AS n FROM held_work WHERE space_id = ? AND person_id = ?",
+  heldInsert: "INSERT INTO held_work (notebook_id, space_id, label, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+  heldMatch: "UPDATE held_work SET person_id = ?, matched_by = ?, matched_at = ? WHERE notebook_id = ?",
+  heldUnmatch: "UPDATE held_work SET person_id = NULL, matched_by = NULL, matched_at = NULL WHERE notebook_id = ?",
+  heldCollect: "UPDATE held_work SET collected_at = ?, collected_part = ? WHERE notebook_id = ?",
+  usageOfNotebook: "SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE notebook_id = ?",
   handoutInsert: "INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?, ?)",
   handoutGet: "SELECT * FROM handout WHERE id = ?",
   handoutsOfSpace: "SELECT * FROM handout WHERE space_id = ? AND state = 'active' ORDER BY created_at",
@@ -5037,7 +5082,7 @@ var Q = {
   grantsOf: "SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject",
   grantPut: "INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at",
   grantsClear: "DELETE FROM access_grant WHERE notebook_id = ?",
-  grantGet: "SELECT subject, level FROM access_grant WHERE notebook_id = ? AND subject = ?",
+  grantGet: "SELECT subject, level, granted_by, granted_at FROM access_grant WHERE notebook_id = ? AND subject = ?",
   grantDelete: "DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?",
   grantsKeepOnly: "DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?",
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
@@ -23050,9 +23095,9 @@ function fromB64url(s) {
   const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - s.length % 4);
   try {
     const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
-    const out7 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out7[i] = bin.charCodeAt(i);
-    return b64url(out7) === s ? out7 : null;
+    const out8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out8[i] = bin.charCodeAt(i);
+    return b64url(out8) === s ? out8 : null;
   } catch {
     return null;
   }
@@ -23077,13 +23122,13 @@ function randomBytes(n) {
   return crypto.getRandomValues(new Uint8Array(n));
 }
 var concat = (...parts2) => {
-  const out7 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
+  const out8 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts2) {
-    out7.set(p, at);
+    out8.set(p, at);
     at += p.length;
   }
-  return out7;
+  return out8;
 };
 
 // packages/core/src/auth/sign.ts
@@ -23554,6 +23599,10 @@ async function prove(a, call) {
   const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(proofText(call.origin, nonce))));
   return json({ signature: b64url(sig) });
 }
+async function linkToken(a, codeId) {
+  return b64url(await sha256(await signText(a, `openote-link-v1
+${codeId}`)));
+}
 async function signText(a, text2) {
   const k = await load(a);
   return b64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(text2))));
@@ -23563,13 +23612,13 @@ async function signText(a, text2) {
 var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function randomFrom(alphabet, n) {
   const limit = 256 - 256 % alphabet.length;
-  let out7 = "";
-  while (out7.length < n) {
+  let out8 = "";
+  while (out8.length < n) {
     for (const b of randomBytes(n * 2)) {
-      if (b < limit && out7.length < n) out7 += alphabet[b % alphabet.length];
+      if (b < limit && out8.length < n) out8 += alphabet[b % alphabet.length];
     }
   }
-  return out7;
+  return out8;
 }
 var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
 var damm = (digits) => [...digits].reduce((row3, d) => Number(DAMM[row3][Number(d)]), 0);
@@ -23652,10 +23701,10 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
 }
 function resolve(a, nb) {
   const sql = a.env.sql;
-  const out7 = /* @__PURE__ */ new Map();
-  if (nb.state === "deleted") return out7;
+  const out8 = /* @__PURE__ */ new Map();
+  if (nb.state === "deleted") return out8;
   const space = nb.space_id ? sql.one(Q.spaceGet, nb.space_id) : void 0;
-  if (nb.space_id && (!space || space.state === "deleted")) return out7;
+  if (nb.space_id && (!space || space.state === "deleted")) return out8;
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     const parts2 = g.subject.split(":");
     let people2 = [];
@@ -23670,15 +23719,15 @@ function resolve(a, nb) {
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
-      out7.set(p, max(out7.get(p), level));
+      out8.set(p, max(out8.get(p), level));
     }
   }
   const readOnly = nb.state === "archived" || space?.state === "archived";
-  for (const [p, l] of out7) {
-    if (readOnly) out7.set(p, "read");
-    else if (nb.state === "paused" && l !== "manage") out7.set(p, "read");
+  for (const [p, l] of out8) {
+    if (readOnly) out8.set(p, "read");
+    else if (nb.state === "paused" && l !== "manage") out8.set(p, "read");
   }
-  return out7;
+  return out8;
 }
 function touch(a, notebookIds) {
   for (const id of notebookIds) {
@@ -23755,7 +23804,7 @@ async function retryUnpushed(a) {
   return flush(a, a.env.sql.all(Q.notebookUnpushed).map((r) => r.id));
 }
 function notebooksFor(a, personId, browser = false) {
-  const out7 = [];
+  const out8 = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one(Q.notebookGet, id);
     if (!nb) continue;
@@ -23764,9 +23813,14 @@ function notebooksFor(a, personId, browser = false) {
       if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? "read" : void 0;
     }
-    if (level) out7.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) {
+      const mine2 = nb.owner_id === personId;
+      const g = mine2 ? void 0 : a.env.sql.one(Q.grantGet, nb.id, `person:${personId}`);
+      const by = g?.granted_by ? a.env.sql.one(Q.personGet, g.granted_by)?.name : void 0;
+      out8.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {} });
+    }
   }
-  return out7.sort((x, y) => x.title.localeCompare(y.title));
+  return out8.sort((x, y) => x.title.localeCompare(y.title));
 }
 
 // packages/core/src/org/spaces.ts
@@ -23952,16 +24006,16 @@ function spacePatch(a, call, id) {
   a.audit(w.person, w.device.id, "space.update", `space:${id}`);
   return json(spaceOut(a, spaceOr404(a, id)));
 }
-function spaceState(a, call, id, state) {
+function spaceState(a, call, id, state2) {
   const w = call.who;
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s) fail("not_found");
   requireManager(a, w, id);
   a.env.sql.tx(() => {
-    a.env.sql.run(Q.spaceSetState, state, state === "deleted" ? now(a) : null, now(a), id);
+    a.env.sql.run(Q.spaceSetState, state2, state2 === "deleted" ? now(a) : null, now(a), id);
     touch(a, notebooksOfSpace(a, id));
   });
-  a.audit(w.person, w.device.id, `space.${state === "active" ? "restore" : state === "archived" ? "archive" : "delete"}`, `space:${id}`);
+  a.audit(w.person, w.device.id, `space.${state2 === "active" ? "restore" : state2 === "archived" ? "archive" : "delete"}`, `space:${id}`);
   return json(spaceOut(a, a.env.sql.one(Q.spaceGet, id)));
 }
 function handover(a, call, id) {
@@ -24248,9 +24302,9 @@ function paramsOf(route, path9) {
   const names = [];
   const re = new RegExp("^" + template.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]+)/g, (_m, n) => (names.push(n), "([^/]+)")) + "$");
   const m = re.exec(path9);
-  const out7 = {};
-  names.forEach((n, i) => out7[n] = decodeURIComponent(m?.[i + 1] ?? ""));
-  return out7;
+  const out8 = {};
+  names.forEach((n, i) => out8[n] = decodeURIComponent(m?.[i + 1] ?? ""));
+  return out8;
 }
 
 // packages/core/src/org/manage.ts
@@ -24367,6 +24421,7 @@ async function codeState(a, call, id, action) {
   if (action === "replace") {
     sql.run(Q.codeSetState, "replaced", c.id);
     if (c.scope === "notebook") {
+      endLinkViewers(a, c.notebook_id, c.id);
       const m = await makeCode(a, call.origin, { scope: "notebook", notebookId: c.notebook_id, level: c.level, mode: c.mode, by: w.person.id });
       a.audit(w.person, w.device.id, "code.make", `code:${m.row.id}`, { scope: "notebook", notebook: c.notebook_id, level: c.level });
       return json(codeOut(a, m.row, m.link), 201);
@@ -24622,12 +24677,12 @@ function audit(a, call) {
 function settingsGet(a, call) {
   requireAdmin(call.who);
   const kind = a.org().kind;
-  const out7 = {};
+  const out8 = {};
   for (const key of Object.keys(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out7[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out8[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
-  return json(out7);
+  return json(out8);
 }
 function settingsPatch(a, call) {
   const w = call.who;
@@ -24842,6 +24897,10 @@ var HOUR = 36e5;
 var DAY = 24 * HOUR;
 var DEVICE_CODE_MS = 15 * 6e4;
 var WEB_DEVICES_MAX = 3;
+var LINK_VIEWERS_MAX = 300;
+var LINK_JOINS_PER_NETWORK_HOUR = 300;
+var GUEST_PREFIX = "link:";
+var isGuest = (p) => p.member_id?.startsWith(GUEST_PREFIX) === true;
 var SIGN_IN_CODE_MS = DAY;
 var RECOVERY_CODE_MS = HOUR;
 var PENDING_MS = 14 * DAY;
@@ -24849,17 +24908,18 @@ var roundHour = (t) => t - t % HOUR;
 async function makeCode(a, origin, opts) {
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
-  const token = newLinkToken();
-  const tokenHash = await sha256(token);
   for (let tries = 0; ; tries++) {
+    const id = crypto.randomUUID();
+    const token = opts.scope === "notebook" ? await linkToken(a, id) : newLinkToken();
+    const tokenHash = await sha256(token);
     const short = opts.scope === "device" || opts.scope === "admin" ? newLongCode() : newShortCode();
     if (sql.one(Q.codeByShort, short)) {
       if (tries > 10) throw new Error("could not make a unique code");
       continue;
     }
-    const id = crypto.randomUUID();
     sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now4 + opts.ttl : null, opts.by, now4);
-    return { row: sql.one(Q.codeGet, id), link: `${origin}/j/${token}`, shown: showShortCode(short) };
+    const link = opts.scope === "notebook" ? `${origin}/j/${short}#${token}` : `${origin}/j/${token}`;
+    return { row: sql.one(Q.codeGet, id), link, shown: showShortCode(short) };
   }
 }
 function closedReason(a, code) {
@@ -24983,32 +25043,32 @@ async function lookup(a, call) {
   const code = await findCode(a, call, req);
   const org = a.org();
   const reason = closedReason(a, code);
-  const out7 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
-  if (reason) out7.reason = reason;
+  const out8 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
+  if (reason) out8.reason = reason;
   if (code.scope === "space") {
     const space = a.env.sql.one(Q.spaceGet, code.space_id);
-    out7.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
-    out7.mode = space.join_mode;
+    out8.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
+    out8.mode = space.join_mode;
   } else if (code.scope === "notebook") {
     const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
-    out7.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
-    out7.level = code.level;
-    out7.mode = code.mode ?? "approve";
+    out8.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
+    out8.level = code.level;
+    out8.mode = req.token !== void 0 && code.level === "read" ? "open" : code.mode ?? "approve";
   } else if (code.scope === "staff") {
-    out7.mode = a.setting("join.staffApproval") ? "approve" : "open";
+    out8.mode = a.setting("join.staffApproval") ? "approve" : "open";
   } else {
-    out7.mode = "open";
+    out8.mode = "open";
     const p = code.person_id ? a.env.sql.one(Q.personGet, code.person_id) : void 0;
-    if (p) out7.as = p.name;
+    if (p) out8.as = p.name;
   }
   const needsId = code.scope === "space" && a.setting("join.requireMemberId");
   const pattern = a.setting("join.memberIdPattern");
-  out7.needs = {
+  out8.needs = {
     memberId: needsId ? { pattern: pattern || "^.{1,64}$", example: "" } : null,
     email: code.scope === "space" && a.setting("join.requireEmail")
   };
-  return json(out7);
+  return json(out8);
 }
 async function join(a, req, call) {
   a.requireActive();
@@ -25026,6 +25086,7 @@ async function join(a, req, call) {
     if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !webAllowed(a)) fail("forbidden", "web viewing is off", { reason: "web_off" });
   }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
+  if (b.platform === "web" && b.token !== void 0 && !who && !b.grant && code.scope === "notebook" && code.level === "read") return linkViewer(a, call, b, code, publicKey);
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
   const known = sql.one(Q.deviceGet, b.device);
@@ -25099,9 +25160,59 @@ async function join(a, req, call) {
   code.scope === "device" && code.created_by === "sso" || code.scope === "device" && !replaces || // The person was shown which device is signed out before they let this one in.
   code.bound_key !== null && replaces?.id === code.replaces_device || // The recovery code on a personal server: its owner lost every device, so nobody is left to
   // approve the one this replaces (pages.ts recoverFinish).
-  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open";
+  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open" || // The secret in a view link is the approval to view (an edit link still asks).
+  code.scope === "notebook" && b.token !== void 0 && code.level === "read";
   if (autoApprove) approve2(a, id, null);
   return json(joinAnswer(a, sql.one(Q.joinGet, id)));
+}
+async function linkViewer(a, call, b, code, publicKey) {
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const memberId = GUEST_PREFIX + code.id;
+  const known = sql.one(Q.deviceGet, b.device);
+  let guest = sql.one(Q.personByMemberId, memberId);
+  if (known && known.revoked_at === null) {
+    if (guest && known.person_id === guest.id && sameBytes(known.public_key, publicKey)) return json({ request: crypto.randomUUID(), state: "approved" });
+    fail("forbidden", "device already signed in; sign in first");
+  }
+  a.rate("link-viewer", call.ip, "hit", LINK_JOINS_PER_NETWORK_HOUR);
+  sql.tx(() => {
+    if (!guest) {
+      const id = crypto.randomUUID();
+      sql.run(Q.personInsert, id, "Web viewers", "member", "active", memberId, null, now4, null, now4, now4);
+      guest = sql.one(Q.personGet, id);
+      a.audit(null, null, "link.viewers.start", `code:${code.id}`, { notebook: code.notebook_id });
+    }
+    const subject = `person:${guest.id}`;
+    if (!sql.one(Q.grantGet, code.notebook_id, subject)) sql.run(Q.grantPut, code.notebook_id, subject, "read", `code:${code.id}`, now4);
+    const active = sql.all(Q.devicesOfPersonWeb, guest.id);
+    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now4, guest.id, now4, active[0].id);
+    const label = "Browser";
+    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, roundHour(now4), now4, b.device);
+    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, now4, roundHour(now4), now4);
+    touch(a, [code.notebook_id]);
+  });
+  return json({ request: crypto.randomUUID(), state: "approved" });
+}
+function endLinkViewers(a, notebookId, codeId) {
+  const sql = a.env.sql;
+  const guest = sql.one(Q.personByMemberId, GUEST_PREFIX + codeId);
+  if (!guest) return;
+  const now4 = a.env.clock.now();
+  sql.tx(() => {
+    for (const d of sql.all(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now4, guest.id, now4, d.id);
+    sql.run(Q.grantDelete, notebookId, `person:${guest.id}`);
+    sql.run(Q.personSetStatus, "suspended", now4, guest.id);
+    touch(a, [notebookId]);
+  });
+}
+function linkViewerCount(a, codeIds) {
+  let n = 0;
+  for (const id of codeIds) {
+    const g = a.env.sql.one(Q.personByMemberId, GUEST_PREFIX + id);
+    if (g && g.status === "active") n += a.env.sql.all(Q.devicesOfPersonWeb, g.id).length;
+  }
+  return n;
 }
 function safeTest(pattern, value) {
   try {
@@ -25111,13 +25222,13 @@ function safeTest(pattern, value) {
   }
 }
 function joinAnswer(a, r) {
-  const out7 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
-  if (r.as_person) out7.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
+  const out8 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
+  if (r.as_person) out8.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
   if (r.replaces_device && r.state === "pending") {
     const d = a.env.sql.one(Q.deviceGet, r.replaces_device);
-    if (d) out7.replaces = { device: d.id, label: d.label };
+    if (d) out8.replaces = { device: d.id, label: d.label };
   }
-  return out7;
+  return out8;
 }
 function approve2(a, requestId, by) {
   const sql = a.env.sql;
@@ -25202,6 +25313,16 @@ function confirm(a, call, id) {
   const person2 = approve2(a, id, null);
   return json({ request: id, state: "approved", as: person2.name });
 }
+async function notebookLink(a, c, origin) {
+  if (c.scope !== "notebook" || !c.token_hash) return null;
+  const token = await linkToken(a, c.id);
+  const want = await sha256(token);
+  const have = c.token_hash;
+  if (want.length !== have.length) return null;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want[i] ^ have[i];
+  return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+}
 
 // packages/core/src/org/page-words.ts
 var LANGS = ["en", "de", "es", "fr", "it", "pt", "zh"];
@@ -25264,6 +25385,7 @@ var en = {
   getApp: "Get Openote",
   openApp: "Open in Openote",
   viewWeb: "View on the web",
+  incomplete: "This link looks incomplete (the end of it was cut off), so you will be asked to join. Ask for the link again.",
   noWeb: "This server does not show notebooks in a web browser. Open the link in Openote.",
   opening: "Opening Openote\u2026",
   openingHint: "If Openote does not open, this page will show the notebook in your browser instead.",
@@ -25345,6 +25467,7 @@ var de = {
   getApp: "Openote holen",
   openApp: "In Openote \xF6ffnen",
   viewWeb: "Im Browser ansehen",
+  incomplete: "Dieser Link wirkt unvollst\xE4ndig (das Ende fehlt), daher wirst du um Beitritt gebeten. Bitte um den Link noch einmal.",
   noWeb: "Dieser Server zeigt Notizb\xFCcher nicht im Browser an. \xD6ffne den Link in Openote.",
   opening: "Openote wird ge\xF6ffnet \u2026",
   openingHint: "Falls Openote sich nicht \xF6ffnet, zeigt diese Seite das Notizbuch stattdessen im Browser.",
@@ -25426,6 +25549,7 @@ var es = {
   getApp: "Obtener Openote",
   openApp: "Abrir en Openote",
   viewWeb: "Ver en el navegador",
+  incomplete: "Este enlace parece incompleto (le falta el final), as\xED que se te pedir\xE1 unirte. Pide el enlace de nuevo.",
   noWeb: "Este servidor no muestra cuadernos en un navegador. Abre el enlace en Openote.",
   opening: "Abriendo Openote\u2026",
   openingHint: "Si Openote no se abre, esta p\xE1gina mostrar\xE1 el cuaderno en el navegador.",
@@ -25507,6 +25631,7 @@ var fr = {
   getApp: "Obtenir Openote",
   openApp: "Ouvrir dans Openote",
   viewWeb: "Voir dans le navigateur",
+  incomplete: "Ce lien semble incomplet (la fin est coup\xE9e), donc on te demandera de rejoindre. Redemande le lien.",
   noWeb: "Ce serveur n\u2019affiche pas les carnets dans un navigateur. Ouvrez le lien dans Openote.",
   opening: "Ouverture d\u2019Openote\u2026",
   openingHint: "Si Openote ne s\u2019ouvre pas, cette page affichera le carnet dans votre navigateur.",
@@ -25588,6 +25713,7 @@ var it = {
   getApp: "Scarica Openote",
   openApp: "Apri in Openote",
   viewWeb: "Vedi nel browser",
+  incomplete: "Questo link sembra incompleto (manca la fine), quindi ti verr\xE0 chiesto di unirti. Chiedi di nuovo il link.",
   noWeb: "Questo server non mostra i quaderni in un browser. Apri il link in Openote.",
   opening: "Apertura di Openote\u2026",
   openingHint: "Se Openote non si apre, questa pagina mostrer\xE0 il quaderno nel browser.",
@@ -25669,6 +25795,7 @@ var pt = {
   getApp: "Obter o Openote",
   openApp: "Abrir no Openote",
   viewWeb: "Ver no navegador",
+  incomplete: "Este link parece incompleto (faltou o final), ent\xE3o voc\xEA ser\xE1 convidado a participar. Pe\xE7a o link de novo.",
   noWeb: "Este servidor n\xE3o mostra cadernos no navegador. Abra o link no Openote.",
   opening: "A abrir o Openote\u2026",
   openingHint: "Se o Openote n\xE3o abrir, esta p\xE1gina mostrar\xE1 o caderno no navegador.",
@@ -25750,6 +25877,7 @@ var zh = {
   getApp: "\u83B7\u53D6 Openote",
   openApp: "\u5728 Openote \u4E2D\u6253\u5F00",
   viewWeb: "\u5728\u6D4F\u89C8\u5668\u4E2D\u67E5\u770B",
+  incomplete: "\u6B64\u94FE\u63A5\u4F3C\u4E4E\u4E0D\u5B8C\u6574\uFF08\u672B\u5C3E\u88AB\u622A\u6389\u4E86\uFF09\uFF0C\u6240\u4EE5\u4F1A\u8BF7\u4F60\u7533\u8BF7\u52A0\u5165\u3002\u8BF7\u518D\u8981\u4E00\u6B21\u94FE\u63A5\u3002",
   noWeb: "\u6B64\u670D\u52A1\u5668\u4E0D\u5728\u6D4F\u89C8\u5668\u4E2D\u663E\u793A\u7B14\u8BB0\u672C\u3002\u8BF7\u5728 Openote \u4E2D\u6253\u5F00\u94FE\u63A5\u3002",
   opening: "\u6B63\u5728\u6253\u5F00 Openote\u2026",
   openingHint: "\u5982\u679C Openote \u6CA1\u6709\u6253\u5F00\uFF0C\u6B64\u9875\u9762\u4F1A\u6539\u4E3A\u5728\u6D4F\u89C8\u5668\u4E2D\u663E\u793A\u7B14\u8BB0\u672C\u3002",
@@ -26002,17 +26130,17 @@ function dumpRows(sql, tables, cur, budget, only2 = {}) {
       r = 0;
       continue;
     }
-    const out7 = [];
+    const out8 = [];
     for (const row3 of rows) {
       const { _r, ...rest } = row3;
       const enc4 = {};
       for (const [k, v] of Object.entries(rest)) enc4[k] = encodeValue(v);
-      out7.push(enc4);
+      out8.push(enc4);
       r = Number(_r);
       used += JSON.stringify(enc4).length;
       if (used >= budget) break;
     }
-    records.push({ t: "rows", table: table2, rows: out7 });
+    records.push({ t: "rows", table: table2, rows: out8 });
     if (used >= budget) return { records, next: { t, r } };
   }
   return { records, next: null };
@@ -26050,13 +26178,13 @@ async function readAll(body) {
     parts2.push(value);
     n += value.length;
   }
-  const out7 = new Uint8Array(new ArrayBuffer(n));
+  const out8 = new Uint8Array(new ArrayBuffer(n));
   let at = 0;
   for (const p of parts2) {
-    out7.set(p, at);
+    out8.set(p, at);
     at += p.length;
   }
-  return out7;
+  return out8;
 }
 async function exportNotebook(env, cursor) {
   if (cursor !== null) checkNbCursor(env.id, cursor);
@@ -26368,8 +26496,8 @@ function codePanel(steps, w, origin, code, copy = false) {
 }
 var MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 var COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
-var LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
-var LINK_SCRIPT_HASH = "sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=";
+var LINK_SCRIPT = '(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web,h=location.hash.slice(1),k=/^[A-Za-z0-9_-]{43}$/.test(h)?h:"",n=document.getElementById("nt");if(k){if(a)a+="&token="+k;if(w)w+="."+k;var l=document.querySelectorAll("a[data-k]");for(var i=0;i<l.length;i++)l[i].href=l[i].dataset.k=="a"?a:w}else if(n&&w)n.hidden=false;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener("blur",stop);addEventListener("pagehide",stop);document.addEventListener("visibilitychange",function(){if(document.hidden)stop()});location.href=a})();';
+var LINK_SCRIPT_HASH = "sha256-P5wcpnheedWJC/Xcz9cv0hrKUQ1fIQ30Vv/BTjYwnBA=";
 function page(lang, title, heading, body, status2 = 200, centre = false, attrs = "", script = false, withCopy = false) {
   let nonce = "";
   if (withCopy) {
@@ -26384,6 +26512,7 @@ function page(lang, title, heading, body, status2 = 200, centre = false, attrs =
       status: status2,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
+        "Referrer-Policy": "no-referrer",
         "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${sources ? `script-src ${sources}; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
       }
     }
@@ -26398,12 +26527,12 @@ var brandOf = (a) => a.org().state === "setup" || !a.org().name ? "Openote Serve
 function status(a, req) {
   const { w, lang } = wordsOf(a, req);
   const o = a.org();
-  const state = o.state === "setup" ? w.waiting : o.state === "moved" ? w.moved : w.working;
+  const state2 = o.state === "setup" ? w.waiting : o.state === "moved" ? w.moved : w.working;
   return page(
     lang,
     brandOf(a),
     brandOf(a),
-    `<p class="status"><span class="dot${o.state === "active" ? "" : " wait"}"></span>${esc(state)}</p><p class="hint">Openote Server ${esc(SERVER_VERSION)}</p>`
+    `<p class="status"><span class="dot${o.state === "active" ? "" : " wait"}"></span>${esc(state2)}</p><p class="hint">Openote Server ${esc(SERVER_VERSION)}</p>`
   );
 }
 async function setupAllowed(a, code) {
@@ -26600,7 +26729,7 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" data-k="a" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb && row3.level === "read" ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ""}`,
     200,
     true,
     ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ""}`,
@@ -26705,11 +26834,11 @@ async function begin2(a, call, purpose, person2, device, port = null) {
     fail("busy", "the provider could not be reached", { retryAfter: 30 });
   }
   const id = crypto.randomUUID();
-  const state = b64url(randomBytes(32));
+  const state2 = b64url(randomBytes(32));
   const nonce = b64url(randomBytes(32));
   const pkce = await newPkce();
-  a.env.sql.run(Q.attemptInsert, id, state, purpose, call.signer.device, call.signer.publicKey, device.platform, device.label, person2?.id ?? null, nonce, pkce.verifier, port, now4, now4 + ATTEMPT_MS);
-  const url = authorizeUrl(d, { clientId: c.client_id, redirect: redirectOf(call.origin), state, nonce, challenge: pkce.challenge });
+  a.env.sql.run(Q.attemptInsert, id, state2, purpose, call.signer.device, call.signer.publicKey, device.platform, device.label, person2?.id ?? null, nonce, pkce.verifier, port, now4, now4 + ATTEMPT_MS);
+  const url = authorizeUrl(d, { clientId: c.client_id, redirect: redirectOf(call.origin), state: state2, nonce, challenge: pkce.challenge });
   return json({ id, url, expires: now4 + ATTEMPT_MS });
 }
 async function start(a, call) {
@@ -26728,8 +26857,8 @@ async function startLink(a, call) {
 }
 async function callback(a, req, call) {
   a.rate("signin-callback", call.ip, "hit", 600);
-  const state = call.url.searchParams.get("state") ?? "";
-  const attempt = state ? a.env.sql.one(Q.attemptByState, state) : void 0;
+  const state2 = call.url.searchParams.get("state") ?? "";
+  const attempt = state2 ? a.env.sql.one(Q.attemptByState, state2) : void 0;
   if (!attempt || attempt.status !== "waiting" || attempt.expires_at <= a.env.clock.now()) return signinResult(a, req, false);
   const fail_ = (reason) => {
     a.env.sql.run(Q.attemptFail, reason, attempt.id);
@@ -26749,7 +26878,7 @@ async function callback(a, req, call) {
     return fail_(e instanceof OidcError ? e.reason : "provider");
   }
   a.env.sql.run(Q.attemptVerified, JSON.stringify(claims), attempt.id);
-  return signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
+  return signinConfirm(a, req, { state: state2, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
 }
 var ownName = (at) => {
   return oneLine(at.label) || null;
@@ -26832,12 +26961,12 @@ async function poll(a, call, id) {
     const shown = call.url.searchParams.get("secret") ?? "";
     if (shown.length > 100 || b64url(await sha256(shown)) !== at.secret_hash) return json({ state: "waiting" });
   }
-  const out7 = { state: "done", as: at.as_name };
+  const out8 = { state: "done", as: at.as_name };
   if (at.code) {
-    out7.code = at.code;
+    out8.code = at.code;
     a.env.sql.run(Q.attemptUsed, at.id);
   }
-  return json(out7);
+  return json(out8);
 }
 var builtInId = (a, p) => a.env.oidc?.builtIn?.[p] ?? BUILT_IN[p].clientId;
 var customOf = (a) => a.env.sql.one(Q.signinCustomGet);
@@ -27122,12 +27251,143 @@ function spaceCollectionPut(a, call, id) {
   return json({ collection: to });
 }
 
-// packages/core/src/org/handouts.ts
+// packages/core/src/org/held.ts
 var isAdmin3 = (w) => w.person.role === "admin";
 var roleIn2 = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function leadOf(a, w, spaceId) {
-  if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
   if (!isAdmin3(w) && roleIn2(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+}
+function heldOr404(a, notebookId) {
+  const h = a.env.sql.one(Q.heldGet, notebookId);
+  if (!h) fail("not_found");
+  return h;
+}
+var state = (h) => h.collected_at !== null ? "collected" : h.person_id !== null ? "matched" : "waiting";
+var leadView = (a, h) => ({
+  notebook: h.notebook_id,
+  label: h.label,
+  state: state(h),
+  person: h.person_id,
+  name: h.person_id ? a.env.sql.one(Q.personGet, h.person_id)?.name ?? null : null
+});
+function heldCreate(a, call, notebookId) {
+  const w = call.who;
+  const nb = a.env.sql.one(Q.notebookGet, notebookId);
+  if (!nb || nb.state === "deleted" || nb.kind !== "group" || !nb.space_id) fail("bad_request", "held work is kept in a leads-only group notebook");
+  leadOf(a, w, nb.space_id);
+  const b = call.json();
+  const label = typeof b.label === "string" ? b.label.trim() : "";
+  if (!label || label.length > 200) fail("bad_request", "label is 1 to 200 characters", { field: "label" });
+  const grants = a.env.sql.all(Q.grantsOf, notebookId);
+  if (grants.some((g) => g.subject !== `space:${nb.space_id}:lead`)) fail("bad_request", "a held notebook is for leads only");
+  if (a.env.sql.one(Q.heldGet, notebookId)) fail("bad_request", "already held");
+  a.env.sql.run(Q.heldInsert, notebookId, nb.space_id, label, w.person.id, a.env.clock.now());
+  a.audit(w.person, w.device.id, "held.create", `notebook:${notebookId}`, { space: nb.space_id });
+  return json(leadView(a, heldOr404(a, notebookId)), 201);
+}
+function heldList(a, call, spaceId) {
+  const w = call.who;
+  const role = roleIn2(a, spaceId, w.person.id);
+  const rows = a.env.sql.all(Q.heldOfSpace, spaceId);
+  if (isAdmin3(w) || role === "lead") return json({ items: rows.map((h) => leadView(a, h)) });
+  if (role !== "member") fail("not_found");
+  return json({ items: rows.filter((h) => h.person_id === w.person.id && h.collected_at === null).map((h) => ({ notebook: h.notebook_id, label: h.label })) });
+}
+function heldMatch(a, call, notebookId) {
+  const w = call.who;
+  const h = heldOr404(a, notebookId);
+  leadOf(a, w, h.space_id);
+  if (h.collected_at !== null) fail("bad_request", "already collected");
+  const b = call.json();
+  if (typeof b.person !== "string") fail("bad_request", "person", { field: "person" });
+  const person2 = b.person;
+  if (roleIn2(a, h.space_id, person2) !== "member") fail("bad_request", "a student is a member of the team", { field: "person" });
+  if (a.env.sql.one(Q.heldOfPerson, h.space_id, person2)) fail("bad_request", "this person already has held work");
+  const sql = a.env.sql;
+  sql.tx(() => {
+    if (h.person_id) sql.run(Q.grantDelete, notebookId, `person:${h.person_id}`);
+    sql.run(Q.grantPut, notebookId, `person:${person2}`, "read", w.person.id, a.env.clock.now());
+    sql.run(Q.heldMatch, person2, w.person.id, a.env.clock.now(), notebookId);
+  });
+  touch(a, [notebookId]);
+  a.audit(w.person, w.device.id, "held.match", `notebook:${notebookId}`, { person: person2 });
+  return json(leadView(a, heldOr404(a, notebookId)));
+}
+function heldUnmatch(a, call, notebookId) {
+  const w = call.who;
+  const h = heldOr404(a, notebookId);
+  leadOf(a, w, h.space_id);
+  if (h.collected_at !== null) fail("bad_request", "already collected");
+  const sql = a.env.sql;
+  sql.tx(() => {
+    if (h.person_id) sql.run(Q.grantDelete, notebookId, `person:${h.person_id}`);
+    sql.run(Q.heldUnmatch, notebookId);
+  });
+  touch(a, [notebookId]);
+  a.audit(w.person, w.device.id, "held.unmatch", `notebook:${notebookId}`, {});
+  return json(leadView(a, heldOr404(a, notebookId)));
+}
+function heldCollected(a, call, notebookId) {
+  const w = call.who;
+  const h = heldOr404(a, notebookId);
+  if (h.person_id !== w.person.id) fail("forbidden");
+  const b = call.json();
+  if (typeof b.part !== "string") fail("bad_request", "part", { field: "part" });
+  const part2 = a.env.sql.one(Q.notebookGet, b.part);
+  if (!part2 || part2.kind !== "part" || part2.owner_id !== w.person.id || part2.space_id !== h.space_id) fail("bad_request", "part is your own My work in this team", { field: "part" });
+  if (h.collected_at !== null) return json({ state: "collected" });
+  const used = a.env.sql.one(Q.usageOfNotebook, part2.id).n;
+  if (used <= 0) fail("bad_request", "your copy has not reached the server yet", { field: "part" });
+  a.env.sql.run(Q.heldCollect, a.env.clock.now(), part2.id, notebookId);
+  a.audit(w.person, w.device.id, "held.collected", `notebook:${notebookId}`, {});
+  return json({ state: "collected" });
+}
+
+// packages/core/src/org/layouts.ts
+function mayMakeLayout(w, shared) {
+  if (w.person.role === "admin") return true;
+  return !shared && w.person.role === "lead";
+}
+var out3 = (l) => ({ id: l.id, name: l.name, kind: l.kind, sections: JSON.parse(l.sections), shared: l.owner_id === null });
+function layoutsList(a, call) {
+  const w = call.who;
+  return json({ items: a.env.sql.all(Q.layoutsFor, w.person.id).map(out3) });
+}
+function layoutCreate(a, call) {
+  const w = call.who;
+  const b = call.json();
+  const name = typeof b.name === "string" ? b.name.trim() : "";
+  if (!name || name.length > 60) fail("bad_request", "name is 1 to 60 characters", { field: "name" });
+  if (b.kind !== "notebook" && b.kind !== "team") fail("bad_request", "kind is notebook or team", { field: "kind" });
+  if (!Array.isArray(b.sections) || b.sections.length > 30 || !b.sections.every((s) => typeof s === "string" && s.trim().length > 0 && s.length <= 80)) {
+    fail("bad_request", "sections are up to 30 names of up to 80 characters", { field: "sections" });
+  }
+  const shared = b.shared === true;
+  if (!mayMakeLayout(w, shared)) fail("forbidden");
+  const count = a.env.sql.one(Q.layoutCountOf, w.person.id).n;
+  if (!shared && Number(count) >= 50) fail("bad_request", "too many layouts");
+  const id = crypto.randomUUID();
+  a.env.sql.run(Q.layoutInsert, id, name, b.kind, JSON.stringify(b.sections.map((s) => s.trim())), shared ? null : w.person.id, w.person.id, a.env.clock.now());
+  a.audit(w.person, w.device.id, "layout.create", `layout:${id}`, { shared });
+  return json(out3(a.env.sql.one(Q.layoutGet, id)), 201);
+}
+function layoutDelete(a, call, id) {
+  const w = call.who;
+  const l = a.env.sql.one(Q.layoutGet, id);
+  if (!l) fail("not_found");
+  const shared = l.owner_id === null;
+  if (shared ? !mayMakeLayout(w, true) : l.owner_id !== w.person.id && w.person.role !== "admin") fail("forbidden");
+  a.env.sql.run(Q.layoutDelete, id);
+  a.audit(w.person, w.device.id, "layout.delete", `layout:${id}`, { shared });
+  return json({ ok: true });
+}
+
+// packages/core/src/org/handouts.ts
+var isAdmin4 = (w) => w.person.role === "admin";
+var roleIn3 = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
+function leadOf2(a, w, spaceId) {
+  if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
+  if (!isAdmin4(w) && roleIn3(a, spaceId, w.person.id) !== "lead") fail("forbidden");
 }
 function handoutOr404(a, id) {
   const h = a.env.sql.one(Q.handoutGet, id);
@@ -27135,7 +27395,7 @@ function handoutOr404(a, id) {
   return h;
 }
 var aimedAt = (h, personId) => h.audience === null || JSON.parse(h.audience).includes(personId);
-var out3 = (h) => ({
+var out4 = (h) => ({
   id: h.id,
   space: h.space_id,
   notebook: h.notebook_id,
@@ -27149,17 +27409,17 @@ var out3 = (h) => ({
 function handoutsList(a, call, spaceId) {
   const w = call.who;
   if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
-  const role = roleIn2(a, spaceId, w.person.id);
+  const role = roleIn3(a, spaceId, w.person.id);
   const sql = a.env.sql;
   const all = sql.all(Q.handoutsOfSpace, spaceId);
-  if (isAdmin3(w) || role === "lead") {
+  if (isAdmin4(w) || role === "lead") {
     const members2 = sql.all(Q.spaceMembers, spaceId).filter((m) => m.space_role === "member");
     return json({
       items: all.map((h) => {
         const copies = new Map(sql.all(Q.handoutCopiesOf, h.id).map((c) => [c.person_id, c]));
         const subs = sql.all(Q.handoutSubmissionsOf, h.id);
         return {
-          ...out3(h),
+          ...out4(h),
           people: members2.filter((m) => aimedAt(h, m.person_id)).map((m) => {
             const c = copies.get(m.person_id);
             return {
@@ -27180,13 +27440,13 @@ function handoutsList(a, call, spaceId) {
   return json({
     items: all.filter((h) => aimedAt(h, w.person.id)).map((h) => {
       const c = sql.one(Q.handoutCopyGet, h.id, w.person.id);
-      return { ...out3(h), mine: c ? { state: c.state, version: c.version, page: c.page_id } : null };
+      return { ...out4(h), mine: c ? { state: c.state, version: c.version, page: c.page_id } : null };
     })
   });
 }
 function handoutCreate(a, call, spaceId) {
   const w = call.who;
-  leadOf(a, w, spaceId);
+  leadOf2(a, w, spaceId);
   const b = call.json();
   if (typeof b.notebook !== "string" || typeof b.page !== "string" || !b.page) fail("bad_request", "notebook and page are required");
   const nb = a.env.sql.one(Q.notebookGet, b.notebook);
@@ -27196,7 +27456,7 @@ function handoutCreate(a, call, spaceId) {
   let audience = null;
   if (b.audience !== null && b.audience !== void 0) {
     if (!Array.isArray(b.audience) || b.audience.length === 0 || b.audience.length > 5e3 || !b.audience.every((x) => typeof x === "string")) fail("bad_request", "audience is a list of people, or null for everyone", { field: "audience" });
-    for (const p of b.audience) if (roleIn2(a, spaceId, p) !== "member") fail("bad_request", "audience names a person who is not a member", { field: "audience" });
+    for (const p of b.audience) if (roleIn3(a, spaceId, p) !== "member") fail("bad_request", "audience names a person who is not a member", { field: "audience" });
     audience = JSON.stringify([...new Set(b.audience)]);
   }
   const handIn = b.handIn === void 0 ? true : b.handIn === true;
@@ -27206,17 +27466,17 @@ function handoutCreate(a, call, spaceId) {
   const t = a.env.clock.now();
   a.env.sql.run(Q.handoutInsert, id, spaceId, nb.id, b.page, title, audience, handIn ? 1 : 0, lock ? 1 : 0, w.person.id, t, t);
   a.audit(w.person, w.device.id, "handout.create", `handout:${id}`, { space: spaceId });
-  return json(out3(handoutOr404(a, id)), 201);
+  return json(out4(handoutOr404(a, id)), 201);
 }
 function handoutUpdate(a, call, id) {
   const h = handoutOr404(a, id);
-  leadOf(a, call.who, h.space_id);
+  leadOf2(a, call.who, h.space_id);
   a.env.sql.run(Q.handoutBump, a.env.clock.now(), id);
-  return json(out3(handoutOr404(a, id)));
+  return json(out4(handoutOr404(a, id)));
 }
 function handoutWithdraw(a, call, id) {
   const h = handoutOr404(a, id);
-  leadOf(a, call.who, h.space_id);
+  leadOf2(a, call.who, h.space_id);
   a.env.sql.run(Q.handoutWithdraw, a.env.clock.now(), id);
   a.audit(call.who.person, call.who.device.id, "handout.withdraw", `handout:${id}`, {});
   return json({ ok: true });
@@ -27225,7 +27485,7 @@ var MEMBER_STATES = ["collected", "working", "handed_in", "changed"];
 async function copyReport(a, call, id) {
   const w = call.who;
   const h = handoutOr404(a, id);
-  if (roleIn2(a, h.space_id, w.person.id) !== "member" || !aimedAt(h, w.person.id)) fail("forbidden");
+  if (roleIn3(a, h.space_id, w.person.id) !== "member" || !aimedAt(h, w.person.id)) fail("forbidden");
   const b = call.json();
   if (!MEMBER_STATES.includes(b.state)) fail("bad_request", "state is collected, working, handed_in or changed", { field: "state" });
   if (b.state === "handed_in" && h.hand_in !== 1) fail("bad_request", "this hand-out is not handed in", { field: "state" });
@@ -27273,7 +27533,7 @@ async function copyReport(a, call, id) {
 }
 function copyReturn(a, call, id, personId) {
   const h = handoutOr404(a, id);
-  leadOf(a, call.who, h.space_id);
+  leadOf2(a, call.who, h.space_id);
   const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
   if (!had || had.state !== "handed_in" && had.state !== "changed") fail("bad_request", "only a handed-in copy is returned");
   a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now(), null);
@@ -27312,13 +27572,13 @@ function feedbackEnsure(a, call, spaceId, personId) {
 }
 
 // packages/core/src/org/discover.ts
-var isAdmin4 = (w) => w.person.role === "admin";
+var isAdmin5 = (w) => w.person.role === "admin";
 function discoverOf(a, id) {
   const c = a.env.sql.one(Q.codeDiscoverOf, id);
   return c ? { level: c.level === "manage" ? "write" : c.level, mode: c.mode, ...c.space_id ? { audience: c.space_id } : {} } : null;
 }
 function mayFind(a, w, nb, c) {
-  if (a.org().kind === "personal" || isAdmin4(w) || nb.owner_id === w.person.id) return true;
+  if (a.org().kind === "personal" || isAdmin5(w) || nb.owner_id === w.person.id) return true;
   if (c.space_id) {
     const space = a.env.sql.one(Q.spaceGet, c.space_id);
     return Boolean(space && space.state === "active" && a.env.sql.one(Q.spaceMembership, c.space_id, w.person.id));
@@ -27328,7 +27588,7 @@ function mayFind(a, w, nb, c) {
 function mayAimAt(a, w, spaceId) {
   const space = a.env.sql.one(Q.spaceGet, spaceId);
   if (!space || space.state !== "active") return false;
-  return isAdmin4(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
+  return isAdmin5(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
 }
 function mayList(a, w) {
   return a.org().kind === "personal" || w.person.role !== "member" || a.setting("personal.membersMayShare");
@@ -27416,26 +27676,26 @@ function shareable(a, nb) {
 }
 function peopleOf(a, nb) {
   const sql = a.env.sql;
-  const out7 = [];
+  const out8 = [];
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
-    if (!p || p.status === "erased") continue;
-    out7.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
+    if (!p || p.status === "erased" || isGuest(p)) continue;
+    out8.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
-  return out7.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
+  return out8.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }
-function sharing(a, call, id) {
+async function sharing(a, call, id) {
   const nb = managed(a, call, id);
   const sql = a.env.sql;
   return json({
-    codes: sql.all(Q.codesOfNotebook, nb.id).map((c) => codeOut(a, c, null)),
+    codes: await Promise.all(sql.all(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin)))),
     people: peopleOf(a, nb),
     requests: sql.all(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a) }
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all(Q.codesOfNotebook, nb.id).map((c) => c.id)) }
   });
 }
 function webPut(a, call, id) {
@@ -27459,7 +27719,15 @@ async function shareCode(a, call, id) {
   onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   const old = sql.one(Q.codeActiveForNotebook, nb.id, b.level);
-  if (old) sql.run(Q.codeSetState, "replaced", old.id);
+  if (old) {
+    sql.run(Q.codeSetState, "replaced", old.id);
+    endLinkViewers(a, nb.id, old.id);
+  }
+  if (nb.web_view === 0 && webAllowed(a) && !sql.one(Q.codeAnyForNotebook, nb.id)) {
+    sql.run(Q.notebookSetWeb, 1, nb.id);
+    touch(a, [nb.id]);
+    a.audit(w.person, w.device.id, "notebook.web", `notebook:${nb.id}`, { on: true, first: true });
+  }
   const m = await makeCode(a, call.origin, { scope: "notebook", notebookId: nb.id, level: b.level, mode: b.mode ?? "approve", by: w.person.id });
   a.audit(w.person, w.device.id, "code.make", `code:${m.row.id}`, { scope: "notebook", notebook: nb.id, level: b.level, mode: b.mode ?? "approve" });
   return json(codeOut(a, m.row, m.link), 201);
@@ -27507,6 +27775,7 @@ function stopSharing(a, call, id) {
   const t = a.env.clock.now();
   const waiting = sql.all(Q.joinPendingForNotebook, t - PENDING_WINDOW_MS, nb.id);
   sql.tx(() => {
+    for (const c of sql.all(Q.codesOfNotebook, nb.id)) endLinkViewers(a, nb.id, c.id);
     sql.run(Q.codesOfNotebookEnd, nb.id);
     for (const r of waiting) sql.run(Q.joinDecide, "declined", w.person.id, t, r.id);
     sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);
@@ -27514,6 +27783,72 @@ function stopSharing(a, call, id) {
   });
   for (const r of waiting) a.wake(r.id);
   a.audit(w.person, w.device.id, "notebook.share.stop", `notebook:${nb.id}`, { declined: waiting.length });
+  return json({ people: peopleOf(a, nb) });
+}
+var FIND_PER_HOUR = 5e3;
+var FIND_SHOWN = 8;
+var FIND_MIN = 2;
+function findRate(a, person2) {
+  const key = `find:${person2}`;
+  const now4 = a.env.clock.now();
+  const row3 = a.env.sql.one(Q.rateGet, key);
+  const fresh = !row3 || now4 - row3.window_start >= 36e5;
+  const count = fresh ? 0 : row3.count;
+  const start2 = fresh ? now4 : row3.window_start;
+  if (count >= FIND_PER_HOUR) fail("rate_limited", "too many searches", { retryAfter: Math.ceil((start2 + 36e5 - now4) / 1e3) });
+  a.env.sql.run(Q.ratePut, key, start2, count + 1);
+}
+function findable(a, w) {
+  if (a.org().kind === "personal" || w.person.role === "admin" || a.setting("spaces.membersSeeEachOther")) return null;
+  const out8 = /* @__PURE__ */ new Set();
+  for (const s of a.env.sql.all(Q.spacesLedBy, w.person.id)) {
+    for (const m of a.env.sql.all(Q.spaceMembers, s.space_id)) out8.add(m.person_id);
+  }
+  return out8;
+}
+var likeOf = (q2) => `%${q2.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+var masked = (email) => {
+  const at = email ? email.indexOf("@") : -1;
+  return email && at > 0 ? `${email[0]}***${email.slice(at)}` : null;
+};
+function alreadyIn(a, nb) {
+  return new Set(a.env.sql.all(Q.grantsOf, nb.id).map((g) => g.subject.replace(/^person:/, "")));
+}
+function peopleFind(a, call, id) {
+  const w = call.who;
+  const nb = managed(a, call, id);
+  const q2 = (call.url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+  if (q2.length < FIND_MIN) return json({ people: [] });
+  findRate(a, w.person.id);
+  const may = findable(a, w);
+  if (may && may.size === 0) return json({ people: [] });
+  const have = alreadyIn(a, nb);
+  const people2 = [];
+  for (const p of a.env.sql.all(Q.personFind, likeOf(q2), q2, q2)) {
+    if (p.id === w.person.id || have.has(p.id) || may && !may.has(p.id)) continue;
+    people2.push({ person: p.id, name: p.name, hint: masked(p.email) });
+    if (people2.length >= FIND_SHOWN) break;
+  }
+  return json({ people: people2 });
+}
+function personAdd(a, call, id) {
+  const w = call.who;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = call.json();
+  if (typeof b.person !== "string") fail("bad_request", "person is a person id", { field: "person" });
+  if (b.level !== "read" && b.level !== "write") fail("bad_request", "level is read or write", { field: "level" });
+  const p = a.env.sql.one(Q.personGet, b.person);
+  const may = findable(a, w);
+  if (!p || p.status !== "active" || p.id === w.person.id || may && !may.has(p.id)) fail("not_found");
+  const sql = a.env.sql;
+  if (!alreadyIn(a, nb).has(p.id)) {
+    sql.tx(() => {
+      sql.run(Q.grantPut, nb.id, `person:${p.id}`, b.level, w.person.id, a.env.clock.now());
+      touch(a, [nb.id]);
+    });
+    a.audit(w.person, w.device.id, "notebook.share.add", `notebook:${nb.id}`, { person: p.id, level: b.level });
+  }
   return json({ people: peopleOf(a, nb) });
 }
 
@@ -27650,10 +27985,10 @@ var Sha256 = class {
     view.setUint32(pad.length - 8, Math.floor(bits / 4294967296));
     view.setUint32(pad.length - 4, bits >>> 0);
     this.update(pad);
-    const out7 = new Uint8Array(32);
-    const ov = new DataView(out7.buffer);
+    const out8 = new Uint8Array(32);
+    const ov = new DataView(out8.buffer);
     for (let i = 0; i < 8; i++) ov.setUint32(i * 4, this.h[i]);
-    return out7;
+    return out8;
   }
   compress(b, at) {
     const w = this.w;
@@ -28269,15 +28604,15 @@ var S3 = class {
   }
   async sets(mine2) {
     const root = this.c.path ? `${this.c.path}/` : "";
-    const out7 = [];
+    const out8 = [];
     let token = null;
     for (let i = 0; i < 10; i++) {
       const p = await this.page(`${root}openote-`, true, token);
-      out7.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
+      out8.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
       token = p.next;
       if (!token) break;
     }
-    return out7.filter((n) => mine2.test(n));
+    return out8.filter((n) => mine2.test(n));
   }
   async has(set, name) {
     const key = pathOf(this.c.path, set, name);
@@ -28340,13 +28675,13 @@ var WebDav = class {
     if (res.status === 404) return [];
     if (res.status !== 207) throw new TargetError("bad_answer", `list ${res.status}`, waitOf(res, this.now()));
     const root = plain(new URL(this.url(dir)).pathname);
-    const out7 = [];
+    const out8 = [];
     for (const m of (await res.text()).matchAll(/<(?:[A-Za-z0-9_-]+:)?href[^>]*>([^<]*)<\//g)) {
       const p = plain(unxml(m[1]).trim().replace(/^https?:\/\/[^/]+/i, ""));
       const rel = p.startsWith(`${root}/`) ? p.slice(root.length + 1) : "";
-      if (rel && !rel.includes("/")) out7.push(rel);
+      if (rel && !rel.includes("/")) out8.push(rel);
     }
-    return out7;
+    return out8;
   }
   async sets(mine2) {
     return (await this.inside("")).filter((n) => mine2.test(n));
@@ -28409,17 +28744,17 @@ var FOLDER = "application/vnd.google-apps.folder";
 var ROOT_NAME = "Openote backups";
 var GoogleDrive = class extends Drive {
   async find(q2) {
-    const out7 = [];
+    const out8 = [];
     let token = "";
     for (let i = 0; i < 10; i++) {
       const res = await this.call("GET", `${G}?${new URLSearchParams({ q: `${q2} and trashed = false`, fields: "nextPageToken,files(id,name)", pageSize: "200", spaces: "drive", ...token ? { pageToken: token } : {} })}`);
       if (!res.ok) throw new TargetError("bad_answer", `find ${res.status}`);
       const b = await res.json();
-      out7.push(...b.files ?? []);
+      out8.push(...b.files ?? []);
       token = b.nextPageToken ?? "";
       if (!token) break;
     }
-    return out7;
+    return out8;
   }
   async folder(meta) {
     const res = await this.call("POST", `${G}?fields=id`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...meta, mimeType: FOLDER }) });
@@ -28487,16 +28822,16 @@ var OneDrive = class extends Drive {
     if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
   }
   async sets(mine2) {
-    const out7 = [];
+    const out8 = [];
     let url = `${MS}/children?$select=name&$top=200`;
     for (let i = 0; i < 10 && url?.startsWith("https://graph.microsoft.com/"); i++) {
       const res = await this.call("GET", url);
       if (!res.ok) return [];
       const b = await res.json();
-      out7.push(...(b.value ?? []).map((f) => f.name));
+      out8.push(...(b.value ?? []).map((f) => f.name));
       url = b["@odata.nextLink"];
     }
-    return out7.filter((n) => mine2.test(n));
+    return out8.filter((n) => mine2.test(n));
   }
   async has(set, name) {
     return (await this.call("GET", `${MS}:/${set}/${name}?$select=id`)).ok;
@@ -28602,7 +28937,7 @@ function targetOf(a, r, memory2) {
 var setName = (r, ms) => `openote-archive-${stamp(ms)}-${r.tag}`;
 var mineOf = (r) => new RegExp(`^openote-archive-[0-9]{8}-[0-9]{6}-${r.tag}$`);
 var stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z/, "").replace("T", "-");
-function out4(a) {
+function out5(a) {
   const r = row(a);
   const kinds = ["s3", "webdav", ...["google", "microsoft"].filter((k) => appFor(k, a.env.driveApps))];
   if (!r) return { configured: false, kinds };
@@ -28620,7 +28955,7 @@ function out4(a) {
 }
 function offsiteGet(a, call) {
   requireAdmin(call.who);
-  return json(out4(a));
+  return json(out5(a));
 }
 function configFrom(a, b) {
   const text2 = (k, max2 = 300) => {
@@ -28700,7 +29035,7 @@ async function offsitePut(a, call) {
     fail("bad_request", "the place could not be used", { field: "url", why: FAILED });
   }
   await keepPlace(a, { c, key, keep: keepFrom(b), memory: memory2, account: "", person: w.person, device: w.device.id });
-  return json({ ...out4(a), key }, 201);
+  return json({ ...out5(a), key }, 201);
 }
 var signInRow = (a) => a.env.sql.one("SELECT * FROM copy_signin WHERE id = 1");
 async function offsiteSignIn(a, call) {
@@ -28742,9 +29077,9 @@ async function offsiteSignInGet(a, call) {
   const s = signInRow(a);
   if (!s || s.person_id !== w.person.id) return json({ state: "none" });
   const now4 = a.env.clock.now();
-  const end = (state) => {
+  const end = (state2) => {
     a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code);
-    return json({ state });
+    return json({ state: state2 });
   };
   if (now4 >= s.expires_at) return end("expired");
   const waiting = () => json({ state: "waiting", code: s.user_code, url: s.url, expires: s.expires_at, interval: s.interval_ms / 1e3 });
@@ -28792,7 +29127,7 @@ async function offsiteNow(a, call) {
   a.env.sql.run("UPDATE copy_place SET next_at = 0 WHERE id = 1");
   await arm2(a);
   a.audit(w.person, w.device.id, "offsite.now", `org:${a.org().id}`);
-  return json(out4(a), 202);
+  return json(out5(a), 202);
 }
 function begin4(a) {
   const r = row(a);
@@ -29222,7 +29557,7 @@ var TO_MAX = 5;
 var TESTS_PER_HOUR = 20;
 var row2 = (a) => a.env.sql.one("SELECT * FROM mail WHERE id = 1");
 var boxOf = (r) => ({ host: r.host, port: r.port, user: r.user, secret: r.secret, from: r.from_addr });
-function out5(a) {
+function out6(a) {
   const r = row2(a);
   if (!r) return { configured: false };
   return {
@@ -29237,7 +29572,7 @@ function out5(a) {
 }
 function mailGet(a, call) {
   requireAdmin(call.who);
-  return json(out5(a));
+  return json(out6(a));
 }
 async function test(a, call, box, to, lang) {
   if (!a.env.dial) fail("bad_request", "this server cannot send email", { field: "host" });
@@ -29293,7 +29628,7 @@ async function mailPut(a, call) {
     now4
   );
   a.audit(w.person, w.device.id, "mail.set", `org:${a.org().id}`, { host });
-  return json(out5(a), 201);
+  return json(out6(a), 201);
 }
 function mailDelete(a, call) {
   const w = call.who;
@@ -29476,13 +29811,13 @@ async function download(fetch2, url, max2) {
     }
     parts2.push(value);
   }
-  const out7 = new Uint8Array(size);
+  const out8 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out7.set(p, at);
+    out8.set(p, at);
     at += p.byteLength;
   }
-  return out7;
+  return out8;
 }
 var UpdateProblem = class extends Error {
   constructor(code, detail = "") {
@@ -29640,7 +29975,7 @@ async function onUpdateAlarm(a) {
     a.env.log.event("update.failed", { why: code, error: String(e) });
   }
 }
-function out6(a) {
+function out7(a) {
   const r = updateRow(a);
   const rows = a.env.sql.all(Q.updateHistory);
   const kinds = { installed: "installed", failed: "failed", "rolled-back": "rolled-back", skipped: "skipped" };
@@ -29656,13 +29991,17 @@ function out6(a) {
     }).filter((x) => x !== null),
     // Beyond the schema's required fields: where an install is, and whether this server can.
     state: { phase: r.phase, to: r.to_version, error: r.error, checkedAt: r.checked_at },
-    canInstall: a.env.updater ? null : "no_updater"
+    canInstall: a.env.updater ? null : "no_updater",
+    // For the admin only (this answer is): which kind of host this is, and whether it carries the web viewer, so the app
+    // offers the right way to update it and does not guess from the address.
+    platform: a.env.updater?.build ?? null,
+    viewer: a.env.viewer === true
   };
 }
 async function updatesGet(a, call) {
   requireAdmin(call.who);
   const u = a.env.updater;
-  const body = out6(a);
+  const body = out7(a);
   if (u) body.canInstall = await u.blocked();
   return json(body);
 }
@@ -29878,6 +30217,8 @@ var routes2 = [
   { method: "PUT", path: "/api/v1/notebooks/:id/grants", auth: "session+signed", handle: (a, _r, p, c) => grantsPut(a, c, p.id) },
   { method: "GET", path: "/api/v1/notebooks/:id/sharing", auth: "session+signed", handle: (a, _r, p, c) => sharing(a, c, p.id) },
   { method: "POST", path: "/api/v1/notebooks/:id/codes", auth: "session+signed", handle: (a, _r, p, c) => shareCode(a, c, p.id) },
+  { method: "GET", path: "/api/v1/notebooks/:id/people/find", auth: "session+signed", handle: (a, _r, p, c) => peopleFind(a, c, p.id) },
+  { method: "POST", path: "/api/v1/notebooks/:id/people", auth: "session+signed", handle: (a, _r, p, c) => personAdd(a, c, p.id) },
   { method: "PATCH", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personPatch(a, c, p.id, p.person) },
   { method: "DELETE", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personRemove(a, c, p.id, p.person) },
   { method: "POST", path: "/api/v1/notebooks/:id/stop-sharing", auth: "session+signed", handle: (a, _r, p, c) => stopSharing(a, c, p.id) },
@@ -29890,6 +30231,14 @@ var routes2 = [
   { method: "PATCH", path: "/api/v1/collections/:id", auth: "session+signed", handle: (a, _r, p, c) => collectionPatch(a, c, p.id) },
   { method: "DELETE", path: "/api/v1/collections/:id", auth: "session+signed", handle: (a, _r, p, c) => collectionDelete(a, c, p.id) },
   { method: "PUT", path: "/api/v1/notebooks/:id/collection", auth: "session+signed", handle: (a, _r, p, c) => notebookCollectionPut(a, c, p.id) },
+  { method: "GET", path: "/api/v1/layouts", auth: "session+signed", handle: (a, _r, _p, c) => layoutsList(a, c) },
+  { method: "POST", path: "/api/v1/layouts", auth: "session+signed", handle: (a, _r, _p, c) => layoutCreate(a, c) },
+  { method: "DELETE", path: "/api/v1/layouts/:id", auth: "session+signed", handle: (a, _r, p, c) => layoutDelete(a, c, p.id) },
+  { method: "POST", path: "/api/v1/notebooks/:id/held", auth: "session+signed", handle: (a, _r, p, c) => heldCreate(a, c, p.id) },
+  { method: "GET", path: "/api/v1/spaces/:id/held", auth: "session+signed", handle: (a, _r, p, c) => heldList(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/notebooks/:id/held/match", auth: "session+signed", handle: (a, _r, p, c) => heldMatch(a, c, p.id) },
+  { method: "DELETE", path: "/api/v1/notebooks/:id/held/match", auth: "session+signed", handle: (a, _r, p, c) => heldUnmatch(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/notebooks/:id/held/collected", auth: "session+signed", handle: (a, _r, p, c) => heldCollected(a, c, p.id) },
   { method: "GET", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutsList(a, c, p.id) },
   { method: "POST", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutCreate(a, c, p.id) },
   { method: "POST", path: "/api/v1/handouts/:id/update", auth: "session+signed", handle: (a, _r, p, c) => handoutUpdate(a, c, p.id) },
@@ -30211,18 +30560,18 @@ var FRAME_HEADER_LIMIT = 16 * 1024;
 var FRAME_BODY_LIMIT = 1024 * 1024;
 function encodeFrame(header, body = new Uint8Array(0)) {
   const h = utf8(JSON.stringify(header));
-  const out7 = new Uint8Array(4 + h.length + body.length);
-  new DataView(out7.buffer).setUint32(0, h.length);
-  out7.set(h, 4);
-  out7.set(body, 4 + h.length);
-  return out7;
+  const out8 = new Uint8Array(4 + h.length + body.length);
+  new DataView(out8.buffer).setUint32(0, h.length);
+  out8.set(h, 4);
+  out8.set(body, 4 + h.length);
+  return out8;
 }
 function decodeFrames(buf, max2 = Infinity) {
-  const out7 = [];
+  const out8 = [];
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let at = 0;
   while (at < buf.length) {
-    if (out7.length >= max2) throw new ApiError("bad_request", "too many frames");
+    if (out8.length >= max2) throw new ApiError("bad_request", "too many frames");
     if (buf.length - at < 4) throw new ApiError("bad_request", "short frame");
     const h = view.getUint32(at);
     if (h > FRAME_HEADER_LIMIT) throw new ApiError("too_large", "frame header", { limit: FRAME_HEADER_LIMIT });
@@ -30241,10 +30590,10 @@ function decodeFrames(buf, max2 = Infinity) {
     if (at + size > buf.length) throw new ApiError("bad_request", "body past the end");
     const isBatch = header.t === "push" || header.t === "batch";
     if (isBatch !== size > 0) throw new ApiError("bad_request", "body on a non-batch frame, or none on a batch");
-    out7.push({ header, body: buf.slice(at, at + size) });
+    out8.push({ header, body: buf.slice(at, at + size) });
     at += size;
   }
-  return out7;
+  return out8;
 }
 var SEGMENT_MAGIC = new Uint8Array([79, 83, 69, 71, 0, 0, 0, 1]);
 
@@ -31403,7 +31752,7 @@ var NotebookActor = class {
     const sql = this.env.sql;
     const now4 = this.env.clock.now();
     let stored = 0;
-    const out7 = sql.tx(() => {
+    const out8 = sql.tx(() => {
       const same = sql.one(Q2.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
       if (same) return { t: "ack", ref, pos: same.pos };
       let log = sql.one(Q2.logGet, h.log);
@@ -31428,7 +31777,7 @@ var NotebookActor = class {
       const b = sql.all(Q2.batchesAfter, stored - 1, 1)[0];
       relay(this, { pos: stored, header: batchHeader(b), body: b.bytes }, c.device);
     }
-    return out7;
+    return out8;
   }
   /**
    * Whether the caller's device may carry on the imported log `logId` with live pushes from its next
@@ -31679,7 +32028,7 @@ function callActor(socketPath, kind, id, request) {
     headers[KIND] = kind;
     headers[ID] = id;
     headers[TARGET] = request.url;
-    const out7 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
+    const out8 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
       const h = new Headers();
       for (let i = 0; i < res.rawHeaders.length; i += 2) {
         const k = res.rawHeaders[i];
@@ -31690,12 +32039,12 @@ function callActor(socketPath, kind, id, request) {
       if (none) res.resume();
       resolve2(new Response(none ? null : Readable2.toWeb(res), { status: status2, headers: h }));
     });
-    out7.on("error", reject);
+    out8.on("error", reject);
     if (request.body) {
       const body = Readable2.fromWeb(request.body);
-      body.on("error", (e) => out7.destroy(e));
-      body.pipe(out7);
-    } else out7.end();
+      body.on("error", (e) => out8.destroy(e));
+      body.pipe(out8);
+    } else out8.end();
   });
 }
 async function listenLocal(server, socketPath) {
@@ -31912,8 +32261,8 @@ function guardedFetch(lookup2 = guardedLookup()) {
     const headers = {};
     new Headers(init.headers).forEach((v, k) => headers[k] = v);
     const req = https.request(u, { method: init.method ?? "GET", headers, lookup: lookup2, timeout: 6e4, ...init.signal ? { signal: init.signal } : {} }, (res) => {
-      const out7 = new Headers();
-      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out7.append(k, x);
+      const out8 = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out8.append(k, x);
       const status2 = res.statusCode ?? 502;
       const bodyless = status2 === 204 || status2 === 304 || status2 >= 100 && status2 < 200;
       if (status2 >= 300 && status2 < 400 && init.redirect === "error") {
@@ -31929,7 +32278,7 @@ function guardedFetch(lookup2 = guardedLookup()) {
         cancel() {
           res.destroy();
         }
-      }), { status: status2, headers: out7 }));
+      }), { status: status2, headers: out8 }));
     });
     req.on("timeout", () => req.destroy(new Error("timed out")));
     req.on("error", reject);
@@ -32043,9 +32392,9 @@ var NodeSql = class {
     this.db.exec("BEGIN IMMEDIATE");
     this.depth++;
     try {
-      const out7 = fn();
+      const out8 = fn();
       this.db.exec("COMMIT");
-      return out7;
+      return out8;
     } catch (e) {
       this.db.exec("ROLLBACK");
       throw e;
@@ -32387,23 +32736,23 @@ var FolderBlobs = class {
     const tmp = `${file}.${randomUUID()}.tmp`;
     const hash = createHash3("sha256");
     let total = 0;
-    const out7 = await fs4.open(tmp, "wx", 384);
+    const out8 = await fs4.open(tmp, "wx", 384);
     try {
       const chunks = body instanceof Uint8Array ? [body] : Readable3.fromWeb(body);
       for await (const c of chunks) {
         total += c.byteLength;
         if (total > size) throw new Error("file store: more bytes than the size given");
         hash.update(c);
-        await out7.write(c);
+        await out8.write(c);
       }
       if (total !== size) throw new Error("file store: size does not match");
-      await out7.sync();
+      await out8.sync();
     } catch (e) {
-      await out7.close();
+      await out8.close();
       await fs4.rm(tmp, { force: true });
       throw e;
     }
-    await out7.close();
+    await out8.close();
     const ver = randomUUID();
     const old = await this.meta(file);
     await fs4.rename(tmp, `${file}.${ver}`);
@@ -32786,11 +33135,11 @@ function* opened(src, dk) {
   }
 }
 function decryptFile(src, dst, dk) {
-  const out7 = fs6.openSync(dst, "w", 384);
+  const out8 = fs6.openSync(dst, "w", 384);
   try {
-    for (const chunk of opened(src, dk)) fs6.writeSync(out7, chunk);
+    for (const chunk of opened(src, dk)) fs6.writeSync(out8, chunk);
   } finally {
-    fs6.closeSync(out7);
+    fs6.closeSync(out8);
   }
 }
 function verifyFile(src, dk) {
@@ -32931,16 +33280,16 @@ function expectLocked(data, dir, key, allowUnlocked) {
   return false;
 }
 function sqliteFiles(dir) {
-  const out7 = [];
+  const out8 = [];
   const walk = (d) => {
     for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
       const p = path7.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".sqlite")) out7.push(p);
+      else if (e.name.endsWith(".sqlite")) out8.push(p);
     }
   };
   if (fs8.existsSync(dir)) walk(dir);
-  return out7;
+  return out8;
 }
 function settle(p) {
   let fd = null;
@@ -32997,7 +33346,7 @@ function sizeOf(dir) {
 }
 function checkBackup(data, name) {
   const dir = path7.join(backupsDir(data), name);
-  const out7 = { ok: true, databases: 0, files: 0 };
+  const out8 = { ok: true, databases: 0, files: 0 };
   const tmp = path7.join(backupsDir(data), `${name}.check`);
   try {
     let dk = null;
@@ -33023,7 +33372,7 @@ function checkBackup(data, name) {
       } finally {
         db.close();
       }
-      out7.databases++;
+      out8.databases++;
     }
     const secrets = path7.join(dir, "secrets.json");
     if (fs8.existsSync(secrets)) {
@@ -33054,7 +33403,7 @@ function checkBackup(data, name) {
         const due = fs8.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
-          if (!VERSION3.test(e.name)) out7.files++;
+          if (!VERSION3.test(e.name)) out8.files++;
           continue;
         }
         let note = p;
@@ -33067,17 +33416,17 @@ function checkBackup(data, name) {
         if (!fs8.existsSync(bytes)) throw new Error(`${path7.relative(dir, bytes)} is missing.`);
         if (!dk && fs8.statSync(bytes).size !== m.size) throw new Error(`${path7.relative(dir, bytes)} is damaged.`);
         if (due || fs8.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
-        out7.files++;
+        out8.files++;
       }
     };
     if (fs8.existsSync(path7.join(dir, "files"))) walk(path7.join(dir, "files"));
   } catch (e) {
-    out7.ok = false;
-    out7.error = e instanceof Error ? e.message : String(e);
+    out8.ok = false;
+    out8.error = e instanceof Error ? e.message : String(e);
   } finally {
     fs8.rmSync(tmp, { recursive: true, force: true });
   }
-  return out7;
+  return out8;
 }
 var Busy = class extends Error {
 };

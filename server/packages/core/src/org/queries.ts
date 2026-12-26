@@ -33,7 +33,10 @@ export const Q = {
   personSetName: 'UPDATE person SET name = ?, updated_at = ? WHERE id = ?',
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
-  personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',
+  // Who a person leads (as a team lead), and finding people by what they typed: a name (any part) or an exact email or member id.
+  spacesLedBy: "SELECT space_id FROM space_member WHERE person_id = ? AND space_role = 'lead' AND ended_at IS NULL",
+  personFind: "SELECT * FROM person WHERE status = 'active' AND (member_id IS NULL OR member_id NOT LIKE 'link:%') AND (lower(name) LIKE ? ESCAPE '\\' OR lower(email) = ? OR lower(member_id) = ?) ORDER BY name LIMIT 40",
+  personList: "SELECT * FROM person WHERE id > ? AND status != ? AND (member_id IS NULL OR member_id NOT LIKE 'link:%') ORDER BY id LIMIT ?",
   countActiveAdmins: "SELECT COUNT(*) AS n FROM person WHERE role = 'admin' AND status = 'active'",
 
   // Devices
@@ -74,6 +77,7 @@ export const Q = {
   personFirstAdmin: "SELECT * FROM person WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1",
 
   // Codes
+  codeAnyForNotebook: 'SELECT id FROM code WHERE notebook_id = ? LIMIT 1',
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
   codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
@@ -136,6 +140,19 @@ export const Q = {
   collectionInsert: 'INSERT INTO collection (id, name, parent_id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
   collectionUpdate: 'UPDATE collection SET name = ?, parent_id = ?, updated_at = ? WHERE id = ?',
   collectionDelete: 'DELETE FROM collection WHERE id = ?',
+  layoutsFor: 'SELECT * FROM layout_preset WHERE owner_id IS NULL OR owner_id = ? ORDER BY owner_id IS NOT NULL, name',
+  layoutGet: 'SELECT * FROM layout_preset WHERE id = ?',
+  layoutCountOf: 'SELECT COUNT(*) AS n FROM layout_preset WHERE owner_id = ?',
+  layoutInsert: 'INSERT INTO layout_preset (id, name, kind, sections, owner_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  layoutDelete: 'DELETE FROM layout_preset WHERE id = ?',
+  heldGet: 'SELECT * FROM held_work WHERE notebook_id = ?',
+  heldOfSpace: 'SELECT * FROM held_work WHERE space_id = ? ORDER BY created_at, label',
+  heldOfPerson: 'SELECT 1 AS n FROM held_work WHERE space_id = ? AND person_id = ?',
+  heldInsert: 'INSERT INTO held_work (notebook_id, space_id, label, created_by, created_at) VALUES (?, ?, ?, ?, ?)',
+  heldMatch: 'UPDATE held_work SET person_id = ?, matched_by = ?, matched_at = ? WHERE notebook_id = ?',
+  heldUnmatch: 'UPDATE held_work SET person_id = NULL, matched_by = NULL, matched_at = NULL WHERE notebook_id = ?',
+  heldCollect: 'UPDATE held_work SET collected_at = ?, collected_part = ? WHERE notebook_id = ?',
+  usageOfNotebook: 'SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE notebook_id = ?',
   handoutInsert: 'INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, \'active\', ?, ?, ?)',
   handoutGet: 'SELECT * FROM handout WHERE id = ?',
   handoutsOfSpace: "SELECT * FROM handout WHERE space_id = ? AND state = 'active' ORDER BY created_at",
@@ -160,7 +177,7 @@ export const Q = {
   grantsOf: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject',
   grantPut: 'INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at',
   grantsClear: 'DELETE FROM access_grant WHERE notebook_id = ?',
-  grantGet: 'SELECT subject, level FROM access_grant WHERE notebook_id = ? AND subject = ?',
+  grantGet: 'SELECT subject, level, granted_by, granted_at FROM access_grant WHERE notebook_id = ? AND subject = ?',
   grantDelete: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?',
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',

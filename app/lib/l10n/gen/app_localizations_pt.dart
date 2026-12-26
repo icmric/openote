@@ -8840,6 +8840,59 @@ class LPt extends L {
   String get cfForgetToken => 'Esquecer o token salvo';
 
   @override
+  String get cfSignIn => 'Entrar com a Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Entre na Cloudflare no navegador. O Openote configura o servidor por você e não guarda nada.';
+
+  @override
+  String get cfSignInOr => 'Ou use um token de API';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'A Cloudflare respondeu: $said';
+  }
+
+  @override
+  String get signInPageOpen => 'Abrir o Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '“$name” já é usado nesta conta. Nada foi alterado. Tente $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Todos os endereços parecidos já são usados nesta conta. Tente outro nome.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Esse servidor não está nesta conta da Cloudflare. Entre na conta em que ele foi configurado.';
+
+  @override
+  String get cfErrNoRightsSignIn =>
+      'Sua entrada na Cloudflare não inclui uma permissão de que o Openote precisa. Nada foi alterado.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Sua entrada na Cloudflare expirou. Entre de novo.';
+
+  @override
+  String get cfStepCheckSignIn => 'Entrada e conta verificadas';
+
+  @override
+  String get serverUpdatesSignIn =>
+      'Para atualizar este servidor, entre na Cloudflare. Nada fica guardado no servidor nem neste dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Atualizar com a Cloudflare';
+
+  @override
+  String get cfTokenForgotten =>
+      'O Openote já não guarda um token da Cloudflare. O que estava guardado neste dispositivo foi removido. Também pode apagá-lo na Cloudflare, em Meu perfil e Tokens de API.';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override
@@ -10454,6 +10507,28 @@ class LPt extends L {
   String get serverSignInCustomDomains => 'Domínios de email que podem entrar';
 
   @override
+  String get shareCopyCode => 'Copiar código';
+
+  @override
+  String get shareCopyLink => 'Copiar ligação';
+
+  @override
+  String get shareCopyInvite => 'Copiar convite';
+
+  @override
+  String get shareMoreTip => 'Mais formas de partilhar';
+
+  @override
+  String get shareCodeCopied => 'Código copiado';
+
+  @override
+  String get shareInviteCopied => 'Convite copiado';
+
+  @override
+  String get shareWebOnOpen =>
+      'Qualquer pessoa com a ligação pode lê-lo no navegador. Não pode alterá-lo.';
+
+  @override
   String get partBox => 'Caixa';
 
   @override
@@ -10794,4 +10869,280 @@ class LPt extends L {
 
   @override
   String get markingWaiting => 'Aguardando envio';
+
+  @override
+  String get viewerMissingTitle => 'Não foi possível obter o visualizador web';
+
+  @override
+  String get viewerMissingBody =>
+      'Sem ele, as ligações de partilha não abrem no navegador. Podes adicioná-lo mais tarde em Servidor. Continuar sem ele?';
+
+  @override
+  String get viewerMissingGoOn => 'Continuar sem ele';
+
+  @override
+  String get cfSignOut => 'Terminar sessão';
+
+  @override
+  String get cfErrNoBrowser =>
+      'O Openote não conseguiu abrir um navegador neste dispositivo. Configure e atualize os servidores a partir de um computador.';
+
+  @override
+  String get serverErrBroken =>
+      'O servidor teve um problema e não respondeu bem. Tente de novo mais tarde.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Detalhes: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'O servidor não conseguiu procurar uma versão mais recente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Este servidor ainda não tem o visualizador web, então estes links só abrem no Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Abrir “$what”';
+  }
+
+  @override
+  String get viewerOpen => 'Abrir';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas abriram no navegador',
+      one: '1 pessoa abriu no navegador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNoLink => 'Ainda não há link';
+
+  @override
+  String get shareMakeLink => 'Criar link';
+
+  @override
+  String get shareAnyoneWithLink => 'Qualquer pessoa com o link pode';
+
+  @override
+  String get shareMoreOptions => 'Mais opções';
+
+  @override
+  String get shareFewerOptions => 'Menos opções';
+
+  @override
+  String get shareReadOut => 'Código para ler em voz alta';
+
+  @override
+  String get shareAddPeople => 'Adicionar pessoas por nome ou e-mail';
+
+  @override
+  String get shareFindNone =>
+      'Ninguém neste servidor corresponde. Podem entrar com o link.';
+
+  @override
+  String get shareAdd => 'Adicionar';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name adicionado(a)';
+  }
+
+  @override
+  String get serverNewShared => 'Novo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Compartilhado por $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Este servidor precisa de uma atualização para encontrar pessoas. Atualize-o em Servidores.';
+
+  @override
+  String get shareAddAs => 'Adicionar como';
+
+  @override
+  String get arrowManyToMany => 'Muitos para muitos';
+
+  @override
+  String get arrowExactlyOne => 'Exatamente um';
+
+  @override
+  String get arrowZeroOrOne => 'Zero ou um';
+
+  @override
+  String get arrowOneOrMany => 'Um ou muitos';
+
+  @override
+  String get arrowZeroOrMany => 'Zero ou muitos';
+
+  @override
+  String get arrowStart => 'Início';
+
+  @override
+  String get arrowEnd => 'Fim';
+
+  @override
+  String get arrowSwap => 'Trocar as pontas';
+
+  @override
+  String get arrowInheritance => 'Herança';
+
+  @override
+  String get arrowRealisation => 'Realização';
+
+  @override
+  String get arrowAssociation => 'Associação';
+
+  @override
+  String get arrowDirected => 'Associação dirigida';
+
+  @override
+  String get arrowDependency => 'Dependência';
+
+  @override
+  String get arrowAggregation => 'Agregação';
+
+  @override
+  String get arrowComposition => 'Composição';
+
+  @override
+  String get arrowCall => 'Chamada';
+
+  @override
+  String get arrowSignal => 'Sinal';
+
+  @override
+  String get arrowReply => 'Resposta';
+
+  @override
+  String get arrowLost => 'Mensagem perdida';
+
+  @override
+  String get arrowMessage => 'Mensagem';
+
+  @override
+  String get arrowDot => 'Ponto';
+
+  @override
+  String get partPointOn => 'Continua sem fim';
+
+  @override
+  String get numberLineStep => 'Passo';
+
+  @override
+  String get layoutStartWith => 'Começar com';
+
+  @override
+  String get layoutBlank => 'Em branco';
+
+  @override
+  String get layoutBlankLine => 'Uma seção vazia';
+
+  @override
+  String get layoutClass => 'Turma';
+
+  @override
+  String get layoutProject => 'Projeto';
+
+  @override
+  String get layoutSecLessons => 'Aulas';
+
+  @override
+  String get layoutSecHomework => 'Tarefas de casa';
+
+  @override
+  String get layoutSecRevision => 'Revisão';
+
+  @override
+  String get layoutSecNotes => 'Notas';
+
+  @override
+  String get layoutSecTasks => 'Tarefas';
+
+  @override
+  String get layoutSecDecisions => 'Decisões';
+
+  @override
+  String get layoutClassTeamLine =>
+      'Cada membro tem o seu próprio «O meu trabalho»';
+
+  @override
+  String get layoutProjectTeamLine => 'Todos trabalham juntos';
+
+  @override
+  String get layoutBlankTeamLine => 'Como este servidor costuma fazer';
+
+  @override
+  String get classFoundTitle => 'Caderno de turma';
+
+  @override
+  String get classFoundParts =>
+      'Encontrado: biblioteca de conteúdo · espaço de colaboração · só professores';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pastas de alunos',
+      one: '1 pasta de aluno',
+      zero: 'Nenhuma pasta de aluno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Chega como um só caderno. As pastas dos alunos ficam como grupos.';
+
+  @override
+  String get teamLeadsOnly => 'Só responsáveis';
+
+  @override
+  String get sendClassTitle => 'Enviar para uma equipe';
+
+  @override
+  String get sendClassTeam => 'Equipe';
+
+  @override
+  String get sendClassNotJoined => 'Ainda não entrou';
+
+  @override
+  String get sendClassSend => 'Enviar';
+
+  @override
+  String get sendClassWorking => 'Enviando';
+
+  @override
+  String get sendClassDone => 'Enviado';
+
+  @override
+  String get sendClassStopped => 'Parou. Envie de novo para continuar.';
+
+  @override
+  String get sendClassNote =>
+      'Só esse aluno e os responsáveis veem o trabalho dele.';
+
+  @override
+  String get layoutSaveTitle => 'Salvar como modelo';
+
+  @override
+  String get layoutForEveryone => 'Para todos';
+
+  @override
+  String get layoutNameHint => 'Nome do modelo';
+
+  @override
+  String get layoutSaveButton => 'Salvar';
 }

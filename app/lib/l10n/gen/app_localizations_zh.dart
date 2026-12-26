@@ -8382,6 +8382,53 @@ class LZh extends L {
   String get cfForgetToken => '忘记已保存的令牌';
 
   @override
+  String get cfSignIn => '使用 Cloudflare 登录';
+
+  @override
+  String get cfSignInBody => '在浏览器中登录 Cloudflare。Openote 会为你设置服务器，不会保存任何内容。';
+
+  @override
+  String get cfSignInOr => '或者改用 API 令牌';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare 的回复：$said';
+  }
+
+  @override
+  String get signInPageOpen => '打开 Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '此账户已在使用“$name”。未做任何更改。请试试 $suggestion。';
+  }
+
+  @override
+  String get addrTakenNoneFree => '此账户已在使用所有相近的地址。请换一个名称。';
+
+  @override
+  String get cfErrNotFoundHere => '该服务器不在此 Cloudflare 账户中。请登录设置它时使用的账户。';
+
+  @override
+  String get cfErrNoRightsSignIn => '你的 Cloudflare 登录不包含 Openote 需要的权限。未做任何更改。';
+
+  @override
+  String get cfErrSignInEnded => '你的 Cloudflare 登录已过期。请重新登录。';
+
+  @override
+  String get cfStepCheckSignIn => '已检查登录和账户';
+
+  @override
+  String get serverUpdatesSignIn => '要更新此服务器，请登录 Cloudflare。服务器和此设备上都不会保存任何内容。';
+
+  @override
+  String get serverUpdateSignInButton => '使用 Cloudflare 更新';
+
+  @override
+  String get cfTokenForgotten =>
+      'Openote 不再保存 Cloudflare 令牌。此设备上保存的令牌已被删除。你也可以在 Cloudflare 的“我的个人资料”和“API 令牌”中删除它。';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override
@@ -9904,6 +9951,27 @@ class LZh extends L {
   String get serverSignInCustomDomains => '可加入的邮箱域名';
 
   @override
+  String get shareCopyCode => '复制代码';
+
+  @override
+  String get shareCopyLink => '复制链接';
+
+  @override
+  String get shareCopyInvite => '复制邀请';
+
+  @override
+  String get shareMoreTip => '更多分享方式';
+
+  @override
+  String get shareCodeCopied => '已复制代码';
+
+  @override
+  String get shareInviteCopied => '已复制邀请';
+
+  @override
+  String get shareWebOnOpen => '任何拥有链接的人都可以在浏览器中阅读，但不能修改。';
+
+  @override
   String get partBox => '方框';
 
   @override
@@ -10242,4 +10310,268 @@ class LZh extends L {
 
   @override
   String get markingWaiting => '等待发送';
+
+  @override
+  String get viewerMissingTitle => '无法获取网页查看器';
+
+  @override
+  String get viewerMissingBody => '没有它，分享链接无法在浏览器中打开。你可以稍后在“服务器”中添加。要不带它继续吗？';
+
+  @override
+  String get viewerMissingGoOn => '不带它继续';
+
+  @override
+  String get cfSignOut => '退出登录';
+
+  @override
+  String get cfErrNoBrowser => 'Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。';
+
+  @override
+  String get serverErrBroken => '服务器出了问题，没有正常回应。请稍后再试。';
+
+  @override
+  String serverErrDetails(String said) {
+    return '详情：$said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed => '服务器无法检查是否有更新版本。';
+
+  @override
+  String get shareWebNoViewer => '此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return '打开“$what”';
+  }
+
+  @override
+  String get viewerOpen => '打开';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 人在浏览器中打开过',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNoLink => '还没有链接';
+
+  @override
+  String get shareMakeLink => '创建链接';
+
+  @override
+  String get shareAnyoneWithLink => '拿到链接的人可以';
+
+  @override
+  String get shareMoreOptions => '更多选项';
+
+  @override
+  String get shareFewerOptions => '更少选项';
+
+  @override
+  String get shareReadOut => '可朗读的代码';
+
+  @override
+  String get shareAddPeople => '按姓名或邮箱添加人员';
+
+  @override
+  String get shareFindNone => '此服务器上没有匹配的人。他们可以通过链接加入。';
+
+  @override
+  String get shareAdd => '添加';
+
+  @override
+  String shareAddedToast(String name) {
+    return '已添加$name';
+  }
+
+  @override
+  String get serverNewShared => '新';
+
+  @override
+  String serverSharedBy(String name) {
+    return '由$name分享';
+  }
+
+  @override
+  String get shareFindOld => '此服务器需要先更新才能查找人员。请在“服务器”中更新。';
+
+  @override
+  String get shareAddAs => '添加为';
+
+  @override
+  String get arrowManyToMany => '多对多';
+
+  @override
+  String get arrowExactlyOne => '恰好一个';
+
+  @override
+  String get arrowZeroOrOne => '零或一个';
+
+  @override
+  String get arrowOneOrMany => '一个或多个';
+
+  @override
+  String get arrowZeroOrMany => '零个或多个';
+
+  @override
+  String get arrowStart => '起点';
+
+  @override
+  String get arrowEnd => '终点';
+
+  @override
+  String get arrowSwap => '交换两端';
+
+  @override
+  String get arrowInheritance => '继承';
+
+  @override
+  String get arrowRealisation => '实现';
+
+  @override
+  String get arrowAssociation => '关联';
+
+  @override
+  String get arrowDirected => '单向关联';
+
+  @override
+  String get arrowDependency => '依赖';
+
+  @override
+  String get arrowAggregation => '聚合';
+
+  @override
+  String get arrowComposition => '组合';
+
+  @override
+  String get arrowCall => '调用';
+
+  @override
+  String get arrowSignal => '信号';
+
+  @override
+  String get arrowReply => '返回';
+
+  @override
+  String get arrowLost => '丢失的消息';
+
+  @override
+  String get arrowMessage => '消息';
+
+  @override
+  String get arrowDot => '圆点';
+
+  @override
+  String get partPointOn => '无限延伸';
+
+  @override
+  String get numberLineStep => '间隔';
+
+  @override
+  String get layoutStartWith => '从这里开始';
+
+  @override
+  String get layoutBlank => '空白';
+
+  @override
+  String get layoutBlankLine => '一个空白分区';
+
+  @override
+  String get layoutClass => '班级';
+
+  @override
+  String get layoutProject => '项目';
+
+  @override
+  String get layoutSecLessons => '课程';
+
+  @override
+  String get layoutSecHomework => '作业';
+
+  @override
+  String get layoutSecRevision => '复习';
+
+  @override
+  String get layoutSecNotes => '笔记';
+
+  @override
+  String get layoutSecTasks => '任务';
+
+  @override
+  String get layoutSecDecisions => '决定';
+
+  @override
+  String get layoutClassTeamLine => '每位成员都有自己的“我的作业”';
+
+  @override
+  String get layoutProjectTeamLine => '大家一起协作';
+
+  @override
+  String get layoutBlankTeamLine => '按此服务器的默认方式';
+
+  @override
+  String get classFoundTitle => '班级笔记本';
+
+  @override
+  String get classFoundParts => '已找到：内容库 · 协作空间 · 仅教师';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个学生文件夹',
+      one: '1 个学生文件夹',
+      zero: '没有学生文件夹',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote => '它会作为一个笔记本导入。学生文件夹保留为分组。';
+
+  @override
+  String get teamLeadsOnly => '仅负责人';
+
+  @override
+  String get sendClassTitle => '发送到团队';
+
+  @override
+  String get sendClassTeam => '团队';
+
+  @override
+  String get sendClassNotJoined => '尚未加入';
+
+  @override
+  String get sendClassSend => '发送';
+
+  @override
+  String get sendClassWorking => '正在发送';
+
+  @override
+  String get sendClassDone => '已发送';
+
+  @override
+  String get sendClassStopped => '已停止。再次发送即可继续。';
+
+  @override
+  String get sendClassNote => '只有该学生和负责人能看到其作业。';
+
+  @override
+  String get layoutSaveTitle => '保存为模板';
+
+  @override
+  String get layoutForEveryone => '对所有人';
+
+  @override
+  String get layoutNameHint => '模板名称';
+
+  @override
+  String get layoutSaveButton => '保存';
 }

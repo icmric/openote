@@ -118,7 +118,7 @@ String? joinLinkFromArgs(List<String> args) {
 }
 
 /// The address and code in an `openote://join?…` link, or null.
-({String address, String code})? joinLinkParts(String link) {
+({String address, String code, String? token})? joinLinkParts(String link) {
   if (!link.toLowerCase().startsWith('openote:')) return null;
   final uri = Uri.tryParse(link);
   if (uri == null || uri.scheme.toLowerCase() != 'openote') return null;
@@ -130,8 +130,12 @@ String? joinLinkFromArgs(List<String> args) {
   if (server == null || code == null) return null;
   if (!RegExp(r'^https?://[^\s/]+$').hasMatch(server)) return null;
   if (!RegExp(r'^(\d{6,7}|[A-Z0-9]{8})$').hasMatch(code)) return null;
+  final token = uri.queryParameters['token'];
   return (
     address: server,
-    code: code.length <= 7 ? '${code.substring(0, 3)} ${code.substring(3)}' : '${code.substring(0, 4)}-${code.substring(4)}'
+    code: code.length <= 7 ? '${code.substring(0, 3)} ${code.substring(3)}' : '${code.substring(0, 4)}-${code.substring(4)}',
+    token: token != null && RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token)
+        ? token
+        : null,
   );
 }

@@ -10,11 +10,13 @@ library;
 
 import 'dart:ui';
 
+import 'arrow_sorts.dart';
 import 'diagram_kinds.dart';
 import 'diagram_plan.dart';
 import 'flow_look.dart' show flowPathIn;
 import 'flow_parts.dart';
 import 'flowchart.dart';
+import 'number_line.dart';
 
 /// What `layout` says on the shapes of a diagram whose places mean something:
 /// Tidy leaves it alone, and what is added to it is one more of the same.
@@ -254,7 +256,8 @@ DiagramPlan sequenceStarter() {
   ];
   void say(int a, int b, double y, {bool back = false}) =>
       p.join(who[a], who[b],
-          out: Offset(.5, y / tall), into: Offset(.5, y / tall), heads: 'end', dashed: back);
+          out: Offset(.5, y / tall), into: Offset(.5, y / tall),
+          heads: 'end', look: back ? ArrowSort.reply.fresh : null);
   say(0, 1, 96);
   say(1, 2, 141);
   say(2, 1, 186, back: true);
@@ -454,18 +457,20 @@ DiagramPlan punnettStarter() {
 /// Everything from -1 up to 2, but not 2 itself.
 DiagramPlan numberLineStarter() {
   final p = _Put(DiagramKind.numberLine);
-  const gap = 64.0, wide = gap * 8;
-  double x(int n) => (n + 4) * gap;
-  p.symbol([
-    ...lineWithTip(wide, both: true),
-    for (var n = -3; n <= 3; n++) [x(n) / wide * 100, 14, x(n) / wide * 100, 86],
-  ], 0, 11, wide, 14, group: 0);
-  final a = p.part(FlowPart.pointIn, x(-1) - 7, 11, color: 'ink');
-  final b = p.part(FlowPart.pointOut, x(2) - 7, 11, color: 'ink');
-  p.join(a, b, leaves: FlowSide.right, arrives: FlowSide.left, color: 'ink', look: const {'lineWidth': 6});
-  for (var n = -3; n <= 3; n++) {
-    p.words(n < 0 ? '−${-n}' : '$n', x(n), 42, group: 0);
+  const scale = LineScale(-3, 1, 7), wide = kLineGap * 8;
+  double x(int n) => (n + 4) * kLineGap;
+  p.symbol(numberLinePath(wide, kLineTall, scale.count), 0, 0, wide, kLineTall,
+      look: {'line': 'axis', 'scale': scale.toJson()});
+  int point(FlowPart part, int n) => p.part(
+      part, x(n) - part.sizeAt().width / 2, kLineDown - part.sizeAt().height / 2,
+      color: 'ink', look: const {'line': 'point'});
+  for (var i = 0; i < scale.count; i++) {
+    final s = scale.say(scale.at(i.toDouble()));
+    p.shape(FlowShape.words, x(i - 3) - 24, kLineDown + 24 - 16.5, 48, 33,
+        words: s, color: '', look: {'line': 'number', 'tick': i, 'said': s});
   }
+  p.join(point(FlowPart.pointIn, -1), point(FlowPart.pointOut, 2),
+      leaves: FlowSide.right, arrives: FlowSide.left, color: 'ink', look: kSpanLook);
   return p.plan;
 }
 

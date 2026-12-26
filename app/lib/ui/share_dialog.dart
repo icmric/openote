@@ -1,10 +1,13 @@
 /// **Share**: a notebook on a personal server, with other people, to view or
 /// to edit (style guide §7k; docs/server/14 §3.2, §3.3).
 ///
-/// Two codes (Can view, Can edit), the people waiting to be let in, the
-/// people who have it, and Stop sharing. Every change is sent to the server
+/// One link with Copy link and what anyone with it can do (view or edit),
+/// the people waiting to be let in, the people who have it, and under More
+/// options the code to read out, the web, who can find it and Stop sharing. Every change is sent to the server
 /// and the dialog then shows what the server says, never a guess.
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,15 +23,21 @@ import 'toast.dart';
 import 'server_calls.dart';
 
 Future<void> showShareDialog(
-        BuildContext context, ShareActions sharing, String title) =>
+        BuildContext context, ShareActions sharing, String title,
+        {VoidCallback? onAddViewer}) =>
     showOnoteDialog<void>(
       context: context,
-      builder: (_) => ShareDialog(sharing: sharing, title: title),
+      builder: (_) =>
+          ShareDialog(sharing: sharing, title: title, onAddViewer: onAddViewer),
     );
 
 class ShareDialog extends StatefulWidget {
   const ShareDialog(
-      {super.key, required this.sharing, required this.title, this.debugState});
+      {super.key,
+      required this.sharing,
+      required this.title,
+      this.debugState,
+      this.onAddViewer});
   final ShareActions sharing;
 
   /// The notebook's name.
@@ -37,17 +46,124 @@ class ShareDialog extends StatefulWidget {
   /// For the screenshots and tests: show this instead of asking the server.
   final ShareState? debugState;
 
+  /// Takes an admin to where a server gets its web viewer; null for anyone
+  /// else, who is only told it is missing.
+  final VoidCallback? onAddViewer;
+
   @override
   State<ShareDialog> createState() => _ShareDialogState();
 }
 
-class _ShareDialogState extends State<ShareDialog>
-    with ServerCalls {
+class _ShareDialogState extends State<ShareDialog> with ServerCalls {
   ShareState? _state;
 
   /// The teams that may be named as who finds a notebook (none on a server
   /// without teams, or when the server would not say).
   List<({String id, String name})> _teams = const [];
+
+  final _findCtl = TextEditingController();
+  Timer? _findTimer;
+
+  /// What the last search found; null until something of two letters or more
+  /// is typed.
+  List<FoundPerson>? _found;
+
+  /// What a person added from the search can do; Can view until chosen.
+  String _addLevel = 'read';
+
+  /// The server could not search: it has to be updated first.
+  bool _tooOld = false;
+
+  @override
+  void dispose() {
+    _findTimer?.cancel();
+    _findCtl.dispose();
+    super.dispose();
+  }
+
+  /// A search a moment after the typing stops, so each letter is not a call.
+  void _typed(String text) {
+    _findTimer?.cancel();
+    final q = text.trim();
+    if (q.length < 2) {
+      setState(() => _found = null);
+      return;
+    }
+    _findTimer = Timer(const Duration(milliseconds: 450), () async {
+      List<FoundPerson> r;
+      var old = false;
+      try {
+        r = await widget.sharing.find(q);
+      } on ServerNeedsUpdate {
+        r = const [];
+        old = true;
+      } catch (_) {
+        r = const [];
+      }
+      if (!mounted || _findCtl.text.trim() != q) return;
+      setState(() {
+        _found = r;
+        _tooOld = old;
+      });
+    });
+  }
+
+  Future<void> _add(FoundPerson p) async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    final ok = await _run(() => widget.sharing.add(p.id, _addLevel));
+    if (!ok || !mounted) return;
+    _findCtl.clear();
+    setState(() => _found = null);
+    m?.showToast(SnackBar(content: Text(l.shareAddedToast(p.name))));
+  }
+
+  /// **Add people**: type a name (or a whole email address or member id) and
+  /// whoever is already on this server and matches can be added at once.
+  Widget _addBox() {
+    final l = L.of(context);
+    final found = _found;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        controller: _findCtl,
+        onChanged: _typed,
+        decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search, size: OnoteIcon.sm),
+            hintText: l.shareAddPeople),
+      ),
+      if (found != null && found.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(_tooOld ? l.shareFindOld : l.shareFindNone,
+              style: OnoteType.small.quiet(context)),
+        ),
+      if (found != null && found.isNotEmpty)
+        DialogSplit(
+          words: Text(l.shareAddAs, style: OnoteType.small.quiet(context)),
+          actions: [
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: 'read', label: Text(l.serverCanView)),
+                ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
+              ],
+              selected: {_addLevel},
+              onSelectionChanged: (v) => setState(() => _addLevel = v.first),
+            ),
+          ],
+        ),
+      if (found != null)
+        for (final p in found)
+          DialogRow(p.name, lines: [
+            if (p.hint != null) p.hint!
+          ], actions: [
+            OutlinedButton(
+                onPressed: isBusy() ? null : () => _add(p),
+                child: Text(l.shareAdd)),
+          ]),
+      const SizedBox(height: 12),
+    ]);
+  }
 
   @override
   void initState() {
@@ -72,48 +188,138 @@ class _ShareDialogState extends State<ShareDialog>
         _ => l.serverCanView,
       };
 
-  Future<void> _copy(ShareCode c) async {
-    final l = L.of(context);
+  String _linkOf(ShareCode c) =>
+      c.link ??
+      '${widget.sharing.address.replaceFirst(RegExp(r'/+$'), '')}/j/${c.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}';
+
+  /// Puts [text] on the clipboard and says what was copied: the code alone,
+  /// the link alone, or a whole invitation.
+  Future<void> _copy(String text, String said) async {
     final m = ScaffoldMessenger.maybeOf(context);
-    await Clipboard.setData(ClipboardData(
-        text: l.shareCopyLinkText(
-            widget.title,
-            '${widget.sharing.address.replaceFirst(RegExp(r'/+$'), '')}/j/${c.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}',
-            c.short)));
-    m?.showToast(SnackBar(content: Text(l.shareLinkCopied)));
+    await Clipboard.setData(ClipboardData(text: text));
+    m?.showToast(SnackBar(content: Text(said)));
   }
 
-  Widget _codeRow(String level) {
+  /// Which level the link and the code give: what **anyone with the link
+  /// can** do. Starts on what the notebook already has, view first.
+  String? _levelPicked;
+  bool _more = false;
+
+  String get _level {
+    final st = _state;
+    final picked = _levelPicked;
+    if (picked != null) return picked;
+    if (st != null &&
+        st.codeFor('read') == null &&
+        st.codeFor('write') != null) {
+      return 'write';
+    }
+    return 'read';
+  }
+
+  /// The link, with Copy link beside it, and what anyone who has it can do.
+  /// With no link yet, one button makes it.
+  Widget _linkBlock() {
     final l = L.of(context);
-    final code = _state?.codeFor(level);
-    return DialogSplit(
-      words: Text(_levelName(l, level), style: OnoteType.uiStrong),
-      wide: code != null,
-      actions: [
-        if (code == null)
-          OutlinedButton(
-              onPressed: isBusy()
-                  ? null
-                  : () =>
-                      _run(() => widget.sharing.makeCode(level, open: _open)),
-              child: Text(l.shareMakeCode))
-        else ...[
-          SelectableText(code.short,
-              style: OnoteType.mono.copyWith(fontSize: 18, letterSpacing: 2)),
-          TextButton.icon(
-              onPressed: () => _copy(code),
-              icon: const Icon(Icons.copy, size: OnoteIcon.sm),
-              label: Text(l.commonCopy)),
-          IconButton(
-              tooltip: l.shareNewCodeTip,
-              icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
-              onPressed: isBusy()
-                  ? null
-                  : () => _run(
-                      () => widget.sharing.makeCode(level, open: code.open))),
+    final code = _state?.codeFor(_level);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DecoratedBox(
+        decoration: BoxDecoration(
+            color: context.surfaces.chrome2,
+            borderRadius: BorderRadius.circular(OnoteRadius.lg)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+          child: Row(children: [
+            Icon(Icons.link,
+                size: OnoteIcon.sm, color: context.surfaces.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+                child: code == null
+                    ? Text(l.shareNoLink, style: OnoteType.small.quiet(context))
+                    : SelectableText(_linkOf(code),
+                        maxLines: 1, style: OnoteType.small.quiet(context))),
+            const SizedBox(width: 8),
+            if (code == null)
+              FilledButton.tonal(
+                  onPressed: isBusy()
+                      ? null
+                      : () => _run(
+                          () => widget.sharing.makeCode(_level, open: _open)),
+                  child: Text(l.shareMakeLink))
+            else
+              FilledButton.tonal(
+                  onPressed: () => _copy(_linkOf(code), l.shareLinkCopied),
+                  child: Text(l.shareCopyLink)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 8),
+      DialogSplit(
+        words:
+            Text(l.shareAnyoneWithLink, style: OnoteType.small.quiet(context)),
+        wide: false,
+        actions: [
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'read', label: Text(l.serverCanView)),
+              ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
+            ],
+            selected: {_level},
+            onSelectionChanged:
+                isBusy() ? null : (v) => setState(() => _levelPicked = v.first),
+          ),
         ],
+      ),
+    ]);
+  }
+
+  /// Under **More options**: the code to read out (the same way in as the
+  /// link), then everything a teacher rarely needs.
+  Widget _moreBlock() {
+    final l = L.of(context);
+    final code = _state?.codeFor(_level);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (code != null) ...[
+        DialogHeading(l.shareReadOut),
+        DialogSplit(
+          words: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SelectableText(code.short,
+                  maxLines: 1,
+                  style:
+                      OnoteType.mono.copyWith(fontSize: 22, letterSpacing: 3))),
+          wide: false,
+          actions: [
+            TextButton.icon(
+                onPressed: () => _copy(code.short, l.shareCodeCopied),
+                icon: const Icon(Icons.copy, size: OnoteIcon.sm),
+                label: Text(l.shareCopyCode)),
+            IconButton(
+                tooltip: l.shareNewCodeTip,
+                icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
+                onPressed: isBusy()
+                    ? null
+                    : () => _run(() =>
+                        widget.sharing.makeCode(_level, open: code.open))),
+          ],
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              onPressed: () => _copy(
+                  l.shareCopyLinkText(widget.title, _linkOf(code), code.short),
+                  l.shareInviteCopied),
+              icon: const Icon(Icons.mail_outline, size: OnoteIcon.sm),
+              label: Text(l.shareCopyInvite)),
+        ),
       ],
-    );
+      _openRow(),
+      _webRow(),
+      DialogHeading(l.shareFindHeading),
+      _findRows(),
+    ]);
   }
 
   /// Whether people get in without asking: on when any way in lets them, so
@@ -146,9 +352,8 @@ class _ShareDialogState extends State<ShareDialog>
       if (error != null || !mounted) return;
     }
     if (d != null && d.open != on) {
-      await _run(
-          () => widget.sharing.setDiscover(true,
-              level: d.level, open: on, audience: d.audience));
+      await _run(() => widget.sharing
+          .setDiscover(true, level: d.level, open: on, audience: d.audience));
     }
   }
 
@@ -170,13 +375,42 @@ class _ShareDialogState extends State<ShareDialog>
   Widget _webRow() {
     final l = L.of(context);
     final w = _state?.web;
+    if (w != null && !w.allowed && !w.viewer) {
+      // Said, not left out: links open in Openote only until the server has
+      // the viewer, and an admin can add it from here.
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child:
+              Text(l.shareWebNoViewer, style: OnoteType.small.quiet(context)),
+        ),
+        if (widget.onAddViewer != null)
+          TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                widget.onAddViewer!();
+              },
+              icon: const Icon(Icons.public, size: OnoteIcon.sm),
+              label: Text(l.serverAddViewer)),
+      ]);
+    }
     if (w == null || !w.allowed) return const SizedBox.shrink();
-    return DialogSwitch(
-      title: l.shareWebTitle,
-      hint: w.on ? l.shareWebOn : l.shareWebOff,
-      value: w.on,
-      onChanged: isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      DialogSwitch(
+        title: l.shareWebTitle,
+        hint: w.on ? (_open ? l.shareWebOnOpen : l.shareWebOn) : l.shareWebOff,
+        value: w.on,
+        onChanged:
+            isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
+      ),
+      // Only a count: people who open a view link give no name.
+      if (w.on && w.watching > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(l.shareWatching(w.watching),
+              style: OnoteType.small.quiet(context)),
+        ),
+    ]);
   }
 
   /// **Who can find it**: private (only a code lets people in) or
@@ -226,9 +460,7 @@ class _ShareDialogState extends State<ShareDialog>
                   : (v) {
                       if (v.first == d.level) return;
                       _run(() => widget.sharing.setDiscover(true,
-                          level: v.first,
-                          open: d.open,
-                          audience: d.audience));
+                          level: v.first, open: d.open, audience: d.audience));
                     },
             ),
           ],
@@ -238,16 +470,14 @@ class _ShareDialogState extends State<ShareDialog>
           words: Text(l.shareFoundBy, style: OnoteType.uiStrong),
           actions: [
             compactChoice<String>(
-                context,
-                ['', for (final t in _teams) t.id],
-                d.audience ?? '',
+                context, ['', for (final t in _teams) t.id], d.audience ?? '',
                 (v) {
-                  if (isBusy()) return;
-                  _run(() => widget.sharing.setDiscover(true,
-                      level: d.level,
-                      open: d.open,
-                      audience: v.isEmpty ? null : v));
-                },
+              if (isBusy()) return;
+              _run(() => widget.sharing.setDiscover(true,
+                  level: d.level,
+                  open: d.open,
+                  audience: v.isEmpty ? null : v));
+            },
                 (v) => v.isEmpty
                     ? l.shareFoundByAll
                     : _teams.where((t) => t.id == v).firstOrNull?.name ?? v),
@@ -303,8 +533,7 @@ class _ShareDialogState extends State<ShareDialog>
       if (p.owner)
         Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: Text(l.shareOwner,
-              style: OnoteType.small.quiet(context)),
+          child: Text(l.shareOwner, style: OnoteType.small.quiet(context)),
         )
       else
         MenuAnchor(
@@ -408,28 +637,29 @@ class _ShareDialogState extends State<ShareDialog>
         error: error,
         children: [
           if (st != null) ...[
-            DialogHeading(l.shareFindHeading),
-            _findRows(),
-            DialogHeading(l.shareWithCode),
-            _codeRow('read'),
-            _codeRow('write'),
-            _openRow(),
-            _webRow(),
+            _addBox(),
+            _linkBlock(),
             if (st.requests.isNotEmpty) ...[
               DialogHeading(l.shareWaiting),
               ...st.requests.map(_requestRow),
             ],
             DialogHeading(l.sharePeople),
             ...st.people.map(_personRow),
+            if (_more) _moreBlock(),
           ],
         ],
       ),
       actions: [
         Row(children: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: context.surfaces.danger),
-              onPressed: isBusy() || !shared ? null : _stop,
-              child: Text(l.shareStop)),
+              onPressed: () => setState(() => _more = !_more),
+              child: Text(_more ? l.shareFewerOptions : l.shareMoreOptions)),
+          if (_more)
+            TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: context.surfaces.danger),
+                onPressed: isBusy() || !shared ? null : _stop,
+                child: Text(l.shareStop)),
           const Spacer(),
           FilledButton(
               onPressed: () => Navigator.pop(context),

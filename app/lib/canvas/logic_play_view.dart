@@ -134,6 +134,8 @@ class _LogicPlayViewState extends State<LogicPlayView> {
       Map<String, bool?> at) {
     final primary = Theme.of(context).colorScheme.primary;
     final by = {for (final b in all) b.id: b};
+    // On is the app's colour, but for a gate or a wire that has its own.
+    Color lit(Block b) => flowGlow(context, b) ?? primary;
     final wires = [
       for (final w in run.wires)
         if (at[w.from] == true)
@@ -144,7 +146,7 @@ class _LogicPlayViewState extends State<LogicPlayView> {
               path: a.path,
               tips: a.tips,
               dash: a.dash,
-              color: primary,
+              color: flowGlow(context, by[w.arrow]!) ?? lit(by[w.from]!),
               under: a.under,
               width: math.max(3.0, a.width),
               radius: a.radius,
@@ -163,7 +165,7 @@ class _LogicPlayViewState extends State<LogicPlayView> {
               b.type == BlockType.shape &&
               !run.inputs.contains(b.id) &&
               !run.outputs.contains(b.id))
-            FlowLook.of(b).outline(app.blockRect(b)),
+            (FlowLook.of(b).outline(app.blockRect(b)), lit(b)),
       ],
       color: primary,
       signs: [
@@ -377,7 +379,7 @@ class _LitPainter extends CustomPainter {
       required this.ink});
   final Matrix4 matrix;
   final List<FlowArrow> wires;
-  final List<Path> gates;
+  final List<(Path, Color)> gates;
   final List<({Offset at, bool? on})> signs;
   final Color color, off, ground, ink;
 
@@ -388,7 +390,7 @@ class _LitPainter extends CustomPainter {
       ..clipRect(Offset.zero & size)
       ..transform(matrix.storage);
     FlowArrowPainter(wires).paint(canvas, size);
-    for (final g in gates) {
+    for (final (g, color) in gates) {
       canvas
         ..drawPath(
             g,

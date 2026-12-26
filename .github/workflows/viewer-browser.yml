@@ -1,0 +1,42 @@
+# The web viewer in a real browser (docs/server/27): builds the viewer, serves it from a local server, and opens a view
+# link in Chromium. It must open with no name, a wrong secret and a stopped link must be refused, and a typed code alone
+# must still ask. Runs when the viewer, the sharing code or the test changes, and by hand.
+name: viewer browser
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/lib/viewer/**', 'app/lib/main_viewer.dart', 'app/web_viewer/**', 'tools/build_viewer.sh', 'tools/viewer-browser/**', 'server/packages/core/src/org/**', '.github/workflows/viewer-browser.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: view link in Chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: flutter pub get
+        working-directory: app
+      - name: Build the viewer
+        run: tools/build_viewer.sh "$RUNNER_TEMP/viewer"
+      - name: Build the server
+        working-directory: server
+        run: npm ci && npm run build && npm run bundle:node
+      - name: Install the browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm i playwright@1 > /dev/null
+          npx playwright install --with-deps chromium
+      - name: Open the link
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" SCREENSHOTS="$RUNNER_TEMP/viewer-opened.png" tools/viewer-browser/run.sh "$RUNNER_TEMP/viewer"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: viewer-opened
+          path: ${{ runner.temp }}/viewer-opened.png
+          if-no-files-found: ignore

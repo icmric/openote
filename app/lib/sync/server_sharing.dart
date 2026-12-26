@@ -3,14 +3,20 @@
 // call needs `manage` of the notebook, which only its owner has.
 import '../model/models.dart' show NotebookRef;
 import 'server_account.dart';
+import 'server_client.dart' show ServerProblem;
 
 class ShareCode {
   ShareCode.fromJson(Map j)
       : id = j['id'] as String? ?? '',
         short = j['short'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
-        open = j['mode'] == 'open';
+        open = j['mode'] == 'open',
+        link = j['link'] as String?;
   final String id;
+
+  /// The link with its secret, as the server gives it to the notebook's
+  /// managers: null for a code made before links had one.
+  final String? link;
 
   /// As the server shows it (`ABCD-EFGH`).
   final String short;
@@ -83,14 +89,17 @@ class ShareState {
         web = j['web'] is Map
             ? (
                 on: (j['web'] as Map)['on'] == true,
-                allowed: (j['web'] as Map)['allowed'] == true
+                allowed: (j['web'] as Map)['allowed'] == true,
+                // A server that does not say is taken to have one.
+                viewer: (j['web'] as Map)['viewer'] != false,
+                watching: ((j['web'] as Map)['watching'] as num?)?.toInt() ?? 0
               )
             : null;
 
   /// Whether browsers may read this notebook, and whether the server lets
   /// anything be opened that way at all. Null from a server that has no web
   /// viewing, which hides the switch.
-  final ({bool on, bool allowed})? web;
+  final ({bool on, bool allowed, bool viewer, int watching})? web;
 
   /// Null when the notebook is private (only its codes let people in);
   /// otherwise how anyone already on the server joins it (14 §3.6).
@@ -102,6 +111,21 @@ class ShareState {
 
   ShareCode? codeFor(String level) =>
       codes.where((c) => c.level == level).firstOrNull;
+}
+
+/// This server is too old to find people: it needs an update first.
+class ServerNeedsUpdate implements Exception {
+  const ServerNeedsUpdate();
+}
+
+/// Someone already on the server who matches what was typed.
+class FoundPerson {
+  const FoundPerson(this.id, this.name, this.hint);
+  final String id;
+  final String name;
+
+  /// Enough of their address to tell two people of one name apart (a***@x.org).
+  final String? hint;
 }
 
 /// What the Share dialog does: [NotebookSharing] in the app, a fake in tests.
@@ -116,6 +140,13 @@ abstract interface class ShareActions {
   Future<ShareState> load();
   Future<ShareState> makeCode(String level, {bool open = false});
   Future<ShareState> setLevel(String person, String level);
+
+  /// People already on the server who match [text], among those this person
+  /// may find, not yet in the notebook.
+  Future<List<FoundPerson>> find(String text);
+
+  /// Gives [person] (from [find]) the notebook at once, at [level].
+  Future<ShareState> add(String person, String level);
   Future<ShareState> remove(String person);
   Future<ShareState> answer(String request, bool yes);
   Future<ShareState> stop();
@@ -165,6 +196,33 @@ class NotebookSharing implements ShareActions {
   Future<ShareState> setLevel(String person, String level) async {
     // stays-english: an HTTP method, never shown
     await account.manage('PATCH', '$_n/people/$person', body: {'level': level});
+    return load();
+  }
+
+  @override
+  Future<List<FoundPerson>> find(String text) async {
+    final Map<String, dynamic> r;
+    try {
+      r = await account.manage(
+          'GET', '$_n/people/find?q=${Uri.encodeQueryComponent(text)}');
+    } on ServerProblem catch (e) {
+      // This notebook was just read, so a 404 here is a route the server does
+      // not have yet.
+      if (e.status == 404) throw const ServerNeedsUpdate();
+      rethrow;
+    }
+    return [
+      for (final x in (r['people'] as List? ?? const []))
+        if (x is Map && x['person'] is String && x['name'] is String)
+          FoundPerson(
+              x['person'] as String, x['name'] as String, x['hint'] as String?)
+    ];
+  }
+
+  @override
+  Future<ShareState> add(String person, String level) async {
+    await account
+        .manage('POST', '$_n/people', body: {'person': person, 'level': level});
     return load();
   }
 

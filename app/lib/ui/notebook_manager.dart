@@ -29,6 +29,7 @@ import 'item_marks.dart';
 import 'onote_dialog.dart';
 import 'backups_dialog.dart' show showRestoreBackup;
 import 'open_notebook.dart';
+import 'new_notebook_dialog.dart';
 import 'sidebar.dart' show showRecycleBin;
 import 'toast.dart';
 
@@ -353,6 +354,15 @@ class _ListPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
+    final layout = app.sidebarLayout;
+    final inTeam = {
+      for (final b in layout.classes)
+        for (final n in [...b.notebooks, ...b.students, ...b.groups]) n.id
+    };
+    final own = [
+      for (final n in app.orderedNotebooks)
+        if (!inTeam.contains(n.id)) n
+    ];
     final groups = <String, List<_Found>>{};
     for (final f in found ?? const <_Found>[]) {
       (groups[f.folder.label] ??= []).add(f);
@@ -391,11 +401,23 @@ class _ListPane extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            // The new place is given with the moved one already taken out.
-            onReorderItem: (from, to) =>
-                app.moveNotebookTo(app.orderedNotebooks[from].id, to),
+            // The new place is given with the moved one already taken out. The list shown is the person's
+            // own notebooks (a team's are under its name below), so the place is found in the whole order.
+            onReorderItem: (from, to) {
+              final moved = own[from];
+              final rest = [for (final n in own) if (n.id != moved.id) n];
+              final whole = [
+                for (final n in app.orderedNotebooks)
+                  if (n.id != moved.id) n
+              ];
+              app.moveNotebookTo(
+                  moved.id,
+                  to < rest.length
+                      ? whole.indexWhere((n) => n.id == rest[to].id)
+                      : whole.length);
+            },
             children: [
-              for (final (i, nb) in app.orderedNotebooks.indexed)
+              for (final (i, nb) in own.indexed)
                 ReorderableDelayedDragStartListener(
                   key: ValueKey('mgr-nb-${nb.id}'),
                   index: i,
@@ -410,6 +432,18 @@ class _ListPane extends StatelessWidget {
                 ),
             ],
           ),
+          // A team is one named group wherever its notebooks are listed (docs/server/19).
+          for (final block in layout.classes) ...[
+            heading(block.space.name),
+            for (final nb in [...block.notebooks, ...block.students, ...block.groups])
+              _NotebookRow(
+                app: app,
+                notebook: nb,
+                selected: nb.id == selected,
+                colour: sectionColorIn(context, app.notebookColour(nb.id)),
+                onTap: () => onSelect(nb.id),
+              ),
+          ],
           if (groups.isNotEmpty || found != null)
             heading(l.nbmFound,
                 trailing: IconButton(
@@ -470,7 +504,7 @@ class _NotebookRow extends StatelessWidget {
   const _NotebookRow({
     required this.app,
     required this.notebook,
-    required this.index,
+    this.index,
     required this.selected,
     required this.colour,
     required this.onTap,
@@ -478,8 +512,8 @@ class _NotebookRow extends StatelessWidget {
   final AppState app;
   final NotebookRef notebook;
 
-  /// Its place in the list, for the drag handle.
-  final int index;
+  /// Its place in the list, for the drag handle; null for a row that is not dragged (a team's).
+  final int? index;
   final bool selected;
   final Color colour;
   final VoidCallback onTap;
@@ -521,8 +555,11 @@ class _NotebookRow extends StatelessWidget {
               child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+              if (index == null)
+                const SizedBox(width: 6)
+              else
               ReorderableDragStartListener(
-                index: index,
+                index: index!,
                 child: MouseRegion(
                   key: ValueKey('mgr-grab-${notebook.id}'),
                   cursor: SystemMouseCursors.grab,
@@ -686,10 +723,7 @@ class _AddNotebookButton extends StatelessWidget {
       ),
       menuChildren: [
         item(Icons.note_add_outlined, l.nbmNewEmpty, () async {
-          final title = await promptForText(context,
-              title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-          if (title == null) return;
-          await app.createNotebook(title);
+          if (!await createNotebookFromPrompt(context, app)) return;
           if (app.notebookId != null) onAdded(app.notebookId!);
         }),
         // One Import: its window lists where a notebook can come from, so

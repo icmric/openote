@@ -166,6 +166,8 @@ extension AppHandouts on AppState {
     Future<void>.delayed(const Duration(seconds: 3), () async {
       try {
         await collectHandouts();
+        await collectHeldWork();
+        startTeamNotebooks();
       } finally {
         _collectingHandouts = false;
       }
@@ -186,19 +188,6 @@ extension AppHandouts on AppState {
     if (notebookIsReadOnly(to)) return null;
     final source = _repo.loadNodes(from).where((n) => n.id == pageId).firstOrNull;
     if (source == null || source.kind != NodeKind.page) return null;
-    final data = _repo.readPage(from, pageId);
-    final oldToNew = <String, String>{};
-    final copied = [
-      for (final b in data.blocks)
-        // `origin` says which block of the handout this came from, so a lead's review can tell what the member
-        // added or changed. It rides in the block's unknown fields: older builds keep it and ignore it.
-        Block.fromJson({
-          ...b.toJson(),
-          'id': oldToNew[b.id] = newId(),
-          'origin': {'p': pageId, 'b': b.id},
-        })
-    ];
-    AppState.relinkGraphsIn(copied, oldToNew);
     final nodes = _repo.loadNodes(to);
     var id = replace;
     if (id == null || !nodes.any((n) => n.id == id && n.kind == NodeKind.page)) {
@@ -212,15 +201,49 @@ extension AppHandouts on AppState {
               title: sectionTitle,
               color: 'brass',
               position: _nextPosition()));
+      return _copyPageInto(
+          from: from, source: source, to: to, sectionId: section.id, origin: true);
+    }
+    return _copyPageInto(
+        from: from, source: source, to: to, sectionId: null, replace: id, origin: true);
+  }
+
+  /// The one place a page is copied between notebooks: new ids for every block, graphs re-pointed at them. Adds a
+  /// page under [sectionId] (keeping its sub-page level), or, with [replace], swaps that page's contents only.
+  String _copyPageInto({
+    required String from,
+    required TreeNode source,
+    required String to,
+    String? sectionId,
+    String? replace,
+    bool keepLevel = false,
+    bool origin = false,
+  }) {
+    final data = _repo.readPage(from, source.id);
+    final oldToNew = <String, String>{};
+    final copied = [
+      for (final b in data.blocks)
+        // `origin` says which block of the handout this came from, so a lead's review can tell what the member
+        // added or changed. It rides in the block's unknown fields: older builds keep it and ignore it. Only a
+        // hand-out copy has one; a class import does not.
+        Block.fromJson({
+          ...b.toJson(),
+          'id': oldToNew[b.id] = newId(),
+          if (origin) 'origin': {'p': source.id, 'b': b.id},
+        })
+    ];
+    AppState.relinkGraphsIn(copied, oldToNew);
+    var id = replace;
+    if (id == null) {
       final page = _putNode(
           to,
           TreeNode(
               kind: NodeKind.page,
               title: source.title,
-              parentId: section.id,
+              parentId: sectionId,
               color: source.color,
               icon: source.icon,
-              level: 0,
+              level: keepLevel ? source.level : 0,
               position: _nextPosition()));
       id = page.id;
     }

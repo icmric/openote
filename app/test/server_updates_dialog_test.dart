@@ -6,6 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/sync/server_client.dart' show ServerProblem;
+import 'package:openote/ui/onote_dialog.dart' show InPage;
 
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
@@ -17,11 +19,13 @@ Map<String, dynamic> answer(
         String phase = 'idle',
         String? blocked,
         bool auto = true,
-        String? released}) =>
+        String? released,
+        String version = '0.2.0',
+        int? checkedAt = 1}) =>
     {
       'auto': auto,
       'time': '03:00',
-      'version': '0.2.0',
+      'version': version,
       'available': ready == null
           ? null
           : {
@@ -31,7 +35,11 @@ Map<String, dynamic> answer(
               if (released != null) 'released': released,
             },
       'history': [],
-      'state': {'phase': phase, 'to': phase == 'idle' ? null : ready},
+      'state': {
+        'phase': phase,
+        'to': phase == 'idle' ? null : ready,
+        'checkedAt': checkedAt
+      },
       'canInstall': blocked,
     };
 
@@ -175,5 +183,148 @@ void main() {
       expect(find.text(l.serverNoViewer), has ? findsNothing : findsOneWidget);
       expect(find.text(l.serverAddViewer), has ? findsNothing : findsOneWidget);
     }
+  });
+
+  testWidgets(
+      'a server made by sign-in on its own domain, already on the app\'s version '
+      'and with no web viewer, offers to add it, and the button starts that',
+      (tester) async {
+    var pressed = 0;
+    answers = [answer(blocked: 'no_key', version: '1.1.2')];
+    await tester.pumpWidget(testApp(Scaffold(
+        body: InPage(
+            child: ServerUpdatesDialog(
+                orgName: 'Eric',
+                origin: 'https://signin-test.example.com',
+                call: call,
+                onSetUpAgain: () => pressed++,
+                debugViewer: false)))));
+    await tester.pumpAndSettle();
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverNoViewer), findsOneWidget);
+    await tester.tap(find.text(l.serverAddViewer));
+    await tester.pumpAndSettle();
+    expect(pressed, 1);
+  });
+
+  testWidgets(
+      'a Cloudflare server that holds no access is updated by signing in, on '
+      'its own domain too, and a Docker server is not offered that',
+      (tester) async {
+    for (final (origin, blocked, offered) in [
+      ('https://notes.school.example', 'no_key', true),
+      ('https://notes.eric.workers.dev', 'no_key', true),
+      ('https://notes.school.example', 'not_supervised', false),
+    ]) {
+      var pressed = 0;
+      answers = [answer(blocked: blocked)];
+      await tester.pumpWidget(testApp(Scaffold(
+          body: InPage(
+              child: ServerUpdatesDialog(
+                  key: ValueKey('$origin$blocked'),
+                  orgName: 'Eric',
+                  origin: origin,
+                  call: call,
+                  onSetUpAgain: () => pressed++,
+                  debugViewer: true)))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+      final button =
+          find.widgetWithText(FilledButton, l.serverUpdateSignInButton);
+      expect(button, offered ? findsOneWidget : findsNothing);
+      if (offered) {
+        expect(find.text(l.serverUpdatesSignIn), findsOneWidget);
+        await tester.tap(button);
+        expect(pressed, 1);
+      }
+    }
+  });
+
+  Future<L> openCf(WidgetTester tester, String origin, VoidCallback again,
+      {Future<Map<String, dynamic>> Function(String, String, {Object? body})?
+          with_}) async {
+    await tester.pumpWidget(testApp(Scaffold(
+        body: InPage(
+            child: ServerUpdatesDialog(
+                key: UniqueKey(),
+                orgName: 'Eric',
+                origin: origin,
+                call: with_ ?? call,
+                onSetUpAgain: again,
+                debugViewer: true)))));
+    await tester.pumpAndSettle();
+    return L.of(tester.element(find.byType(ServerUpdatesDialog)));
+  }
+
+  testWidgets(
+      'a Cloudflare server behind the version this app carries is offered the '
+      'app\'s own, even when it says it is up to date', (tester) async {
+    // The app carries 1.1.3 (assets/server/openote-server.json).
+    answers = [answer(version: '1.1.2'), answer(version: '1.1.2')];
+    var pressed = 0;
+    final l =
+        await openCf(tester, 'https://notes.eric.workers.dev', () => pressed++);
+    expect(find.text(l.serverUpdatesUpToDate), findsNothing);
+    expect(find.text(l.serverUpdatesReady('1.1.3')), findsOneWidget);
+    await tester
+        .tap(find.widgetWithText(FilledButton, l.serverUpdateSignInButton));
+    expect(pressed, 1);
+  });
+
+  testWidgets('the same version or a newer one is never offered the app\'s',
+      (tester) async {
+    for (final v in ['1.1.3', '1.2.0']) {
+      answers = [answer(version: v), answer(version: v)];
+      final l = await openCf(tester, 'https://notes.eric.workers.dev', () {});
+      expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
+          findsNothing,
+          reason: v);
+      expect(find.text(l.serverUpdatesUpToDate), findsOneWidget, reason: v);
+    }
+  });
+
+  testWidgets(
+      'a server that could not check is not called up to date, and says what '
+      'it answered', (tester) async {
+    Future<Map<String, dynamic>> failing(String m, String p,
+        {Object? body}) async {
+      if (m == 'POST') {
+        throw ServerProblem('busy',
+            status: 429,
+            extra: {'retryAfter': 60, 'why': 'offline', 'error': 'busy'});
+      }
+      return answer(checkedAt: null);
+    }
+
+    final l = await openCf(tester, 'https://notes.school.example', () {},
+        with_: failing);
+    expect(find.text(l.serverUpdatesUpToDate), findsNothing);
+    expect(find.text(l.serverUpdatesCheckFailed), findsOneWidget);
+    expect(find.textContaining('status 429'), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a server that says it is Cloudflare is offered the app\'s version on any '
+      'address, and one that says it has no viewer is offered to add it',
+      (tester) async {
+    Map<String, dynamic> mine() => {
+          ...answer(version: '1.1.1'),
+          'platform': 'cloudflare',
+          'viewer': false,
+        };
+    answers = [mine(), mine()];
+    final l = await openCf(tester, 'https://notes.school.example', () {});
+    expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
+        findsOneWidget);
+    expect(find.text(l.serverNoViewer), findsOneWidget);
+    // A Docker server is never offered Cloudflare.
+    answers = [
+      {...answer(version: '1.1.1'), 'platform': 'docker', 'viewer': true},
+      {...answer(version: '1.1.1'), 'platform': 'docker', 'viewer': true},
+    ];
+    await openCf(tester, 'https://notes.school.example', () {});
+    expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
+        findsNothing);
   });
 }

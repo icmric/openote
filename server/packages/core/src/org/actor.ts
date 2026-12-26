@@ -13,6 +13,8 @@ import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
 import * as signin from './signin.js';
 import * as collections from './collections.js';
+import * as held from './held.js';
+import * as layouts from './layouts.js';
 import * as handouts from './handouts.js';
 import * as feedback from './feedback.js';
 import * as discover from './discover.js';
@@ -139,6 +141,8 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/notebooks/:id/sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.sharing(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/codes', auth: 'session+signed', handle: (a, _r, p, c) => sharing.shareCode(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/people/find', auth: 'session+signed', handle: (a, _r, p, c) => sharing.peopleFind(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/people', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personAdd(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
@@ -151,6 +155,14 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionPatch(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionDelete(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.notebookCollectionPut(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/layouts', auth: 'session+signed', handle: (a, _r, _p, c) => layouts.layoutsList(a, c) },
+  { method: 'POST', path: '/api/v1/layouts', auth: 'session+signed', handle: (a, _r, _p, c) => layouts.layoutCreate(a, c) },
+  { method: 'DELETE', path: '/api/v1/layouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => layouts.layoutDelete(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCreate(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldList(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldMatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldUnmatch(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/collected', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCollected(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutsList(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutCreate(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/handouts/:id/update', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutUpdate(a, c, p.id!) },

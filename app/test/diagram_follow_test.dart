@@ -70,6 +70,133 @@ void main() {
       expect(out.image!.tall, closeTo(20, .01));
     });
 
+    // Worked by hand from 1/v = 1/f - 1/u and m = -v/u, as in any textbook.
+    // Along is the way the light goes, so in front of a mirror is less than 0.
+    test('comes out as the worked examples do', () {
+      const convex = FlowPart.convexLens, concave = FlowPart.concaveLens;
+      const dish = FlowPart.concaveMirror, bulge = FlowPart.convexMirror;
+      for (final (part, f, u, along, m) in const [
+        (convex, 10.0, 30.0, 15.0, -.5), // real, upside down, smaller
+        (convex, 10.0, 20.0, 20.0, -1.0), // at twice the focus: the same size
+        (convex, 10.0, 15.0, 30.0, -2.0), // real, upside down, larger
+        (convex, 10.0, 5.0, -10.0, 2.0), // a magnifying glass
+        (concave, 10.0, 15.0, -6.0, .4),
+        (concave, 10.0, 10.0, -5.0, .5),
+        (dish, 10.0, 30.0, -15.0, -.5),
+        (dish, 10.0, 15.0, -30.0, -2.0),
+        (dish, 10.0, 5.0, 10.0, 2.0), // a shaving mirror
+        (bulge, 10.0, 30.0, 7.5, .25),
+        (FlowPart.planeMirror, 10.0, 12.0, 12.0, 1.0),
+      ]) {
+        final why = '${part.name} f $f u $u';
+        final s = raysThrough(part, away: u, tall: 2, focus: f, half: 50);
+        expect(s.image!.along, closeTo(along, 1e-9), reason: why);
+        expect(s.image!.tall, closeTo(2 * m, 1e-9), reason: why);
+        final mirror = part != convex && part != concave;
+        final seems = mirror ? along > 0 : along < 0;
+        for (final r in s.rays) {
+          expect(r.back != null, seems,
+              reason: '$why: dashed back to an image light only seems to come from');
+        }
+        // And from the image back to the thing.
+        expect(awayFor(part, along, f), closeTo(u, 1e-6), reason: why);
+        if (part == FlowPart.planeMirror) continue;
+        // In level, out through a focus, or as if from one. Through the
+        // middle, straight on through a lens and back at the same angle from
+        // a mirror.
+        double slope(Ray r) => (r.to.dy - r.meets) / r.to.dx;
+        final spreads = part == concave || part == bulge;
+        expect(slope(s.rays[0]), closeTo((mirror ? 1 : -1) * (spreads ? -1 : 1) * 2 / f, 1e-9),
+            reason: why);
+        expect(slope(s.rays[1]), closeTo((mirror ? 1 : -1) * 2 / u, 1e-9),
+            reason: why);
+      }
+      for (final part in [convex, dish]) {
+        final s = raysThrough(part, away: 10, tall: 2, focus: 10, half: 50);
+        expect(s.image, isNull, reason: 'at the focus there is none');
+        double slope(Ray r) => (r.to.dy - r.meets) / r.to.dx;
+        expect(slope(s.rays[0]), closeTo(slope(s.rays[1]), 1e-9),
+            reason: 'the rays come out side by side');
+      }
+    });
+
+    test('goes along with a drag, before it is let go', () {
+      app.insertDiagram(DiagramKind.rays, const Offset(100, 200));
+      double mid(String r) => app.blockRect(role(r)).center.dx;
+      final x = mid('optic'), f = mid('far') - x;
+      final foot = app.blockRect(role('object')).bottom;
+      void drag(String r, List<double> steps, void Function(int i) then) {
+        app
+          ..select(role(r).id)
+          ..pushUndo()
+          ..setDragging(true);
+        for (final (i, dx) in steps.indexed) {
+          app
+            ..moveSelectedBy(dx, 7)
+            ..updateAlignGuides(1);
+          expect(app.dragOffset.value, Offset.zero);
+          then(i);
+        }
+        app
+          ..settleSelected()
+          ..setDragging(false);
+      }
+
+      void seen() {
+        final u = x - mid('object');
+        expect(mid('image') - x, closeTo(1 / (1 / f - 1 / u), .1));
+      }
+
+      final was = [for (final b in app.blocks) b.toJson().toString()];
+      final from = mid('object');
+      drag('object', [-40, 33, 23], (i) {
+        seen();
+        expect(app.blockRect(role('object')).bottom, closeTo(foot, .1),
+            reason: 'it stays on the line');
+      });
+      expect(mid('object'), closeTo(from + 16, .1), reason: 'as far as the hand');
+      seen();
+
+      // Near the focus it is on it, and there is no image; past that there is
+      // one the light only seems to come from.
+      drag('object', [x - f - mid('object') + 3, 20], (i) {
+        if (i == 0) {
+          expect(mid('object'), closeTo(x - f, .1));
+          expect(has('image'), isFalse);
+          expect(has('back0'), isFalse);
+        }
+      });
+      expect(mid('image'), lessThan(mid('object')));
+      expect(role('image').content['dash'], isTrue);
+      expect(role('back0').content['dash'], isTrue);
+
+      // A focus sets the lens, and the other one goes with it.
+      drag('far', [30], (_) {
+        expect(x - mid('near'), closeTo(f + 30, .1));
+      });
+      for (var i = 0; i < 3; i++) {
+        app.undo();
+      }
+      expect([for (final b in app.blocks) b.toJson().toString()], was,
+          reason: 'each drag is one step back');
+
+      // The line takes all of it.
+      final all = {for (final b in app.blocks) if (b.type == BlockType.shape) b.id: app.blockRect(b)};
+      app
+        ..select(role('axis').id)
+        ..setDragging(true)
+        ..moveSelectedBy(50, 40)
+        ..settleSelected()
+        ..setDragging(false);
+      final moved = {
+        for (final MapEntry(key: id, value: r) in all.entries)
+          app.blockRect(app.blockById(id)!).topLeft - r.topLeft
+      };
+      expect(moved.map((o) => o.dx.round()).toSet(), hasLength(1));
+      expect(moved.map((o) => o.dy.round()).toSet(), hasLength(1));
+      expect(moved.first.dy, greaterThan(20));
+    });
+
     test('follows the arrow, the lens and what the lens is changed for', () {
       app.insertDiagram(DiagramKind.rays, const Offset(100, 200));
       final thing = role('object');
