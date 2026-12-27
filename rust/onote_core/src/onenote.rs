@@ -800,6 +800,11 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
             any.then_some((x, y))
         };
 
+        // A cell the page list does not show is skipped further down; what its
+        // images claimed must not stay claimed, or the listed page that
+        // really owns the same pictures finds them gone.
+        let claims_before: Vec<bool> = pngs.iter().map(|p| p.used).collect();
+        let unmatched_before = unmatched_images;
         let mut images = Vec::new();
         let mut img_idx: HashMap<u32, String> = HashMap::new(); // canonical → placeholder
         let mut fallback_y = CONTENT_TOP;
@@ -1397,6 +1402,10 @@ kind: "table".into(),
         // Only when the section's list was read: a file whose list could not be
         // read keeps every page it has rather than none.
         if wo.listed_only && !space_meta.is_empty() && meta.is_none() {
+            for (p, was) in pngs.iter_mut().zip(&claims_before) {
+                p.used = *was;
+            }
+            unmatched_images = unmatched_before;
             // Not in the section's list. With nothing in it, it is just a cell of
             // the file (a directory or a bare version); with content it is an
             // older version of a listed page, or a page that was deleted and
