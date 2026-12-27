@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
-import 'dock_layout.dart';
 import 'pdf_viewer_pane.dart';
 import 'side_panel.dart';
 
@@ -73,9 +72,6 @@ class FloatingViewer extends StatelessWidget {
       final rect = _keepInside(app.viewerRect ?? defaultViewerRect(area), area);
       final s = context.surfaces;
       final l = L.of(context);
-
-      Offset toArea(Offset global) =>
-          (context.findRenderObject() as RenderBox).globalToLocal(global);
 
       void resize({double l = 0, double t = 0, double r = 0, double b = 0}) {
         var x0 = rect.left + l, y0 = rect.top + t;
