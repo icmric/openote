@@ -11210,27 +11210,6 @@ class LFr extends L {
   String get layoutSaveButton => 'Enregistrer';
 
   @override
-  String get navMenuSendForReview => 'Envoyer pour relecture';
-
-  @override
-  String get reviewSendTitle => 'Envoyer pour relecture';
-
-  @override
-  String get reviewWho => 'Qui la relit';
-
-  @override
-  String get reviewNoOne => 'Personne dans cette équipe ne peut encore relire.';
-
-  @override
-  String get reviewSend => 'Envoyer';
-
-  @override
-  String get reviewDone => 'Envoyée pour relecture';
-
-  @override
-  String get reviewFailed => 'L’envoi a échoué. Réessaie.';
-
-  @override
   String get rayMeasures => 'Mesures';
 
   @override

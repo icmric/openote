@@ -17592,48 +17592,6 @@ abstract class L {
   /// **'Save'**
   String get layoutSaveButton;
 
-  /// Page menu: send a page of your own to someone to review.
-  ///
-  /// In en, this message translates to:
-  /// **'Send for review'**
-  String get navMenuSendForReview;
-
-  /// Title of the dialog that sends a page for review.
-  ///
-  /// In en, this message translates to:
-  /// **'Send for review'**
-  String get reviewSendTitle;
-
-  /// Heading above the list of people who can review the page.
-  ///
-  /// In en, this message translates to:
-  /// **'Who reviews it'**
-  String get reviewWho;
-
-  /// Shown when the team has no one who can review.
-  ///
-  /// In en, this message translates to:
-  /// **'No one in this team can review yet.'**
-  String get reviewNoOne;
-
-  /// Button that sends the page for review.
-  ///
-  /// In en, this message translates to:
-  /// **'Send'**
-  String get reviewSend;
-
-  /// Toast after a page was sent for review.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent for review'**
-  String get reviewDone;
-
-  /// Shown when sending a page for review failed.
-  ///
-  /// In en, this message translates to:
-  /// **'It could not be sent. Try again.'**
-  String get reviewFailed;
-
   /// Turns distances and angles on a ray diagram on or off
   ///
   /// In en, this message translates to:

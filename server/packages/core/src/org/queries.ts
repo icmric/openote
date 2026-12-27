@@ -154,8 +154,6 @@ export const Q = {
   heldCollect: 'UPDATE held_work SET collected_at = ?, collected_part = ? WHERE notebook_id = ?',
   usageOfNotebook: 'SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE notebook_id = ?',
   handoutInsert: 'INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, \'active\', ?, ?, ?)',
-  handoutReviewInsert: 'INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at, reviewer) VALUES (?, ?, ?, ?, ?, ?, 1, 0, 1, \'active\', ?, ?, ?, ?)',
-  handoutReviewsOpenBy: "SELECT COUNT(*) AS n FROM handout WHERE space_id = ? AND created_by = ? AND reviewer IS NOT NULL AND state = 'active'",
   handoutGet: 'SELECT * FROM handout WHERE id = ?',
   handoutsOfSpace: "SELECT * FROM handout WHERE space_id = ? AND state = 'active' ORDER BY created_at",
   handoutBump: 'UPDATE handout SET version = version + 1, updated_at = ? WHERE id = ?',

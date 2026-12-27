@@ -11147,27 +11147,6 @@ class LPt extends L {
   String get layoutSaveButton => 'Salvar';
 
   @override
-  String get navMenuSendForReview => 'Enviar para revisão';
-
-  @override
-  String get reviewSendTitle => 'Enviar para revisão';
-
-  @override
-  String get reviewWho => 'Quem revisa';
-
-  @override
-  String get reviewNoOne => 'Ninguém nesta equipa pode revisar ainda.';
-
-  @override
-  String get reviewSend => 'Enviar';
-
-  @override
-  String get reviewDone => 'Enviada para revisão';
-
-  @override
-  String get reviewFailed => 'Não foi possível enviar. Tenta de novo.';
-
-  @override
   String get rayMeasures => 'Medidas';
 
   @override

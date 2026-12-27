@@ -125,7 +125,3 @@ request shows the name and device. A student who tries the staff code is seen an
 
 **If a teacher's or admin's device is lost or stolen**, an admin revokes it (B2) and it is cut off at
 once (§5). An admin who loses their only device uses another admin, or the recovery code.
-
-## Sending a page to a reviewer
-
-A member can send a page of their own to one lead of their team (`POST /api/v1/spaces/:id/reviews`). The server makes a hand-out for that one person with no template, and records the lead as its `reviewer`. Only that lead sees it on the board and only that lead can return it. An admin who is not the reviewer cannot. The sender can take it back. A member can name only a lead of their own team, never themselves or another member, and has at most 200 open requests in a team. This is the only thing a member can create on the hand-out board.

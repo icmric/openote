@@ -11167,27 +11167,6 @@ class LEs extends L {
   String get layoutSaveButton => 'Guardar';
 
   @override
-  String get navMenuSendForReview => 'Enviar a revisión';
-
-  @override
-  String get reviewSendTitle => 'Enviar a revisión';
-
-  @override
-  String get reviewWho => 'Quién la revisa';
-
-  @override
-  String get reviewNoOne => 'Nadie de este equipo puede revisar todavía.';
-
-  @override
-  String get reviewSend => 'Enviar';
-
-  @override
-  String get reviewDone => 'Enviada a revisión';
-
-  @override
-  String get reviewFailed => 'No se pudo enviar. Inténtalo de nuevo.';
-
-  @override
   String get rayMeasures => 'Medidas';
 
   @override

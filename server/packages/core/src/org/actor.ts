@@ -165,7 +165,6 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/notebooks/:id/held/collected', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCollected(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutsList(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutCreate(a, c, p.id!) },
-  { method: 'POST', path: '/api/v1/spaces/:id/reviews', auth: 'session+signed', handle: (a, _r, p, c) => handouts.reviewCreate(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/handouts/:id/update', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutUpdate(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/handouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutWithdraw(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/spaces/:id/feedback/:person', auth: 'session+signed', handle: (a, _r, p, c) => feedback.feedbackEnsure(a, c!, p.id!, p.person!) },
