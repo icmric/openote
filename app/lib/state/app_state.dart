@@ -5583,6 +5583,11 @@ class AppState extends ChangeNotifier
   /// it has been placed.
   Rect? viewerRect;
 
+  /// The same rectangle while it is being dragged or resized: the floating
+  /// window listens to this alone, so a drag moves one layer and nothing else
+  /// in the app is rebuilt.
+  final ValueNotifier<Rect?> viewerLive = ValueNotifier<Rect?>(null);
+
   /// True when a file is open and the viewer is a window over the page, not
   /// docked.
   bool get viewerFloating =>
@@ -5606,9 +5611,9 @@ class AppState extends ChangeNotifier
 
   /// Takes the viewer off its edge and floats it where it was dropped.
   void floatViewer(Rect rect) {
-    viewer?.beforeMove?.call();
     dock.undock(SidePanelKind.viewer);
     viewerRect = rect;
+    viewerLive.value = rect;
     notifyListeners();
   }
 
@@ -5616,7 +5621,7 @@ class AppState extends ChangeNotifier
   /// for this sitting.
   void setViewerRect(Rect r) {
     viewerRect = r;
-    refresh();
+    viewerLive.value = r;
   }
 
   /// Open [kind] on its edge, beside what is already there. Idempotent.
@@ -5657,7 +5662,6 @@ class AppState extends ChangeNotifier
 
   /// Moves [kind] to [edge] and shows it there, remembering the choice.
   void movePanel(SidePanelKind kind, DockEdge edge, {int? index}) {
-    if (kind == SidePanelKind.viewer) viewer?.beforeMove?.call();
     // The page's three views are one slot; it moves as one.
     if (pageOverviewKinds.contains(kind)) {
       for (final o in pageOverviewKinds) {
@@ -5708,7 +5712,9 @@ class AppState extends ChangeNotifier
 
   void togglePageOverview() {
     if (showPageOverview) {
-      closePanel();
+      for (final k in pageOverviewKinds) {
+        if (isPanelOpen(k)) closePanel(k);
+      }
     } else {
       showPanel(pageOverviewKind);
     }

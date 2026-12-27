@@ -44,6 +44,9 @@ Rect _keepInside(Rect r, Size area) {
   return Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble());
 }
 
+/// [r] kept wholly inside [area] and at least the smallest size.
+Rect keepViewerInside(Rect r, Size area) => _keepInside(r, area);
+
 class FloatingViewer extends StatelessWidget {
   const FloatingViewer(
       {super.key,
@@ -69,11 +72,16 @@ class FloatingViewer extends StatelessWidget {
     }
     return LayoutBuilder(builder: (context, c) {
       final area = c.biggest;
-      final rect = _keepInside(app.viewerRect ?? defaultViewerRect(area), area);
+      // Read afresh at each use, never captured: several drag updates can
+      // arrive between two frames, and each must start from the last.
+      Rect current() => _keepInside(
+          app.viewerLive.value ?? app.viewerRect ?? defaultViewerRect(area),
+          area);
       final s = context.surfaces;
       final l = L.of(context);
 
       void resize({double l = 0, double t = 0, double r = 0, double b = 0}) {
+        final rect = current();
         var x0 = rect.left + l, y0 = rect.top + t;
         var x1 = rect.right + r, y1 = rect.bottom + b;
         if (x1 - x0 < kViewerMin.width) {
@@ -119,142 +127,144 @@ class FloatingViewer extends StatelessWidget {
             ),
           );
 
-      return Stack(children: [
-        Positioned.fromRect(
-          rect: rect,
-          child: Stack(children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                // The guide's elevation-2: a soft shadow and a hairline.
-                decoration: BoxDecoration(
-                  color: s.raised,
-                  borderRadius: OnoteRadius.xlAll,
-                  border: Border.all(color: s.borderStrong),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.black.withValues(alpha: .16),
-                        blurRadius: 32,
-                        offset: const Offset(0, 8)),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: OnoteRadius.xlAll,
-                  child: Material(
-                    color: s.raised,
-                    child: ViewerHost(
-                      key: ValueKey(session.hash),
-                      session: session,
-                      bytes: bytes,
-                      builder: (context, actions, pane) =>
-                          Column(children: [
-                        // The title bar is the handle, and holds the viewer's
-                        // buttons, so the window is one row above its pages.
-                        MouseRegion(
-                          cursor: SystemMouseCursors.grab,
-                          child: GestureDetector(
-                            key: const ValueKey('viewer-title'),
-                            behavior: HitTestBehavior.opaque,
-                            onPanUpdate: (d) {
-                              app.setViewerRect(
-                                  _keepInside(rect.shift(d.delta), area));
-                              onDrag(d.globalPosition);
-                            },
-                            onPanEnd: (_) {
-                              onDrop();
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(OnoteSpace.x5,
-                                  OnoteSpace.x1, OnoteSpace.x2, OnoteSpace.x1),
-                              child: Row(children: [
-                                Icon(Icons.picture_as_pdf_outlined,
-                                    size: OnoteIcon.sm, color: s.textSecondary),
-                                const SizedBox(width: OnoteSpace.x3),
-                                Expanded(
-                                  child: Text(session.title ?? l.expPdf,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: OnoteType.uiStrong
-                                          .copyWith(color: s.textPrimary)),
-                                ),
-                                actions,
-                                IconButton(
-                                  icon: const Icon(Icons.close,
-                                      size: OnoteIcon.sm),
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: l.commonClose,
-                                  onPressed: app.closeViewer,
-                                ),
-                              ]),
+      final window = Stack(children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            // The guide's elevation-2: a soft shadow and a hairline.
+            decoration: BoxDecoration(
+              color: s.raised,
+              borderRadius: OnoteRadius.xlAll,
+              border: Border.all(color: s.borderStrong),
+              boxShadow: [
+                BoxShadow(
+                    color: Colors.black.withValues(alpha: .16),
+                    blurRadius: 32,
+                    offset: const Offset(0, 8)),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: OnoteRadius.xlAll,
+              child: Material(
+                color: s.raised,
+                child: ViewerHost(
+                  key: ValueKey(session.hash),
+                  session: session,
+                  bytes: bytes,
+                  builder: (context, actions, pane) => Column(children: [
+                    // The title bar is the handle, and holds the viewer's
+                    // buttons, so the window is one row above its pages.
+                    MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: GestureDetector(
+                        key: const ValueKey('viewer-title'),
+                        behavior: HitTestBehavior.opaque,
+                        onPanUpdate: (d) {
+                          app.setViewerRect(
+                              _keepInside(current().shift(d.delta), area));
+                          onDrag(d.globalPosition);
+                        },
+                        onPanEnd: (_) {
+                          onDrop();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(OnoteSpace.x5,
+                              OnoteSpace.x1, OnoteSpace.x2, OnoteSpace.x1),
+                          child: Row(children: [
+                            Icon(Icons.picture_as_pdf_outlined,
+                                size: OnoteIcon.sm, color: s.textSecondary),
+                            const SizedBox(width: OnoteSpace.x3),
+                            Expanded(
+                              child: Text(session.title ?? l.expPdf,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: OnoteType.uiStrong
+                                      .copyWith(color: s.textPrimary)),
                             ),
-                          ),
+                            actions,
+                            IconButton(
+                              icon: const Icon(Icons.close, size: OnoteIcon.sm),
+                              visualDensity: VisualDensity.compact,
+                              tooltip: l.commonClose,
+                              onPressed: app.closeViewer,
+                            ),
+                          ]),
                         ),
-                        Divider(height: 1, color: s.border),
-                        Expanded(child: pane),
-                      ]),
+                      ),
                     ),
-                  ),
+                    Divider(height: 1, color: s.border),
+                    Expanded(child: pane),
+                  ]),
                 ),
               ),
             ),
-            // Eight grips: four edges, then four corners over them.
-            grip(
-                left: e,
-                right: e,
-                top: 0,
-                height: e,
-                cursor: SystemMouseCursors.resizeRow,
-                by: (d) => resize(t: d.dy)),
-            grip(
-                left: e,
-                right: e,
-                bottom: 0,
-                height: e,
-                cursor: SystemMouseCursors.resizeRow,
-                by: (d) => resize(b: d.dy)),
-            grip(
-                top: e,
-                bottom: e,
-                left: 0,
-                width: e,
-                cursor: SystemMouseCursors.resizeColumn,
-                by: (d) => resize(l: d.dx)),
-            grip(
-                top: e,
-                bottom: e,
-                right: 0,
-                width: e,
-                cursor: SystemMouseCursors.resizeColumn,
-                by: (d) => resize(r: d.dx)),
-            grip(
-                left: 0,
-                top: 0,
-                width: 12,
-                height: 12,
-                cursor: SystemMouseCursors.resizeUpLeftDownRight,
-                by: (d) => resize(l: d.dx, t: d.dy)),
-            grip(
-                right: 0,
-                top: 0,
-                width: 12,
-                height: 12,
-                cursor: SystemMouseCursors.resizeUpRightDownLeft,
-                by: (d) => resize(r: d.dx, t: d.dy)),
-            grip(
-                left: 0,
-                bottom: 0,
-                width: 12,
-                height: 12,
-                cursor: SystemMouseCursors.resizeUpRightDownLeft,
-                by: (d) => resize(l: d.dx, b: d.dy)),
-            grip(
-                right: 0,
-                bottom: 0,
-                width: 12,
-                height: 12,
-                cursor: SystemMouseCursors.resizeUpLeftDownRight,
-                by: (d) => resize(r: d.dx, b: d.dy)),
-          ]),
+          ),
         ),
+        // Eight grips: four edges, then four corners over them.
+        grip(
+            left: e,
+            right: e,
+            top: 0,
+            height: e,
+            cursor: SystemMouseCursors.resizeRow,
+            by: (d) => resize(t: d.dy)),
+        grip(
+            left: e,
+            right: e,
+            bottom: 0,
+            height: e,
+            cursor: SystemMouseCursors.resizeRow,
+            by: (d) => resize(b: d.dy)),
+        grip(
+            top: e,
+            bottom: e,
+            left: 0,
+            width: e,
+            cursor: SystemMouseCursors.resizeColumn,
+            by: (d) => resize(l: d.dx)),
+        grip(
+            top: e,
+            bottom: e,
+            right: 0,
+            width: e,
+            cursor: SystemMouseCursors.resizeColumn,
+            by: (d) => resize(r: d.dx)),
+        grip(
+            left: 0,
+            top: 0,
+            width: 12,
+            height: 12,
+            cursor: SystemMouseCursors.resizeUpLeftDownRight,
+            by: (d) => resize(l: d.dx, t: d.dy)),
+        grip(
+            right: 0,
+            top: 0,
+            width: 12,
+            height: 12,
+            cursor: SystemMouseCursors.resizeUpRightDownLeft,
+            by: (d) => resize(r: d.dx, t: d.dy)),
+        grip(
+            left: 0,
+            bottom: 0,
+            width: 12,
+            height: 12,
+            cursor: SystemMouseCursors.resizeUpRightDownLeft,
+            by: (d) => resize(l: d.dx, b: d.dy)),
+        grip(
+            right: 0,
+            bottom: 0,
+            width: 12,
+            height: 12,
+            cursor: SystemMouseCursors.resizeUpLeftDownRight,
+            by: (d) => resize(r: d.dx, b: d.dy)),
       ]);
+      // Only this layer moves while the window is dragged: the window above is
+      // built once and handed through as the child.
+      return ValueListenableBuilder<Rect?>(
+        valueListenable: app.viewerLive,
+        child: window,
+        builder: (context, _, child) => Stack(children: [
+          Positioned.fromRect(rect: current(), child: child!),
+        ]),
+      );
     });
   }
 }

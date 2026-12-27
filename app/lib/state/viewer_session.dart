@@ -17,8 +17,6 @@ class ViewerSession {
   /// the state layer does not know about pages.
   Object? controls;
 
-  /// Called when the viewer is about to be moved, so it can keep a picture of
-  /// what is showing, and when the file is closed, so it can let go.
-  void Function()? beforeMove;
+  /// Called when the file is closed, so the viewer can let go.
   void Function()? release;
 }

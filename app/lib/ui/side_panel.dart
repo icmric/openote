@@ -13,6 +13,7 @@
 /// not is a review flag.
 library;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
@@ -246,11 +247,16 @@ class PanelPlacement extends InheritedWidget {
     required this.onResizeEnd,
     required super.child,
     this.grouped = false,
+    this.onClose,
     this.edge = DockEdge.right,
     this.onMoveTo,
     this.onDragMove,
     this.onDragEnd,
   });
+
+  /// Closes THIS panel. A panel's own close button used to close whichever
+  /// panel was in use, which with several open is not always the one pressed.
+  final VoidCallback? onClose;
 
   /// The edge the panel is docked on.
   final DockEdge edge;
@@ -264,7 +270,7 @@ class PanelPlacement extends InheritedWidget {
 
   /// The header's icon is being dragged: where the pointer is, in the window.
   /// The shell lights the edge it would dock to, and docks on [onDragEnd].
-  final void Function(Offset global)? onDragMove;
+  final void Function(Offset global, Offset delta)? onDragMove;
   final VoidCallback? onDragEnd;
 
   /// Drawn as a sheet along the bottom rather than beside the page.
@@ -332,7 +338,7 @@ class PanelHeader extends StatelessWidget {
     final s = context.surfaces;
     final place = PanelPlacement.maybeOf(context);
     final leading = Icon(icon, size: OnoteIcon.sm, color: s.textSecondary);
-    return Padding(
+    final bar = Padding(
       padding: EdgeInsets.fromLTRB(
           OnoteSpace.x5,
           touch
@@ -359,10 +365,56 @@ class PanelHeader extends StatelessWidget {
           icon: Icon(Icons.close, size: touch ? 18 : OnoteIcon.sm),
           visualDensity: touch ? VisualDensity.standard : VisualDensity.compact,
           tooltip: L.of(context).panelClose(title),
-          onPressed: onClose,
+          onPressed: place?.onClose ?? onClose,
         ),
       ]),
     );
+    final p = place;
+    if (p == null || p.onMoveTo == null || p.sheet) return bar;
+    return _DragBar(place: p, child: bar);
+  }
+}
+
+/// The whole top bar of a docked panel is its handle: press anywhere on it
+/// (buttons included, if the pointer then moves) and drag. Followed by a route
+/// on the pointer itself rather than a gesture on this widget, because a panel
+/// that is pulled out of its edge leaves the tree under the pointer and the
+/// drag has to carry on without it.
+class _DragBar extends StatelessWidget {
+  const _DragBar({required this.place, required this.child});
+
+  final PanelPlacement place;
+  final Widget child;
+
+  static const double _slop = 6;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _down,
+        child: child,
+      );
+
+  void _down(PointerDownEvent e) {
+    if (e.kind == PointerDeviceKind.mouse && e.buttons != kPrimaryButton) {
+      return;
+    }
+    final start = e.position;
+    var last = start;
+    var dragging = false;
+    void route(PointerEvent ev) {
+      if (ev is PointerMoveEvent) {
+        if (!dragging && (ev.position - start).distance < _slop) return;
+        dragging = true;
+        place.onDragMove?.call(ev.position, ev.position - last);
+        last = ev.position;
+      } else if (ev is PointerUpEvent || ev is PointerCancelEvent) {
+        GestureBinding.instance.pointerRouter.removeRoute(e.pointer, route);
+        if (dragging) place.onDragEnd?.call();
+      }
+    }
+
+    GestureBinding.instance.pointerRouter.addRoute(e.pointer, route);
   }
 }
 
@@ -475,11 +527,7 @@ class _MoveHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return GestureDetector(
-      onPanUpdate: (d) => place.onDragMove?.call(d.globalPosition),
-      onPanEnd: (_) => place.onDragEnd?.call(),
-      onPanCancel: () => place.onDragEnd?.call(),
-      child: PopupMenuButton<DockEdge>(
+    return PopupMenuButton<DockEdge>(
         key: const ValueKey('panel-move'),
         tooltip: l.panelMove,
         padding: EdgeInsets.zero,
@@ -503,7 +551,6 @@ class _MoveHandle extends StatelessWidget {
             child: child,
           ),
         ),
-      ),
     );
   }
 }

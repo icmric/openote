@@ -755,8 +755,8 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   the edge facing the page sets the whole group's width (sides) or height
   (bottom). When there is no room for what is open (a panel needs about 150 px down a side or 260 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
   overflows when it is short. A panel opens where it was last put, the right at
-  first. Its icon is the handle: click it for Left, Right and Bottom, or drag it
-  toward an edge; a slot of the right size opens exactly where it will land (before, between or
+  first. The whole top bar is the handle, apart from the buttons on it: drag it
+  toward an edge, or click the icon for Left, Right and Bottom; a slot of the right size opens exactly where it will land (before, between or
   after the panels there, or on an empty edge) and the panels already there
   slide over and shrink to make room, gliding back if the drag leaves; it docks
   into that slot on release. A group slides out of its edge and back in
@@ -769,7 +769,10 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   holds the buttons (zoom, whole page, find), so the title and the tools take
   one row, docked or floating. Dragged near the
   right, left or bottom edge it lights that edge and docks as a panel; a docked
-  viewer dragged out by its icon and released in the middle floats again.
+  viewer dragged out by its top bar becomes a window under the pointer at
+  once, as in Windows 11. Moving or resizing it moves one finished layer and
+  never rebuilds the app or redraws the pages. Only one copy of the pages is
+  ever on screen.
   Where it floats is for the sitting, not saved. Narrower than 720 px it opens
   as the bottom sheet.
 

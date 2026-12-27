@@ -265,7 +265,7 @@ class _ReviewBodyState extends State<ReviewBody> {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
     if (k == LogicalKeyboardKey.escape) {
-      app.closePanel();
+      app.closePanel(SidePanelKind.review);
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.arrowDown) {

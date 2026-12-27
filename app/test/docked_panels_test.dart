@@ -214,6 +214,41 @@ void main() {
     await done(t);
   });
 
+  // The cross on a panel closes that panel, never the one that was opened last.
+  for (final edge in DockEdge.values) {
+    for (final pair in [
+      (SidePanelKind.study, SidePanelKind.planner),
+      (SidePanelKind.planner, SidePanelKind.review),
+      (SidePanelKind.review, SidePanelKind.study),
+      (SidePanelKind.tags, SidePanelKind.study),
+      (SidePanelKind.study, SidePanelKind.tags),
+    ]) {
+      for (final which in [0, 1]) {
+        testWidgets(
+            'the cross on ${which == 0 ? 'the first' : 'the second'} of '
+            '${pair.$1.name} and ${pair.$2.name} on the ${edge.name} closes it',
+            (t) async {
+          if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+          await start(t, window: const Size(1800, 1000));
+          app.movePanel(pair.$1, edge);
+          app.movePanel(pair.$2, edge);
+          await t.pumpAndSettle();
+          final close = find.descendant(
+              of: find.byType(PanelHeader).at(which),
+              matching: find.byIcon(Icons.close));
+          await t.tap(close);
+          await t.pumpAndSettle();
+          final gone = which == 0 ? pair.$1 : pair.$2;
+          final kept = which == 0 ? pair.$2 : pair.$1;
+          expect(app.isPanelOpen(gone), isFalse);
+          expect(app.isPanelOpen(kept), isTrue);
+          expect(find.byType(PanelHeader), findsOneWidget);
+          await done(t);
+        });
+      }
+    }
+  }
+
   testWidgets('a divider shares the room out, and the group resizes',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

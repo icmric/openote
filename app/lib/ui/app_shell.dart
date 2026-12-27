@@ -1456,19 +1456,26 @@ class _AppShellState extends State<AppShell> {
           app.setPanelWidth(first, app.panelWidth(first));
           app.setPanelSheetShare(app.panelSheetShare);
         },
+        onClose: () => app.closePanel(kind),
         onMoveTo: sheet ? null : (e) => app.movePanel(kind, e),
-        onDragMove: sheet ? null : (p) => _dragTo(kind, p),
-        onDragEnd: sheet
+        onDragMove: sheet
             ? null
-            : () {
-                if (_dragEnd(kind)) return;
+            : (p, delta) {
                 if (kind == SidePanelKind.viewer) {
-                  // Let go out in the middle: the viewer comes off its edge and
-                  // floats there.
-                  app.floatViewer(viewerRectAt(
-                      _dragAreaPoint(_lastDrag), _dragArea()));
+                  if (app.dock.edgeOf(kind) != null) {
+                    // Pulled out of its edge: it becomes a window under the
+                    // pointer at once and carries on being dragged.
+                    app.floatViewer(
+                        viewerRectAt(_dragAreaPoint(p), _dragArea()));
+                  } else if ((app.viewerLive.value ?? app.viewerRect)
+                      case final r?) {
+                    app.setViewerRect(keepViewerInside(
+                        r.shift(delta), _dragArea()));
+                  }
                 }
+                _dragTo(kind, p);
               },
+        onDragEnd: sheet ? null : () => _dragEnd(kind),
         child: child,
       );
     }

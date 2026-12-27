@@ -15,7 +15,9 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/dock_layout.dart';
+import 'package:openote/ui/floating_viewer.dart';
 import 'package:openote/ui/pdf_viewer_pane.dart';
+import 'package:openote/ui/side_panel.dart';
 
 import 'support/pdfium.dart';
 import 'support/sqlite.dart';
@@ -101,14 +103,15 @@ void main() {
     final r0 = app.viewerRect!;
     final grip = t.getTopRight(title) + Offset(-3, r0.height - 3);
     final g0 = await t.startGesture(grip);
-    // The first move only gets past the drag slop; the rest is the resize.
+    // Every move counts: two updates between frames used to start from the
+    // same stale rectangle, so the first was lost and the window lagged.
     await g0.moveBy(const Offset(-60, -80));
     await g0.moveBy(const Offset(-40, -40));
     await g0.up();
     await t.pumpAndSettle();
     final r1 = app.viewerRect!;
-    expect(r1.width, closeTo(r0.width - 40, 1));
-    expect(r1.height, closeTo(r0.height - 40, 1));
+    expect(r1.width, closeTo(r0.width - 100, 1));
+    expect(r1.height, closeTo(r0.height - 120, 1));
     expect(r1.topLeft, r0.topLeft);
 
     // Drag the title to the right edge: it docks there.
@@ -146,8 +149,39 @@ void main() {
     await done(t);
   });
 
-  testWidgets('snaps to the bottom beside other bottom panels',
+  testWidgets('a docked viewer pulled by its top bar floats under the pointer',
       (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
+    await t.pumpAndSettle();
+    expect(app.viewerFloating, isFalse);
+    expect(find.byType(PdfViewerPane), findsOneWidget,
+        reason: 'one live copy, never a held picture beside it');
+    // Grab the bar away from its buttons, in a quick drag of two moves.
+    final bar =
+        t.getTopLeft(find.byType(PanelHeader).first) + const Offset(150, 14);
+    final g = await t.startGesture(bar);
+    await g.moveTo(bar + const Offset(60, -80));
+    await g.moveTo(const Offset(800, 300));
+    await t.pump();
+    expect(app.viewerFloating, isTrue);
+    final top = t.getTopLeft(title);
+    final box = t.getRect(find.byType(FloatingViewer));
+    expect(box.contains(const Offset(800, 300)), isTrue,
+        reason: 'the window is under the pointer at once');
+    expect(top.dx, closeTo(800 - 24, 2),
+        reason: 'it sits where the pointer grabbed it');
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.viewerFloating, isTrue);
+    expect(find.byType(PdfViewerPane), findsOneWidget);
+    await done(t);
+  });
+
+  testWidgets('snaps to the bottom beside other bottom panels', (t) async {
     if (!haveSqlite) return markTestSkipped('no sqlite');
     await start(t);
     app.movePanel(SidePanelKind.planner, DockEdge.bottom);
