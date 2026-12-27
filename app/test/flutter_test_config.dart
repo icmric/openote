@@ -5,9 +5,12 @@
 // timer pending.
 import 'dart:async';
 
+import 'package:openote/features.dart';
 import 'package:openote/sync/default_backup_switch.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   backupTidyOn = false;
+  // Releases ship with class features off. The tests keep them on; `class_features_off_test.dart` checks the off state.
+  Features.classes = true;
   await testMain();
 }

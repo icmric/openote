@@ -65,6 +65,7 @@ import '../model/feedback_records.dart';
 import '../model/handin_diff.dart';
 import '../model/handin_view.dart';
 import '../model/models.dart';
+import '../features.dart';
 import 'class_sidebar.dart';
 import '../model/table_conversion.dart';
 import '../store/database.dart'

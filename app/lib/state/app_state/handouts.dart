@@ -404,6 +404,7 @@ extension AppHandouts on AppState {
 
   /// The hand-out whose copy is page [page], when this person may hand it in (not locked, hand-in is on).
   HandoutForMe? handoutOfPage(String page) {
+    if (!Features.classes) return null;
     final h = _myHandouts[page]?.handout;
     return h != null && h.handIn ? h : null;
   }
@@ -513,6 +514,8 @@ extension AppHandouts on AppState {
   /// A member's device: collect the hand-outs waiting for this person from every team they are in. Quiet: a
   /// problem leaves the hand-out waiting, which a lead sees as "waiting", never as "not started".
   Future<int> collectHandouts() async {
+    // Parked for launch (lib/features.dart): nothing is collected, and nothing already collected is changed.
+    if (!Features.classes) return 0;
     var made = 0;
     // First what leads have sent, so a hand-out that has come back finds its feedback already here.
     await pullFeedbackNotebooks();

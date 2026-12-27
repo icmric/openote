@@ -15,7 +15,7 @@ names=("set up, join" "moves to" "same box" "a cloud folder" "my other device" "
 [ $# -gt 0 ] && names=("$@")
 failed=0
 start() { # port, folder: a fresh server, its process id in $pid
-  OPENOTE_ADDRESS="http://127.0.0.1:$1" OPENOTE_PORT="$1" OPENOTE_DATA="$2" OPENOTE_PROCESSES=1 \
+  OPENOTE_ADDRESS="http://127.0.0.1:$1" OPENOTE_PORT="$1" OPENOTE_DATA="$2" OPENOTE_PROCESSES=1 OPENOTE_CLASS_FEATURES=1 \
     OPENOTE_SETUP_TOKEN=e2e-setup-token-not-secret OPENOTE_SESSION_KEY=k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \
     node "$server" > "$2/server.log" 2>&1 &
   pid=$!

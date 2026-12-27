@@ -346,6 +346,7 @@ extension AppHeldWork on AppState {
 extension AppClassLook on AppState {
   /// What notebook [nb] is, when it is a class notebook from OneNote: the shape of its top-level groups.
   ClassNotebookShape? classShapeOf(String nb) {
+    if (!Features.classes) return null;
     final groups = _repo
         .loadNodes(nb)
         .where((n) => n.kind == NodeKind.sectionGroup && n.parentId == null)

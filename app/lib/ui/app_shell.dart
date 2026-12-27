@@ -9,6 +9,7 @@ import 'join_server_dialog.dart' show showJoinServerDialog;
 import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
 import '../l10n/l10n.dart';
+import '../features.dart';
 import '../l10n/labels.dart';
 import 'dart:async';
 
@@ -1321,9 +1322,11 @@ class _AppShellState extends State<AppShell> {
         // Gone for anyone not writing English.
         SidePanelKind.review =>
           !app.review.available ? null : ReviewPanel(app: app),
-        SidePanelKind.marking =>
-          app.markingTarget == null ? null : MarkingPanel(app: app),
-        SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
+        SidePanelKind.marking => !Features.classes || app.markingTarget == null
+            ? null
+            : MarkingPanel(app: app),
+        SidePanelKind.feedback =>
+          !Features.classes || page == null ? null : FeedbackPanel(app: app),
         null => null,
       };
 

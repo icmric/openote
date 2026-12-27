@@ -10,6 +10,7 @@ import '../export/print_page.dart';
 import '../model/models.dart';
 import '../planner/agenda.dart';
 import '../l10n/l10n.dart';
+import '../features.dart';
 import '../l10n/planner_words.dart';
 import '../l10n/study_words.dart';
 import '../state/app_state.dart';
@@ -2926,6 +2927,7 @@ class _EmptyHint extends StatelessWidget {
 /// The class key (`<org>/<space>`) when the open notebook is a team's material
 /// and this person leads the team, else null.
 String? _handOutSpace(AppState app) {
+  if (!Features.classes) return null;
   final nb = app.notebookId;
   final info = nb == null ? null : app.classInfoOf(nb);
   if (info == null || info.kind != 'material') return null;
@@ -2935,6 +2937,7 @@ String? _handOutSpace(AppState app) {
 /// The team's key when the open notebook is this person's own work in a team they are a member of (not a lead),
 /// where a page can be sent to a lead for review; else null.
 String? _reviewSpace(AppState app) {
+  if (!Features.classes) return null;
   final nb = app.notebookId;
   final info = nb == null ? null : app.classInfoOf(nb);
   if (info == null || info.kind != 'part') return null;
