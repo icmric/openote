@@ -297,6 +297,7 @@ class _CommandBarState extends State<CommandBar>
         // is open. Its own state (checked, how many) it listens to itself.
         app.review.available,
         app.panelsKey,
+        app.isPanelOpen(SidePanelKind.review),
         app.penSize,
         app.touchDrawing,
         app.eraserMode,
