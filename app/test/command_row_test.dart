@@ -122,6 +122,14 @@ void main() {
     expect(rowHeight(t), 60);
   });
 
+  testWidgets('a 1366px window keeps the names and the 60px row', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    // The pen size control (#56) once widened Draw enough to tip this common
+    // laptop width into the slim row, with smaller icons (owner, 27 Dec).
+    await shell(t, 1366);
+    expect(rowHeight(t), 60);
+  });
+
   testWidgets('a narrow window takes the names off every tab at once',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
