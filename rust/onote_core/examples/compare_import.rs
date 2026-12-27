@@ -4,6 +4,14 @@
 //
 //   cargo run --release --example compare_import -- <folder of .one files> <notebook.onepkg>
 //
+// When the online files and the export are on different devices, make a fingerprint on
+// the device that has the online files, then compare it on the other. A fingerprint holds
+// positions, kinds and hashes of text, never the text. Short text can be guessed from a
+// hash, so keep the fingerprint file private and out of any repository.
+//
+//   compare_import --write-fp <fingerprint.json> <folder of .one files>
+//   compare_import --fp <fingerprint.json> <notebook.onepkg>
+//
 // Floats within a pixel count as equal; text is compared as given.
 use onote_core::onenote::import_one_json;
 use onote_core::onepkg::import_onepkg_json;
@@ -80,10 +88,25 @@ fn cmp(a: &Value, b: &Value, at: &str, d: &mut Diffs) {
     }
 }
 
-fn main() {
-    let mut args = std::env::args().skip(1);
-    let folder = PathBuf::from(args.next().expect("usage: compare_import <folder> <file.onepkg>"));
-    let pkg = args.next().expect("usage: compare_import <folder> <file.onepkg>");
+fn hash(s: &str) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in s.bytes() {
+        h = (h ^ b as u64).wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+/// Replace every string by its length and hash.
+fn fingerprint(v: &Value) -> Value {
+    match v {
+        Value::String(s) => Value::String(format!("fp:{}:{:016x}", s.len(), hash(s))),
+        Value::Array(a) => Value::Array(a.iter().map(fingerprint).collect()),
+        Value::Object(o) => Value::Object(o.iter().map(|(k, v)| (k.clone(), fingerprint(v))).collect()),
+        other => other.clone(),
+    }
+}
+
+fn load_package(pkg: &str) -> BTreeMap<String, Value> {
     let pkg_json: Value =
         serde_json::from_str(&import_onepkg_json(&std::fs::read(pkg).expect("read onepkg"))).unwrap();
     let mut package: BTreeMap<String, Value> = BTreeMap::new();
@@ -95,15 +118,54 @@ fn main() {
         };
         package.insert(key, s["section"].clone());
     }
+    package
+}
+
+fn load_online(folder: &Path) -> BTreeMap<String, Value> {
     let mut files = Vec::new();
-    walk(&folder, &folder, &mut files);
+    walk(folder, folder, &mut files);
     files.sort();
-    let mut total = Diffs::default();
+    let mut out = BTreeMap::new();
     for f in files {
         let rel = f.to_string_lossy().replace('\\', "/");
         let key = rel.trim_end_matches(".one").to_string();
-        let online: Value =
-            serde_json::from_str(&import_one_json(&std::fs::read(folder.join(&f)).unwrap())).unwrap();
+        let v: Value = serde_json::from_str(&import_one_json(&std::fs::read(folder.join(&f)).unwrap())).unwrap();
+        out.insert(key, v);
+    }
+    out
+}
+
+fn main() {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let usage = "usage: compare_import <folder> <file.onepkg> | --write-fp <out.json> <folder> | --fp <fp.json> <file.onepkg>";
+    let (online, package, hashed) = if args.first().map(|a| a == "--write-fp").unwrap_or(false) {
+        if args.len() != 3 {
+            panic!("{usage}");
+        }
+        let online = load_online(Path::new(&args[2]));
+        let fp: BTreeMap<String, Value> = online.iter().map(|(k, v)| (k.clone(), fingerprint(v))).collect();
+        std::fs::write(&args[1], serde_json::to_string(&fp).unwrap()).expect("write fingerprint");
+        println!("wrote {} sections", fp.len());
+        return;
+    } else if args.first().map(|a| a == "--fp").unwrap_or(false) {
+        if args.len() != 3 {
+            panic!("{usage}");
+        }
+        let online: BTreeMap<String, Value> =
+            serde_json::from_slice(&std::fs::read(&args[1]).expect("read fingerprint")).expect("fingerprint file");
+        let package: BTreeMap<String, Value> =
+            load_package(&args[2]).into_iter().map(|(k, v)| (k, fingerprint(&v))).collect();
+        (online, package, true)
+    } else {
+        if args.len() != 2 {
+            panic!("{usage}");
+        }
+        let pkg = args.pop().unwrap();
+        (load_online(Path::new(&args[0])), load_package(&pkg), false)
+    };
+    let _ = hashed;
+    let mut total = Diffs::default();
+    for (key, online) in online {
         let Some(pk) = package.get(&key) else {
             println!("{key}: not in the package");
             continue;
