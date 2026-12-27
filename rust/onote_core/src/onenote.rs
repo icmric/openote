@@ -419,8 +419,33 @@ pub fn import_one_json(bytes: &[u8]) -> String {
     })
 }
 
+#[path = "onestore_alt.rs"]
+mod alt;
+
+/// What the online-layout reader could not use in a file, for tools. `None` when the
+/// file is not in that layout or could not be read at all.
+pub fn alt_report(bytes: &[u8]) -> Option<String> {
+    if !alt::is_alt(bytes) {
+        return None;
+    }
+    alt::convert_with_report(bytes).map(|(_, _, r)| format!("{r:?}"))
+}
+
 pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
     let r = Reader { d: bytes };
+    // A file served by OneDrive or SharePoint is in alternative packaging
+    // (MS-ONESTORE 2.8). It is read into the same object model as the desktop
+    // layout, then the ordinary importer takes over.
+    if alt::is_alt(bytes) {
+        return match alt::convert(bytes) {
+            Some((buf, wo)) => import_walked(&buf, wo),
+            None => ImportedSection {
+                ok: false,
+                error: Some("could not read this OneNote file's online packaging".into()),
+                pages: vec![],
+            },
+        };
+    }
     // Validate the ONESTORE header magic (guidFileType = .one section).
     if bytes.len() < 1024 || !r.is_one_section() {
         return ImportedSection {
@@ -440,7 +465,13 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
         &r, root, &mut wo, &mut visited, 0, 0, &mut next_space, &mut cur_rev,
         &mut in_version,
     );
-    let objs = wo.objs;
+    import_walked(bytes, wo)
+}
+
+/// Everything after the file has been read into objects: shared by both layouts.
+fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
+    let r = Reader { d: bytes };
+    let objs = std::mem::take(&mut wo.objs);
 
     // ── Group objects by object space ──────────────────────────────────────
     // CompactIDs are per-space, and each page's content tree lives in its own
