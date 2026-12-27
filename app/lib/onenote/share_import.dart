@@ -109,6 +109,7 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
       json = await readSharedPackage(nb.asFiles, dir);
     } on ShareFilesException {
       throw ShareFilesException(GraphProblem.readFailed,
+          // stays-english: technical detail, under Details (advanced)
           step: 'reading: no section could be read');
     }
     final job = ImportJob.startFromParsed(app, nb.name, json);

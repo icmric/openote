@@ -38,6 +38,7 @@ import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../onenote/link_browser.dart';
+import '../onenote/link_browser_factory.dart';
 import '../onenote/share_files.dart';
 import '../onenote/share_import.dart';
 import '../onenote/share_link.dart';
@@ -213,7 +214,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       _error = null;
       _errorDetail = null;
     });
-    final session = (debugLinkSession ?? WebviewPublicLink.new)();
+    final session = (debugLinkSession ?? newPublicLinkSession)();
     try {
       final done = await importPublicLinkNotebook(app, session, link);
       if (!mounted) return;
