@@ -16,6 +16,7 @@ import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/dock_group.dart';
+import 'package:openote/ui/side_panel.dart';
 import 'package:openote/ui/dock_layout.dart';
 
 import 'support/sqlite.dart';
@@ -160,6 +161,56 @@ void main() {
     app.closePanel(SidePanelKind.planner);
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('panel-resize')), findsOneWidget);
+    await done(t);
+  });
+
+  testWidgets('a panel dragged to the bottom shows its slot and the others '
+      'make room before it lands', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    app.movePanel(SidePanelKind.study, DockEdge.bottom);
+    app.showPanel(SidePanelKind.planner);
+    await t.pumpAndSettle();
+    final study = find.byKey(const ValueKey('panel-move')).last;
+    final before = t.getSize(find.byType(PanelHeader).last).width;
+    final g = await t.startGesture(
+        t.getCenter(find.byKey(const ValueKey('panel-move')).first));
+    await g.moveTo(const Offset(700, 600));
+    await g.moveTo(const Offset(300, 880));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    final mid = t.getSize(find.byType(PanelHeader).last).width;
+    await t.pumpAndSettle();
+    final room = t.getSize(find.byType(PanelHeader).last).width;
+    expect(mid < before && room < mid, isTrue,
+        reason: 'the one already there narrows as the slot opens');
+    expect(study, findsOneWidget);
+    // Let go on the left half: it lands before the one already there.
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.dock.items(DockEdge.bottom),
+        [SidePanelKind.planner, SidePanelKind.study]);
+    await done(t);
+  });
+
+  testWidgets('three panels in a row each have a divider, and shares are kept',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    app.movePanel(SidePanelKind.study, DockEdge.bottom);
+    app.movePanel(SidePanelKind.planner, DockEdge.bottom);
+    app.movePanel(SidePanelKind.tags, DockEdge.bottom);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dock-divider-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-divider-1')), findsOneWidget);
+    await t.drag(
+        find.byKey(const ValueKey('dock-divider-1')), const Offset(-150, 0));
+    await t.pumpAndSettle();
+    expect(app.panelWeight(SidePanelKind.tags) >
+            app.panelWeight(SidePanelKind.planner),
+        isTrue);
+    expect(repo.getSetting('panelWeight.tags'), isNotNull,
+        reason: 'remembered for next time');
     await done(t);
   });
 
