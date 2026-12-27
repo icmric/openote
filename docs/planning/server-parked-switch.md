@@ -1,6 +1,6 @@
 # Hiding the server with one switch (plan only)
 
-Written 27 Dec 2026. **Nothing here is built.** Eric may not ship the server in this release. This is how to
+Written 27 Dec 2026. **Nothing here is built, and it stays unbuilt until Eric decides whether the server ships with this update.** Eric may not ship the server in this release. This is how to
 keep it out without deleting anything, the way class features are kept out.
 
 ## The model to copy
@@ -32,10 +32,11 @@ callers of each dialog:
 Not touched: sharing through Git or a Drive folder, exports, the sync core (it is not server code), and
 ordinary notebooks. The new sync rebuild stays in the release.
 
-## Choices that need Eric
+## Choices (the first is the coordinator's pick, the rest are still open for Eric)
 
-1. **A server link opened in a build with the switch off.** Recommended: the app opens and says in one
-   plain sentence that this version cannot join servers. It must not ignore the link silently.
+1. **A server link opened in a build with the switch off.** The app opens and says in one plain sentence that
+   this version cannot join servers. It must not ignore the link silently. *Coordinator's pick (27 Dec), not
+   Eric's decision.*
 2. **A notebook already on a server** (his test notebooks only, since no one else has one).
    Recommended: the notebook opens as an ordinary local notebook. Its stored server record is kept. The switch does not
    delete or rewrite anything, so turning it back on resumes syncing. His dev build sets the flag.
