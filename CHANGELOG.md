@@ -2,9 +2,90 @@
 
 All notable changes to Openote. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/) with the caveat that **the file format has its own versioning** (File Format Spec §2) and format compatibility is the promise that matters most here.
 
-## [Unreleased]
+## [1.0.4] — not yet released
 
-### Added
+> Draft written on 27 Dec 2026 from the commits since v1.0.3. Parked and left out on purpose: class
+> features (behind `lib/features.dart`, off in releases), Send for review and page encryption.
+> Marked *pending* below: OneNote import from a link, and the speed work. Take a mark off only when
+> the work has merged.
+
+### Added: Openote Server
+
+A server keeps one notebook in step across your devices and lets you share it with other people. It
+is optional. Without one, Openote works as it did.
+
+- **Set up your own server** from Settings, without a terminal. On Cloudflare you sign in and the
+  app makes the server. With Docker the app starts the server and finds a web address for it through
+  a Cloudflare tunnel. *Finish a server* picks up a setup that stopped half way, and *Recover a
+  server* brings a server back with its recovery code. One Cloudflare account can hold several
+  servers.
+- **Share a notebook** from one small window: a link (View or Edit), a code and the people. A
+  link opens Openote and joins by itself. Without Openote it opens the web viewer or the download
+  page. People already on the server can be found and added at once.
+- **A web viewer** is served by each server. It shows a shared notebook in a browser with no
+  install. It only reads.
+- **Join codes** are seven digits with a check digit. Guessing is limited per network and per
+  server. Admins see when joining is blocked and can lift it. A server can email alerts through the
+  owner's own mailbox, and a device that keeps guessing is blocked for a day.
+- **Sign in** with Cloudflare, Microsoft, Google or an organisation's own provider. Each person
+  can also use a code on a device.
+- **Admins.** Big actions by a new admin wait for another admin to approve. Every admin action is
+  written to a log that cannot be edited and can be checked. With two or more admins one admin
+  cannot suspend another alone. A person's storage can be limited (5 GB by default on a personal
+  server).
+- **Your devices.** One Add a device window brings your notebooks onto a new device. Devices of
+  one person show as one person in history. Linking across servers is built but stays off in
+  releases until someone outside the project has checked it.
+- **Backups and going back.** Locked backups, a daily copy in a folder on this device, to an
+  S3-style store, a WebDAV folder or OneDrive. On Cloudflare you can go back to an earlier time
+  from the app, and a copy of the state before is kept out of reach of a sign-in. A server can be
+  moved to a new host from an archive, and its address changed.
+- **A server window** with Account, People, Sign-in, Server, Backups and Advanced pages, and
+  Collections to group notebooks.
+- **Server updates** are checked against the release's signature. A server never goes back to an
+  older version.
+- **Word and Excel files are stored by the server like any other file.** The pages that open them
+  are not in this release.
+
+### Added: sync that cannot lose work
+
+- **A rebuilt sync core.** Every edit is an operation with the device and a number. Two devices
+  that edit the same box end up with the same page. Cloud conflict copies of a notebook are merged
+  instead of left beside it. A log with a gap repairs itself. A late edit to a page someone
+  has deleted goes to the recycle bin. Every commit is on disk before it counts as saved.
+- **Checked on copies of real notebooks.** Replaying the log gave the same notebook on five of them.
+
+### Added: notebooks and sidebar
+
+- **Icons and colours** for notebooks, sections and pages in the sidebar. Material icons, or any
+  emoji with the + button. Icons can be turned off. Search covers every notebook that is not
+  hidden. *Manage* is in a notebook's right-click menu.
+- **Dividers** between pages and notebooks, with an optional label.
+- **Links to files and folders**, chosen and never typed. Openote asks before it opens one and
+  refuses programs and scripts.
+- **Keep running when the window closes**, off by default, Windows first. A small icon by the
+  clock brings the window back or quits.
+- **Copy a whole section** between notebooks.
+- **Ready-made layouts** when you make a notebook: Blank or Project.
+- **Dock panels** to the left, the right or the bottom, several to an edge, with dividers. The PDF
+  viewer is a window that floats, resizes and docks the same way, with a page strip, zoom and find.
+- **Change case** with Ctrl+Shift+U, or from the text right-click menu. One press makes the
+  selection capitals. Another makes it lower case.
+- **Hints** that appear rarely and only after one action. Undoing an automatic capital offers to
+  turn it off. A hint shows the first time and again only after ten undos in a row.
+- **Pen size is one control** in the row: smaller, the dot, a size to type, presets, bigger (#56).
+- **Ink** has resize and rotate handles (#52), scribble to erase, off by default (#53), and a
+  right-click menu (#55). Rough shapes you draw become neat ones when you hold still.
+- **Exports download in a browser** (#49) and the web demo builds again.
+- **A horizontal scroll bar** along the bottom of the page.
+
+### Added: pending, not merged yet
+
+- **Import a OneNote notebook from a share link** (#36). A way is being worked on.
+- **Faster everything.** Popups, opening another notebook and starting the app are being made as
+  fast as they can go.
+
+### Added: diagrams and code
 
 - **Diagrams.** *Insert, Diagram* has flowcharts, mind maps, databases,
   timelines, Gantt charts, circuits and more, and charts of numbers that follow
@@ -74,6 +155,40 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+Most of these came from a code sweep by noxy229 and others in December. Each has a test that fails
+without the fix.
+
+- **Work could be lost.** Resuming a OneNote import no longer deletes the sections already
+  imported or the notebook it resumes into (#58, #59). A failed backup no longer falls back to a copy
+  of a live file (#88). Backups of notebooks with the same folder name no longer remove each
+  other's copies (#109). Erasing a stroke no longer deletes ink whose picture has not arrived
+  yet (#65). Grading a card no longer drops the history of cards on locked or binned pages (#68).
+  Undo and Ctrl+Z behind the *Delete permanently* window no longer bring a page back that is then
+  purged (#105). Moving a notebook out of a synced folder checks that nothing stayed behind in the
+  write-ahead file (#109).
+- **Sync.** An incoming change no longer overwrites an edit made on this device, undo no longer
+  reverts another device's blocks, a first save after a cold start no longer removes another
+  device's blocks, and restoring or deleting from the recycle bin reaches every device
+  (#60, #61, #62, #66, #67, #69, #71).
+- **Safer files and links.** Restoring a backup refuses names that point outside the notebook (#70).
+  Export reads only pictures that belong to the notebook (#78). Git credentials go only to
+  GitHub (#63). A stalled update download can be cancelled (#90) and an update must carry a valid
+  signature (#89). A damaged OneNote file can no longer use all the memory (#99, #81).
+  A page passcode is stored with a slow salted hash, and old ones upgrade at the next unlock (#27).
+- **Typing and maths.** A half-typed equation, `nCr` with a large number and nested powers no
+  longer freeze or throw (#75, #76, #77, #97). Backslash on a German keyboard works (#57). Weekly
+  repeats near a clock change stay on the right hour (#103). Cancelled calendar events are hidden
+  (#83).
+- **Cards and Markdown.** One card for each line even with a question and a definition on it
+  (#102). Cards with code, a closing tag or a `|` survive export and copy (#92 to #96, #100). A
+  picture inside text keeps its file when exported to Markdown (#80). Tag kinds this version does
+  not know are kept when you edit a tag (#101). Ink groups survive a save (#72).
+- **Windows and windows.** Two launches at once open both notebooks (#104). A second Openote cannot
+  open a workspace after it moved (#86). Clicking inside a rename box keeps it open (#50). A dialog
+  stops keys going to the page behind it (#106, #107). A sign-in that finishes after Cancel does
+  nothing (#108). The recycle bin on a phone opens beside its button (#85). Pasting into the page
+  title and search box works (#118). Right-click on drawn ink and the page background row each
+  have one click target (#54, #55). Delete and duplicate on a box are bigger (#48).
 - **Zooming with a touchpad stays on the cursor.** On Windows a pinch also slid
   the page, further the more it zoomed. What is under the cursor now stays there,
   near the end of a page and on a page smaller than the window too.
