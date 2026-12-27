@@ -208,8 +208,24 @@ void main() {
         rest: 20);
     await hold(t, 30);
 
+    final bar2 = find.byKey(const ValueKey('panel-sheet-resize'));
+    await drag(t, t.getCenter(bar2), t.getCenter(bar2) + const Offset(0, 230), 30,
+        rest: 10);
+
+    // A third, dropped in the middle: the two make room where it will go.
+    app.showPanel(SidePanelKind.tags);
+    await hold(t, 36);
+    final mid = t.getCenter(find.byKey(const ValueKey('dock-divider-0')));
+    await drag(t, t.getCenter(find.byKey(const ValueKey('panel-move')).first),
+        Offset(mid.dx, 870), 44);
+    await hold(t, 40);
+    final d1 = find.byKey(const ValueKey('dock-divider-1'));
+    await drag(t, t.getCenter(d1), t.getCenter(d1) - const Offset(220, 0), 36,
+        rest: 24);
+    await hold(t, 30);
     app.closePanel(SidePanelKind.study);
     app.closePanel(SidePanelKind.planner);
+    app.closePanel(SidePanelKind.tags);
     await hold(t, 40);
 
     // 4. A tag panel on the right, stacked with another.

@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
-import 'dock_layout.dart';
 import 'pdf_viewer_pane.dart';
 import 'side_panel.dart';
 
@@ -46,12 +45,20 @@ Rect _keepInside(Rect r, Size area) {
 }
 
 class FloatingViewer extends StatelessWidget {
-  const FloatingViewer({super.key, required this.app, required this.zone});
+  const FloatingViewer(
+      {super.key,
+      required this.app,
+      required this.onDrag,
+      required this.onDrop});
 
   final AppState app;
 
-  /// Where the window would dock if released now; the shell draws the zone.
-  final ValueNotifier<DockEdge?> zone;
+  /// The title bar is being dragged, the pointer at this place in the window.
+  /// The shell shows where it would dock.
+  final void Function(Offset global) onDrag;
+
+  /// It was let go: docks it where the shell showed, and says whether it did.
+  final bool Function() onDrop;
 
   @override
   Widget build(BuildContext context) {
@@ -65,9 +72,6 @@ class FloatingViewer extends StatelessWidget {
       final rect = _keepInside(app.viewerRect ?? defaultViewerRect(area), area);
       final s = context.surfaces;
       final l = L.of(context);
-
-      Offset toArea(Offset global) =>
-          (context.findRenderObject() as RenderBox).globalToLocal(global);
 
       void resize({double l = 0, double t = 0, double r = 0, double b = 0}) {
         var x0 = rect.left + l, y0 = rect.top + t;
@@ -153,15 +157,10 @@ class FloatingViewer extends StatelessWidget {
                             onPanUpdate: (d) {
                               app.setViewerRect(
                                   _keepInside(rect.shift(d.delta), area));
-                              zone.value =
-                                  dockEdgeAt(toArea(d.globalPosition), area);
+                              onDrag(d.globalPosition);
                             },
                             onPanEnd: (_) {
-                              final edge = zone.value;
-                              zone.value = null;
-                              if (edge != null) {
-                                app.movePanel(SidePanelKind.viewer, edge);
-                              }
+                              onDrop();
                             },
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(OnoteSpace.x5,

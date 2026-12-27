@@ -154,8 +154,8 @@ void main() {
     app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
     await t.pumpAndSettle();
     final g = await t.startGesture(t.getCenter(title));
-    await g.moveTo(const Offset(900, 700));
-    await g.moveTo(const Offset(900, 880));
+    await g.moveTo(const Offset(1500, 700));
+    await g.moveTo(const Offset(1500, 880));
     await t.pump();
     await g.up();
     await t.pumpAndSettle();

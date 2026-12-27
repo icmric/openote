@@ -209,7 +209,7 @@ const double kPanelMinCanvas = 460;
 /// status bar), and the least a panel needs down a side or along the bottom.
 const double kPanelMinCanvasHeight = 180;
 const double kPanelMinStack = 150;
-const double kPanelMinAcross = 220;
+const double kPanelMinAcross = 260;
 
 /// A panel sheet's height as a share of the window, where it starts and how
 /// far it can be dragged. Never so tall that the page above it goes.
@@ -5550,6 +5550,13 @@ class AppState extends ChangeNotifier
 
   double panelWeight(SidePanelKind k) => panelWeights[k] ?? 1;
 
+  /// Remembers the shares of [kinds], once a divider has been let go.
+  void savePanelWeights(List<SidePanelKind> kinds) {
+    for (final k in kinds) {
+      _repo.setSetting('panelWeight.${k.name}', panelWeight(k));
+    }
+  }
+
   /// Sets the weights of [kinds] (one edge's panels, in order) and redraws.
   void setPanelWeights(List<SidePanelKind> kinds, List<double> w) {
     for (var i = 0; i < kinds.length; i++) {
@@ -5649,7 +5656,7 @@ class AppState extends ChangeNotifier
   }
 
   /// Moves [kind] to [edge] and shows it there, remembering the choice.
-  void movePanel(SidePanelKind kind, DockEdge edge) {
+  void movePanel(SidePanelKind kind, DockEdge edge, {int? index}) {
     if (kind == SidePanelKind.viewer) viewer?.beforeMove?.call();
     // The page's three views are one slot; it moves as one.
     if (pageOverviewKinds.contains(kind)) {
@@ -5657,7 +5664,7 @@ class AppState extends ChangeNotifier
         if (o != kind) dock.undock(o);
       }
     }
-    dock.dock(kind, edge);
+    dock.dock(kind, edge, index: index);
     _activePanel = kind;
     _repo.setSetting('panelEdge.${kind.name}', edge.name);
     notifyListeners();
@@ -9124,6 +9131,10 @@ class AppState extends ChangeNotifier
       if (w is num) {
         _panelW[k] = w.toDouble().clamp(kPanelMin, kPanelMax).toDouble();
       }
+    }
+    for (final k in SidePanelKind.values) {
+      final pw = _repo.getSetting('panelWeight.${k.name}');
+      if (pw is num && pw > 0) panelWeights[k] = pw.toDouble();
     }
     final rss = _repo.getSetting('panelSheetShare') ??
         _repo.getSetting('reviewSheetShare');
