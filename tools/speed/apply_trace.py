@@ -10,6 +10,8 @@ s = open(main).read()
 if 'StartupTrace' in s:
     sys.exit(0)
 shutil.copy(trace, root + '/app/lib/core/startup_trace.dart')
+shutil.copy(trace.replace('core/startup_trace.dart', 'ui/speed_script.dart'),
+            root + '/app/lib/ui/speed_script.dart')
 
 
 def put(old, new):
@@ -19,7 +21,7 @@ def put(old, new):
 
 
 put("import 'core/pen_buttons.dart';",
-    "import 'core/pen_buttons.dart';\nimport 'core/startup_trace.dart';")
+    "import 'core/pen_buttons.dart';\nimport 'core/startup_trace.dart';\nimport 'ui/speed_script.dart';")
 put("  WidgetsFlutterBinding.ensureInitialized();\n",
     "  StartupTrace.mark('main');\n  WidgetsFlutterBinding.ensureInitialized();\n")
 put("  runApp(OpenoteBoot(",
@@ -33,5 +35,6 @@ put("      final repo = await Repository.open();\n"
     "      StartupTrace.mark('boot: app state ready');")
 put("      if (mounted) setState(() => _app = app);",
     "      if (mounted) setState(() => _app = app);\n"
-    "      StartupTrace.markNextFrame('first frame with the notebook');")
+    "      StartupTrace.markNextFrame('first frame with the notebook');\n"
+    "      if (SpeedScript.wanted) unawaited(SpeedScript.run(app, _navigator));")
 open(main, 'w').write(s)

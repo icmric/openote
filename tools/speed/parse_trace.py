@@ -19,6 +19,10 @@ for i, f in enumerate(sys.argv[2:]):
         if not m:
             continue
         ms, name, at = int(m[1]), m[2], int(m[3])
+        t = re.match(r'script: (.*) took (\d+) ms$', name)
+        if t:
+            rows.setdefault('click to usable: ' + t[1], []).append(int(t[2]))
+            continue
         if name == 'main':
             t0 = at
             rows.setdefault('before first Dart code (process start to main)', []).append(at - launch[i])

@@ -15,7 +15,7 @@ on:
     inputs:
       runs:
         description: 'Starts of each build'
-        default: '12'
+        default: '8'
 
 jobs:
   speed:
@@ -63,7 +63,7 @@ jobs:
 
       - name: Build each, make a big notebook, time the starts
         env:
-          RUNS: ${{ inputs.runs || '12' }}
+          RUNS: ${{ inputs.runs || '8' }}
         run: |
           set -u
           cp branch/app/test/startup_probe_test.dart v103/app/test/ || true
@@ -106,8 +106,8 @@ jobs:
             for i in $(seq 1 "$RUNS"); do
               rm -rf "$ws"; cp -r "$RUNNER_TEMP/fixture" "$ws"
               python3 -c 'import time;print(int(time.time()*1000))' >> "$RUNNER_TEMP/launch.txt"
-              OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/t_$i.txt" "$exe" & pid=$!
-              if [ $mode = debug ]; then sleep 25; else sleep 12; fi; kill $pid 2>/dev/null || true; sleep 2
+              OPENOTE_SPEED_SCRIPT=1 OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/t_$i.txt" "$exe" & pid=$!
+              if [ $mode = debug ]; then sleep 70; else sleep 45; fi; kill $pid 2>/dev/null || true; sleep 2
             done
             { echo "### $RUNNER_OS: $label"; echo '```'; python3 branch/tools/speed/parse_trace.py "$RUNNER_TEMP/launch.txt" $(for i in $(seq 1 "$RUNS"); do echo "$RUNNER_TEMP/t_$i.txt"; done); echo '```'; } | tee -a "$RUNNER_TEMP/summary.md"
             rm -rf "$RUNNER_TEMP/fixture"

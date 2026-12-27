@@ -9,6 +9,7 @@ import 'dart:async' show unawaited;
 import 'core/opened_links.dart';
 import 'core/pen_buttons.dart';
 import 'core/startup_trace.dart';
+import 'ui/speed_script.dart';
 import 'l10n/l10n.dart';
 import 'l10n/labels.dart' show writeProblemIn;
 import 'dart:io' show exit;
@@ -241,6 +242,7 @@ class _OpenoteBootState extends State<OpenoteBoot> {
       if (mounted) setState(() => _app = app);
       // stays-english: a timing label, never shown
       StartupTrace.markNextFrame('first frame with the notebook');
+      if (SpeedScript.wanted) unawaited(SpeedScript.run(app, _navigator));
     } catch (e, st) {
       if (mounted) setState(() => _error = (e, st));
     }
