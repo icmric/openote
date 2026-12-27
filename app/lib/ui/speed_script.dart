@@ -27,12 +27,16 @@ abstract final class SpeedScript {
 
   static Future<void> run(AppState app, GlobalKey<NavigatorState> nav) async {
     await Future<void>.delayed(const Duration(seconds: 3));
+    // stays-english: timing labels, never shown
     final cases = <String, Future<void> Function(BuildContext)>{
       'settings': (c) => showSettingsDialog(c, app),
+      // stays-english: a timing label
       'manage notebooks': (c) => showNotebookManager(c, app),
       'servers': (c) => showServersDialog(c, app),
       'export': (c) => showExportDialog(c, app),
+      // stays-english: a timing label
       'recycle bin': (c) => showRecycleBin(c, app),
+      // stays-english: a timing label
       'earlier versions': (c) {
         final id = app.pageId;
         final node = app.nodes.where((n) => n.id == id).firstOrNull;
@@ -41,6 +45,7 @@ abstract final class SpeedScript {
             : showEarlierVersions(c, app, node);
       },
     };
+    // stays-english: timing labels
     for (final round in const ['first open', 'later open']) {
       for (final e in cases.entries) {
         final ctx = nav.currentContext;
@@ -56,11 +61,13 @@ abstract final class SpeedScript {
         final sw = Stopwatch()..start();
         await app.selectNotebook(others.first.id);
         await _frame();
+        // stays-english: a timing label
         _note('notebook switch there ($round)', sw);
         await Future<void>.delayed(const Duration(milliseconds: 500));
         final sw2 = Stopwatch()..start();
         await app.selectNotebook(home);
         await _frame();
+        // stays-english: a timing label
         _note('notebook switch back ($round)', sw2);
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
@@ -77,6 +84,7 @@ abstract final class SpeedScript {
     while (!(nav.currentState?.canPop() ?? false)) {
       await _frame();
       if (sw.elapsedMilliseconds > 8000) {
+        // stays-english: a timing label
         _note('$name: did not open', sw);
         return;
       }
