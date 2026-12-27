@@ -1637,17 +1637,20 @@ mouse as it was, where a pen changes what the mouse does.
 
 Approved by the owner from a drawing, 24 December. The mouse is never needed.
 
-- **The arrow keys add, Ctrl goes round, Alt moves the shape, Shift changes how
-  it looks** (⌘ for Ctrl on a Mac; the owner swapped Ctrl and Alt, 26 December). These act on
+- **The arrow keys go round, Ctrl adds, Alt moves the shape, Shift changes how
+  it looks** (⌘ for Ctrl on a Mac; owner, 27 December: alone they go round, since
+  that is what they do everywhere else). These act on
   what is chosen, and go on doing so while it is typed over, as in a
   spreadsheet's cell. **Enter** goes into the words, where the keys move the
   cursor as anywhere else, and **Esc** comes back out. While letters are being
   put together (Chinese, Japanese) the arrow keys belong to that.
-- **An arrow key** adds the next shape that way, joined and ready to type in.
-  Holding it down adds one, never a row of them. In a mind map or a tree the
-  key across adds one more beside this one, and the key back goes back.
-- **Ctrl with an arrow key** stops on arrows as well as shapes. Typing there
-  writes on the arrow.
+- **An arrow key** stops on arrows as well as shapes. Typing there writes on the
+  arrow. In the words it does the same once there are no more that way.
+- **Ctrl with an arrow key** adds the next shape that way, joined and ready to
+  type in. Holding it down adds one, never a row of them. In a mind map or a tree
+  the key across adds one more beside this one, and the key back goes back. In
+  the words it goes word by word first (on a Mac ⌘ only moves the cursor there).
+  Out of an arrow it does nothing.
 - **Shift with an arrow key**: left and right change the shape, or an arrow's
   line and ends, or a chart's kind. Up and down change the colour.
 - **Two strips come out** where the bar is and beside the shape: five choices,
@@ -1849,6 +1852,12 @@ note on a whole box tints that box's edge instead. In the Feedback list, a click
 scrolls to the note and flashes it. A suggestion says *Use this* (Secondary) and
 later *Used* or *Open* to the lead. *Done* ticks only on the member's own device.
 
+**Send for review** *(parked for launch; docs/planning/send-for-review.md).* A page menu item, then a dialog
+with a tick box to the left of each reviewer's name, so several can be chosen. **Send** is Primary and stays off until
+one is ticked. The sender's Feedback panel shows an **Overall** line and one row per reviewer; anyone Rejected makes it
+Rejected, else anyone asking for changes makes it Changes needed, else Pending, else Approved. Suggestions that
+disagree stay side by side with the reviewer's name. Nothing is merged for the sender.
+
 **Permission.** Leads read members' pages and cannot edit them. The permission
 *Edit members' pages* is off by default and is the only way a lead can.
 
@@ -1864,7 +1873,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Text**: click empty canvas to create a text container and start typing (CANVAS-3). Double-click empty space also creates text (familiar OneNote behavior).
 - **Pen / Highlighter / Eraser**: ink tools; while active, single-finger/pen draws and palm is rejected (INK-4). Two-finger gesture still pans/zooms.
 - **Lasso**: freehand-select ink and mixed content. A stroke is caught when most of its points are inside the loop; anything else — a box, a picture, a graph — when at least half of its area is, which is the rule the marquee uses, so the two gestures agree. Neither catches a locked block: that is the page the rest is drawn on. It **selects and nothing else** — a selection must never rearrange storage, so making a lasting group is the group command.
-- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Ctrl+arrow** goes to the next one, **Alt+arrow** moves it, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
+- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** goes to the next one, **Ctrl+arrow** adds a shape that way, **Alt+arrow** moves it, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
 
 ### 8.2 Pan & zoom (CANVAS-2)
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); middle-drag optional. **Two scroll bars** (`canvas/page_scroll_bars.dart`), down the right edge and along the bottom, each only while the page is larger than the window that way: click the track to jump, drag to scroll, brighter under the mouse, `primary` while held.

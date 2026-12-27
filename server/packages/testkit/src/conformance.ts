@@ -57,7 +57,7 @@ async function withClass(h: Host) {
   const a = await device(h);
   await a.join(code, 'Alex');
   await a.signIn();
-  await a.req('POST', '/api/v1/spaces', { name: 'Physics', color: 'teal', layout: 'class' });
+  await a.req('POST', '/api/v1/spaces', { name: 'Physics', color: 'teal', layout: 'team' });
   const nbs = (await body(await a.signIn())).notebooks as { id: string; kind: string }[];
   return { a, shared: nbs.find((n) => n.kind === 'shared')!.id };
 }

@@ -101,17 +101,17 @@ void main() {
     return b;
   }
 
-  testWidgets('an arrow key adds the next shape from inside the one being typed in',
+  testWidgets('Ctrl with an arrow key adds the next shape from inside the one being typed in',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
     final first = app.insertDiagram(DiagramKind.flowchart, const Offset(300, 160));
     await settle(t);
-    await press(t, LogicalKeyboardKey.arrowDown);
+    await ctrl(t, LogicalKeyboardKey.arrowDown);
     expect(of(BlockType.shape), hasLength(2));
     final second = of(BlockType.shape).last;
     expect(app.editingBlockId, second.id);
-    await press(t, LogicalKeyboardKey.arrowRight);
+    await ctrl(t, LogicalKeyboardKey.arrowRight);
     expect(of(BlockType.shape), hasLength(3));
     expect(of(BlockType.connector).map((c) => flowFrom(c).id),
         [first.id, second.id]);
@@ -121,7 +121,7 @@ void main() {
   testWidgets('a double click to write, then the arrow keys go on', (t) async {
     final first = await start(t);
     await type(t, 'One two');
-    await press(t, LogicalKeyboardKey.arrowDown);
+    await ctrl(t, LogicalKeyboardKey.arrowDown);
     await type(t, 'Three');
     await press(t, LogicalKeyboardKey.escape);
     app.select(null);
@@ -139,11 +139,13 @@ void main() {
       expect(app.editingBlockId, first.id);
     }
 
-    // Down from its only line: to the shape under it, with nothing pressed
-    // first, and nothing new drawn.
+    // Down from its only line: to the arrow under it and on to the shape, with
+    // nothing pressed first, and nothing new drawn.
     await open();
     await press(t, LogicalKeyboardKey.arrowDown);
     expect(app.editingBlockId, isNull);
+    expect(one().type, BlockType.connector);
+    await press(t, LogicalKeyboardKey.arrowDown);
     expect(app.selectedIds, {second.id});
 
     // Across, it goes letter by letter until there are no more.
@@ -178,7 +180,7 @@ void main() {
     await shell(t);
     final first = app.insertDiagram(DiagramKind.flowchart, const Offset(300, 160));
     await settle(t);
-    await press(t, LogicalKeyboardKey.arrowDown);
+    await ctrl(t, LogicalKeyboardKey.arrowDown);
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await settle(t);
     expect(app.editingBlockId, isNull);
@@ -218,33 +220,33 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final first = await start(t);
     await type(t, 'Wake up');
-    await press(t, down);
+    await ctrl(t, down);
     await type(t, 'Raining?');
     await shift(t, right);
     final asks = one();
     expect(FlowShape.ofBlock(asks), FlowShape.decision);
     expect(app.editingBlockId, asks.id, reason: 'still being written in');
-    await press(t, right);
+    await ctrl(t, right);
     await type(t, 'Umbrella');
     final umbrella = one();
     // Back over the arrow, which stops there to be written on.
-    await ctrl(t, left);
+    await press(t, left);
     final yes = one();
     expect(yes.type, BlockType.connector);
     expect(said(yes), 'Yes');
-    await ctrl(t, left);
+    await press(t, left);
     expect(one().id, asks.id);
-    await press(t, down);
+    await ctrl(t, down);
     await type(t, 'Go');
     expect([for (final b in of(BlockType.shape)) said(b)],
         ['Wake up', 'Raining?', 'Umbrella', 'Go']);
     expect([for (final c in of(BlockType.connector)) said(c)],
         ['', 'Yes', 'No']);
     expect(umbrella.x, greaterThan(asks.x + asks.w));
-    await ctrl(t, up);
-    await ctrl(t, up);
-    await ctrl(t, up);
-    await ctrl(t, up);
+    await press(t, up);
+    await press(t, up);
+    await press(t, up);
+    await press(t, up);
     expect(one().id, first.id);
     app.cancelPendingSave();
   }, variant: windows);
@@ -266,9 +268,51 @@ void main() {
     app.cancelPendingSave();
   }, variant: windows);
 
-  testWidgets('an arrow key held down adds only one', (t) async {
+  testWidgets('in the words Ctrl goes word by word, then makes a shape',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final first = await start(t);
+    await type(t, 'One two');
+    await press(t, LogicalKeyboardKey.escape);
+    await press(t, LogicalKeyboardKey.enter);
+    app.activeEditor!.controller.selection =
+        const TextSelection.collapsed(offset: 0);
+    await ctrl(t, right);
+    expect(app.editingBlockId, first.id);
+    expect(app.activeEditor!.controller.selection.start, 3);
+    await ctrl(t, right);
+    expect(app.activeEditor!.controller.selection.start, 7);
+    expect(of(BlockType.shape), hasLength(1));
+    await ctrl(t, down);
+    expect(of(BlockType.shape), hasLength(2));
+    expect(said(first), 'One two');
+    expect(app.editingBlockId, one().id);
+    // Out of an arrow there is nothing to make, and it stays where it is.
+    await press(t, up);
+    final arrow = one();
+    expect(arrow.type, BlockType.connector);
+    await ctrl(t, right);
+    expect(one().id, arrow.id);
+    expect(app.blocks, hasLength(3));
+    app.cancelPendingSave();
+  }, variant: windows);
+
+  testWidgets('on a Mac it is Cmd that adds', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final first = await start(t);
+    await press(t, down, hold: LogicalKeyboardKey.metaLeft);
+    expect(of(BlockType.shape), hasLength(2));
+    await press(t, up);
+    await press(t, up);
+    expect(one().id, first.id);
+    expect(of(BlockType.shape), hasLength(2));
+    app.cancelPendingSave();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('Ctrl with an arrow key held down adds only one', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await t.sendKeyDownEvent(down);
     await settle(t);
     for (var i = 0; i < 4; i++) {
@@ -276,6 +320,7 @@ void main() {
       await settle(t, frames: 2);
     }
     await t.sendKeyUpEvent(down);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     expect(of(BlockType.shape), hasLength(2));
     app.cancelPendingSave();
   }, variant: windows);
@@ -285,7 +330,7 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final first = await start(t);
     await type(t, 'Wake');
-    await press(t, down);
+    await ctrl(t, down);
     await press(t, LogicalKeyboardKey.backspace);
     expect(app.blocks.map((b) => b.id), [first.id]);
     expect(app.selectedIds, {first.id});
@@ -322,8 +367,8 @@ void main() {
   testWidgets('on an arrow Shift goes through lines and ends', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
-    await press(t, down);
-    await ctrl(t, up);
+    await ctrl(t, down);
+    await press(t, up);
     expect(one().type, BlockType.connector);
     final looks = <ArrowStyle?>[];
     for (var i = 0; i < 6; i++) {
@@ -345,7 +390,7 @@ void main() {
   testWidgets('a table\'s arrow says how many, and only that', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t, DiagramKind.database);
-    await ctrl(t, right);
+    await press(t, right);
     ArrowSort? now() => ArrowSort.values
         .where((s) => s.isOf(ArrowLook.of(one())))
         .firstOrNull;
@@ -364,8 +409,8 @@ void main() {
   testWidgets('Ctrl+J joins two shapes already there', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final first = await start(t);
-    await press(t, down);
-    await press(t, down);
+    await ctrl(t, down);
+    await ctrl(t, down);
     final third = one();
     await press(t, LogicalKeyboardKey.keyJ, hold: LogicalKeyboardKey.controlLeft);
     expect(app.flowJoin.value, (from: third.id, to: first.id),
@@ -376,7 +421,7 @@ void main() {
     await press(t, LogicalKeyboardKey.enter);
     expect(of(BlockType.connector), hasLength(3));
     expect((flowFrom(one()).id, flowTo(one()).id), (third.id, first.id));
-    await ctrl(t, down);
+    await press(t, down);
     await press(t, LogicalKeyboardKey.keyJ, hold: LogicalKeyboardKey.controlLeft);
     await press(t, LogicalKeyboardKey.escape);
     expect(app.flowJoin.value, isNull);
@@ -392,16 +437,16 @@ void main() {
         .where((c) => flowTo(c).id == b.id)
         .map((c) => app.blockById(flowFrom(c).id!))
         .firstOrNull;
-    await press(t, right);
+    await ctrl(t, right);
     final branch = one();
     expect(from(branch)?.id, middle.id);
-    await press(t, down);
+    await ctrl(t, down);
     expect(from(one())?.id, middle.id);
     expect(one().y, greaterThan(branch.y));
-    await press(t, right);
+    await ctrl(t, right);
     expect(from(from(one())!)?.id, middle.id);
     final n = of(BlockType.shape).length;
-    await press(t, left);
+    await ctrl(t, left);
     expect(of(BlockType.shape), hasLength(n), reason: 'back, adding nothing');
     app.cancelPendingSave();
   }, variant: windows);

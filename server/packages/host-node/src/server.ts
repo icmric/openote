@@ -37,6 +37,8 @@ export interface NodeOptions {
   backups?: Backups;
   /** The folder holding the web viewer's files (`OPENOTE_WEB`); none means this server carries no viewer. */
   web?: string;
+  /** Class features on (`OPENOTE_CLASS_FEATURES`). Off by default, which is how releases ship. */
+  classes?: boolean;
 }
 
 export interface RunningNode {
@@ -117,6 +119,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   let routed: ActorHost;
   const actors = new LocalActors({
     ...(webFolder(o.web) ? { viewer: true } : {}),
+    ...(o.classes ? { classes: true } : {}),
     data: o.data,
     clock,
     log,

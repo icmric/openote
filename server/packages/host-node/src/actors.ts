@@ -62,6 +62,8 @@ export interface LocalActorsOptions {
   allowPrivateOffsite?: boolean;
   /** This process serves the web viewer's files (`OPENOTE_WEB`). */
   viewer?: boolean;
+  /** Class features are on (`OPENOTE_CLASS_FEATURES`). Off in releases. */
+  classes?: boolean;
 }
 
 /** What the off-server copy reaches the network through: never a private place, however the name is written. */
@@ -115,6 +117,7 @@ export class LocalActors implements ActorHost {
       actors: this.o.route(),
       live,
       ...(this.o.viewer ? { viewer: true } : {}),
+      ...(this.o.classes ? { classes: true } : {}),
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
       ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }),

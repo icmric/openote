@@ -5,7 +5,7 @@
 # Stops and starts the local test server when the test asks (marker files in /tmp/e2e/cut).
 D=/tmp/e2e/cut; rm -rf $D; mkdir -p $D
 start() {
-  cd /tmp/e2e && OPENOTE_ADDRESS=http://127.0.0.1:8790 OPENOTE_PORT=8790 OPENOTE_DATA=/tmp/e2e/data OPENOTE_PROCESSES=1 OPENOTE_SETUP_TOKEN=e2e-setup-token-not-secret OPENOTE_SESSION_KEY=k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA nohup node /home/user/openote/app/assets/server/openote-server-node.mjs >> /tmp/e2e/server.log 2>&1 &
+  cd /tmp/e2e && OPENOTE_ADDRESS=http://127.0.0.1:8790 OPENOTE_PORT=8790 OPENOTE_DATA=/tmp/e2e/data OPENOTE_PROCESSES=1 OPENOTE_CLASS_FEATURES=1 OPENOTE_SETUP_TOKEN=e2e-setup-token-not-secret OPENOTE_SESSION_KEY=k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA nohup node /home/user/openote/app/assets/server/openote-server-node.mjs >> /tmp/e2e/server.log 2>&1 &
   SPID=$!
 }
 start

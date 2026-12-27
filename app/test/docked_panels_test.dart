@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/features.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
@@ -158,6 +159,19 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('panel-sheet-resize')), findsOneWidget);
     expect(find.byKey(const ValueKey('panel-resize')), findsNothing);
+    await done(t);
+  });
+
+  testWidgets('a parked panel stays hidden wherever it is docked', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    final was = Features.classes;
+    Features.classes = false;
+    addTearDown(() => Features.classes = was);
+    app.movePanel(SidePanelKind.feedback, DockEdge.left);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-resize')), findsNothing);
+    expect(find.byKey(const ValueKey('panel-move')), findsNothing);
     await done(t);
   });
 }
