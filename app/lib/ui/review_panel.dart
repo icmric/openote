@@ -63,7 +63,7 @@ class ReviewChip extends StatelessWidget {
         final checked = review.checked;
         final n = review.count;
         final scheme = Theme.of(context).colorScheme;
-        final open = app.openPanel == SidePanelKind.review;
+        final open = app.isPanelOpen(SidePanelKind.review);
         final clear = checked && n == 0;
         // **Green when there is nothing to fix, orange when there are
         // suggestions** (owner, 25 Nov), and the mark in the slot changes too

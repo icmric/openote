@@ -11196,4 +11196,25 @@ class LPt extends L {
 
   @override
   String get rayVirtual => 'Virtual';
+
+  @override
+  String get panelMove => 'Mover';
+
+  @override
+  String get panelEdgeLeft => 'Esquerda';
+
+  @override
+  String get panelEdgeRight => 'Direita';
+
+  @override
+  String get panelEdgeBottom => 'Em baixo';
+
+  @override
+  String get viewerZoomIn => 'Ampliar';
+
+  @override
+  String get viewerZoomOut => 'Reduzir';
+
+  @override
+  String get viewerPrevious => 'Anterior';
 }

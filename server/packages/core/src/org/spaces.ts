@@ -1,4 +1,5 @@
 // Spaces, members and the notebook directory (03 §13, spec 15 §11, 04 §2 and §3, 01 §4; build plan 12 §10).
+import { classesOn } from './classes.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
@@ -187,6 +188,8 @@ export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
   const may = isAdmin(w) || who === 'anyone' || (who === 'leads' && w.person.role === 'lead');
   if (!may) fail('forbidden');
   const b = bodyOf<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
+  // A class team is a class feature. Existing class teams keep working; new ones wait until the switch is on.
+  if (b.layout === 'class' && !classesOn(a)) fail('bad_request', 'class teams are not available', { field: 'layout' });
   const sql = a.env.sql;
   const id = crypto.randomUUID();
   const t = now(a);

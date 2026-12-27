@@ -5,10 +5,14 @@
 /// What each part shows is in that part's own file.
 library;
 
+import 'dock_group.dart';
+import 'dock_layout.dart';
+import 'floating_viewer.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
 import '../l10n/l10n.dart';
+import '../features.dart';
 import '../l10n/labels.dart';
 import 'dart:async';
 
@@ -1310,10 +1314,11 @@ class _AppShellState extends State<AppShell> {
     ]);
   }
 
-  /// The one open panel, or null. A single switch rather than five `if`s in
-  /// the Row so the F6 marker is applied in exactly one place — a panel that
-  /// grew its own `if` would quietly drop out of the rotation.
-  Widget? _openPanel(TreeNode? page) => switch (app.openPanel) {
+  /// The content of panel [kind], or null when it has nothing to show. A single
+  /// switch rather than five `if`s in the Row so the F6 marker is applied in
+  /// exactly one place — a panel that grew its own `if` would quietly drop out
+  /// of the rotation.
+  Widget? _panelFor(SidePanelKind kind, TreeNode? page) => switch (kind) {
         SidePanelKind.study => StudyPanel(app: app),
         SidePanelKind.planner => PlannerPanel(app: app),
         SidePanelKind.tags => _TagsPanel(app: app),
@@ -1322,52 +1327,242 @@ class _AppShellState extends State<AppShell> {
         // Gone for anyone not writing English.
         SidePanelKind.review =>
           !app.review.available ? null : ReviewPanel(app: app),
-        SidePanelKind.marking =>
-          app.markingTarget == null ? null : MarkingPanel(app: app),
-        SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
-        null => null,
+        SidePanelKind.marking => !Features.classes || app.markingTarget == null
+            ? null
+            : MarkingPanel(app: app),
+        SidePanelKind.feedback =>
+          !Features.classes || page == null ? null : FeedbackPanel(app: app),
+        SidePanelKind.viewer =>
+          app.viewer == null ? null : DockedViewer(app: app),
       };
 
-  /// **Where the open panel goes, and how it is resized** — the same for every
-  /// panel (style guide §7c). Beside the page while the page keeps at least
-  /// [kPanelMinCanvas] beside it, dragged wider or narrower by its left edge;
-  /// otherwise a sheet over the lower part of the window, dragged taller or
-  /// shorter by its top bar. [room] is the width the page and panel share.
-  ({Widget panel, bool sheet})? _placedPanel(TreeNode? page,
-      {required double room, bool forceSheet = false}) {
-    final kind = app.openPanel;
-    final panel = _openPanel(page);
-    if (kind == null || panel == null) return null;
-    final sheet = forceSheet || room < app.panelWidth(kind) + kPanelMinCanvas;
+  /// Where the panel being dragged would dock, and where the pointer is, for the
+  /// lit zone. Null when no drag is under way.
+  Offset _lastDrag = Offset.zero;
+
+  /// Where what is being dragged would land if let go now: which edge and how
+  /// many panels come before it. Null when it would stay put or float. The
+  /// group there opens a slot of the right size and makes room live.
+  ({DockEdge edge, int index})? _drop;
+
+  /// The same, whether or not it changes what is drawn: what a release docks.
+  ({DockEdge edge, int index})? _dropRaw;
+  SidePanelKind? _dragKind;
+
+  final Map<DockEdge, GlobalKey<DockGroupState>> _groupKeys = {
+    for (final e in DockEdge.values) e: GlobalKey<DockGroupState>(),
+  };
+
+  /// The pointer is at [global] while [kind] is dragged by its icon or title.
+  void _dragTo(SidePanelKind kind, Offset global) {
+    _lastDrag = global;
+    _dragKind = kind;
+    final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
+    _dropRaw = e == null
+        ? null
+        : (
+            edge: e,
+            index: _groupKeys[e]!.currentState?.indexAt(global, exclude: kind) ??
+                0,
+          );
+    var shown = _dropRaw;
+    if (shown != null && app.dock.edgeOf(kind) == shown.edge) {
+      // Back where it already is: nothing to make room for.
+      final now = [...app.dock.items(shown.edge)]..remove(kind);
+      now.insert(shown.index.clamp(0, now.length), kind);
+      if (_sameOrder(now, app.dock.items(shown.edge))) shown = null;
+    }
+    if (shown != _drop) setState(() => _drop = shown);
+  }
+
+  bool _sameOrder(List<SidePanelKind> a, List<SidePanelKind> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// The drag has ended. Docks where the slot was and says whether it did.
+  bool _dragEnd(SidePanelKind kind) {
+    final d = _dropRaw;
+    _dropRaw = null;
+    _dragKind = null;
+    if (_drop != null) setState(() => _drop = null);
+    if (d == null) return false;
+    app.movePanel(kind, d.edge, index: d.index);
+    return true;
+  }
+
+  /// The shell's panels, each docked where it was put (style guide §7c). Beside
+  /// the page while the page keeps at least [kPanelMinCanvas] beside them,
+  /// each dragged wider or narrower by its inner edge; otherwise only the one
+  /// in use, as a sheet over the lower part of the window, dragged taller or
+  /// shorter by its top bar. [room] is the width the page and panels share.
+  ({Widget? left, Widget? right, Widget? bottom}) _dockedPanels(
+      TreeNode? page,
+      {required double room,
+      bool forceSheet = false}) {
     final h = MediaQuery.sizeOf(context).height;
     // A floor that still shows a few rows, a ceiling that leaves the page its
     // top.
     final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
-    final roomLeft = room - kPanelMinCanvas;
-    final maxW = roomLeft < kPanelMin ? kPanelMin : roomLeft;
-    return (
-      sheet: sheet,
-      panel: PanelPlacement(
+    // What each edge shows: every panel docked there that has something to say.
+    final onEdge = <DockEdge, List<SidePanelKind>>{
+      for (final e in DockEdge.values)
+        e: [
+          for (final k in app.dock.items(e))
+            if (_panelFor(k, page) != null) k,
+        ],
+    };
+    final all = [for (final e in DockEdge.values) ...onEdge[e]!];
+    final active = app.openPanel;
+    final sides = [DockEdge.left, DockEdge.right]
+        .where((e) => onEdge[e]!.isNotEmpty)
+        .toList();
+    final need = sides.fold<double>(
+        0, (sum, e) => sum + app.panelWidth(onEdge[e]!.first));
+    // **No room for what is open** falls back to the one sheet, the way a
+    // narrow window does: nothing is closed, and widening the window or
+    // closing a panel gives them all back. A panel needs at least a header and
+    // a few rows down a side, and enough width to read along the bottom.
+    final bottomH = onEdge[DockEdge.bottom]!.isEmpty
+        ? 0.0
+        : (h * app.panelSheetShare).clamp(160.0, top).toDouble();
+    final sideRoom = h - kPanelMinCanvasHeight - bottomH;
+    final bottomRoom = room - need;
+    final crowded = [DockEdge.left, DockEdge.right]
+            .any((e) => onEdge[e]!.length * kPanelMinStack > sideRoom) ||
+        onEdge[DockEdge.bottom]!.length * kPanelMinAcross > bottomRoom;
+    final narrow = forceSheet || crowded || room < need + kPanelMinCanvas;
+
+    PanelPlacement placement(DockEdge edge, SidePanelKind kind,
+        {required bool sheet, required double maxW, required Widget child}) {
+      final first = onEdge[edge]!.isEmpty ? kind : onEdge[edge]!.first;
+      return PanelPlacement(
         sheet: sheet,
-        width: app.panelWidth(kind),
+        grouped: !sheet,
+        edge: edge,
+        width: app.panelWidth(first),
         minWidth: kPanelMin,
         maxWidth: maxW,
         // Read live from the app at each report, never from this build.
         onWidthBy: (dx) => app.dragPanelWidth(
-            kind, (app.panelWidth(kind) + dx).clamp(kPanelMin, maxW)),
+            first, (app.panelWidth(first) + dx).clamp(kPanelMin, maxW)),
         sheetHeight: (h * app.panelSheetShare).clamp(160.0, top).toDouble(),
         onSheetShareBy: (d) =>
             app.dragPanelSheetShare(app.panelSheetShare + d),
         onResizeEnd: () {
-          app.setPanelWidth(kind, app.panelWidth(kind));
+          app.setPanelWidth(first, app.panelWidth(first));
           app.setPanelSheetShare(app.panelSheetShare);
         },
-        child: PanelEntryFocus(
-          node: _panelEntry,
-          child: _regionWrap(_Region.panel, panel),
-        ),
-      ),
+        onMoveTo: sheet ? null : (e) => app.movePanel(kind, e),
+        onDragMove: sheet ? null : (p) => _dragTo(kind, p),
+        onDragEnd: sheet
+            ? null
+            : () {
+                if (_dragEnd(kind)) return;
+                if (kind == SidePanelKind.viewer) {
+                  // Let go out in the middle: the viewer comes off its edge and
+                  // floats there.
+                  app.floatViewer(viewerRectAt(
+                      _dragAreaPoint(_lastDrag), _dragArea()));
+                }
+              },
+        child: child,
+      );
+    }
+
+    Widget content(SidePanelKind kind) {
+      final c = _panelFor(kind, page)!;
+      return kind == active
+          ? PanelEntryFocus(
+              node: _panelEntry, child: _regionWrap(_Region.panel, c))
+          : c;
+    }
+
+    if (narrow) {
+      if (all.isEmpty) return (left: null, right: null, bottom: null);
+      // One thing at a time: the panel in use, over the lower part.
+      final k = active != null && all.contains(active) ? active : all.first;
+      final edge = DockEdge.values.firstWhere((e) => onEdge[e]!.contains(k));
+      return (
+        left: null,
+        right: null,
+        bottom: placement(edge, k,
+            sheet: true, maxW: kPanelMax, child: content(k)),
+      );
+    }
+
+    double maxFor(DockEdge e) {
+      final other = e == DockEdge.left ? DockEdge.right : DockEdge.left;
+      final otherW = onEdge[other]!.isEmpty
+          ? 0.0
+          : app.panelWidth(onEdge[other]!.first);
+      final left = room - kPanelMinCanvas - otherW;
+      return left < kPanelMin ? kPanelMin : left;
+    }
+
+    Widget group(DockEdge edge) {
+      final kinds = onEdge[edge]!;
+      final maxW = edge == DockEdge.bottom ? kPanelMax : maxFor(edge);
+      final dropHere = _drop != null && _drop!.edge == edge;
+      Widget? g;
+      if (kinds.isNotEmpty || dropHere) {
+        // An edge with nothing on it yet, being dragged to, opens at the size
+        // the dragged panel would have.
+        final lead = kinds.isNotEmpty ? kinds.first : (_dragKind ?? active);
+        final p = lead == null
+            ? null
+            : placement(edge, lead,
+                sheet: false, maxW: maxW, child: const SizedBox());
+        g = DockGroup(
+          key: _groupKeys[edge],
+          edge: edge,
+          extent: p == null
+              ? 320
+              : edge == DockEdge.bottom
+                  ? p.sheetHeight
+                  : p.width.clamp(kPanelMin, maxW).toDouble(),
+          dropIndex: dropHere ? _drop!.index : null,
+          items: [
+            for (final k in kinds)
+              DockItem(
+                  k,
+                  app.panelWeight(k),
+                  placement(edge, k,
+                      sheet: false, maxW: maxW, child: content(k))),
+          ],
+          onWeights: (w) => app.setPanelWeights(kinds, w),
+          onWeightsEnd: () => app.savePanelWeights(kinds),
+          onExtentBy: p == null
+              ? (_) {}
+              : edge == DockEdge.bottom
+                  ? (dy) => p.onSheetShareBy(dy / h)
+                  : p.onWidthBy,
+          onExtentEnd: p?.onResizeEnd ?? () {},
+        );
+      }
+      return DockSlide(edge: edge, child: g);
+    }
+
+    return (
+      left: group(DockEdge.left),
+      right: group(DockEdge.right),
+      bottom: group(DockEdge.bottom),
     );
+  }
+
+  /// The area panels dock inside, for the lit zones: the page column.
+  final GlobalKey _dockArea = GlobalKey();
+
+  Size _dragArea() =>
+      (_dockArea.currentContext?.findRenderObject() as RenderBox?)?.size ??
+      MediaQuery.sizeOf(context);
+
+  Offset _dragAreaPoint(Offset global) {
+    final box = _dockArea.currentContext?.findRenderObject() as RenderBox?;
+    return box == null ? global : box.globalToLocal(global);
   }
 
   /// True when any route (dialog, viewer, menu) sits above the shell. The
@@ -1984,8 +2179,8 @@ class _AppShellState extends State<AppShell> {
                 // window.** The column to the right of the navigator is what
                 // the canvas and any panel share, so that is the width asked:
                 // a wide window with the navigator open and a narrow one with
-                // it folded can leave the same room. See [_placedPanel].
-                final placed = _placedPanel(page, room: size.maxWidth);
+                // it folded can leave the same room. See [_dockedPanels].
+                final placed = _dockedPanels(page, room: size.maxWidth);
                 return Column(
                   children: [
                     _regionWrap(_Region.toolbar, CommandBar(app: app)),
@@ -2016,8 +2211,11 @@ class _AppShellState extends State<AppShell> {
                     // arrows to the next (docs/server/19 §3).
                     StudentStrip(app: app),
                     Expanded(
-                      child: Row(
+                      key: _dockArea,
+                      child: Stack(fit: StackFit.expand, children: [
+                      Positioned.fill(child: Row(
                         children: [
+                          if (placed.left != null) placed.left!,
                           Expanded(
                             // The gate is HERE, at the point the canvas would
                             // be built, rather than only on the click that
@@ -2039,13 +2237,18 @@ class _AppShellState extends State<AppShell> {
                                             key: ValueKey(app.pageId),
                                             state: app))),
                           ),
-                          // The panel draws its own left edge, which is also
+                          // A panel draws its own inner edge, which is also
                           // the handle that resizes it.
-                          if (placed != null && !placed.sheet) placed.panel,
+                          if (placed.right != null) placed.right!,
                         ],
-                      ),
+                      )),
+                      FloatingViewer(
+                          app: app,
+                          onDrag: (p) => _dragTo(SidePanelKind.viewer, p),
+                          onDrop: () => _dragEnd(SidePanelKind.viewer)),
+                      ]),
                     ),
-                    if (placed != null && placed.sheet) placed.panel,
+                    if (placed.bottom != null) placed.bottom!,
                     _StatusBar(app: app),
                   ],
                 );
@@ -2071,7 +2274,7 @@ extension _PhoneShell on _AppShellState {
   Widget _phoneShell(BuildContext context, TreeNode? page) {
     final w = MediaQuery.sizeOf(context).width;
     // Every panel is a sheet here: there is no room beside the page.
-    final placed = _placedPanel(page, room: w, forceSheet: true);
+    final placed = _dockedPanels(page, room: w, forceSheet: true);
     return Scaffold(
       key: _scaffoldKey,
       drawer: Drawer(
@@ -2106,7 +2309,7 @@ extension _PhoneShell on _AppShellState {
                   ),
                 ]),
               ),
-              if (placed != null) placed.panel,
+              if (placed.bottom != null) placed.bottom!,
               _regionWrap(_Region.toolbar, CommandBar(app: app)),
             ]),
             AlertPopup(app: app, regionFocus: _alertRegion),
@@ -2424,7 +2627,7 @@ List<Widget> _overviewSwitch(AppState app, L l) => [
         IconButton(
           icon: Icon(_overviewIcon(kind), size: OnoteIcon.md),
           tooltip: kind.label(l),
-          isSelected: app.openPanel == kind,
+          isSelected: app.isPanelOpen(kind),
           visualDensity: VisualDensity.compact,
           onPressed: () => app.showPageOverviewAs(kind),
         ),

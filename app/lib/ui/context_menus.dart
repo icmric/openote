@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../features.dart';
 import 'onote_dialog.dart' show promptForText;
 import '../canvas/portal_view.dart';
 import '../media/pdf_pages.dart';
@@ -444,7 +445,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
     // sizes, and which one you want is often clear only once you can see
     // the window taking up a third of the page.
     // What a question is worth, set where a team's hand-out is written. Marking starts from the boxes that have one.
-    if (app.classInfoOf(app.notebookId ?? '')?.kind == 'material') ...[
+    if (Features.classes && app.classInfoOf(app.notebookId ?? '')?.kind == 'material') ...[
       _item('worth', Icons.rule, l.markingWorth),
       if (b.worth != null)
         _item('worth-clear', Icons.clear, l.markingWorthRemove),

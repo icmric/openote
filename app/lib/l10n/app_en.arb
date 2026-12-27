@@ -14633,5 +14633,33 @@
   "rayVirtual": "Virtual",
   "@rayVirtual": {
     "description": "Physics: a virtual image, one light only seems to come from"
+  },
+  "panelMove": "Move",
+  "@panelMove": {
+    "description": "Tooltip on a side panel’s icon, which moves the panel to another edge of the window."
+  },
+  "panelEdgeLeft": "Left",
+  "@panelEdgeLeft": {
+    "description": "Menu item: dock the panel on the left of the window."
+  },
+  "panelEdgeRight": "Right",
+  "@panelEdgeRight": {
+    "description": "Menu item: dock the panel on the right of the window."
+  },
+  "panelEdgeBottom": "Bottom",
+  "@panelEdgeBottom": {
+    "description": "Menu item: dock the panel along the bottom of the window."
+  },
+  "viewerZoomIn": "Zoom in",
+  "@viewerZoomIn": {
+    "description": "Viewer toolbar: make the document larger."
+  },
+  "viewerZoomOut": "Zoom out",
+  "@viewerZoomOut": {
+    "description": "Viewer toolbar: make the document smaller."
+  },
+  "viewerPrevious": "Previous",
+  "@viewerPrevious": {
+    "description": "Viewer toolbar: go to the previous search match."
   }
 }

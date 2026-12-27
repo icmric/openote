@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../features.dart';
 import '../l10n/l10n.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
@@ -74,11 +75,14 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
         'color': hues[widget.teams % hues.length].token,
         // A school's teams are classes; anyone else's are plain teams, unless
         // the person chose a layout.
-        'layout': _layoutId == 'class'
-            ? 'class'
-            : _layoutId == 'project'
-                ? 'team'
-                : (widget.account.kind == 'school' ? 'class' : 'team'),
+        // With class features off (lib/features.dart) every new team is a plain team.
+        'layout': !Features.classes
+            ? 'team'
+            : _layoutId == 'class'
+                ? 'class'
+                : _layoutId == 'project'
+                    ? 'team'
+                    : (widget.account.kind == 'school' ? 'class' : 'team'),
         'joinMode': _open ? 'open' : 'approve',
       });
       // The layout's sections are written once this device has the team's notebooks.
@@ -255,7 +259,7 @@ class _TeamPageState extends State<TeamPage> {
         Text(widget.name, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
         DialogHeading(l.nbTitle),
         ...widget.notebooks.map(widget.row),
-        if (_lead) HandoutBoard(app: widget.host.app, account: _a, spaceId: widget.spaceId),
+        if (Features.classes && _lead) HandoutBoard(app: widget.host.app, account: _a, spaceId: widget.spaceId),
         if (_lead && _code != null) ...[
           DialogHeading(l.serverCode),
           PageRow(_code!,

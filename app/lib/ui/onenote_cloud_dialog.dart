@@ -46,6 +46,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import '../onenote/class_notebook.dart';
+import '../features.dart';
 import 'send_class_dialog.dart' show showSendClassDialog;
 import '../export/import_job.dart' show ImportJobState;
 import 'class_found_dialog.dart';
@@ -267,7 +268,8 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
         for (final r in await client.sections(n.id))
           if (r.groupPath.isNotEmpty) r.groupPath.split('/').first
       };
-      shape = detectClassNotebook(top);
+      // With class features off (lib/features.dart) a class notebook comes in as any other notebook does.
+      shape = Features.classes ? detectClassNotebook(top) : null;
     } catch (_) {
       shape = null;
     } finally {

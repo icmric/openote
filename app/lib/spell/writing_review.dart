@@ -181,7 +181,7 @@ class WritingReview extends ChangeNotifier {
   @override
   void notifyListeners() {
     super.notifyListeners();
-    if (!_disposed && app.openPanel == SidePanelKind.review) app.refresh();
+    if (!_disposed && app.isPanelOpen(SidePanelKind.review)) app.refresh();
   }
 
   /// How long to wait after the last edit before looking again. Long enough

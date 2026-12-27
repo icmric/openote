@@ -11259,4 +11259,25 @@ class LFr extends L {
 
   @override
   String get rayVirtual => 'Virtuelle';
+
+  @override
+  String get panelMove => 'Déplacer';
+
+  @override
+  String get panelEdgeLeft => 'Gauche';
+
+  @override
+  String get panelEdgeRight => 'Droite';
+
+  @override
+  String get panelEdgeBottom => 'Bas';
+
+  @override
+  String get viewerZoomIn => 'Zoom avant';
+
+  @override
+  String get viewerZoomOut => 'Zoom arrière';
+
+  @override
+  String get viewerPrevious => 'Précédent';
 }

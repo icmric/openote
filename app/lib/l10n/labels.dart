@@ -73,6 +73,7 @@ extension SidePanelKindLabel on SidePanelKind {
         SidePanelKind.review => l.reviewTitle,
         SidePanelKind.marking => l.markingTitle,
         SidePanelKind.feedback => l.feedbackTitle,
+        SidePanelKind.viewer => l.expPdf,
       };
 }
 

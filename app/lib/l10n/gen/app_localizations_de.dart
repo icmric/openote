@@ -11246,4 +11246,25 @@ class LDe extends L {
 
   @override
   String get rayVirtual => 'Virtuell';
+
+  @override
+  String get panelMove => 'Verschieben';
+
+  @override
+  String get panelEdgeLeft => 'Links';
+
+  @override
+  String get panelEdgeRight => 'Rechts';
+
+  @override
+  String get panelEdgeBottom => 'Unten';
+
+  @override
+  String get viewerZoomIn => 'Vergrößern';
+
+  @override
+  String get viewerZoomOut => 'Verkleinern';
+
+  @override
+  String get viewerPrevious => 'Vorherige';
 }

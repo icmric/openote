@@ -5,10 +5,13 @@
 // locked section later is still locked) and search exclusion (so the gate
 // cannot be walked around inside the app that offers it) — and one thing that
 // decides whether it is defensible: the passcode is never written down.
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/core/bytes.dart' show sha256Hex;
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/state/notebook_search.dart';
@@ -51,6 +54,47 @@ void main() {
       final back = ProtectionRecord.fromJson(rec.toJson())!;
       expect(back.matches('pw'), isTrue);
       expect(back.policy, UnlockPolicy.tenMinutes);
+    });
+
+    test('the slow hash matches the published PBKDF2-HMAC-SHA256 vectors', () {
+      expect(pbkdf2Sha256Hex('password', 'salt', 1),
+          '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b');
+      expect(pbkdf2Sha256Hex('password', 'salt', 2),
+          'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43');
+    });
+
+    test('a new record names its algorithm and a wrong passcode fails', () {
+      final rec = newProtection('pw', UnlockPolicy.session);
+      expect(rec.isLegacy, isFalse);
+      expect(rec.toJson()['algo'], 'pbkdf2-sha256');
+      expect(rec.matches('pw'), isTrue);
+      expect(rec.matches('pw '), isFalse);
+    });
+
+    test('an old record still opens and upgrades with the same salt', () {
+      // What a build before the slow hash wrote: sha256 of "salt:passcode".
+      final old = ProtectionRecord.fromJson({
+        'salt': 'aabb',
+        'hash': sha256Hex(Uint8List.fromList(utf8.encode('aabb:pw'))),
+        'policy': 'session',
+        'createdAt': 1,
+      })!;
+      expect(old.isLegacy, isTrue);
+      expect(old.matches('pw'), isTrue);
+      expect(old.matches('no'), isFalse);
+      final up = old.upgraded('pw');
+      expect(up.isLegacy, isFalse);
+      expect(up.salt, old.salt);
+      expect(up.matches('pw'), isTrue);
+      expect(up.matches('no'), isFalse);
+    });
+
+    test('a record from an algorithm this build does not know never matches',
+        () {
+      final r = ProtectionRecord.fromJson({
+        'salt': 'x', 'hash': 'y', 'algo': 'argon2id-v9', 'createdAt': 1,
+      })!;
+      expect(r.matches('anything'), isFalse);
     });
 
     test('a malformed record is refused rather than trusted', () {
