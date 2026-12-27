@@ -191,8 +191,12 @@ enum TouchDrawing {
 /// A right-hand panel's width: where it starts, and how far it can be dragged
 /// either way (style guide §7c). Review writing starts a little wider, because
 /// each item carries a sentence and its suggestions.
-double kPanelDefaultWidth(SidePanelKind k) =>
-    k == SidePanelKind.review ? 340 : 320;
+double kPanelDefaultWidth(SidePanelKind k) => switch (k) {
+      SidePanelKind.review => 340,
+      // A page of a document wants room to be read.
+      SidePanelKind.viewer => 460,
+      _ => 320,
+    };
 const double kPanelMin = 280;
 const double kPanelMax = 560;
 

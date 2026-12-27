@@ -11,6 +11,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:pdfrx/pdfrx.dart';
 
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
@@ -140,15 +142,52 @@ void main() {
     await shot(t, 'dock_menu');
   });
 
-  testWidgets('the viewer floating, then lit toward the right edge',
-      (t) async {
-    if (!on || !haveSqlite) return;
-    await start(t);
-    // Stand-in bytes so the window itself draws.
-    final h = repo.putBlob(
-        app.notebookId!, Uint8List.fromList([37, 80, 68, 70]), 'application/pdf');
-    app.openViewer(ViewerSession(hash: h, title: 'Lecture 3.pdf'));
-    await t.pumpAndSettle();
-    await shot(t, 'dock_viewer_floating');
-  });
+  // A real PDF, so this needs pdfium beside the test runner (see
+  // support/pdfium.dart): copy libpdfium.so into
+  // `<flutter>/bin/cache/artifacts/engine/linux-x64/lib/` to run it.
+  Future<String> realPdf(WidgetTester t) async {
+    final doc = pw.Document();
+    for (var i = 1; i <= 5; i++) {
+      doc.addPage(pw.Page(
+          build: (_) => pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text('Lecture 3: Cell membranes',
+                        style: pw.TextStyle(
+                            fontSize: 26, fontWeight: pw.FontWeight.bold)),
+                    pw.SizedBox(height: 16),
+                    pw.Text('Slide $i. Phospholipids form a bilayer with the '
+                        'heads outward and the tails inward.',
+                        style: const pw.TextStyle(fontSize: 16)),
+                  ])));
+    }
+    final bytes = Uint8List.fromList(await doc.save());
+    Pdfrx.getCacheDirectory = () async => tmp.path;
+    return repo.putBlob(app.notebookId!, bytes, 'application/pdf');
+  }
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 40; i++) {
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await t.pump(const Duration(milliseconds: 250));
+    }
+  }
+
+  for (final shape in ['floating', 'right', 'bottom']) {
+    testWidgets('a real PDF, $shape', (t) async {
+      if (!on || !haveSqlite) return;
+      await start(t);
+      final h = await realPdf(t);
+      app.openViewer(ViewerSession(hash: h, title: 'Lecture 3.pdf'));
+      if (shape == 'right') app.movePanel(SidePanelKind.viewer, DockEdge.right);
+      if (shape == 'bottom') {
+        app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
+      }
+      await settle(t);
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/dock_pdf_$shape.png'));
+      app.cancelPendingSave();
+    });
+  }
 }
