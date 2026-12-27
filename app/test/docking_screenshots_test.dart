@@ -168,8 +168,10 @@ void main() {
 
   Future<void> settle(WidgetTester t) async {
     for (var i = 0; i < 40; i++) {
-      await t.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 150)));
+      // A picture harness: pdfium draws on its own isolate, nothing to poll.
+      await t.runAsync(() =>
+          // sleep-ok: no condition to wait for
+          Future<void>.delayed(const Duration(milliseconds: 150)));
       await t.pump(const Duration(milliseconds: 250));
     }
   }
