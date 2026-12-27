@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 import '../ui/dock_layout.dart';
+import 'viewer_session.dart';
 import 'diagram_follow.dart';
 import 'flow_magnet.dart';
 import 'chart_ops.dart';
@@ -222,7 +223,9 @@ enum SidePanelKind {
   // A lead marking a member's handed-in page: a mark for each question, then Send.
   marking,
   // What a lead said about a page of the member's, read by the member.
-  feedback;
+  feedback,
+  // A file being read, docked like the rest. Floating, it is not here.
+  viewer;
 
   // The names, which the toggle's tooltip and the panel's header both say,
   // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.
@@ -5539,6 +5542,46 @@ class AppState extends ChangeNotifier
     return DockEdge.right;
   }
 
+  /// The file open in the viewer, floating or docked, or null.
+  ViewerSession? viewer;
+
+  /// Where the viewer floats over the page area (logical pixels), or null until
+  /// it has been placed.
+  Rect? viewerRect;
+
+  /// True when a file is open and the viewer is a window over the page, not
+  /// docked.
+  bool get viewerFloating =>
+      viewer != null && !isPanelOpen(SidePanelKind.viewer);
+
+  /// Opens a file in the viewer. A viewer that is docked stays docked and
+  /// shows the new file; otherwise it floats.
+  void openViewer(ViewerSession s) {
+    viewer = s;
+    notifyListeners();
+  }
+
+  void closeViewer() {
+    if (viewer == null) return;
+    viewer = null;
+    dock.undock(SidePanelKind.viewer);
+    notifyListeners();
+  }
+
+  /// Takes the viewer off its edge and floats it where it was dropped.
+  void floatViewer(Rect rect) {
+    dock.undock(SidePanelKind.viewer);
+    viewerRect = rect;
+    notifyListeners();
+  }
+
+  /// Moves or resizes the floating viewer. Not saved: where it floats is
+  /// for this sitting.
+  void setViewerRect(Rect r) {
+    viewerRect = r;
+    refresh();
+  }
+
   /// Open [kind], replacing whatever held its edge. Idempotent.
   void showPanel(SidePanelKind kind) {
     if (isPanelOpen(kind)) {
@@ -5565,6 +5608,10 @@ class AppState extends ChangeNotifier
   /// Closes [kind], or the panel in use when none is named.
   void closePanel([SidePanelKind? kind]) {
     final k = kind ?? openPanel;
+    if (k == SidePanelKind.viewer) {
+      closeViewer();
+      return;
+    }
     if (k == null || dock.edgeOf(k) == null) return;
     dock.undock(k);
     if (_activePanel == k) _activePanel = null;
@@ -5573,6 +5620,12 @@ class AppState extends ChangeNotifier
 
   /// Moves [kind] to [edge] and shows it there, remembering the choice.
   void movePanel(SidePanelKind kind, DockEdge edge) {
+    // The page's three views are one slot; it moves as one.
+    if (pageOverviewKinds.contains(kind)) {
+      for (final o in pageOverviewKinds) {
+        if (o != kind) dock.undock(o);
+      }
+    }
     dock.dock(kind, edge);
     _activePanel = kind;
     _repo.setSetting('panelEdge.${kind.name}', edge.name);

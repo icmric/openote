@@ -744,6 +744,21 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
 - **Every state offers a next action** (the study-panel rule, adopted
   app-wide): a panel with nothing to show says what would put something there,
   with the affordance in reach.
+- **Docking** *(added 27 Dec 2026, the owner's "basically what VS Code has")*:
+  a panel docks on the left, the right or the bottom (`ui/dock_layout.dart`).
+  Each side edge holds one panel and the bottom holds tabs, so two side panels
+  and a bottom dock are open at most together. A panel opens where it was last
+  put, the right at first. Its icon is the handle: click it for Left, Right and
+  Bottom, or drag it toward an edge; the edge lights in the ink tint and it
+  docks on release. A window too narrow for the page beside the panels shows
+  only the one in use, as the bottom sheet. Page tags, links and outline are
+  still one slot.
+- **The viewer** is a panel that can also float: a window over the page,
+  dragged by its title bar and resized from any edge or corner. Dragged near the
+  right, left or bottom edge it lights that edge and docks as a panel; a docked
+  viewer dragged out by its icon and released in the middle floats again.
+  Where it floats is for the sitting, not saved. Narrower than 720 px it opens
+  as the bottom sheet.
 
 ## 7d. The shell's fixed regions *(added 2026-08-05 — normative)*
 

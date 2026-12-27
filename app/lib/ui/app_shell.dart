@@ -6,6 +6,7 @@
 library;
 
 import 'dock_layout.dart';
+import 'floating_viewer.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
@@ -1327,11 +1328,14 @@ class _AppShellState extends State<AppShell> {
         SidePanelKind.marking =>
           app.markingTarget == null ? null : MarkingPanel(app: app),
         SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
+        SidePanelKind.viewer =>
+          app.viewer == null ? null : DockedViewer(app: app),
       };
 
   /// Where the panel being dragged would dock, and where the pointer is, for the
   /// lit zone. Null when no drag is under way.
   final ValueNotifier<DockEdge?> _dragEdge = ValueNotifier<DockEdge?>(null);
+  Offset _lastDrag = Offset.zero;
 
   /// The shell's panels, each docked where it was put (style guide §7c). Beside
   /// the page while the page keeps at least [kPanelMinCanvas] beside them,
@@ -1386,6 +1390,7 @@ class _AppShellState extends State<AppShell> {
         onDragMove: sheet
             ? null
             : (p) {
+                _lastDrag = p;
                 _dragEdge.value =
                     dockEdgeAt(_dragAreaPoint(p), _dragArea());
               },
@@ -1394,7 +1399,14 @@ class _AppShellState extends State<AppShell> {
             : () {
                 final e = _dragEdge.value;
                 _dragEdge.value = null;
-                if (e != null) app.movePanel(kind, e);
+                if (e != null) {
+                  app.movePanel(kind, e);
+                } else if (kind == SidePanelKind.viewer) {
+                  // Let go out in the middle: the viewer comes off its edge and
+                  // floats there.
+                  app.floatViewer(viewerRectAt(
+                      _dragAreaPoint(_lastDrag), _dragArea()));
+                }
               },
         child: inUse
             ? PanelEntryFocus(
@@ -2149,6 +2161,7 @@ class _AppShellState extends State<AppShell> {
                           if (placed.right != null) placed.right!,
                         ],
                       )),
+                      FloatingViewer(app: app, zone: _dragEdge),
                       _DockZone(edge: _dragEdge),
                       ]),
                     ),
