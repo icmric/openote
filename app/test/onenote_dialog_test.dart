@@ -351,4 +351,50 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> paste(WidgetTester tester, String text) async {
+    await tester.enterText(find.byKey(const ValueKey('onenote-link')), text);
+    await tester.tap(find.byKey(const ValueKey('onenote-link-go')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a work or school link leads to that notebook, ticked',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    SecretStore.debugBackend!['onenote.graph.refresh'] = 'GOOD';
+    GraphAuth.debugTokenEndpoint =
+        (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
+    GraphClient.debugFetch = (url) async => (
+          200,
+          '{"id":"1-nb","displayName":"Physics 11"}',
+          <String, String>{}
+        );
+    await open(tester);
+    await paste(tester, 'https://school-my.sharepoint.com/:o:/g/personal/a/b');
+    expect(find.text('Physics 11'), findsOneWidget);
+    expect(find.byKey(const ValueKey('onenote-import')), findsOneWidget);
+  });
+
+  testWidgets('plain failures are said plainly', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    SecretStore.debugBackend!['onenote.graph.refresh'] = 'GOOD';
+    GraphAuth.debugTokenEndpoint =
+        (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
+    await open(tester);
+
+    await paste(tester, 'hello');
+    expect(find.textContaining('isn’t a OneNote link'), findsOneWidget);
+
+    await paste(tester, 'https://1drv.ms/o/c/abc/def');
+    expect(find.textContaining('aren’t ready yet'), findsOneWidget);
+
+    GraphClient.debugFetch = (_) async => (404, '', <String, String>{});
+    await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
+    expect(find.textContaining('couldn’t open that link'), findsOneWidget);
+
+    GraphClient.debugFetch =
+        (_) async => (401, '', <String, String>{});
+    await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
+    expect(find.textContaining('Sign in again'), findsOneWidget);
+  });
 }

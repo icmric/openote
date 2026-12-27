@@ -5336,6 +5336,25 @@ class LEn extends L {
   String get graphPageBack => 'You can close this tab and go back to Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'That isn’t a OneNote link. Paste the whole link.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft couldn’t open that link. It may have expired or you may not have access.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'That link needs a different kind of account. Use another account.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Links to personal notebooks aren’t ready yet. Use a file instead.';
+
+  @override
+  String get oneNoteLinkHint => 'Or paste a notebook link';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft said: $reason';
   }

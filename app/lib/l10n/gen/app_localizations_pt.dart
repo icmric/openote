@@ -5377,6 +5377,25 @@ class LPt extends L {
   String get graphPageBack => 'Você pode fechar esta aba e voltar ao Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Isso não é um link do OneNote. Cole o link inteiro.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'A Microsoft não conseguiu abrir esse link. Ele pode ter expirado ou você pode não ter acesso.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Esse link precisa de outro tipo de conta. Use outra conta.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Links para cadernos pessoais ainda não estão prontos. Use um arquivo.';
+
+  @override
+  String get oneNoteLinkHint => 'Ou cole o link de um caderno';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'A Microsoft disse: $reason';
   }

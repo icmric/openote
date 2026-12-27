@@ -37,6 +37,7 @@ import '../l10n/l10n.dart';
 import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
+import '../onenote/share_link.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
@@ -83,6 +84,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   /// start with, so nothing is merged unless asked.
   bool _asOne = false;
   final _mergeName = TextEditingController();
+  final _link = TextEditingController();
 
   @override
   void initState() {
@@ -97,6 +99,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     // the browser (an import started from here) is not touched.
     _auth.cancelSignIn();
     _mergeName.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -178,6 +181,54 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       return;
     }
     await _signIn();
+  }
+
+  /// **Import from a pasted link** (work or school notebooks).
+  ///
+  /// Signs in as usual when needed, asks Microsoft for the notebook at that
+  /// address, and then lands on the ordinary list screen with it ticked, so
+  /// everything after this is the one import that already exists. The link is
+  /// never logged or kept.
+  Future<void> _importLink() async {
+    final link = parseShareLink(_link.text);
+    if (link == null) {
+      _fail(GraphProblem.linkNotUnderstood.name, null);
+      return;
+    }
+    if (link.kind == ShareLinkKind.personal) {
+      // The file route for personal accounts is built and tested apart
+      // (share_files.dart) but not joined to the import yet.
+      _fail(GraphProblem.linkPersonalSoon.name, null);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _errorDetail = null;
+    });
+    try {
+      if (!_auth.hasStoredSignIn) await _auth.signIn();
+      if (!mounted) return;
+      final client =
+          GraphClient(token: _auth.accessToken, words: L.of(context));
+      try {
+        final nb = await client.notebookFromWebUrl(link.url.toString());
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _notebooks = [nb];
+          _picked
+            ..clear()
+            ..add(nb.id);
+        });
+      } finally {
+        client.close();
+      }
+    } on GraphException catch (e) {
+      _fail(e.message, e.details);
+    } on GraphAuthException catch (e) {
+      _fail(e.message, e.details);
+    }
   }
 
   void _useAnotherAccount() {
@@ -377,6 +428,27 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
             enabled: !_busy,
             onTap: _continue,
           ),
+          const SizedBox(height: OnoteSpace.x3),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('onenote-link'),
+                controller: _link,
+                enabled: !_busy,
+                onSubmitted: (_) => _importLink(),
+                decoration: InputDecoration(
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                    hintText: l.oneNoteLinkHint),
+              ),
+            ),
+            const SizedBox(width: OnoteSpace.x3),
+            OutlinedButton(
+              key: const ValueKey('onenote-link-go'),
+              onPressed: _busy ? null : _importLink,
+              child: Text(l.oneNoteImport),
+            ),
+          ]),
           if (_busy) _working(l.oneNoteCloudSigningIn),
           if (_error != null) _problem(),
         ],

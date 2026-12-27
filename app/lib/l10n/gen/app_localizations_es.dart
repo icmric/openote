@@ -5380,6 +5380,25 @@ class LEs extends L {
   String get graphPageBack => 'Puedes cerrar esta pestaña y volver a Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Eso no es un enlace de OneNote. Pega el enlace completo.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft no pudo abrir ese enlace. Puede haber caducado o puede que no tengas acceso.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Ese enlace necesita otro tipo de cuenta. Usa otra cuenta.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Los enlaces a cuadernos personales aún no están listos. Usa un archivo.';
+
+  @override
+  String get oneNoteLinkHint => 'O pega un enlace de cuaderno';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft dijo: $reason';
   }

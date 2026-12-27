@@ -7084,6 +7084,26 @@
   "@graphPageBack": {
     "description": "The browser page after signing in."
   },
+  "graphLinkNotUnderstood": "That isn’t a OneNote link. Paste the whole link.",
+  "@graphLinkNotUnderstood": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkNotOpenable": "Microsoft couldn’t open that link. It may have expired or you may not have access.",
+  "@graphLinkNotOpenable": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphWrongAccountKind": "That link needs a different kind of account. Use another account.",
+  "@graphWrongAccountKind": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkPersonalSoon": "Links to personal notebooks aren’t ready yet. Use a file instead.",
+  "@graphLinkPersonalSoon": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "oneNoteLinkHint": "Or paste a notebook link",
+  "@oneNoteLinkHint": {
+    "description": "OneNote window: hint in the field for a pasted notebook link."
+  },
   "graphMicrosoftSaid": "Microsoft said: {reason}",
   "@graphMicrosoftSaid": {
     "description": "A failed Microsoft sign-in, in Microsoft’s own words.",

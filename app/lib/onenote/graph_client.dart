@@ -300,6 +300,10 @@ class GraphClient {
   static Future<(int, String, Map<String, String>)> Function(String url)?
       debugFetch;
 
+  /// The body of the last POST, so a test can check what was sent.
+  @visibleForTesting
+  static String? debugLastPostBody;
+
   /// **How long any one request may take before it is abandoned.**
   ///
   /// Found by importing a real notebook twice: both runs stopped at exactly
@@ -425,6 +429,54 @@ class GraphClient {
               (r['lastModifiedDateTime'] as String?) ?? ''),
         ),
     ];
+  }
+
+  /// **Open a notebook from its link** (work or school accounts only).
+  ///
+  /// Microsoft's `GetNotebookFromWebUrl` takes the notebook's address and
+  /// returns the notebook, after which everything is the ordinary import. The
+  /// same `Notes.Read` permission is enough. It is documented as unsupported
+  /// for personal accounts, so a personal link never comes here.
+  ///
+  /// The link is sent as the request body only: never logged, never put in an
+  /// error's details.
+  Future<GraphNotebook> notebookFromWebUrl(String webUrl) async {
+    final (status, body, _) = await _fetch(
+        '$_base/notebooks/GetNotebookFromWebUrl',
+        postBody: jsonEncode({'webUrl': webUrl}));
+    if (status == 200) {
+      final Object? j;
+      try {
+        j = jsonDecode(body);
+      } on FormatException {
+        throw GraphException(GraphProblem.unreadableReply);
+      }
+      if (j is Map<String, dynamic> && j['id'] is String) {
+        final name = (j['displayName'] as String?)?.trim();
+        return GraphNotebook(
+          id: j['id'] as String,
+          name: name != null && name.isNotEmpty
+              ? name
+              : words.importUntitledNotebook,
+          lastModified:
+              DateTime.tryParse((j['lastModifiedDateTime'] as String?) ?? ''),
+        );
+      }
+      throw GraphException(GraphProblem.unreadableReply);
+    }
+    // 400 and 404 are how Microsoft says "no notebook at that address that
+    // you can open" (expired, removed, not shared with this account). A
+    // personal account asking is told so in the body.
+    if (status == 400 || status == 404) {
+      final lower = body.toLowerCase();
+      final personal = lower.contains('consumer') ||
+          lower.contains('personal microsoft account') ||
+          lower.contains('msa');
+      throw GraphException(personal
+          ? GraphProblem.wrongAccountKind
+          : GraphProblem.linkNotOpenable);
+    }
+    throw GraphException(_friendly(status));
   }
 
   /// Every section in a notebook, including those inside section groups.
@@ -942,8 +994,10 @@ class GraphClient {
   }
 
   /// One request, with the throttling retry Graph's OneNote endpoints need.
-  Future<(int, String, Map<String, String>)> _fetch(String url) async {
+  Future<(int, String, Map<String, String>)> _fetch(String url,
+      {String? postBody}) async {
     final fake = debugFetch;
+    if (postBody != null) debugLastPostBody = postBody;
     for (var attempt = 0;; attempt++) {
       _stopIfAsked();
       await _waitOutThrottle();
@@ -962,7 +1016,7 @@ class GraphClient {
       try {
         (status, body, headers) = await (fake != null
                 ? fake(url)
-                : _realFetch(url))
+                : _realFetch(url, postBody: postBody))
             .timeout(kRequestTimeout,
                 onTimeout: () => (_timedOut, '', <String, String>{}));
       } on SocketException catch (e) {
@@ -1050,12 +1104,19 @@ class GraphClient {
     }
   }
 
-  Future<(int, String, Map<String, String>)> _realFetch(String url) async {
+  Future<(int, String, Map<String, String>)> _realFetch(String url,
+      {String? postBody}) async {
     await _acquire();
     try {
       final t = await token();
-      final req = await _client.getUrl(Uri.parse(url));
+      final req = postBody == null
+          ? await _client.getUrl(Uri.parse(url))
+          : await _client.postUrl(Uri.parse(url));
       req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $t');
+      if (postBody != null) {
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(postBody));
+      }
       final res = await req.close().timeout(kRequestTimeout);
       final body =
           await res.transform(utf8.decoder).join().timeout(kRequestTimeout);

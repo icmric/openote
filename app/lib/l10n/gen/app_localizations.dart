@@ -8183,6 +8183,36 @@ abstract class L {
   /// **'You can close this tab and go back to Openote.'**
   String get graphPageBack;
 
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a OneNote link. Paste the whole link.'**
+  String get graphLinkNotUnderstood;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft couldn’t open that link. It may have expired or you may not have access.'**
+  String get graphLinkNotOpenable;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That link needs a different kind of account. Use another account.'**
+  String get graphWrongAccountKind;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Links to personal notebooks aren’t ready yet. Use a file instead.'**
+  String get graphLinkPersonalSoon;
+
+  /// OneNote window: hint in the field for a pasted notebook link.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste a notebook link'**
+  String get oneNoteLinkHint;
+
   /// A failed Microsoft sign-in, in Microsoft’s own words.
   ///
   /// In en, this message translates to:

@@ -57,4 +57,16 @@ enum GraphProblem {
 
   /// Microsoft's own words about a failed sign-in, carried in `details`.
   microsoftSaid,
+
+  /// What was pasted is not a OneNote link Openote can use.
+  linkNotUnderstood,
+
+  /// Microsoft would not open the link: expired, removed, or no access.
+  linkNotOpenable,
+
+  /// The link belongs to the other kind of account than the one signed in.
+  wrongAccountKind,
+
+  /// A link to a personal notebook, which this version cannot bring in yet.
+  linkPersonalSoon,
 }

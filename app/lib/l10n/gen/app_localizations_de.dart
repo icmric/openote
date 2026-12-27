@@ -5403,6 +5403,25 @@ class LDe extends L {
       'Du kannst diesen Tab schließen und zu Openote zurückkehren.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Das ist kein OneNote-Link. Füge den ganzen Link ein.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft konnte den Link nicht öffnen. Er ist vielleicht abgelaufen oder du hast keinen Zugriff.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Dieser Link braucht eine andere Art von Konto. Nimm ein anderes Konto.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Links zu privaten Notizbüchern sind noch nicht möglich. Nimm stattdessen eine Datei.';
+
+  @override
+  String get oneNoteLinkHint => 'Oder füge einen Notizbuch-Link ein';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft meldet: $reason';
   }

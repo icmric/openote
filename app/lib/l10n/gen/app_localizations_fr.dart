@@ -5397,6 +5397,25 @@ class LFr extends L {
       'Vous pouvez fermer cet onglet et revenir à Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Ce n’est pas un lien OneNote. Colle le lien entier.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft n’a pas pu ouvrir ce lien. Il a peut-être expiré ou tu n’y as pas accès.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Ce lien demande un autre type de compte. Utilise un autre compte.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Les liens vers des carnets personnels ne sont pas encore prêts. Utilise un fichier.';
+
+  @override
+  String get oneNoteLinkHint => 'Ou colle un lien de carnet';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft a répondu : $reason';
   }

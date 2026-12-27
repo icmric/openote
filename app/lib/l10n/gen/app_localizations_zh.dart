@@ -5095,6 +5095,21 @@ class LZh extends L {
   String get graphPageBack => '你可以关闭此标签页并返回 Openote。';
 
   @override
+  String get graphLinkNotUnderstood => '这不是 OneNote 链接。请粘贴完整的链接。';
+
+  @override
+  String get graphLinkNotOpenable => 'Microsoft 无法打开该链接。它可能已过期，或你没有访问权限。';
+
+  @override
+  String get graphWrongAccountKind => '该链接需要另一种账户。请换一个账户。';
+
+  @override
+  String get graphLinkPersonalSoon => '暂不支持个人笔记本的链接。请改用文件。';
+
+  @override
+  String get oneNoteLinkHint => '或粘贴笔记本链接';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft 回复：$reason';
   }

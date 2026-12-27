@@ -5392,6 +5392,25 @@ class LIt extends L {
       'Puoi chiudere questa scheda e tornare a Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Non è un link di OneNote. Incolla il link completo.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft non ha potuto aprire il link. Potrebbe essere scaduto o potresti non avere accesso.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Questo link richiede un altro tipo di account. Usa un altro account.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'I link ai quaderni personali non sono ancora pronti. Usa un file.';
+
+  @override
+  String get oneNoteLinkHint => 'Oppure incolla il link di un quaderno';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft ha risposto: $reason';
   }
