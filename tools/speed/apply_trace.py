@@ -10,8 +10,14 @@ s = open(main).read()
 if 'StartupTrace' in s:
     sys.exit(0)
 shutil.copy(trace, root + '/app/lib/core/startup_trace.dart')
-shutil.copy(trace.replace('core/startup_trace.dart', 'ui/speed_script.dart'),
-            root + '/app/lib/ui/speed_script.dart')
+import os
+# The window script needs the servers window and the navigator key; an older
+# checkout without them only gets the start-up lines.
+with_script = (os.path.exists(root + '/app/lib/ui/servers_dialog.dart')
+               and '_navigator' in s)
+if with_script:
+    shutil.copy(trace.replace('core/startup_trace.dart', 'ui/speed_script.dart'),
+                root + '/app/lib/ui/speed_script.dart')
 
 
 def put(old, new):
@@ -21,7 +27,8 @@ def put(old, new):
 
 
 put("import 'core/pen_buttons.dart';",
-    "import 'core/pen_buttons.dart';\nimport 'core/startup_trace.dart';\nimport 'ui/speed_script.dart';")
+    "import 'core/pen_buttons.dart';\nimport 'core/startup_trace.dart';"
+    + ("\nimport 'ui/speed_script.dart';" if with_script else ''))
 put("  WidgetsFlutterBinding.ensureInitialized();\n",
     "  StartupTrace.mark('main');\n  WidgetsFlutterBinding.ensureInitialized();\n")
 put("  runApp(OpenoteBoot(",
@@ -36,5 +43,6 @@ put("      final repo = await Repository.open();\n"
 put("      if (mounted) setState(() => _app = app);",
     "      if (mounted) setState(() => _app = app);\n"
     "      StartupTrace.markNextFrame('first frame with the notebook');\n"
-    "      if (SpeedScript.wanted) unawaited(SpeedScript.run(app, _navigator));")
+    + ("\n      if (SpeedScript.wanted) unawaited(SpeedScript.run(app, _navigator));"
+       if with_script else ''))
 open(main, 'w').write(s)
