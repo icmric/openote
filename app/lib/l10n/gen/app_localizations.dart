@@ -8207,6 +8207,24 @@ abstract class L {
   /// **'Links to personal notebooks aren’t ready yet. Use a file instead.'**
   String get graphLinkPersonalSoon;
 
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.'**
+  String get graphLinkNotPublic;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is missing the browser part Openote needs for links. Use a file instead.'**
+  String get graphNoBrowserComponent;
+
+  /// Shown after a link import when part of the notebook is not shared through the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.'**
+  String get oneNoteLinkPartHidden;
+
   /// OneNote window: hint in the field for a pasted notebook link.
   ///
   /// In en, this message translates to:

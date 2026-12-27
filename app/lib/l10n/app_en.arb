@@ -7100,6 +7100,18 @@
   "@graphLinkPersonalSoon": {
     "description": "A reason a OneNote link import did not work."
   },
+  "graphLinkNotPublic": "That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.",
+  "@graphLinkNotPublic": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphNoBrowserComponent": "This device is missing the browser part Openote needs for links. Use a file instead.",
+  "@graphNoBrowserComponent": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "oneNoteLinkPartHidden": "Some of this notebook isn’t shared through the link. Ask the owner to share all of it.",
+  "@oneNoteLinkPartHidden": {
+    "description": "Shown after a link import when part of the notebook is not shared through the link."
+  },
   "oneNoteLinkHint": "Or paste a notebook link",
   "@oneNoteLinkHint": {
     "description": "OneNote window: hint in the field for a pasted notebook link."

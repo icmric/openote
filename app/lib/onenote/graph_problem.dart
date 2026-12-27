@@ -69,4 +69,10 @@ enum GraphProblem {
 
   /// A link to a personal notebook, which this version cannot bring in yet.
   linkPersonalSoon,
+
+  /// The link asks for a sign-in, so it is not shared with anyone who has it.
+  linkNotPublic,
+
+  /// This device has no browser part to open a link with.
+  noBrowserComponent,
 }

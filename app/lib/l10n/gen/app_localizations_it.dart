@@ -5408,6 +5408,18 @@ class LIt extends L {
       'I link ai quaderni personali non sono ancora pronti. Usa un file.';
 
   @override
+  String get graphLinkNotPublic =>
+      'Questo link richiede un accesso. Chiedi a chi lo possiede di condividerlo con chiunque abbia il link, poi incollalo di nuovo.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'A questo dispositivo manca la parte di browser che Openote usa per i link. Usa invece un file.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Una parte di questo quaderno non è condivisa tramite il link. Chiedi a chi lo possiede di condividere tutto.';
+
+  @override
   String get oneNoteLinkHint => 'Oppure incolla il link di un quaderno';
 
   @override

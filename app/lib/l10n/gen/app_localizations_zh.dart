@@ -5107,6 +5107,15 @@ class LZh extends L {
   String get graphLinkPersonalSoon => '暂不支持个人笔记本的链接。请改用文件。';
 
   @override
+  String get graphLinkNotPublic => '该链接需要登录。请让所有者将其共享给任何拥有链接的人，然后再粘贴一次。';
+
+  @override
+  String get graphNoBrowserComponent => '此设备缺少 Openote 打开链接所需的浏览器组件。请改用文件。';
+
+  @override
+  String get oneNoteLinkPartHidden => '此笔记本的一部分没有通过链接共享。请让所有者共享全部内容。';
+
+  @override
   String get oneNoteLinkHint => '或粘贴笔记本链接';
 
   @override

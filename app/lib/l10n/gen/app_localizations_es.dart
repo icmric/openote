@@ -5396,6 +5396,18 @@ class LEs extends L {
       'Los enlaces a cuadernos personales aún no están listos. Usa un archivo.';
 
   @override
+  String get graphLinkNotPublic =>
+      'Ese enlace pide iniciar sesión. Pide a quien lo creó que lo comparta con cualquiera que tenga el enlace y vuelve a pegarlo.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'A este dispositivo le falta la parte del navegador que Openote necesita para los enlaces. Usa un archivo.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Una parte de este cuaderno no está compartida mediante el enlace. Pide a quien lo creó que lo comparta todo.';
+
+  @override
   String get oneNoteLinkHint => 'O pega un enlace de cuaderno';
 
   @override

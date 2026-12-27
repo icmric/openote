@@ -5419,6 +5419,18 @@ class LDe extends L {
       'Links zu privaten Notizbüchern sind noch nicht möglich. Nimm stattdessen eine Datei.';
 
   @override
+  String get graphLinkNotPublic =>
+      'Dieser Link verlangt eine Anmeldung. Bitte die Besitzerin oder den Besitzer, ihn für alle mit dem Link freizugeben, und füge ihn dann erneut ein.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'Auf diesem Gerät fehlt der Browser-Teil, den Openote für Links braucht. Nimm stattdessen eine Datei.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Ein Teil dieses Notizbuchs ist über den Link nicht freigegeben. Bitte die Besitzerin oder den Besitzer, alles freizugeben.';
+
+  @override
   String get oneNoteLinkHint => 'Oder füge einen Notizbuch-Link ein';
 
   @override

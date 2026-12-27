@@ -196,6 +196,8 @@ String graphProblemIn(L l, String stored, {String? details}) =>
       GraphProblem.linkNotOpenable => l.graphLinkNotOpenable,
       GraphProblem.wrongAccountKind => l.graphWrongAccountKind,
       GraphProblem.linkPersonalSoon => l.graphLinkPersonalSoon,
+      GraphProblem.linkNotPublic => l.graphLinkNotPublic,
+      GraphProblem.noBrowserComponent => l.graphNoBrowserComponent,
       null => stored,
     };
 

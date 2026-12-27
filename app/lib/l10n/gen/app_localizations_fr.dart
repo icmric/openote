@@ -5413,6 +5413,18 @@ class LFr extends L {
       'Les liens vers des carnets personnels ne sont pas encore prêts. Utilise un fichier.';
 
   @override
+  String get graphLinkNotPublic =>
+      'Ce lien demande une connexion. Demande au propriétaire de le partager avec toute personne qui a le lien, puis colle-le à nouveau.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'Il manque à cet appareil la partie navigateur dont Openote a besoin pour les liens. Utilise plutôt un fichier.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Une partie de ce carnet n’est pas partagée par le lien. Demande au propriétaire de tout partager.';
+
+  @override
   String get oneNoteLinkHint => 'Ou colle un lien de carnet';
 
   @override

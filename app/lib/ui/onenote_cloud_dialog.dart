@@ -37,6 +37,7 @@ import '../l10n/l10n.dart';
 import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
+import '../onenote/link_browser.dart';
 import '../onenote/share_files.dart';
 import '../onenote/share_import.dart';
 import '../onenote/share_link.dart';
@@ -59,6 +60,10 @@ Future<void> showOneNoteCloudDialog(BuildContext context, AppState app) =>
       builder: (_) => _OneNoteDialog(app: app),
     );
 
+/// A browser stand-in for tests.
+@visibleForTesting
+PublicLinkSession Function()? debugLinkSession;
+
 class _OneNoteDialog extends StatefulWidget {
   const _OneNoteDialog({required this.app});
   final AppState app;
@@ -71,6 +76,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   // The page the browser shows after signing in speaks the reader's language.
   late final _auth = GraphAuth(words: L.of(context));
   bool _busy = false;
+  bool _linkBusy = false;
   String? _error;
   String? _errorDetail;
 
@@ -167,6 +173,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     if (!mounted) return;
     setState(() {
       _busy = false;
+      _linkBusy = false;
       _error = graphProblemIn(L.of(context), problem, details: detail);
       _errorDetail = detail;
     });
@@ -185,88 +192,48 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     await _signIn();
   }
 
-  /// **Import from a pasted link** (work or school notebooks).
-  ///
-  /// Signs in as usual when needed, asks Microsoft for the notebook at that
-  /// address, and then lands on the ordinary list screen with it ticked, so
-  /// everything after this is the one import that already exists. The link is
-  /// never logged or kept.
+  /// **Import from a pasted link.** No sign-in: the link is opened as a guest
+  /// in a hidden browser window (see `link_browser.dart`), the notebook's
+  /// files come back, and the ordinary import takes over. A link that asks
+  /// for a sign-in is refused, never worked around. The link is never logged
+  /// or kept.
   Future<void> _importLink() async {
     final link = parseShareLink(_link.text);
     if (link == null) {
       _fail(GraphProblem.linkNotUnderstood.name, null);
       return;
     }
-    if (link.kind == ShareLinkKind.personal) {
-      await _importPersonalLink(link);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-      _errorDetail = null;
-    });
-    try {
-      if (!_auth.hasStoredSignIn) await _auth.signIn();
-      if (!mounted) return;
-      final client =
-          GraphClient(token: _auth.accessToken, words: L.of(context));
-      try {
-        final nb = await client.notebookFromWebUrl(link.url.toString());
-        if (!mounted) return;
-        setState(() {
-          _busy = false;
-          _notebooks = [nb];
-          _picked
-            ..clear()
-            ..add(nb.id);
-        });
-      } finally {
-        client.close();
-      }
-    } on GraphException catch (e) {
-      _fail(e.message, e.details);
-    } on GraphAuthException catch (e) {
-      // Said apart from the notebook call's own details, so a first run shows
-      // whether Microsoft refused the sign-in or the notebook.
-      // stays-english: technical detail, under Details (advanced) and in logs
-      _fail(e.message, 'sign-in step${e.details == null ? '' : ': ${e.details}'}');
-    }
-  }
-
-  /// A personal link: a separate, read-only file sign-in that is not
-  /// remembered, then the notebook's files, then the ordinary import.
-  Future<void> _importPersonalLink(ParsedShareLink link) async {
     final app = widget.app;
     final root = Navigator.of(context, rootNavigator: true).context;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final busyText = L.of(context).nbImportBusy;
+    final l = L.of(context);
     setState(() {
       _busy = true;
+      _linkBusy = true;
       _error = null;
       _errorDetail = null;
     });
-    ShareFilesClient? client;
+    final session = (debugLinkSession ?? WebviewPublicLink.new)();
     try {
-      final session = await _auth.signIn(
-          scopes: kShareFileScopes, remember: false);
+      final done = await importPublicLinkNotebook(app, session, link);
       if (!mounted) return;
-      client = ShareFilesClient(token: () async => session.accessToken);
-      final job = await importSharedPersonalNotebook(app, client, link);
-      if (!mounted) return;
-      if (job == null) {
-        setState(() => _busy = false);
-        messenger?.showToast(SnackBar(content: Text(busyText)));
+      if (done.job == null) {
+        setState(() {
+          _busy = false;
+          _linkBusy = false;
+        });
+        messenger?.showToast(SnackBar(content: Text(l.nbImportBusy)));
         return;
       }
       if (root.mounted) Navigator.of(context).pop();
+      if (done.hidden > 0) {
+        messenger?.showToast(SnackBar(content: Text(l.oneNoteLinkPartHidden)));
+      }
     } on ShareFilesException catch (e) {
+      _linkBusy = false;
       _fail(e.problem.name, null);
-    } on GraphAuthException catch (e) {
-      // stays-english: technical detail, under Details (advanced) and in logs
-      _fail(e.message, 'sign-in step${e.details == null ? '' : ': ${e.details}'}');
     } finally {
-      client?.close();
+      await session.close();
     }
   }
 
@@ -488,7 +455,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
               child: Text(l.oneNoteImport),
             ),
           ]),
-          if (_busy) _working(l.oneNoteCloudSigningIn),
+          if (_busy) _working(_linkBusy ? l.oneNoteCloudLoading : l.oneNoteCloudSigningIn),
           if (_error != null) _problem(),
         ],
       );

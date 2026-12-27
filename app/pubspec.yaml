@@ -9,6 +9,9 @@ environment:
   sdk: ">=3.4.0 <4.0.0"
 
 dependencies:
+  # Opens a pasted public OneNote link in the device's own browser engine (hidden).
+  # Pinned: read its native code before each upgrade.
+  desktop_webview_window: 0.4.3
   flutter:
     sdk: flutter
   # Translation (see docs/planning/v0.24-road-to-1.0.md §Languages). The

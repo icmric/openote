@@ -12,6 +12,10 @@ import 'package:openote/core/secret_store.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/onenote/graph_client.dart';
+import 'package:openote/onenote/graph_problem.dart';
+import 'package:openote/onenote/link_browser.dart';
+import 'package:openote/onenote/share_files.dart';
+import 'package:openote/onenote/share_import.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/onenote_cloud_dialog.dart';
@@ -358,63 +362,90 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a work or school link leads to that notebook, ticked',
+  tearDown(() => debugLinkSession = null);
+
+  testWidgets('a pasted link that is not a OneNote link is said plainly',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    SecretStore.debugBackend!['onenote.graph.refresh'] = 'GOOD';
-    GraphAuth.debugTokenEndpoint =
-        (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
-    GraphClient.debugFetch = (url) async => (
-          200,
-          '{"id":"1-nb","displayName":"Physics 11"}',
-          <String, String>{}
-        );
     await open(tester);
-    await paste(tester, 'https://school-my.sharepoint.com/:o:/g/personal/a/b');
-    expect(find.text('Physics 11'), findsOneWidget);
-    expect(find.byKey(const ValueKey('onenote-import')), findsOneWidget);
-  });
-
-  testWidgets('plain failures are said plainly', (tester) async {
-    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    SecretStore.debugBackend!['onenote.graph.refresh'] = 'GOOD';
-    GraphAuth.debugTokenEndpoint =
-        (body) async => (200, {'access_token': 'AT', 'expires_in': 3600});
-    await open(tester);
-
     await paste(tester, 'hello');
     expect(find.textContaining('isn’t a OneNote link'), findsOneWidget);
-
-    GraphClient.debugFetch = (_) async => (404, '', <String, String>{});
-    await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
-    expect(find.textContaining('couldn’t open that link'), findsOneWidget);
-
-    GraphClient.debugFetch =
-        (_) async => (401, '', <String, String>{});
-    await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
-    expect(find.textContaining('Sign in again'), findsOneWidget);
   });
 
-  testWidgets('a personal link asks for the file permission, not the OneNote one',
+  testWidgets('a link that asks for a sign-in is refused, not worked around',
       (tester) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    HttpOverrides.global = null;
-    String? asked;
-    final opened = Completer<void>();
-    GraphAuth.debugOpenBrowser = (url) async {
-      asked = Uri.parse(url).queryParameters['scope'];
-      opened.complete();
-      return false;
-    };
+    debugLinkSession = () => _FakeLink(fail: GraphProblem.linkNotPublic);
+    await open(tester);
+    await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
+    expect(find.textContaining('asks for a sign-in'), findsOneWidget);
+  });
+
+  testWidgets('a device with no browser part says so and offers the file',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    debugLinkSession = () => _FakeLink(fail: GraphProblem.noBrowserComponent);
+    await open(tester);
+    await paste(tester, 'https://1drv.ms/o/c/abc/def');
+    expect(find.textContaining('missing the browser part'), findsOneWidget);
+  });
+
+  testWidgets('a link with parts hidden still imports and says what is missing',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    debugParseOne = (bytes) async => {'ok': true, 'pages': <Object>[]};
+    addTearDown(() => debugParseOne = null);
+    final fake = _FakeLink(hidden: 4);
+    debugLinkSession = () => fake;
     await open(tester);
     await tester.enterText(find.byKey(const ValueKey('onenote-link')),
-        'https://1drv.ms/o/c/abc/def');
+        'https://x.sharepoint.com/:o:/g/a/b');
     await tester.tap(find.byKey(const ValueKey('onenote-link-go')));
-    await tester.runAsync(() => opened.future);
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.value());
-      await tester.pump(const Duration(milliseconds: 50));
+    // Real file reads happen outside the test clock.
+    for (var i = 0; i < 200 && !fake.finished.isCompleted; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 20));
     }
-    expect(asked, 'Files.Read');
+    expect(fake.finished.isCompleted, isTrue);
+    await tester.pumpAndSettle();
+    expect(fake.closed, isTrue, reason: 'the browser window is always closed');
+    expect(find.byKey(const ValueKey('onenote-link')), findsNothing,
+        reason: 'the window closes once the import has started');
+    expect(find.textContaining('isn’t shared through the link'), findsOneWidget);
   });
+}
+
+class _FakeLink implements PublicLinkSession {
+  _FakeLink({this.fail, this.hidden = 0});
+  final GraphProblem? fail;
+  final int hidden;
+  bool closed = false;
+  int closes = 0;
+  final finished = Completer<void>();
+
+  @override
+  Future<PublicNotebook> open(Uri link) async {
+    if (fail != null) throw ShareFilesException(fail!);
+    return PublicNotebook(
+        name: 'Physics',
+        hiddenItems: hidden,
+        files: const [
+          ShareFile(path: 'Intro.one', size: 3, downloadUrl: '')
+        ]);
+  }
+
+  @override
+  Future<void> download(PublicNotebook nb, Directory into,
+      {void Function(int done, int total)? onProgress}) async {
+    for (final f in nb.files) {
+      File('${into.path}/${f.path}').writeAsBytesSync([1, 2, 3]);
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    // The import closes once after the files are fetched and once at the end.
+    if (++closes >= 2 && !finished.isCompleted) finished.complete();
+  }
 }

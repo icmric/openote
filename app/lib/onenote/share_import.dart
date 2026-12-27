@@ -15,6 +15,7 @@ import '../export/import_job.dart';
 import '../export/onenote_import.dart' show parseOneStructured;
 import '../state/app_state.dart';
 import 'graph_problem.dart';
+import 'link_browser.dart';
 import 'share_files.dart';
 import 'share_link.dart';
 
@@ -83,4 +84,35 @@ Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir) async {
     throw ShareFilesException(GraphProblem.readFailed);
   }
   return jsonEncode({'ok': true, 'sections': sections, 'failed': failed});
+}
+
+/// **Bring in a notebook from a public link, with no sign-in.**
+///
+/// Opens the link in a hidden browser window, lists the notebook, fetches its
+/// `.one` files into a private temporary folder, reads them and hands the
+/// sections to the ordinary import. The window, its private profile and the
+/// folder are removed whatever happens. Returns the job and how many items the
+/// link did not show; the job is null when another import is running.
+Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
+  AppState app,
+  PublicLinkSession session,
+  ParsedShareLink link, {
+  void Function(int done, int total)? onProgress,
+}) async {
+  final dir = Directory.systemTemp.createTempSync('onote_share_');
+  try {
+    final nb = await session.open(link.url);
+    await session.download(nb, dir, onProgress: onProgress);
+    await session.close();
+    final json = await readSharedPackage(nb.asFiles, dir);
+    final job = ImportJob.startFromParsed(app, nb.name, json);
+    return (job: job, hidden: nb.hiddenItems);
+  } finally {
+    await session.close();
+    try {
+      dir.deleteSync(recursive: true);
+    } on Object {
+      // best effort; it is in the system temporary folder
+    }
+  }
 }

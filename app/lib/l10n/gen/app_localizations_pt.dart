@@ -5393,6 +5393,18 @@ class LPt extends L {
       'Links para cadernos pessoais ainda não estão prontos. Use um arquivo.';
 
   @override
+  String get graphLinkNotPublic =>
+      'Esse link pede um início de sessão. Peça a quem o criou que o partilhe com qualquer pessoa que tenha o link e cole-o de novo.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'Este dispositivo não tem a parte do navegador de que o Openote precisa para links. Use um ficheiro.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Uma parte deste caderno não está partilhada pelo link. Peça a quem o criou que partilhe tudo.';
+
+  @override
   String get oneNoteLinkHint => 'Ou cole o link de um caderno';
 
   @override

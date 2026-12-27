@@ -5352,6 +5352,18 @@ class LEn extends L {
       'Links to personal notebooks aren’t ready yet. Use a file instead.';
 
   @override
+  String get graphLinkNotPublic =>
+      'That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'This device is missing the browser part Openote needs for links. Use a file instead.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.';
+
+  @override
   String get oneNoteLinkHint => 'Or paste a notebook link';
 
   @override
