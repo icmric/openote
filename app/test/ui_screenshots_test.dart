@@ -26,9 +26,11 @@ import 'package:openote/model/chart.dart';
 import 'dart:async' show unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -324,11 +326,27 @@ void main() {
     return app;
   }
 
+  // 1 normally; 2 while the guide pictures are drawn, so they stay sharp on the website.
+  var guideScale = 1.0;
+
+  // The picture of [key] at [guideScale] pixels to a logical pixel, written where the golden would go. The golden
+  // comparer always draws at one, which is too soft for a picture on the website.
+  Future<void> saveScaled(WidgetTester t, GlobalKey key, String name) async {
+    final boundary =
+        t.renderObject(find.byKey(key)) as RenderRepaintBoundary;
+    await t.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: guideScale);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('test/goldens/$name.png')
+          .writeAsBytesSync(bytes!.buffer.asUint8List());
+    });
+  }
+
   Future<void> shot(WidgetTester tester, AppState app, Brightness b,
       String name,
       {OnoteAppearance? appearance, Size size = const Size(1440, 900)}) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size * guideScale;
+    tester.view.devicePixelRatio = guideScale;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
     await tester.pumpWidget(MaterialApp(
@@ -354,6 +372,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       await tester.pumpAndSettle();
     }
+    if (guideScale != 1) return saveScaled(tester, key, name);
     await expectLater(find.byKey(key), matchesGoldenFile('goldens/$name.png'));
   }
 
@@ -1624,8 +1643,8 @@ void main() {
     final pad = tablet
         ? const FakeViewPadding(top: 24, bottom: 16)
         : const FakeViewPadding(top: 36, bottom: 20);
-    t.view.physicalSize = size;
-    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = size * guideScale;
+    t.view.devicePixelRatio = guideScale;
     t.view.padding = pad;
     t.view.viewPadding = pad;
     addTearDown(t.view.reset);
@@ -1648,6 +1667,13 @@ void main() {
       if (act != null) {
         await act(t, app, t.element(find.byType(AppShell)));
         await t.pumpAndSettle();
+      }
+      if (guideScale != 1) {
+        await saveScaled(t, key, name);
+        // Let go of the page and then the app, so no timer of it outlives the test.
+        await t.pumpWidget(const SizedBox());
+        app.dispose();
+        return;
       }
       await expectLater(find.byKey(key), matchesGoldenFile('goldens/$name.png'));
     } finally {
@@ -2692,37 +2718,44 @@ void main() {
     'server-setup-about', 'server-setup-recovery', 'server-setup-ready',
     'server-finish', 'server-updates', 'server-signin-settings', 'servers',
     'share', 'share-more', 'diagram', 'diagram-search', 'layout-save',
-    'layout-new-notebook', 'server-join', 'server-people', 'add-device',
+    'layout-new-notebook', 'server-join', 'server-people', 'add-device', 'server-address',
     'add-device-list'
   ]) {
-    testWidgets('guidepic $k', (t) async {
-      if (!_enabled) return markTestSkipped('x');
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      // As in a release: the Class layout is parked.
-      final was = Features.classes;
-      if (k == 'layout-new-notebook') Features.classes = false;
-      try {
-        for (final b in Brightness.values) {
+    for (final b in Brightness.values) {
+      testWidgets('guidepic $k ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('x');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        // As in a release: the Class layout is parked.
+        final was = Features.classes;
+        guideScale = 2;
+        if (k == 'layout-new-notebook') Features.classes = false;
+        try {
           await device(t, 'guidepic_${k}_${b.name}', const Size(1366, 768),
               b: b, touch: false, act: dialogs[k], more: const []);
+        } finally {
+          Features.classes = was;
+          guideScale = 1;
         }
-      } finally {
-        Features.classes = was;
-      }
-    });
+      });
+    }
   }
   // Panels: tags on the right, the planner along the bottom.
   for (final b in Brightness.values) {
-    testWidgets('guidepic panels ${b.name}', (t) => run(t, 'guidepic_panels_${b.name}',
-        brightness: b, arrange: (a) {
-          a.movePanel(SidePanelKind.tags, DockEdge.right);
-          a.movePanel(SidePanelKind.planner, DockEdge.bottom);
-        }));
+    testWidgets('guidepic panels ${b.name}', (t) async {
+      guideScale = 2;
+      addTearDown(() => guideScale = 1);
+      await run(t, 'guidepic_panels_${b.name}', brightness: b, arrange: (a) {
+        a.movePanel(SidePanelKind.tags, DockEdge.right);
+        a.movePanel(SidePanelKind.planner, DockEdge.bottom);
+      });
+    });
   }
   for (final k in const ['guide-export','guide-bin','versions-page','add-notebook-import','onenote','sync-backup','restore-backup']) {
     testWidgets('guidepic $k', (t) async {
       if (!_enabled) return markTestSkipped('x');
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      guideScale = 2;
+      addTearDown(() => guideScale = 1);
       for (final b in Brightness.values) {
         await device(t, 'guidepic_${k}_${b.name}', const Size(1366, 768), b: b,
             touch: false, act: dialogs[k], more: const []);

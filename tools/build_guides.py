@@ -30,6 +30,7 @@ DOCS = ROOT / 'docs' / 'website'
 SITE = ROOT / 'site' / 'guides'
 ORIGIN = 'https://openote.org'
 
+PIC_SCALE = json.loads((DOCS / 'pictures.json').read_text(encoding='utf-8')).get('scale', 1)
 MANIFEST = json.loads((DOCS / 'guides.json').read_text(encoding='utf-8'))
 PAGES = MANIFEST['pages']
 SECTIONS = MANIFEST['sections']
@@ -50,6 +51,7 @@ def img(m):
     if not light.exists():
         raise SystemExit(f'missing picture {light}')
     w, h = Image.open(light).size
+    w, h = round(w / PIC_SCALE), round(h / PIC_SCALE)
     src = f'/guides/img/{name}-light.webp'
     tag = f'<img class="shot" src="{src}" width="{w}" height="{h}" loading="lazy" decoding="async" alt="{esc(alt)}">'
     if dark.exists():

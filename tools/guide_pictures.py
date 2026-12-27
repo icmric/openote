@@ -25,6 +25,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 GOLD = ROOT / 'app' / 'test' / 'goldens'
 OUT = ROOT / 'site' / 'guides' / 'img'
 SPEC = json.loads((ROOT / 'docs' / 'website' / 'pictures.json').read_text())
+# The screenshots are drawn at this many pixels to a CSS pixel; boxes and marks in the spec are in CSS pixels.
+S = SPEC.get('scale', 1)
 FONT = ROOT / 'app' / 'assets' / 'fonts' / 'inter' / 'Inter-Bold.ttf'
 INK = {'light': (91, 91, 230), 'dark': (123, 127, 238)}
 ON_INK = {'light': (255, 255, 255), 'dark': (23, 22, 28)}
@@ -44,21 +46,21 @@ def auto_box(im):
                 last, run = i, 0
             else:
                 run += 1
-                if run > 24:
+                if run > 24 * S:
                     break
             i += step
         return last
     ls, rs = [], []
-    for yy in range(max(cy - 260, 0), min(cy + 260, h), 3):
-        sx = next((x for x in range(cx, cx + 200) if same(x, yy)), None)
+    for yy in range(max(cy - 260 * S, 0), min(cy + 260 * S, h), 3 * S):
+        sx = next((x for x in range(cx, cx + 200 * S) if same(x, yy)), None)
         if sx is None:
             continue
         ls.append(edge(sx, -1, w, lambda i: (i, yy)))
         rs.append(edge(sx, 1, w, lambda i: (i, yy)))
     left, right = min(ls), max(rs)
     ts, bs = [], []
-    for xx in (left + 8, right - 8, left + 20, right - 20):
-        sy = next((y for y in range(cy, cy + 200) if same(xx, y)), cy)
+    for xx in (left + 8 * S, right - 8 * S, left + 20 * S, right - 20 * S):
+        sy = next((y for y in range(cy, cy + 200 * S) if same(xx, y)), cy)
         ts.append(edge(sy, -1, h, lambda i: (xx, i)))
         bs.append(edge(sy, 1, h, lambda i: (xx, i)))
     return (left, min(ts), right + 1, max(bs) + 1)
@@ -67,10 +69,10 @@ def auto_box(im):
 def mark(im, n, x, y, mode):
     """A numbered dot, in ink, with a halo so it reads on any picture."""
     d = ImageDraw.Draw(im, 'RGBA')
-    r = 13
+    r = 13 * S
     d.ellipse((x - r - 3, y - r - 3, x + r + 3, y + r + 3), fill=(255, 255, 255, 235) if mode == 'light' else (30, 29, 36, 235))
     d.ellipse((x - r, y - r, x + r, y + r), fill=INK[mode] + (255,))
-    f = ImageFont.truetype(str(FONT), 15)
+    f = ImageFont.truetype(str(FONT), 15 * S)
     t = str(n)
     box = d.textbbox((0, 0), t, font=f)
     d.text((x - (box[2] + box[0]) / 2, y - (box[3] + box[1]) / 2), t, font=f, fill=ON_INK[mode] + (255,))
@@ -78,15 +80,15 @@ def mark(im, n, x, y, mode):
 
 def make(p, mode, box):
     im = Image.open(GOLD / f'guidepic_{p["golden"]}_{mode}.png').convert('RGB')
-    box = box or (tuple(p['box']) if p.get('box') != 'auto' else auto_box(im))
+    box = box or (tuple(v * S for v in p['box']) if p.get('box') != 'auto' else auto_box(im))
     c = im.crop(box).convert('RGBA')
-    r = p.get('round', 12)
+    r = p.get('round', 12) * S
     if r:
         m = Image.new('L', (c.width * 4, c.height * 4), 0)
         ImageDraw.Draw(m).rounded_rectangle((0, 0, c.width * 4 - 1, c.height * 4 - 1), r * 4, fill=255)
         c.putalpha(m.resize(c.size, Image.LANCZOS))
     for k in p.get('marks', []):
-        mark(c, k['n'], k['x'], k['y'], mode)
+        mark(c, k['n'], k['x'] * S, k['y'] * S, mode)
     return c, box
 
 

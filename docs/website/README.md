@@ -47,6 +47,10 @@ list in `app/test/ui_screenshots_test.dart`, add it to `pictures.json`, then:
     cd app && ONOTE_SCREENSHOTS=1 flutter test test/ui_screenshots_test.dart --update-goldens --name "guidepic"
     cd .. && python tools/guide_pictures.py
 
+The screenshots are drawn at two pixels to a CSS pixel (`guideScale` in the test, `"scale": 2` in
+`pictures.json`), so they stay sharp on the page. Boxes and marks in `pictures.json` are in CSS pixels.
+The PDF viewer cannot be drawn under `flutter test` (pdfium does not run there), so it has no picture.
+
 ## Making them live (with the server release)
 
 1. Remove the `guides` line from `site/.assetsignore`, and add `sitemap-guides.xml`'s addresses to
