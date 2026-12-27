@@ -15,6 +15,7 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/dock_layout.dart';
+import 'package:openote/ui/pdf_viewer_pane.dart';
 
 import 'support/pdfium.dart';
 import 'support/sqlite.dart';
@@ -111,6 +112,9 @@ void main() {
     expect(r1.topLeft, r0.topLeft);
 
     // Drag the title to the right edge: it docks there.
+    final kept = app.viewer!.controls;
+    expect(kept, isA<ViewerControls>());
+    (kept as ViewerControls).searching = true;
     final g = await t.startGesture(t.getCenter(title));
     await g.moveTo(const Offset(1600, 300));
     await g.moveTo(const Offset(1790, 300));
@@ -120,6 +124,9 @@ void main() {
     expect(app.dock.edgeOf(SidePanelKind.viewer), DockEdge.right);
     expect(app.viewerFloating, isFalse);
     expect(title, findsNothing);
+    expect(identical(app.viewer!.controls, kept), isTrue,
+        reason: 'the same document, zoom and find come with it');
+    expect(kept.searching, isTrue);
 
     // Drag its icon out into the middle: it floats again.
     final handle = find.byKey(const ValueKey('panel-move'));

@@ -5584,12 +5584,14 @@ class AppState extends ChangeNotifier
   /// Opens a file in the viewer. A viewer that is docked stays docked and
   /// shows the new file; otherwise it floats.
   void openViewer(ViewerSession s) {
+    if (viewer != s) viewer?.release?.call();
     viewer = s;
     notifyListeners();
   }
 
   void closeViewer() {
     if (viewer == null) return;
+    viewer!.release?.call();
     viewer = null;
     dock.undock(SidePanelKind.viewer);
     notifyListeners();
@@ -5597,6 +5599,7 @@ class AppState extends ChangeNotifier
 
   /// Takes the viewer off its edge and floats it where it was dropped.
   void floatViewer(Rect rect) {
+    viewer?.beforeMove?.call();
     dock.undock(SidePanelKind.viewer);
     viewerRect = rect;
     notifyListeners();
@@ -5647,6 +5650,7 @@ class AppState extends ChangeNotifier
 
   /// Moves [kind] to [edge] and shows it there, remembering the choice.
   void movePanel(SidePanelKind kind, DockEdge edge) {
+    if (kind == SidePanelKind.viewer) viewer?.beforeMove?.call();
     // The page's three views are one slot; it moves as one.
     if (pageOverviewKinds.contains(kind)) {
       for (final o in pageOverviewKinds) {

@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../l10n/l10n.dart';
@@ -32,8 +35,47 @@ class ViewerControls extends ChangeNotifier {
   final TextEditingController query = TextEditingController();
   bool searching = false;
 
+  /// The zoom last read, so a viewer that moves comes back as it was.
+  double? zoom;
+
+  /// A picture of the pages from just before the viewer moved, held in place
+  /// until the new pages have drawn so nothing flashes blank.
+  ui.Image? snapshot;
+  /// Where the pages are drawn now (not a global key: a pane sliding out of
+  /// one edge can still be alive beside the one sliding into another).
+  BuildContext? paneContext;
+  Timer? _clear;
+  bool _gone = false;
+
   void attach(PdfViewerController c) {
     searcher ??= PdfTextSearcher(c)..addListener(notifyListeners);
+    c.addListener(() {
+      if (c.isReady) zoom = c.currentZoom;
+    });
+    // The pages draw within a moment of being ready; then the picture goes.
+    _clear?.cancel();
+    if (snapshot != null) {
+      _clear = Timer(const Duration(milliseconds: 450), () {
+        if (_gone) return;
+        snapshot?.dispose();
+        snapshot = null;
+        notifyListeners();
+      });
+    }
+  }
+
+  /// Keeps a picture of the pages as they are now. Called just before a move.
+  void capture() {
+    final box = paneContext?.findRenderObject();
+    if (box is! RenderRepaintBoundary || !box.attached) return;
+    box.toImage(pixelRatio: 1).then((img) {
+      if (_gone) {
+        img.dispose();
+        return;
+      }
+      snapshot?.dispose();
+      snapshot = img;
+    }, onError: (_) {});
   }
 
   void startSearch() {
@@ -53,6 +95,9 @@ class ViewerControls extends ChangeNotifier {
 
   @override
   void dispose() {
+    _gone = true;
+    _clear?.cancel();
+    snapshot?.dispose();
     searcher?.dispose();
     query.dispose();
     page.dispose();
@@ -79,20 +124,34 @@ class ViewerHost extends StatefulWidget {
 }
 
 class _ViewerHostState extends State<ViewerHost> {
-  late final ViewerControls _controls =
-      ViewerControls(widget.session, widget.bytes);
+  late final ViewerControls _controls = _make();
 
-  @override
-  void dispose() {
-    _controls.dispose();
-    super.dispose();
+  /// Kept on the session, not here, so moving the viewer between floating and
+  /// docked (a new host each time) keeps the open document, zoom and find.
+  ViewerControls _make() {
+    final s = widget.session;
+    final have = s.controls;
+    if (have is ViewerControls) return have;
+    final c = ViewerControls(s, widget.bytes);
+    s.controls = c;
+    s.beforeMove = c.capture;
+    s.release = () {
+      s.controls = null;
+      s.beforeMove = null;
+      s.release = null;
+      c.dispose();
+    };
+    return c;
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-        context,
-        ViewerActions(controls: _controls),
-        PdfViewerPane(controls: _controls),
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _controls,
+        builder: (context, _) => widget.builder(
+          context,
+          ViewerActions(controls: _controls),
+          PdfViewerPane(controls: _controls),
+        ),
       );
 }
 
@@ -196,6 +255,22 @@ class PdfViewerPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final snap = controls.snapshot;
+    return Stack(fit: StackFit.expand, children: [
+      _Capture(controls: controls, child: RepaintBoundary(child: _panes())),
+      // The last picture, until the new pages are drawn.
+      if (snap != null)
+        IgnorePointer(
+          child: RawImage(
+              image: snap,
+              fit: BoxFit.none,
+              alignment: Alignment.topLeft,
+              scale: 1),
+        ),
+    ]);
+  }
+
+  Widget _panes() {
     return LayoutBuilder(builder: (context, c) {
       final strip = c.maxWidth >= _stripFrom;
       return Row(children: [
@@ -227,8 +302,11 @@ class PdfViewerPane extends StatelessWidget {
           (canvas, pageRect, page) => controls.searcher
               ?.pageTextMatchPaintCallback(canvas, pageRect, page),
         ],
-        calculateInitialZoom:
-            wide ? (document, controller, fitZoom, coverZoom) => fitZoom : null,
+        calculateInitialZoom: controls.zoom != null
+            ? (document, controller, fitZoom, coverZoom) => controls.zoom!
+            : wide
+                ? (document, controller, fitZoom, coverZoom) => fitZoom
+                : null,
         onPageChanged: (n) {
           controls.session.page = (n ?? 1) - 1;
           controls.page.value = n ?? 1;
@@ -278,6 +356,35 @@ class PdfViewerPane extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tells [controls] where the pages are, so a picture can be taken of them.
+class _Capture extends StatefulWidget {
+  const _Capture({required this.controls, required this.child});
+  final ViewerControls controls;
+  final Widget child;
+
+  @override
+  State<_Capture> createState() => _CaptureState();
+}
+
+class _CaptureState extends State<_Capture> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controls.paneContext = context;
+  }
+
+  @override
+  void dispose() {
+    if (widget.controls.paneContext == context) {
+      widget.controls.paneContext = null;
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// A column of small pages down the side: see where you are, jump to any page.

@@ -234,6 +234,9 @@ void main() {
         const Offset(1590, 450), 50,
         pdf: true);
     await hold(t, 70, pdf: true);
+    // And on to the bottom: the pages should not go blank on the way.
+    app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
+    await hold(t, 70, pdf: true);
     app.cancelPendingSave();
   });
 }
