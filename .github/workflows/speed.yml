@@ -56,6 +56,11 @@ jobs:
             python3 branch/tools/speed/apply_trace.py $d branch/app/lib/core/startup_trace.dart
           done
 
+      - name: Time one disk confirmation and one save
+        run: |
+          cd branch/app && flutter pub get >/dev/null
+          { echo "### $RUNNER_OS: disk and save cost"; echo '```'; flutter test test/save_cost_probe_test.dart 2>&1 | grep SAVECOST; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Build each, make a big notebook, time the starts
         env:
           RUNS: ${{ inputs.runs || '12' }}
