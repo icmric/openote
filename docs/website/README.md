@@ -49,7 +49,8 @@ list in `app/test/ui_screenshots_test.dart`, add it to `pictures.json`, then:
 
 The screenshots are drawn at two pixels to a CSS pixel (`guideScale` in the test, `"scale": 2` in
 `pictures.json`), so they stay sharp on the page. Boxes and marks in `pictures.json` are in CSS pixels.
-The PDF viewer cannot be drawn under `flutter test` (pdfium does not run there), so it has no picture.
+The PDF viewer pictures come from `test/docking_screenshots_test.dart` (`ONOTE_SCALE=2`), which needs libpdfium.so in
+`<flutter>/bin/cache/artifacts/engine/linux-x64/lib/`. Copy them to `guidepic_pdf-floating_light.png` and so on.
 
 ## Making them live (with the server release)
 
@@ -70,4 +71,3 @@ here is ticked.** Do the step, then delete the line.
 - [ ] The recovery code window (Manage, Add notebook, Set up a server, Use a recovery code)
 - [ ] A view link that opens in a browser without asking for a name
 - [ ] Stop sharing
-- [ ] Panels and the PDF viewer: retake the pictures once the drop highlight is merged

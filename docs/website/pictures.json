@@ -206,6 +206,28 @@
    "name": "layout-new-notebook",
    "golden": "layout-new-notebook",
    "box": "auto"
+  },
+  {
+   "name": "pdf-floating",
+   "golden": "pdf-floating",
+   "box": [
+    576,
+    125,
+    1336,
+    850
+   ],
+   "round": 10
+  },
+  {
+   "name": "pdf-docked",
+   "golden": "pdf-right",
+   "box": [
+    1137,
+    95,
+    1600,
+    880
+   ],
+   "round": 0
   }
  ]
 }

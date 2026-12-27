@@ -7,8 +7,10 @@
 // (see support/pdfium.dart); the window around it is real.
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -55,6 +57,8 @@ Future<void> _loadFonts() async {
 
 void main() {
   final on = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
+  // ONOTE_SCALE=2 draws the pictures at two pixels to a logical pixel, for the website's guides.
+  final scale = double.tryParse(Platform.environment['ONOTE_SCALE'] ?? '') ?? 1.0;
   var haveSqlite = false;
   setUpAll(() async {
     haveSqlite = initSqliteForTests();
@@ -105,8 +109,8 @@ void main() {
       } catch (_) {}
     });
     app.markOnboardingSeen();
-    t.view.physicalSize = const Size(1600, 900);
-    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1600, 900) * scale;
+    t.view.devicePixelRatio = scale;
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(
       localizationsDelegates: kOnoteLocalizations,
@@ -119,6 +123,22 @@ void main() {
     ));
     await t.pump(const Duration(milliseconds: 900));
     await t.pumpAndSettle();
+  }
+
+  // The picture at [scale], written where the golden would go (the golden comparer always draws at one).
+  Future<void> save(WidgetTester t, String name) async {
+    if (scale == 1) {
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/$name.png'));
+      return;
+    }
+    final boundary = t.renderObject(find.byKey(key)) as RenderRepaintBoundary;
+    await t.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: scale);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('test/goldens/$name.png')
+          .writeAsBytesSync(bytes!.buffer.asUint8List());
+    });
   }
 
   Future<void> shot(WidgetTester t, String name) async {
@@ -203,10 +223,7 @@ void main() {
           app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
         }
         await settle(t);
-        await expectLater(
-            find.byKey(key),
-            matchesGoldenFile(
-                'goldens/dock_pdf_$shape${dark ? '_dark' : ''}.png'));
+        await save(t, 'dock_pdf_$shape${dark ? '_dark' : ''}');
         app.cancelPendingSave();
       });
     }
