@@ -24,7 +24,6 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/dock_layout.dart';
-import 'package:openote/ui/pdf_viewer_pane.dart';
 
 import 'support/sqlite.dart';
 
@@ -182,7 +181,7 @@ void main() {
 
   testWidgets('the film', (t) async {
     if (!on || !haveSqlite) return;
-    Directory(out!).createSync(recursive: true);
+    Directory(out).createSync(recursive: true);
     await start(t);
     await hold(t, 30);
 
