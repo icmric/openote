@@ -21,12 +21,14 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/off_thread.dart';
 import '../core/platform_open.dart';
 import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/git_sync.dart' show isSshRemote;
 import '../store/media_gc.dart' show VideoSweep;
+import '../store/workspace_fs.dart' show workspaceIsOnDisk;
 import '../store/repository.dart' show ContainerDemotion;
 import '../sync/cloud_folders.dart';
 import '../sync/github_api.dart';
@@ -2195,6 +2197,17 @@ IconData _iconFor(CloudKind k) => switch (k) {
 ///
 /// [searchIn] replaces the detected folders, for tests — the real ones are
 /// this machine's actual Drive and OneDrive, which no test may write into.
+/// [findExistingNotebooks] without holding up the window: the folders are read
+/// on another thread. Under test it runs in place, so a test that pumps frames
+/// sees the answer without waiting for a thread.
+Future<List<({String name, String path, CloudFolder folder})>>
+    findExistingNotebooksOffThread({required List<CloudFolder> searchIn}) {
+  if (!workspaceIsOnDisk || Platform.environment['FLUTTER_TEST'] != null) {
+    return Future.value(findExistingNotebooks(searchIn: searchIn));
+  }
+  return offThread(() => findExistingNotebooks(searchIn: searchIn));
+}
+
 List<({String name, String path, CloudFolder folder})> findExistingNotebooks({
   List<CloudFolder>? searchIn,
 }) {

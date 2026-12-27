@@ -117,7 +117,11 @@ class _NotebookManagerState extends State<_NotebookManager> {
   Set<String> get _skipped =>
       {...((app.settingValue(_lookSkipKey) as List?) ?? const []).whereType<String>()};
 
-  void _look() {
+  /// Looks through the cloud folders for notebooks that are not on this
+  /// device. Reading folders is disk work, and on a cloud drive it can be
+  /// slow, so it runs off the window's thread and the list fills in when it
+  /// is done; the manager is already open and usable meanwhile.
+  Future<void> _look() async {
     if (!mounted) return;
     List<_Found> found;
     try {
@@ -130,13 +134,15 @@ class _NotebookManagerState extends State<_NotebookManager> {
           p.normalize(n.logDirPath),
         ]
       };
-      found = findExistingNotebooks(searchIn: roots)
+      final all = await findExistingNotebooksOffThread(searchIn: roots);
+      found = all
           .where((f) => !mine.contains(p.normalize(f.path)) &&
               !mine.contains(p.normalize('${p.withoutExtension(f.path)}.onotebook')))
           .toList();
     } catch (_) {
       found = const [];
     }
+    if (!mounted) return;
     setState(() => _found = found);
   }
 
