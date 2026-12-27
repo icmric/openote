@@ -107,72 +107,76 @@ class ViewerActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.surfaces;
     final l = L.of(context);
-    return Flexible(
-      child: ListenableBuilder(
-        listenable: controls,
-        builder: (context, _) {
-          final c = controls;
-          if (c.searching) {
-            final shown = c.searcher?.matches.length ?? 0;
-            final at = (c.searcher?.currentIndex ?? -1) + 1;
-            return Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
-                  child: TextField(
-                    controller: c.query,
-                    autofocus: true,
-                    style: OnoteType.small,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: l.barFindOnPage,
-                      border: InputBorder.none,
+    return ListenableBuilder(
+      listenable: controls,
+      builder: (context, _) {
+        final c = controls;
+        if (c.searching) {
+          final shown = c.searcher?.matches.length ?? 0;
+          final at = (c.searcher?.currentIndex ?? -1) + 1;
+          // Takes the room the title can spare, at the right.
+          return Expanded(
+              flex: 2,
+              child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: TextField(
+                          controller: c.query,
+                          autofocus: true,
+                          style: OnoteType.small,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: l.barFindOnPage,
+                            border: InputBorder.none,
+                          ),
+                          onChanged: (v) => c.searcher?.startTextSearch(v),
+                          onSubmitted: (_) => c.searcher?.goToNextMatch(),
+                        ),
+                      ),
                     ),
-                    onChanged: (v) => c.searcher?.startTextSearch(v),
-                    onSubmitted: (_) => c.searcher?.goToNextMatch(),
-                  ),
-                ),
-              ),
-              if (c.query.text.isNotEmpty)
-                Text('$at/$shown',
-                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
+                    if (c.query.text.isNotEmpty)
+                      Text('$at/$shown',
+                          style: OnoteType.caption
+                              .copyWith(color: s.textSecondary)),
+                    IconTap(
+                        icon: Icons.keyboard_arrow_up,
+                        label: l.viewerPrevious,
+                        onPressed: () => c.searcher?.goToPrevMatch()),
+                    IconTap(
+                        icon: Icons.keyboard_arrow_down,
+                        label: l.commonNext,
+                        onPressed: () => c.searcher?.goToNextMatch()),
+                    IconTap(
+                        icon: Icons.close,
+                        label: l.commonClose,
+                        onPressed: c.closeSearch),
+                  ])));
+        }
+        return Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
               IconTap(
-                  icon: Icons.keyboard_arrow_up,
-                  label: l.viewerPrevious,
-                  onPressed: () => c.searcher?.goToPrevMatch()),
+                  icon: Icons.remove,
+                  label: l.viewerZoomOut,
+                  onPressed: () => c.controller.zoomDown()),
               IconTap(
-                  icon: Icons.keyboard_arrow_down,
-                  label: l.commonNext,
-                  onPressed: () => c.searcher?.goToNextMatch()),
+                  icon: Icons.add,
+                  label: l.viewerZoomIn,
+                  onPressed: () => c.controller.zoomUp()),
               IconTap(
-                  icon: Icons.close,
-                  label: l.commonClose,
-                  onPressed: c.closeSearch),
+                  icon: Icons.fit_screen_outlined,
+                  label: l.windowWholePage,
+                  onPressed: c.wholePage),
+              IconTap(
+                  icon: Icons.search,
+                  label: l.barFindOnPage,
+                  onPressed: c.startSearch),
             ]);
-          }
-          return Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconTap(
-                    icon: Icons.remove,
-                    label: l.viewerZoomOut,
-                    onPressed: () => c.controller.zoomDown()),
-                IconTap(
-                    icon: Icons.add,
-                    label: l.viewerZoomIn,
-                    onPressed: () => c.controller.zoomUp()),
-                IconTap(
-                    icon: Icons.fit_screen_outlined,
-                    label: l.windowWholePage,
-                    onPressed: c.wholePage),
-                IconTap(
-                    icon: Icons.search,
-                    label: l.barFindOnPage,
-                    onPressed: c.startSearch),
-              ]);
-        },
-      ),
+      },
     );
   }
 }
@@ -220,8 +224,8 @@ class PdfViewerPane extends StatelessWidget {
           controls.attach(controller);
         },
         pagePaintCallbacks: [
-          (canvas, pageRect, page) =>
-              controls.searcher?.pageTextMatchPaintCallback(canvas, pageRect, page),
+          (canvas, pageRect, page) => controls.searcher
+              ?.pageTextMatchPaintCallback(canvas, pageRect, page),
         ],
         calculateInitialZoom:
             wide ? (document, controller, fitZoom, coverZoom) => fitZoom : null,
@@ -252,7 +256,7 @@ class PdfViewerPane extends StatelessWidget {
           PdfViewerScrollThumb(
             controller: controls.controller,
             orientation: ScrollbarOrientation.right,
-            thumbSize: const Size(36, 80),
+            thumbSize: const Size(28, 40),
             thumbBuilder: (context, thumbSize, pageNumber, controller) =>
                 Container(
               decoration: BoxDecoration(

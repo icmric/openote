@@ -52,8 +52,13 @@ class SidePanel extends StatelessWidget {
     this.actions = const [],
     this.banner,
     this.footer,
+    this.compact = false,
     this.width = OnoteSize.panelWidth,
   });
+
+  /// A slim header (the viewer's, which carries its tools): less above and
+  /// below the row.
+  final bool compact;
 
   /// How wide the panel is. The standard width unless a panel lets the person
   /// resize it.
@@ -104,6 +109,7 @@ class SidePanel extends StatelessWidget {
             icon: icon,
             actions: actions,
             onClose: onClose,
+            compact: compact,
             touch: place?.sheet ?? false),
         if (banner != null) banner!,
         Expanded(
@@ -309,8 +315,10 @@ class PanelHeader extends StatelessWidget {
     required this.onClose,
     this.actions = const [],
     this.touch = false,
+    this.compact = false,
   });
 
+  final bool compact;
   final String title;
   final IconData icon;
   final List<Widget> actions;
@@ -325,8 +333,15 @@ class PanelHeader extends StatelessWidget {
     final place = PanelPlacement.maybeOf(context);
     final leading = Icon(icon, size: OnoteIcon.sm, color: s.textSecondary);
     return Padding(
-      padding: EdgeInsets.fromLTRB(OnoteSpace.x5, touch ? 0 : OnoteSpace.x5,
-          OnoteSpace.x2, OnoteSpace.x2),
+      padding: EdgeInsets.fromLTRB(
+          OnoteSpace.x5,
+          touch
+              ? 0
+              : compact
+                  ? OnoteSpace.x1
+                  : OnoteSpace.x5,
+          OnoteSpace.x2,
+          compact ? OnoteSpace.x1 : OnoteSpace.x2),
       child: Row(children: [
         if (place?.onMoveTo == null || place?.sheet == true)
           leading
@@ -334,6 +349,7 @@ class PanelHeader extends StatelessWidget {
           _MoveHandle(place: place!, child: leading),
         const SizedBox(width: OnoteSpace.x3),
         Expanded(
+          flex: 3,
           child: Text(title.toUpperCase(),
               overflow: TextOverflow.ellipsis,
               style: OnoteType.overline.copyWith(color: s.textSecondary)),
