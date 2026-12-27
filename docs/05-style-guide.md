@@ -751,7 +751,7 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   panel adds it to its edge and never closes another; the × closes it. A thin
   divider between two panels is dragged to share the room out, and the handle on
   the edge facing the page sets the whole group's width (sides) or height
-  (bottom). Everything is resizable in all three places and scrolls rather than
+  (bottom). When there is no room for what is open (a panel needs about 150 px down a side or 220 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
   overflows when it is short. A panel opens where it was last put, the right at
   first. Its icon is the handle: click it for Left, Right and Bottom, or drag it
   toward an edge; the edge lights in the ink tint, gliding from one edge to the

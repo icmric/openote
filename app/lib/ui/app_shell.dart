@@ -1370,7 +1370,16 @@ class _AppShellState extends State<AppShell> {
         .toList();
     final need = sides.fold<double>(
         0, (sum, e) => sum + app.panelWidth(onEdge[e]!.first));
-    final narrow = forceSheet || room < need + kPanelMinCanvas;
+    // **No room for what is open** falls back to the one sheet, the way a
+    // narrow window does: nothing is closed, and widening the window or
+    // closing a panel gives them all back. A panel needs at least a header and
+    // a few rows down a side, and enough width to read along the bottom.
+    final sideRoom = h - kPanelMinCanvasHeight;
+    final bottomRoom = room - need;
+    final crowded = [DockEdge.left, DockEdge.right]
+            .any((e) => onEdge[e]!.length * kPanelMinStack > sideRoom) ||
+        onEdge[DockEdge.bottom]!.length * kPanelMinAcross > bottomRoom;
+    final narrow = forceSheet || crowded || room < need + kPanelMinCanvas;
 
     PanelPlacement placement(DockEdge edge, SidePanelKind kind,
         {required bool sheet, required double maxW, required Widget child}) {

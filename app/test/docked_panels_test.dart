@@ -143,6 +143,26 @@ void main() {
     await done(t);
   });
 
+  testWidgets('too many panels for the room fall back to the one sheet',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t, window: const Size(1800, 600));
+    app.movePanel(SidePanelKind.planner, DockEdge.right);
+    app.movePanel(SidePanelKind.study, DockEdge.right);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-resize')), findsNothing);
+    expect(find.byKey(const ValueKey('panel-sheet-resize')), findsOneWidget);
+    expect(find.byKey(const ValueKey('panel-move')), findsNothing);
+    expect(app.isPanelOpen(SidePanelKind.planner), isTrue,
+        reason: 'nothing was closed');
+    expect(t.takeException(), isNull);
+    // Closing one gives the side panel back.
+    app.closePanel(SidePanelKind.planner);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-resize')), findsOneWidget);
+    await done(t);
+  });
+
   testWidgets('a divider shares the room out, and the group resizes',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -170,7 +190,7 @@ void main() {
     testWidgets('all panels share the ${edge.name} without overflowing',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      await start(t, window: const Size(1800, 700));
+      await start(t, window: const Size(1800, 1000));
       for (final k in [
         SidePanelKind.study,
         SidePanelKind.planner,
