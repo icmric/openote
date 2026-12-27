@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/startup_trace.dart';
 import '../l10n/l10n.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
@@ -20,6 +21,8 @@ Future<T?> showOnoteDialog<T>({
   bool barrierDismissible = true,
   Offset? growFrom,
 }) {
+  StartupTrace.mark('dialog: asked');
+  StartupTrace.markNextFrame('dialog: first frame');
   Alignment origin = Alignment.center;
   if (growFrom != null) {
     final size = MediaQuery.of(context).size;

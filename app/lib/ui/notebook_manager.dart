@@ -48,12 +48,15 @@ import 'toast.dart';
 /// Same panes, same words, one set of code.
 Future<void> showNotebookManager(BuildContext context, AppState app,
     {String? focusId}) async {
-  await app.purgeExpiredTrash();
-  if (!context.mounted) return;
-  await showOnoteDialog<void>(
+  // The window opens first. Clearing out what has outlived the recycle bin is
+  // disk work, and it used to run before anything appeared; it now runs behind
+  // the open window and the list updates when it finishes.
+  final shown = showOnoteDialog<void>(
     context: context,
     builder: (_) => _NotebookManager(app: app, focusId: focusId),
   );
+  unawaited(app.purgeExpiredTrash().catchError((Object _) {}));
+  await shown;
 }
 
 /// The dialog width at which list and details sit side by side.

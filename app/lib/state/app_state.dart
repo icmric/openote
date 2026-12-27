@@ -31,6 +31,7 @@ import 'package:super_clipboard/super_clipboard.dart'
 import '../canvas/align_guides.dart';
 import '../canvas/canvas_controller.dart';
 import '../canvas/ink_shapes.dart';
+import '../core/startup_trace.dart';
 import '../core/startup_args.dart' show joinLinkParts;
 import '../core/engine.dart';
 import '../core/ids.dart';
@@ -9424,7 +9425,9 @@ class AppState extends ChangeNotifier
   }
 
   Future<void> selectNotebook(String id) async {
+    StartupTrace.mark('notebook: switch asked');
     if (!await _leaveOpenPage()) return;
+    StartupTrace.mark('notebook: page left');
     // The one being left is drawn from its own file now; read it afresh.
     forgetTrees();
     notebookId = id;
@@ -9433,11 +9436,13 @@ class AppState extends ChangeNotifier
     // finds a ready recorder instead of paying the replay synchronously.
     unawaited(warmRecorder(id));
     await _loadNotebook();
+    StartupTrace.mark('notebook: loaded');
     // **A backup missed while Openote was closed is taken now**, if one is
     // due and the notebook changed since (restore plan, step C). Backups are
     // otherwise taken on a save, which a notebook only read never has.
     unawaited(runMirrors(id));
     notifyListeners();
+    StartupTrace.markNextFrame('notebook: first frame');
   }
 
   Future<void> createNotebook(String title,
