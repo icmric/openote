@@ -4,18 +4,31 @@ Written 27 Dec 2026. **Nothing here is done.** It is a plan for when the server 
 
 ## The rule
 
-A public server is at most 1.0.0, or a prerelease if not fully confident (owner, 23 Dec). The code says
+A public server is at most 1.0.0, or a prerelease if not fully confident (owner, 23 Dec). Eric chose the preview on 27 Dec. The code says
 `SERVER_VERSION = '1.1.3'` in `server/packages/core/src/version.ts`. 1.1.x was only a way to tell the
 internal builds from the first one Eric put on Cloudflare.
 
 ## Which number
 
-- **1.0.0.** Use this. It is the number the code comments, `docs/server/20-updates.md` and the update
-  tests already treat as "launch".
-- **Not 0.1.0.** The rule names it as the prerelease number, but 0.1.0 and 0.2.0 are already taken by old
-  builds. `MIN_SERVER` is `0.2.0` (the first build that could update itself), so a 0.1.0 launch would be older than
-  the oldest server that can install a release. If Eric wants a prerelease label the free numbers are 0.3.0
-  and up. Question for Eric: launch as 1.0.0, or as 0.3.0 for a prerelease?
+**0.1.0, as a preview** (Eric, 27 Dec: "why 0.3.0 over 0.1.0?"). I first said 1.0.0 or 0.3.0 because 0.1.0 and 0.2.0
+were already used by old builds and `MIN_SERVER` is `0.2.0`. Checked again: **nothing real breaks**, because no
+server was ever public. What each of those is:
+
+- **`MIN_SERVER = '0.2.0'`** (`server/tools/release-manifest.mjs`) is written into each release's update file
+  as `minServer`: the oldest server allowed to install that release by itself. Set it to `'0.1.0'`. It is only
+  read when a server installs an update (`update.ts`), and the only test values for it are made-up fixtures
+  (`minServer: '0.2.0'` in the Cloudflare test is a fixture, not this constant). No test reads the constant.
+- **The old 0.1.0 and 0.2.0 builds** exist only as Eric's earliest test servers, if any are left.
+  Their old-code 0.1.0 would have the same number as the launch build. An update check would call the
+  launch build "not newer", and the server would stay on old code without saying so. That is the one real
+  risk (see "Test servers" below). Nothing public is affected.
+- **The `docs/server/20-updates.md` text** about "0.1.0 servers have no `CF_TOKEN`, so set up again" is
+  history. Servers are now updated by sign-in, so it can go.
+- **`compareVersions`** treats 0.1.0 like any number. The tests that mention 0.1.0 and 0.2.0
+  (`core/test/update.test.ts`) compare plain numbers and keep passing.
+
+So 0.1.0 works. 0.3.0 would only be needed if a server on old 0.1.0 code is still running somewhere.
+The first update after launch would be 0.1.1 and so on. 1.0.0 stays free for the real launch.
 
 ## What the fingerprint guard does
 
@@ -25,21 +38,20 @@ each version that was released. `server/packages/core/test/release-version.test.
 released one. The release tool (`tools/release-manifest.mjs`) also refuses an unrecorded version.
 
 The file holds one entry, `1.0.0`, and that hash is of **old code**: the first Cloudflare build, which kept its
-number while its code moved on. Going to 1.0.0 breaks check (1) with a message telling you to give
-the code a new version. That is the tangle the notes mean.
+number while its code moved on. Going to 0.1.0 breaks check (2) because 0.1.0 is not newer than the recorded 1.0.0. That is the tangle the notes mean.
 
 ## Steps
 
-1. In `version.ts` set `SERVER_VERSION = '1.0.0'`. Rewrite the history comment: the 1.1.x lines
+1. In `version.ts` set `SERVER_VERSION = '0.1.0'`. Rewrite the history comment: the 1.1.x lines
    become "internal builds, never released", and the first line says the launch number.
 2. In `release-fingerprints.json` delete the old `1.0.0` entry. It was never a public release and no public
    server runs it. This is the one deliberate change to the guard. Say so in the commit.
-3. Leave the guard's two checks as they are. They still protect the first release after launch (1.0.1
-   must be newer than 1.0.0).
+3. Leave the guard's two checks as they are. They still protect the first release after launch (0.1.1
+   must be newer than 0.1.0).
 4. Run `npm run bundle` in `server/` and commit `app/assets/server`. The server check in CI fails
    if the bundles are out of date.
-5. At the release run `node tools/fingerprint.mjs --record` and commit. This records the real 1.0.0.
-   Do this last. Any server code change after it needs 1.0.1.
+5. At the release run `node tools/fingerprint.mjs --record` and commit. This records the real 0.1.0.
+   Do this last. Any server code change after it needs 0.1.1.
 6. `MIN_APP` is `'1.1.0'` and the app's `ServerClient` sends `appVersion = '1.1.0'` (a fixed string, not the
    app's own version). The app is 1.0.4. Set `MIN_APP` to `'1.0.4'` and make the client send the app's real
    version. The server only reports `minApp` today and the app does not enforce it, so this is tidiness.
@@ -49,22 +61,23 @@ the code a new version. That is the tangle the notes mean.
 8. `tools/upgrade-check.sh` builds "the 1.0.0 launch commit" to prove an upgrade keeps data. After
    renumbering, "1.0.0" means something else. Rename that to the old first build (give it a git tag such as
    `server-first-build`, or the commit hash).
-9. `tools/release-manifest.mjs` `MIN_SERVER = '0.2.0'` stays.
+9. In `tools/release-manifest.mjs` set `MIN_SERVER = '0.1.0'` and fix its comment.
 
 ## What it means for Eric's test servers
 
 A server never installs a version that is not newer than its own (`update.ts`: "never backwards, never the
-same again"). Every test server now on 1.1.x sees 1.0.0 as older. So:
+same again"). Every test server now on 1.1.x sees 0.1.0 as older. So:
 
 - **They keep working.** They talk to the new app. They just never get the launch build as an update.
-- **They cannot be updated to 1.0.0.** Each one has to be moved: make an archive from the old server
+- **They cannot be updated to 0.1.0.** Each one has to be moved: make an archive from the old server
   (Server ▸ Backups), make a fresh server on the launch build, and restore the archive onto it. This path is built
   and was tested in both directions on Cloudflare and Docker. Change address can follow.
 - **The old keys and addresses** are a new server's to set again. All of his current servers are throwaway
   by his own words (26 Dec), so the plain answer is to make new ones.
-- **A server on the old first build (1.0.0 with the old hash)**, if one still exists, would look the same
-  as the launch build to an update check. Check that none is left. Eric's servers were all updated since.
-- **After launch** the order is fixed: 1.0.1, 1.0.2 and so on, each with a new record.
+- **A server still running old 0.1.0 or old 1.0.0 code**, if one exists, would look like the launch build
+  to an update check and never update. Eric should open each test server's page and read its version. Any
+  that shows 0.1.0, 0.2.0 or 1.0.0 is remade, not updated.
+- **After launch** the order is fixed: 0.1.1, 0.1.2 and so on, each with a new record.
 
 ## Risks
 
