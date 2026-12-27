@@ -199,3 +199,39 @@ describe('a page sent to a reviewer', () => {
     expect((await as(admin, 'GET', `/api/v1/spaces/${space}/handouts`)).body.items).toEqual([]);
   });
 });
+
+describe('class features switched off', () => {
+  it('refuses new class teams and every hand-out route, and leaves what was already there open', async () => {
+    const { s, admin, as, person, space, material } = await school();
+    const kim = await person('Kim');
+    const members = (await as(admin, 'GET', `/api/v1/spaces/${space}/members`)).body.items as { person: string; name: string }[];
+    const kimId = members.find((m) => m.name === 'Kim')!.person;
+    const h = (await as(admin, 'POST', `/api/v1/spaces/${space}/handouts`, { notebook: material, page: 'p1', title: 'Lab 1' })).body;
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'collected', version: 1, page: 'k1' })).status).toBe(200);
+
+    // The host is restarted with the switch off.
+    s.setClasses(false);
+    const refused = async (method: string, path: string, body?: unknown) => expect((await as(admin, method, path, body)).status, `${method} ${path}`).toBe(404);
+    await refused('GET', `/api/v1/spaces/${space}/handouts`);
+    await refused('POST', `/api/v1/spaces/${space}/handouts`, { notebook: material, page: 'p2', title: 'x' });
+    await refused('POST', `/api/v1/spaces/${space}/reviews`, { page: 'p', title: 't', reviewer: kimId });
+    await refused('POST', `/api/v1/handouts/${h.id}/update`);
+    await refused('DELETE', `/api/v1/handouts/${h.id}`);
+    await refused('POST', `/api/v1/spaces/${space}/feedback/${kimId}`);
+    await refused('PUT', `/api/v1/handouts/${h.id}/people/${kimId}`, {});
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'working', version: 1 })).status).toBe(404);
+
+    // A new class team is refused. An ordinary team is not.
+    expect((await as(admin, 'POST', '/api/v1/spaces', { name: 'Chem', color: 'sky', layout: 'class', joinMode: 'open' })).status).toBe(400);
+    expect((await as(admin, 'POST', '/api/v1/spaces', { name: 'Project', color: 'sky', layout: 'team', joinMode: 'open' })).status).toBe(201);
+
+    // What was already there still opens: the class team, its people and its notebooks.
+    expect((await as(admin, 'GET', `/api/v1/spaces/${space}/members`)).status).toBe(200);
+    const nbs = ((await j(await kim.signIn())).body.notebooks as { id: string; kind: string; space: string }[]).filter((n) => n.space === space);
+    expect(nbs.map((n) => n.kind).sort()).toEqual(['material', 'part', 'shared']);
+
+    // Switched back on, the hand-out is as it was.
+    s.setClasses(true);
+    expect((await as(admin, 'GET', `/api/v1/spaces/${space}/handouts`)).body.items[0].people[0].state).toBe('collected');
+  });
+});

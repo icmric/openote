@@ -150,6 +150,8 @@ export class TestServer implements ActorHost {
   updater: Updater | undefined;
   /** Whether this host carries the web viewer's files; a test turns it off. */
   viewer = true;
+  /** Whether class features are on; the tests keep them on, and one test turns them off. */
+  classes = true;
   /** Tests only: what the host keeps as backups; set before the first request that needs them. */
   backups: ActorEnv['backups'];
   /** Tests only: the stand-in Google or Microsoft the Org actor calls; set before the first request. */
@@ -171,7 +173,7 @@ export class TestServer implements ActorHost {
       const sql = new NodeSql();
       const scheduler = new MemoryScheduler();
       const live = kind === 'notebook' ? new MemoryLive(() => this.slots.get(key)!.actor as NotebookActor, (c) => this.handOver(c)) : null;
-      const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live, ...(this.viewer ? { viewer: true } : {}) };
+      const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live, ...(this.viewer ? { viewer: true } : {}), ...(this.classes ? { classes: true } : {}) };
       if (kind === 'org' && this.updater) env.updater = this.updater;
       if (kind === 'org' && this.backups) env.backups = this.backups;
       if (kind === 'org' && this.oidc) env.oidc = this.oidc;
@@ -265,6 +267,15 @@ export class TestServer implements ActorHost {
       s.scheduler.at = null;
     }
     s.actor = key.startsWith('org:') ? new OrgActor(s.env) : new NotebookActor(s.env);
+  }
+
+  /** Turns class features on or off for actors that already exist, as a host restarted with the switch changed would. */
+  setClasses(on: boolean): void {
+    this.classes = on;
+    for (const s of this.slots.values()) {
+      if (on) s.env.classes = true;
+      else delete s.env.classes;
+    }
   }
 
   /** Ends an actor's run now, as a crash would: an armed restore still happens, as on Cloudflare. */

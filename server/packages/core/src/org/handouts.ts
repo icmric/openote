@@ -10,6 +10,7 @@ import type { Call, Who } from './gate.js';
 import { Q } from './queries.js';
 import type { NotebookRow } from './access.js';
 import type { SpaceRow } from './rows.js';
+import { classesOr404 } from './classes.js';
 
 type HandoutRow = {
   id: string; space_id: string; notebook_id: string; page_id: string; title: string; audience: string | null;
@@ -51,6 +52,7 @@ const out = (h: HandoutRow) => ({
 
 /** `GET /spaces/:id/handouts`: a lead sees each hand-out with every member's state; a member sees theirs. */
 export function handoutsList(a: OrgActor, call: Call, spaceId: string): Response {
+  classesOr404(a);
   const w = call.who!;
   if (!a.env.sql.one<SpaceRow>(Q.spaceGet, spaceId)) fail('not_found');
   const role = roleIn(a, spaceId, w.person.id);
@@ -86,6 +88,7 @@ export function handoutsList(a: OrgActor, call: Call, spaceId: string): Response
 
 /** `POST /spaces/:id/handouts`: hand a page of one of the team's notebooks out. */
 export function handoutCreate(a: OrgActor, call: Call, spaceId: string): Response {
+  classesOr404(a);
   const w = call.who!;
   leadOf(a, w, spaceId);
   const b = call.json<{ notebook?: unknown; page?: unknown; title?: unknown; audience?: unknown; handIn?: unknown; lock?: unknown }>();
@@ -116,6 +119,7 @@ export function handoutCreate(a: OrgActor, call: Call, spaceId: string): Respons
  * decide, changes needed, resubmit), with nothing handed out and no template.
  */
 export function reviewCreate(a: OrgActor, call: Call, spaceId: string): Response {
+  classesOr404(a);
   const w = call.who!;
   if (!a.env.sql.one<SpaceRow>(Q.spaceGet, spaceId)) fail('not_found');
   if (roleIn(a, spaceId, w.person.id) !== 'member') fail('forbidden');
@@ -138,6 +142,7 @@ export function reviewCreate(a: OrgActor, call: Call, spaceId: string): Response
 
 /** `POST /handouts/:id/update`: the original changed; members who have not started take the new version. */
 export function handoutUpdate(a: OrgActor, call: Call, id: string): Response {
+  classesOr404(a);
   const h = handoutOr404(a, id);
   leadOfHandout(a, call.who!, h);
   a.env.sql.run(Q.handoutBump, a.env.clock.now(), id);
@@ -146,6 +151,7 @@ export function handoutUpdate(a: OrgActor, call: Call, id: string): Response {
 
 /** `DELETE /handouts/:id`: stop handing it out. Copies already made stay with their people. */
 export function handoutWithdraw(a: OrgActor, call: Call, id: string): Response {
+  classesOr404(a);
   const h = handoutOr404(a, id);
   // The person who sent a request may take it back; otherwise it is the lead's.
   if (h.reviewer === null || h.created_by !== call.who!.person.id) leadOfHandout(a, call.who!, h);
@@ -158,6 +164,7 @@ const MEMBER_STATES = ['collected', 'working', 'handed_in', 'changed'] as const;
 
 /** `PUT /handouts/:id/copy`: a member's device says how its copy is going. */
 export async function copyReport(a: OrgActor, call: Call, id: string): Promise<Response> {
+  classesOr404(a);
   const w = call.who!;
   const h = handoutOr404(a, id);
   if (roleIn(a, h.space_id, w.person.id) !== 'member' || !aimedAt(h, w.person.id)) fail('forbidden');
@@ -216,6 +223,7 @@ export async function copyReport(a: OrgActor, call: Call, id: string): Promise<R
 
 /** `PUT /handouts/:id/people/:person`: the lead hands a copy back. */
 export function copyReturn(a: OrgActor, call: Call, id: string, personId: string): Response {
+  classesOr404(a);
   const h = handoutOr404(a, id);
   leadOfHandout(a, call.who!, h);
   const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, personId);
