@@ -37,6 +37,8 @@ import '../l10n/l10n.dart';
 import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
+import '../onenote/share_files.dart';
+import '../onenote/share_import.dart';
 import '../onenote/share_link.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -196,9 +198,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       return;
     }
     if (link.kind == ShareLinkKind.personal) {
-      // The file route for personal accounts is built and tested apart
-      // (share_files.dart) but not joined to the import yet.
-      _fail(GraphProblem.linkPersonalSoon.name, null);
+      await _importPersonalLink(link);
       return;
     }
     setState(() {
@@ -227,7 +227,46 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     } on GraphException catch (e) {
       _fail(e.message, e.details);
     } on GraphAuthException catch (e) {
-      _fail(e.message, e.details);
+      // Said apart from the notebook call's own details, so a first run shows
+      // whether Microsoft refused the sign-in or the notebook.
+      // stays-english: technical detail, under Details (advanced) and in logs
+      _fail(e.message, 'sign-in step${e.details == null ? '' : ': ${e.details}'}');
+    }
+  }
+
+  /// A personal link: a separate, read-only file sign-in that is not
+  /// remembered, then the notebook's files, then the ordinary import.
+  Future<void> _importPersonalLink(ParsedShareLink link) async {
+    final app = widget.app;
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final busyText = L.of(context).nbImportBusy;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _errorDetail = null;
+    });
+    ShareFilesClient? client;
+    try {
+      final session = await _auth.signIn(
+          scopes: kShareFileScopes, remember: false);
+      if (!mounted) return;
+      client = ShareFilesClient(token: () async => session.accessToken);
+      final job = await importSharedPersonalNotebook(app, client, link);
+      if (!mounted) return;
+      if (job == null) {
+        setState(() => _busy = false);
+        messenger?.showToast(SnackBar(content: Text(busyText)));
+        return;
+      }
+      if (root.mounted) Navigator.of(context).pop();
+    } on ShareFilesException catch (e) {
+      _fail(e.problem.name, null);
+    } on GraphAuthException catch (e) {
+      // stays-english: technical detail, under Details (advanced) and in logs
+      _fail(e.message, 'sign-in step${e.details == null ? '' : ': ${e.details}'}');
+    } finally {
+      client?.close();
     }
   }
 

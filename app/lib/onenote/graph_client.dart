@@ -441,6 +441,32 @@ class GraphClient {
   /// The link is sent as the request body only: never logged, never put in an
   /// error's details.
   Future<GraphNotebook> notebookFromWebUrl(String webUrl) async {
+    // **Which address Microsoft wants is not documented for share links**, so
+    // the likely spellings are tried in turn, and only when Microsoft says "no
+    // such notebook" (400 or 404). Anything else (signed out, refused, busy)
+    // ends it at once.
+    final noQuery = Uri.tryParse(webUrl)?.replace(query: '').toString();
+    final bare = noQuery?.endsWith('?') == true
+        ? noQuery!.substring(0, noQuery.length - 1)
+        : noQuery;
+    final tries = <String>{
+      webUrl,
+      if (bare != null) bare,
+      if (bare != null) 'onenote:$bare',
+    };
+    GraphException? last;
+    for (final t in tries) {
+      try {
+        return await _notebookAt(t);
+      } on GraphException catch (e) {
+        if (e.problem != GraphProblem.linkNotOpenable) rethrow;
+        last = e;
+      }
+    }
+    throw last!;
+  }
+
+  Future<GraphNotebook> _notebookAt(String webUrl) async {
     final (status, body, _) = await _fetch(
         '$_base/notebooks/GetNotebookFromWebUrl',
         postBody: jsonEncode({'webUrl': webUrl}));
@@ -464,6 +490,10 @@ class GraphClient {
       }
       throw GraphException(GraphProblem.unreadableReply);
     }
+    // Microsoft's own error code, so a failed first run says what happened.
+    // The link is never part of it.
+    // stays-english: technical detail, under Details (advanced) and in logs
+    final detail = 'notebook call: HTTP $status ${_errorCodeOf(body)}'.trim();
     // 400 and 404 are how Microsoft says "no notebook at that address that
     // you can open" (expired, removed, not shared with this account). A
     // personal account asking is told so in the body.
@@ -472,11 +502,25 @@ class GraphClient {
       final personal = lower.contains('consumer') ||
           lower.contains('personal microsoft account') ||
           lower.contains('msa');
-      throw GraphException(personal
-          ? GraphProblem.wrongAccountKind
-          : GraphProblem.linkNotOpenable);
+      throw GraphException(
+          personal ? GraphProblem.wrongAccountKind : GraphProblem.linkNotOpenable,
+          details: detail);
     }
-    throw GraphException(_friendly(status));
+    throw GraphException(_friendly(status), details: detail);
+  }
+
+  /// `error.code` from a Graph error body: letters, digits and dots only,
+  /// short, or nothing.
+  static String _errorCodeOf(String body) {
+    try {
+      final j = jsonDecode(body);
+      final Object? err = j is Map<String, dynamic> ? j['error'] : null;
+      final c = err is Map<String, dynamic> ? err['code'] : null;
+      if (c is String && RegExp(r'^[A-Za-z0-9_.-]{1,60}$').hasMatch(c)) return c;
+    } on Object {
+      // not JSON
+    }
+    return '';
   }
 
   /// Every section in a notebook, including those inside section groups.

@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/share_files.dart';
+import 'package:openote/onenote/share_import.dart';
 import 'package:openote/onenote/share_link.dart';
 
 void main() {
@@ -77,6 +78,39 @@ void main() {
       }
       fail('should have thrown');
     }
+
+    test('tries the address without its query, then the onenote: form', () async {
+      final seen = <String>[];
+      GraphClient.debugFetch = (_) async {
+        final u = jsonDecode(GraphClient.debugLastPostBody!)['webUrl'] as String;
+        seen.add(u);
+        return u == 'onenote:https://x.sharepoint.com/n'
+            ? (200, jsonEncode({'id': '1-z', 'displayName': 'Z'}), <String, String>{})
+            : (404, '{"error":{"code":"itemNotFound"}}', <String, String>{});
+      };
+      final nb =
+          await client().notebookFromWebUrl('https://x.sharepoint.com/n?e=abc');
+      expect(nb.id, '1-z');
+      expect(seen, [
+        'https://x.sharepoint.com/n?e=abc',
+        'https://x.sharepoint.com/n',
+        'onenote:https://x.sharepoint.com/n',
+      ]);
+    });
+
+    test('a refusal carries Microsoft\'s own code, never the link', () async {
+      GraphClient.debugFetch = (_) async =>
+          (404, '{"error":{"code":"itemNotFound","message":"x"}}', <String, String>{});
+      try {
+        await client().notebookFromWebUrl('https://x.sharepoint.com/secret?e=1');
+        fail('should throw');
+      } on GraphException catch (e) {
+        expect(e.problem, GraphProblem.linkNotOpenable);
+        expect(e.details, contains('404'));
+        expect(e.details, contains('itemNotFound'));
+        expect(e.details, isNot(contains('secret')));
+      }
+    });
 
     test('names the plain failures', () async {
       expect(await problemFor(404), GraphProblem.linkNotOpenable);
@@ -152,6 +186,31 @@ void main() {
       expect(await pf(401), GraphProblem.signedOut);
       expect(await pf(404), GraphProblem.linkNotOpenable);
       expect(await pf(403), GraphProblem.notebookRefused);
+    });
+
+    test('reads downloaded sections into the package the writer takes', () async {
+      final dir = Directory.systemTemp.createTempSync('onote_share_pkg_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/A.one').writeAsBytesSync([1]);
+      Directory('${dir.path}/Year 1').createSync();
+      File('${dir.path}/Year 1/B.one').writeAsBytesSync([2]);
+      File('${dir.path}/Bad.one').writeAsBytesSync([3]);
+      debugParseOne = (b) async => b.first == 3
+          ? {'ok': false}
+          : {'ok': true, 'pages': [{'title': 'p${b.first}'}]};
+      addTearDown(() => debugParseOne = null);
+      final json = jsonDecode(await readSharedPackage(
+          const SharedNotebookFiles(name: 'N', files: [
+            ShareFile(path: 'A.one', size: 1, downloadUrl: 'x'),
+            ShareFile(path: 'Year 1/B.one', size: 1, downloadUrl: 'x'),
+            ShareFile(path: 'Bad.one', size: 1, downloadUrl: 'x'),
+          ]),
+          dir)) as Map<String, dynamic>;
+      final secs = (json['sections'] as List).cast<Map<String, dynamic>>();
+      expect([for (final s in secs) s['name']], ['A', 'B']);
+      expect(secs[1]['group'], 'Year 1');
+      expect(secs[0].containsKey('group'), isFalse);
+      expect(json['failed'], ['Bad.one']);
     });
 
     test('downloads into the folder and nowhere else', () async {

@@ -385,9 +385,6 @@ void main() {
     await paste(tester, 'hello');
     expect(find.textContaining('isn’t a OneNote link'), findsOneWidget);
 
-    await paste(tester, 'https://1drv.ms/o/c/abc/def');
-    expect(find.textContaining('aren’t ready yet'), findsOneWidget);
-
     GraphClient.debugFetch = (_) async => (404, '', <String, String>{});
     await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
     expect(find.textContaining('couldn’t open that link'), findsOneWidget);
@@ -396,5 +393,28 @@ void main() {
         (_) async => (401, '', <String, String>{});
     await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
     expect(find.textContaining('Sign in again'), findsOneWidget);
+  });
+
+  testWidgets('a personal link asks for the file permission, not the OneNote one',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    HttpOverrides.global = null;
+    String? asked;
+    final opened = Completer<void>();
+    GraphAuth.debugOpenBrowser = (url) async {
+      asked = Uri.parse(url).queryParameters['scope'];
+      opened.complete();
+      return false;
+    };
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('onenote-link')),
+        'https://1drv.ms/o/c/abc/def');
+    await tester.tap(find.byKey(const ValueKey('onenote-link-go')));
+    await tester.runAsync(() => opened.future);
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.value());
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(asked, 'Files.Read');
   });
 }

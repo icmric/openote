@@ -1,0 +1,86 @@
+/// **Bring in a personal notebook from its share link.**
+///
+/// List the notebook's `.one` files, fetch them into a private temporary
+/// folder, read each one, and hand the sections to the ordinary import as a
+/// new notebook. The temporary folder is removed whatever happens.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+
+import '../export/import_job.dart';
+import '../export/onenote_import.dart' show parseOneStructured;
+import '../state/app_state.dart';
+import 'graph_problem.dart';
+import 'share_files.dart';
+import 'share_link.dart';
+
+Map<String, dynamic> _parseOne(Uint8List bytes) => parseOneStructured(bytes);
+
+/// Reads one `.one` file. A seam so a test needs no native core.
+@visibleForTesting
+Future<Map<String, dynamic>> Function(Uint8List bytes)? debugParseOne;
+
+/// Returns the job, or null when another import is running. Throws
+/// [ShareFilesException] with the plain reason.
+Future<ImportJob?> importSharedPersonalNotebook(
+  AppState app,
+  ShareFilesClient client,
+  ParsedShareLink link, {
+  void Function(int done, int total)? onProgress,
+}) async {
+  final nb = await client.list(link);
+  final dir = Directory.systemTemp.createTempSync('onote_share_');
+  try {
+    await client.download(nb, dir, onProgress: onProgress);
+    final json = await readSharedPackage(nb, dir);
+    return ImportJob.startFromParsed(app, nb.name, json);
+  } finally {
+    try {
+      dir.deleteSync(recursive: true);
+    } on Object {
+      // best effort; it is in the system temporary folder
+    }
+  }
+}
+
+/// Read every downloaded `.one` under [dir] into the package JSON the writer
+/// takes. Throws [ShareFilesException] when nothing at all could be read.
+@visibleForTesting
+Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir) async {
+  final sections = <Map<String, dynamic>>[];
+  final failed = <String>[];
+  for (final f in nb.files) {
+    final path = p.joinAll([dir.path, ...f.path.split('/')]);
+    final bytes = await File(path).readAsBytes();
+    Map<String, dynamic> one;
+    try {
+      one = await (debugParseOne?.call(bytes) ?? compute(_parseOne, bytes));
+    } on Object {
+      failed.add(f.path);
+      continue;
+    }
+    if (one['ok'] != true) {
+      failed.add(f.path);
+      continue;
+    }
+    final norm = f.path;
+    final slash = norm.lastIndexOf('/');
+    final file = slash < 0 ? norm : norm.substring(slash + 1);
+    final stem = file.toLowerCase().endsWith('.one')
+        ? file.substring(0, file.length - 4)
+        : file;
+    sections.add({
+      'name': stem.isEmpty ? file : stem,
+      if (slash > 0) 'group': norm.substring(0, slash),
+      'section': one,
+    });
+  }
+  if (sections.isEmpty) {
+    throw ShareFilesException(GraphProblem.readFailed);
+  }
+  return jsonEncode({'ok': true, 'sections': sections, 'failed': failed});
+}

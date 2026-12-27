@@ -162,6 +162,16 @@ class ImportJob extends ChangeNotifier {
     return job;
   }
 
+  /// Begin importing sections that were already read, as a new notebook.
+  ///
+  /// [packageJson] has the shape the `.onepkg` reader produces. Used where the
+  /// sections came from somewhere other than one package file (a shared
+  /// notebook's `.one` files). [fileName] only names the notebook.
+  static ImportJob? startFromParsed(
+          AppState app, String fileName, String packageJson) =>
+      start(app, fileName, fileName,
+          debugOverrides: ImportWriterOverrides(preparsedJson: packageJson));
+
   /// Begin importing a notebook straight out of OneNote over the internet.
   ///
   /// Shares every field, the progress card, and cancel with the `.onepkg`
