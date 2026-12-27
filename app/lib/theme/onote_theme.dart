@@ -321,7 +321,7 @@ ThemeData onoteTheme(Brightness brightness,
     iconTheme: IconThemeData(size: OnoteIcon.sm, color: surfaces.textPrimary),
 
     tooltipTheme: TooltipThemeData(
-      waitDuration: const Duration(milliseconds: 500),
+      waitDuration: const Duration(milliseconds: 300),
       textStyle: OnoteType.caption.copyWith(
           color: dark ? OnoteColors.graphite900 : OnoteColors.moon0),
       decoration: BoxDecoration(

@@ -19,6 +19,7 @@ class StartupTrace {
   static final String? _where =
       kIsWeb ? null : Platform.environment['OPENOTE_STARTUP_TRACE'];
   static final bool _on = _where != null;
+  static bool _made = false;
 
   /// Prints "name: milliseconds since main() began".
   static void mark(String name) {
@@ -30,6 +31,11 @@ class StartupTrace {
       stderr.writeln(line);
     } else {
       try {
+        if (!_made) {
+          // The folder may not exist yet (C:\Temp on a fresh machine).
+          _made = true;
+          File(path).parent.createSync(recursive: true);
+        }
         File(path).writeAsStringSync('$line\n', mode: FileMode.append);
       } catch (_) {/* a trace that cannot be written must never matter */}
     }

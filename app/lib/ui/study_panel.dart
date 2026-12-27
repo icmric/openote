@@ -293,6 +293,7 @@ class _StudyPanelState extends State<StudyPanel> {
             )
           else
             PopupMenuButton<String>(
+              popUpAnimationStyle: OnoteMotion.menuAnimation(context),
               icon: const Icon(Icons.more_horiz, size: OnoteIcon.sm),
               tooltip: L.of(context).studyDeckActions,
               padding: EdgeInsets.zero,

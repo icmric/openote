@@ -304,6 +304,7 @@ class _WordCountState extends State<WordCount> {
     return Tooltip(
       message: l.objectRowWordCount,
       child: PopupMenuButton<void>(
+        popUpAnimationStyle: OnoteMotion.menuAnimation(context),
         position: PopupMenuPosition.under,
         tooltip: '',
         // Wide enough for the longest label and the longest number a page

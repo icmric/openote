@@ -37,7 +37,7 @@ Future<T?> showOnoteDialog<T>({
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
-    transitionDuration: OnoteMotion.of(context, OnoteMotion.standard),
+    transitionDuration: OnoteMotion.of(context, OnoteMotion.dialog),
     pageBuilder: (ctx, _, __) => builder(ctx),
     transitionBuilder: (ctx, anim, _, child) {
       // easeOutBack overshoots ~1% past full size — the "little bounce".

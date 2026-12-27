@@ -1927,7 +1927,7 @@ Non-negotiable, per PLAT-5. Targets **WCAG 2.1 AA**.
 
 Motion clarifies, never decorates. It should feel like paper and ink — physical, quick, unfussy.
 
-- **Durations:** micro (hover/press) 80–120ms; standard (panels, menus) 160–220ms; large (page/notebook transitions) 240–320ms. Nothing slower without reason.
+- **Durations:** micro (hover/press) 80–120ms; standard (panels) 160–220ms; large (page/notebook transitions) 240–320ms. A window opening or closing is 100ms (`OnoteMotion.dialog`) and a popup menu 120ms (`OnoteMotion.menu`, set on each menu through `OnoteMotion.menuAnimation`), because the person has just clicked and is waiting. A tooltip waits 300ms. Nothing slower without reason.
 - **Easing:** standard `cubic-bezier(0.2, 0, 0, 1)` (decelerate-in); exits slightly faster.
 - **Purposeful only:** animate to show relationship (where a panel came from), state change (saved/synced), or spatial continuity (zoom origin). No looping/idle animation.
 - **Ink replay** (future) is the one expressive exception — replaying strokes in order is a delightful, content-driven animation.
