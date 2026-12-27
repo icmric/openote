@@ -404,6 +404,18 @@ pub struct ImportedSection {
     pub ok: bool,
     pub error: Option<String>,
     pub pages: Vec<ImportedPage>,
+    /// Older versions of listed pages that an online-packaged file keeps as cells
+    /// of their own, and that were left out. For the log; zero for other files.
+    #[serde(skip_serializing_if = "no_pages_skipped")]
+    pub skipped_versions: usize,
+    /// Pages with content that the section no longer lists (deleted pages the
+    /// file still holds), left out the same way. For the log.
+    #[serde(skip_serializing_if = "no_pages_skipped")]
+    pub skipped_unlisted: usize,
+}
+
+fn no_pages_skipped(n: &usize) -> bool {
+    *n == 0
 }
 
 /// Parse a `.one` section file into structured content, returned as JSON.
@@ -443,6 +455,8 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
                 ok: false,
                 error: Some("could not read this OneNote file's online packaging".into()),
                 pages: vec![],
+                skipped_versions: 0,
+                skipped_unlisted: 0,
             },
         };
     }
@@ -452,6 +466,8 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
             ok: false,
             error: Some("not a OneNote .one section file".into()),
             pages: vec![],
+            skipped_versions: 0,
+                skipped_unlisted: 0,
         };
     }
 
@@ -590,6 +606,25 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
             global_ord += 1;
         }
     }
+
+    // A page's own identity (its PageMetadata GUID), whether or not the section
+    // lists it. In the online packaging every older version of a page is a cell of
+    // its own with the SAME identity as the listed page; such a version is not a
+    // page. A page that no listed page shares an identity with is kept.
+    let own_guid_of = |sp: usize| -> Option<[u8; 16]> {
+        spaces
+            .get(&sp)
+            .and_then(|page_idxs| {
+                page_idxs
+                    .iter()
+                    .filter(|&&i| objs[i].jcid == JCID_PAGE_METADATA)
+                    .max_by_key(|&&i| currency(&objs[i]))
+            })
+            .and_then(|&i| page_guid(&r, &objs[i]))
+    };
+    let listed_guids: HashSet<[u8; 16]> = space_meta.keys().filter_map(|&sp| own_guid_of(sp)).collect();
+    let mut skipped_versions = 0usize;
+    let mut skipped_unlisted = 0usize;
 
     // Unique PNGs recovered from the file data store, matched to image objects
     // below by natural pixel size (±2px).
@@ -1362,6 +1397,18 @@ kind: "table".into(),
         // Only when the section's list was read: a file whose list could not be
         // read keeps every page it has rather than none.
         if wo.listed_only && !space_meta.is_empty() && meta.is_none() {
+            // Not in the section's list. With nothing in it, it is just a cell of
+            // the file (a directory or a bare version); with content it is an
+            // older version of a listed page, or a page that was deleted and
+            // is no longer listed. OneNote on the web shows neither, and both
+            // are counted for the log so nothing leaves unseen.
+            if !(boxes.is_empty() && images.is_empty() && ink.is_empty()) {
+                if own_guid_of(sp).is_some_and(|g| listed_guids.contains(&g)) {
+                    skipped_versions += 1;
+                } else {
+                    skipped_unlisted += 1;
+                }
+            }
             continue;
         }
         if boxes.is_empty() && images.is_empty() && ink.is_empty() && meta.is_none() {
@@ -1437,9 +1484,11 @@ kind: "table".into(),
             ok: false,
             error: Some("no recognizable page content found".into()),
             pages: vec![],
+            skipped_versions: 0,
+                skipped_unlisted: 0,
         };
     }
-    ImportedSection { ok: true, error: None, pages }
+    ImportedSection { ok: true, error: None, pages, skipped_versions, skipped_unlisted }
 }
 
 /// Turn one outline's lines into boxes. The outline stays ONE unified text box
