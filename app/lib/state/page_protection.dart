@@ -30,16 +30,18 @@
 /// this feature has no business causing, quite separate from whether the gate
 /// works.
 ///
-/// Salted SHA-256, not a password KDF. A KDF's work factor exists to slow an
-/// offline guessing attack on the hash — and an attacker who can read the hash
-/// (it is in `workspace.json`) can equally read the notes themselves, so the
-/// work factor would protect nothing here. Argon2id belongs with the
-/// encryption in ADR-0008, where the derived key actually guards something.
+/// The hash is PBKDF2-HMAC-SHA256 with a per-record salt and a stored
+/// iteration count, so the count can be raised later. Records made before
+/// that (no `algo` key) are still checked the old way and are upgraded the
+/// next time the right passcode is typed. Argon2id belongs with the
+/// encryption in ADR-0008, where a derived key guards real content.
 library;
 
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart' show Hmac, sha256;
 
 import '../model/models.dart';
 import '../core/bytes.dart' show sha256Hex;
@@ -81,7 +83,15 @@ class ProtectionRecord {
     required this.hash,
     required this.policy,
     required this.createdAt,
+    this.algo,
+    this.iterations,
   });
+
+  /// `pbkdf2-sha256`, or null for a record made before the slow hash.
+  final String? algo;
+  final int? iterations;
+
+  bool get isLegacy => algo == null;
 
   final String salt;
   final String hash;
@@ -93,6 +103,8 @@ class ProtectionRecord {
         'hash': hash,
         'policy': policy.id,
         'createdAt': createdAt,
+        if (algo != null) 'algo': algo,
+        if (iterations != null) 'iter': iterations,
       };
 
   static ProtectionRecord? fromJson(Object? raw) {
@@ -106,10 +118,64 @@ class ProtectionRecord {
       hash: hash,
       policy: UnlockPolicy.fromId(m['policy'] as String?),
       createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
+      algo: m['algo'] as String?,
+      iterations: (m['iter'] as num?)?.toInt(),
     );
   }
 
-  bool matches(String passcode) => _digest(passcode, salt) == hash;
+  bool matches(String passcode) {
+    // An algorithm this build does not know can never match, so a newer
+    // record is refused rather than guessed at.
+    if (algo != null && algo != _algo) return false;
+    final d = algo == null
+        ? _digest(passcode, salt)
+        : _pbkdf2Hex(passcode, salt, iterations ?? _iterations);
+    return _sameText(d, hash);
+  }
+
+  /// The same record in the current format. Call only after [matches] was
+  /// true, since it needs the passcode. Same salt and policy.
+  ProtectionRecord upgraded(String passcode) => ProtectionRecord(
+        salt: salt,
+        hash: _pbkdf2Hex(passcode, salt, _iterations),
+        policy: policy,
+        createdAt: createdAt,
+        algo: _algo,
+        iterations: _iterations,
+      );
+}
+
+const _algo = 'pbkdf2-sha256';
+
+/// The count is
+/// stored per record so it can go up again.
+const _iterations = 150000;
+
+bool _sameText(String a, String b) {
+  if (a.length != b.length) return false;
+  var x = 0;
+  for (var i = 0; i < a.length; i++) {
+    x |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+  }
+  return x == 0;
+}
+
+/// PBKDF2 (RFC 8018) with HMAC-SHA256, one 32-byte block, built on the
+/// `crypto` package's HMAC. Checked against published test vectors.
+String pbkdf2Sha256Hex(String passcode, String salt, int iterations) =>
+    _pbkdf2Hex(passcode, salt, iterations);
+
+String _pbkdf2Hex(String passcode, String salt, int iterations) {
+  final mac = Hmac(sha256, utf8.encode(passcode));
+  var u = mac.convert([...utf8.encode(salt), 0, 0, 0, 1]).bytes;
+  final t = List<int>.from(u);
+  for (var i = 1; i < iterations; i++) {
+    u = mac.convert(u).bytes;
+    for (var j = 0; j < t.length; j++) {
+      t[j] ^= u[j];
+    }
+  }
+  return t.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
 }
 
 /// Build a record for a new passcode. The passcode itself is never returned,
@@ -118,9 +184,11 @@ ProtectionRecord newProtection(String passcode, UnlockPolicy policy) {
   final salt = _randomSalt();
   return ProtectionRecord(
     salt: salt,
-    hash: _digest(passcode, salt),
+    hash: _pbkdf2Hex(passcode, salt, _iterations),
     policy: policy,
     createdAt: DateTime.now().millisecondsSinceEpoch,
+    algo: _algo,
+    iterations: _iterations,
   );
 }
 

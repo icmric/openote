@@ -905,6 +905,10 @@ class AppState extends ChangeNotifier
     if (root == null) return true;
     final rec = protectionFor(root);
     if (rec == null || !rec.matches(passcode)) return false;
+    // An old-format record moves to the slow hash on the first right passcode.
+    if (rec.isLegacy) {
+      _repo.setSetting(_protectKey(root), rec.upgraded(passcode).toJson());
+    }
     final d = rec.policy.duration;
     // `always` lasts for this visit only — it is not cached, so opening any
     // other page covered by the same passcode asks again — but it does have
