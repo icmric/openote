@@ -5,6 +5,12 @@ name: Speed
 # the other so the numbers can be compared. Run by hand (Actions, Speed, Run
 # workflow); it is not part of any check. The numbers are in the job summary.
 on:
+  # Also on a push that changes this file or the scripts beside it, so it can be
+  # run from a branch (a manual run needs the file on the default branch).
+  push:
+    paths:
+      - '.github/workflows/speed.yml'
+      - 'tools/speed/**'
   workflow_dispatch:
     inputs:
       runs:
@@ -52,7 +58,7 @@ jobs:
 
       - name: Build each, make a big notebook, time the starts
         env:
-          RUNS: ${{ inputs.runs }}
+          RUNS: ${{ inputs.runs || '12' }}
         run: |
           set -u
           cp branch/app/test/startup_probe_test.dart v103/app/test/ || true
