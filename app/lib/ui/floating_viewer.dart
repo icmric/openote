@@ -46,12 +46,20 @@ Rect _keepInside(Rect r, Size area) {
 }
 
 class FloatingViewer extends StatelessWidget {
-  const FloatingViewer({super.key, required this.app, required this.zone});
+  const FloatingViewer(
+      {super.key,
+      required this.app,
+      required this.onDrag,
+      required this.onDrop});
 
   final AppState app;
 
-  /// Where the window would dock if released now; the shell draws the zone.
-  final ValueNotifier<DockEdge?> zone;
+  /// The title bar is being dragged, the pointer at this place in the window.
+  /// The shell shows where it would dock.
+  final void Function(Offset global) onDrag;
+
+  /// It was let go: docks it where the shell showed, and says whether it did.
+  final bool Function() onDrop;
 
   @override
   Widget build(BuildContext context) {
@@ -153,15 +161,10 @@ class FloatingViewer extends StatelessWidget {
                             onPanUpdate: (d) {
                               app.setViewerRect(
                                   _keepInside(rect.shift(d.delta), area));
-                              zone.value =
-                                  dockEdgeAt(toArea(d.globalPosition), area);
+                              onDrag(d.globalPosition);
                             },
                             onPanEnd: (_) {
-                              final edge = zone.value;
-                              zone.value = null;
-                              if (edge != null) {
-                                app.movePanel(SidePanelKind.viewer, edge);
-                              }
+                              onDrop();
                             },
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(OnoteSpace.x5,
