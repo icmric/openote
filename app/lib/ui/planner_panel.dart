@@ -446,6 +446,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
         // own render box, where a hand-rolled position computed from the
         // panel's context would drop the menu at the panel's corner instead.
         PopupMenuButton<String>(
+          popUpAnimationStyle: OnoteMotion.menuAnimation(context),
           tooltip: l.planAddDate,
           position: PopupMenuPosition.over,
           onSelected: (v) => _onAdd(v, now),
@@ -482,6 +483,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
                 planner.isRefreshingCalendar ? null : planner.refreshCalendar,
           ),
         PopupMenuButton<String>(
+          popUpAnimationStyle: OnoteMotion.menuAnimation(context),
           tooltip: l.planSettings,
           icon: const Icon(Icons.tune, size: OnoteIcon.sm),
           iconSize: OnoteIcon.sm,

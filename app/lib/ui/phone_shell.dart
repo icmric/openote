@@ -85,6 +85,7 @@ class PhoneTopBar extends StatelessWidget {
           const SizedBox(width: 4),
         ],
         PopupMenuButton<String>(
+          popUpAnimationStyle: OnoteMotion.menuAnimation(context),
           tooltip: '',
           icon: Icon(Icons.more_vert, color: s.textSecondary),
           padding: EdgeInsets.zero,
@@ -650,6 +651,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                 style: OnoteType.overline.copyWith(color: s.textSecondary)),
           ),
           PopupMenuButton<String>(
+            popUpAnimationStyle: OnoteMotion.menuAnimation(context),
             tooltip: '',
             icon: Icon(Icons.add, color: s.textSecondary),
             onSelected: (v) {

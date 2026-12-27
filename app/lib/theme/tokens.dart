@@ -258,6 +258,18 @@ abstract final class OnoteMotion {
   /// Page and notebook transitions.
   static const large = Duration(milliseconds: 260);
 
+  /// A window opening or closing. Short, because the person has just clicked
+  /// and is waiting for it (style guide §10).
+  static const dialog = Duration(milliseconds: 100);
+
+  /// A popup menu opening or closing. Flutter's own is 300 ms, which reads as
+  /// the menu being slow to come.
+  static const menu = Duration(milliseconds: 120);
+
+  /// The animation a popup menu runs, for its `popUpAnimationStyle`.
+  static AnimationStyle menuAnimation(BuildContext context) => AnimationStyle(
+      duration: of(context, menu), reverseDuration: of(context, menu));
+
   /// The colour wheel's glide to a chosen swatch: the owner asked for about
   /// 150 ms, and a test pins it.
   static const glide = Duration(milliseconds: 150);
