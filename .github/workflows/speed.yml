@@ -59,7 +59,7 @@ jobs:
       - name: Time one disk confirmation and one save
         run: |
           cd branch/app && flutter pub get >/dev/null
-          { echo "### $RUNNER_OS: disk and save cost"; echo '```'; flutter test test/save_cost_probe_test.dart 2>&1 | grep SAVECOST; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "### $RUNNER_OS: disk and save cost"; echo '```'; flutter test test/save_cost_probe_test.dart > "$RUNNER_TEMP/sc.txt" 2>&1 || true; grep SAVECOST "$RUNNER_TEMP/sc.txt" || tail -25 "$RUNNER_TEMP/sc.txt"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build each, make a big notebook, time the starts
         env:
@@ -102,7 +102,7 @@ jobs:
             rm -f "$RUNNER_TEMP"/t_*.txt "$RUNNER_TEMP/launch.txt"
             for i in $(seq 1 "$RUNS"); do
               rm -rf "$ws"; cp -r "$RUNNER_TEMP/fixture" "$ws"
-              date +%s%3N >> "$RUNNER_TEMP/launch.txt"
+              python3 -c 'import time;print(int(time.time()*1000))' >> "$RUNNER_TEMP/launch.txt"
               OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/t_$i.txt" "$exe" & pid=$!
               sleep 12; kill $pid 2>/dev/null || true; sleep 2
             done
