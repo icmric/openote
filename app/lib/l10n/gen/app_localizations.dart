@@ -14189,7 +14189,7 @@ abstract class L {
   /// **'nothing'**
   String get a11yFlowNothing;
 
-  /// Keyboard shortcuts list: an arrow key adds a shape to a diagram on that side of the chosen one.
+  /// Keyboard shortcuts list: Ctrl with an arrow key adds a shape to a diagram on that side of the chosen one.
   ///
   /// In en, this message translates to:
   /// **'Add the next shape that way'**
@@ -15108,7 +15108,7 @@ abstract class L {
   /// **'Change its shape, line or colour'**
   String get kmFlowLook;
 
-  /// Keyboard shortcuts list: Alt with an arrow key goes from one shape or arrow of a diagram to the next.
+  /// Keyboard shortcuts list: an arrow key goes from one shape or arrow of a diagram to the next.
   ///
   /// In en, this message translates to:
   /// **'Go to the next shape or arrow'**
@@ -17609,6 +17609,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Virtual'**
   String get rayVirtual;
+
+  /// Tooltip on a side panel’s icon, which moves the panel to another edge of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get panelMove;
+
+  /// Menu item: dock the panel on the left of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get panelEdgeLeft;
+
+  /// Menu item: dock the panel on the right of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get panelEdgeRight;
+
+  /// Menu item: dock the panel along the bottom of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get panelEdgeBottom;
+
+  /// Viewer toolbar: make the document larger.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get viewerZoomIn;
+
+  /// Viewer toolbar: make the document smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get viewerZoomOut;
+
+  /// Viewer toolbar: go to the previous search match.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get viewerPrevious;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

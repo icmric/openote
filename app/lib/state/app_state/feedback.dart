@@ -217,6 +217,7 @@ extension AppMarking on AppState {
       String who = '',
       ({int at, int of})? place,
       Future<void> Function()? next}) async {
+    if (!Features.classes) return false;
     try {
       final r = await account.manage('POST', '/api/v1/spaces/$spaceId/feedback/$person');
       final feedback = r['feedback'], drafts = r['drafts'];
@@ -256,11 +257,13 @@ extension AppMarking on AppState {
   }
 
   /// Opens the member's Feedback panel for the page they are on.
-  void showFeedbackPanel() => showPanel(SidePanelKind.feedback);
+  void showFeedbackPanel() {
+    if (Features.classes) showPanel(SidePanelKind.feedback);
+  }
 
   void closeMarking() {
     _markingOf[this] = null;
-    if (openPanel == SidePanelKind.marking) togglePanel(SidePanelKind.marking);
+    if (isPanelOpen(SidePanelKind.marking)) closePanel(SidePanelKind.marking);
   }
 
   /// The boxes of the page being marked that carry a worth: the questions.
@@ -381,6 +384,7 @@ extension AppMarking on AppState {
   /// A member's device: bring each Feedback notebook up to date, so what a lead sent arrives without anyone opening
   /// the notebook (nobody does: it is not in the sidebar).
   Future<void> pullFeedbackNotebooks() async {
+    if (!Features.classes) return;
     for (final n in List.of(_repo.notebooks)) {
       if (_repo.getSetting('${AppState._purposeKey}${n.id}') == 'feedback' &&
           !markingWaiting(n.id)) {
@@ -447,6 +451,7 @@ extension AppMarking on AppState {
   /// Where the feedback for [page] is read from: the lead's drafts while they are marking it, else the member's own
   /// Feedback notebook, found by what is on file for the page. Null when there is none.
   ({String nb, bool lead})? feedbackSourceFor(String page) {
+    if (!Features.classes) return null;
     final t = _markingOf[this];
     if (t != null && t.page == page) return (nb: t.drafts, lead: true);
     try {

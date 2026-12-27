@@ -9,6 +9,8 @@
 library;
 
 import 'dart:async';
+import '../ui/dock_layout.dart';
+import 'viewer_session.dart';
 import 'diagram_follow.dart';
 import 'flow_magnet.dart';
 import 'chart_ops.dart';
@@ -66,6 +68,7 @@ import '../model/feedback_records.dart';
 import '../model/handin_diff.dart';
 import '../model/handin_view.dart';
 import '../model/models.dart';
+import '../features.dart';
 import 'class_sidebar.dart';
 import '../model/table_conversion.dart';
 import '../store/database.dart'
@@ -190,8 +193,12 @@ enum TouchDrawing {
 /// A right-hand panel's width: where it starts, and how far it can be dragged
 /// either way (style guide §7c). Review writing starts a little wider, because
 /// each item carries a sentence and its suggestions.
-double kPanelDefaultWidth(SidePanelKind k) =>
-    k == SidePanelKind.review ? 340 : 320;
+double kPanelDefaultWidth(SidePanelKind k) => switch (k) {
+      SidePanelKind.review => 340,
+      // A page of a document wants room to be read.
+      SidePanelKind.viewer => 460,
+      _ => 320,
+    };
 const double kPanelMin = 280;
 const double kPanelMax = 560;
 
@@ -222,7 +229,9 @@ enum SidePanelKind {
   // A lead marking a member's handed-in page: a mark for each question, then Send.
   marking,
   // What a lead said about a page of the member's, read by the member.
-  feedback;
+  feedback,
+  // A file being read, docked like the rest. Floating, it is not here.
+  viewer;
 
   // The names, which the toggle's tooltip and the panel's header both say,
   // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.
@@ -898,6 +907,10 @@ class AppState extends ChangeNotifier
     if (root == null) return true;
     final rec = protectionFor(root);
     if (rec == null || !rec.matches(passcode)) return false;
+    // An old-format record moves to the slow hash on the first right passcode.
+    if (rec.isLegacy) {
+      _repo.setSetting(_protectKey(root), rec.upgraded(passcode).toJson());
+    }
     final d = rec.policy.duration;
     // `always` lasts for this visit only — it is not cached, so opening any
     // other page covered by the same passcode asks again — but it does have
@@ -5079,8 +5092,9 @@ class AppState extends ChangeNotifier
 
   /// Out of the words of the shape being written in, to what is next to it.
   /// An arrow key with no more words that way does this, so nothing has to be
-  /// pressed first to be done with them. Wired once by AppShell.
-  void Function(FlowSide way)? leaveWords;
+  /// pressed first to be done with them. With Ctrl held it is a new shape
+  /// ([add]). Wired once by AppShell.
+  void Function(FlowSide way, {required bool add})? leaveWords;
 
   /// Bumped when block content changes from OUTSIDE its own editor widgets
   /// (undo/redo, page load) so views rebuild from model state. Every block
@@ -5472,7 +5486,7 @@ class AppState extends ChangeNotifier
     return out;
   }
 
-  bool get showTagsPanel => openPanel == SidePanelKind.tags;
+  bool get showTagsPanel => isPanelOpen(SidePanelKind.tags);
   // ── Study: flashcards, scheduling, stats (E3 — see study_state.dart) ──
 
   /// Cards, schedules, streaks and the exam countdown.
@@ -5484,7 +5498,7 @@ class AppState extends ChangeNotifier
   late final StudyState study = StudyState(this,
       readSetting: _repo.getSetting, writeSetting: _repo.setSetting);
 
-  bool get showStudyPanel => openPanel == SidePanelKind.study;
+  bool get showStudyPanel => isPanelOpen(SidePanelKind.study);
   void toggleStudyPanel() => togglePanel(SidePanelKind.study);
 
   // ── The planner: dates, reminders, timetable (v0.5) ──────────────────
@@ -5501,35 +5515,138 @@ class AppState extends ChangeNotifier
 
   // ── The right-hand panel slot (style guide §7c) ──────────────────────
 
-  /// Which panel occupies the single right-hand slot, or null for none.
-  ///
-  /// **One slot, one panel** — the five panels were independent booleans, so
-  /// all five could be open at once: 1,360px of chrome on a Row, which leaves
-  /// the canvas nothing on a 1366px laptop. No workflow was found that needs
-  /// two at a time, and one-at-a-time is also the task-pane model a OneNote
-  /// switcher already expects.
-  ///
-  /// The old `show*Panel` fields are now getters over this, so every existing
-  /// call site keeps working and there is only one piece of state to be wrong.
-  SidePanelKind? openPanel;
+  /// Where every open panel is docked: the left edge, the right edge or the
+  /// bottom (rules in `ui/dock_layout.dart`). A side edge holds one panel, so
+  /// two side panels can be open at once, one each side, and the bottom holds
+  /// tabs. Opening a panel puts it on the edge it was last on, the right at
+  /// first, so a person who never moves one sees what they always saw.
+  final DockLayout<SidePanelKind> dock = DockLayout<SidePanelKind>();
 
-  /// Open [kind], replacing whatever was there. Idempotent.
+  SidePanelKind? _activePanel;
+
+  /// The panel the person is working with: the one last opened or moved, or
+  /// failing that any open one. Null when none is open. The toolbar's toggles
+  /// and the panels' own switches talk about this one.
+  SidePanelKind? get openPanel {
+    final a = _activePanel;
+    if (a != null && isPanelOpen(a)) return a;
+    final open = dock.open;
+    return open.isEmpty ? null : open.first;
+  }
+
+  /// Which panels are open, as one comparable value (toolbar memo keys).
+  String get panelsKey => dock.open.map((k) => k.name).join(',');
+
+  bool isPanelOpen(SidePanelKind kind) {
+    final e = dock.edgeOf(kind);
+    return e != null && dock.shown(e) == kind;
+  }
+
+  /// The edge [kind] opens on. Remembered across sittings.
+  DockEdge panelEdge(SidePanelKind kind) {
+    final live = dock.edgeOf(kind);
+    if (live != null) return live;
+    final v = _repo.getSetting('panelEdge.${kind.name}');
+    for (final e in DockEdge.values) {
+      if (e.name == v) return e;
+    }
+    return DockEdge.right;
+  }
+
+  /// The file open in the viewer, floating or docked, or null.
+  ViewerSession? viewer;
+
+  /// Where the viewer floats over the page area (logical pixels), or null until
+  /// it has been placed.
+  Rect? viewerRect;
+
+  /// True when a file is open and the viewer is a window over the page, not
+  /// docked.
+  bool get viewerFloating =>
+      viewer != null && !isPanelOpen(SidePanelKind.viewer);
+
+  /// Opens a file in the viewer. A viewer that is docked stays docked and
+  /// shows the new file; otherwise it floats.
+  void openViewer(ViewerSession s) {
+    viewer = s;
+    notifyListeners();
+  }
+
+  void closeViewer() {
+    if (viewer == null) return;
+    viewer = null;
+    dock.undock(SidePanelKind.viewer);
+    notifyListeners();
+  }
+
+  /// Takes the viewer off its edge and floats it where it was dropped.
+  void floatViewer(Rect rect) {
+    dock.undock(SidePanelKind.viewer);
+    viewerRect = rect;
+    notifyListeners();
+  }
+
+  /// Moves or resizes the floating viewer. Not saved: where it floats is
+  /// for this sitting.
+  void setViewerRect(Rect r) {
+    viewerRect = r;
+    refresh();
+  }
+
+  /// Open [kind], replacing whatever held its edge. Idempotent.
   void showPanel(SidePanelKind kind) {
-    if (openPanel == kind) return;
-    openPanel = kind;
+    if (isPanelOpen(kind)) {
+      if (_activePanel == kind) return;
+      _activePanel = kind;
+      notifyListeners();
+      return;
+    }
+    var edge = panelEdge(kind);
+    // The three page views share one slot: switching between them keeps it.
+    if (pageOverviewKinds.contains(kind)) {
+      for (final o in pageOverviewKinds) {
+        if (o != kind && isPanelOpen(o)) {
+          edge = dock.edgeOf(o)!;
+          dock.undock(o);
+        }
+      }
+    }
+    dock.dock(kind, edge);
+    _activePanel = kind;
     notifyListeners();
   }
 
-  void closePanel() {
-    if (openPanel == null) return;
-    openPanel = null;
+  /// Closes [kind], or the panel in use when none is named.
+  void closePanel([SidePanelKind? kind]) {
+    final k = kind ?? openPanel;
+    if (k == SidePanelKind.viewer) {
+      closeViewer();
+      return;
+    }
+    if (k == null || dock.edgeOf(k) == null) return;
+    dock.undock(k);
+    if (_activePanel == k) _activePanel = null;
     notifyListeners();
   }
 
-  /// Open [kind], or close it if it is already the open one — what a toolbar
-  /// toggle does.
+  /// Moves [kind] to [edge] and shows it there, remembering the choice.
+  void movePanel(SidePanelKind kind, DockEdge edge) {
+    // The page's three views are one slot; it moves as one.
+    if (pageOverviewKinds.contains(kind)) {
+      for (final o in pageOverviewKinds) {
+        if (o != kind) dock.undock(o);
+      }
+    }
+    dock.dock(kind, edge);
+    _activePanel = kind;
+    _repo.setSetting('panelEdge.${kind.name}', edge.name);
+    notifyListeners();
+  }
+
+  /// Open [kind], or close it if it is already open — what a toolbar toggle
+  /// does.
   void togglePanel(SidePanelKind kind) =>
-      openPanel == kind ? closePanel() : showPanel(kind);
+      isPanelOpen(kind) ? closePanel(kind) : showPanel(kind);
 
   /// **The three views of the page you are on, behind one button.**
   ///
@@ -5554,8 +5671,7 @@ class AppState extends ChangeNotifier
   /// empty on a page with anything written on it.
   SidePanelKind pageOverviewKind = SidePanelKind.outline;
 
-  bool get showPageOverview =>
-      openPanel != null && pageOverviewKinds.contains(openPanel);
+  bool get showPageOverview => pageOverviewKinds.any(isPanelOpen);
 
   void showPageOverviewAs(SidePanelKind kind) {
     assert(pageOverviewKinds.contains(kind));
@@ -5571,7 +5687,7 @@ class AppState extends ChangeNotifier
     }
   }
 
-  bool get showPlannerPanel => openPanel == SidePanelKind.planner;
+  bool get showPlannerPanel => isPanelOpen(SidePanelKind.planner);
   void togglePlannerPanel() => togglePanel(SidePanelKind.planner);
 
   /// Open the planner (idempotent) — what a "see all your dates" affordance
@@ -5756,7 +5872,7 @@ class AppState extends ChangeNotifier
   /// closed. Looked up from the open card, so it follows it (next, accept,
   /// ignore) with nothing to keep in step.
   ({TextRange range, String word, Color color})? reviewMarkFor(String blockId) {
-    if (openPanel != SidePanelKind.review || _review == null) return null;
+    if (!isPanelOpen(SidePanelKind.review) || _review == null) return null;
     final item = _review!.current;
     // Only on the box's own text: a word in a card's side is not at that
     // place in the box's text, and lighting it there would light the wrong
@@ -5811,8 +5927,8 @@ class AppState extends ChangeNotifier
   /// Open the Review writing panel, or close it. Does nothing when the person
   /// is not writing English: there is no such panel for them.
   void toggleReview() {
-    if (openPanel == SidePanelKind.review) {
-      closePanel();
+    if (isPanelOpen(SidePanelKind.review)) {
+      closePanel(SidePanelKind.review);
       return;
     }
     if (!review.available) return;
@@ -11455,7 +11571,7 @@ class AppState extends ChangeNotifier
   // ── Backlinks (TEXT-8) ─────────────────────────────────────────────────
 
   /// Page outline panel (TEXT-10).
-  bool get showTocPanel => openPanel == SidePanelKind.outline;
+  bool get showTocPanel => isPanelOpen(SidePanelKind.outline);
   /// Headings on the current page, in reading order, for the outline panel.
   ///
   /// Cached on the same key as the links panel: without it, the panel rescans
@@ -11490,7 +11606,7 @@ class AppState extends ChangeNotifier
     return items;
   }
 
-  bool get showLinksPanel => openPanel == SidePanelKind.links;
+  bool get showLinksPanel => isPanelOpen(SidePanelKind.links);
   // The links panel is rebuilt on every notify while it's open, and both of
   // these are expensive: one is a synchronous SQLite query on the UI thread, the
   // other scans every text block. Cache them against (page, docRevision,

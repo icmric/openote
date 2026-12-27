@@ -23823,6 +23823,12 @@ function notebooksFor(a, personId, browser = false) {
   return out8.sort((x, y) => x.title.localeCompare(y.title));
 }
 
+// packages/core/src/org/classes.ts
+var classesOn = (a) => a.env.classes === true;
+function classesOr404(a) {
+  if (!classesOn(a)) fail("not_found");
+}
+
 // packages/core/src/org/spaces.ts
 var now = (a) => a.env.clock.now();
 var isAdmin = (w) => w.person.role === "admin";
@@ -23967,6 +23973,7 @@ async function spaceCreate(a, call) {
   const may = isAdmin(w) || who === "anyone" || who === "leads" && w.person.role === "lead";
   if (!may) fail("forbidden");
   const b = bodyOf(call, "management", "spaceCreate");
+  if (b.layout === "class" && !classesOn(a)) fail("bad_request", "class teams are not available", { field: "layout" });
   const sql = a.env.sql;
   const id = crypto.randomUUID();
   const t = now(a);
@@ -27407,6 +27414,7 @@ var out4 = (h) => ({
   version: h.version
 });
 function handoutsList(a, call, spaceId) {
+  classesOr404(a);
   const w = call.who;
   if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
   const role = roleIn3(a, spaceId, w.person.id);
@@ -27445,6 +27453,7 @@ function handoutsList(a, call, spaceId) {
   });
 }
 function handoutCreate(a, call, spaceId) {
+  classesOr404(a);
   const w = call.who;
   leadOf2(a, w, spaceId);
   const b = call.json();
@@ -27469,12 +27478,14 @@ function handoutCreate(a, call, spaceId) {
   return json(out4(handoutOr404(a, id)), 201);
 }
 function handoutUpdate(a, call, id) {
+  classesOr404(a);
   const h = handoutOr404(a, id);
   leadOf2(a, call.who, h.space_id);
   a.env.sql.run(Q.handoutBump, a.env.clock.now(), id);
   return json(out4(handoutOr404(a, id)));
 }
 function handoutWithdraw(a, call, id) {
+  classesOr404(a);
   const h = handoutOr404(a, id);
   leadOf2(a, call.who, h.space_id);
   a.env.sql.run(Q.handoutWithdraw, a.env.clock.now(), id);
@@ -27483,6 +27494,7 @@ function handoutWithdraw(a, call, id) {
 }
 var MEMBER_STATES = ["collected", "working", "handed_in", "changed"];
 async function copyReport(a, call, id) {
+  classesOr404(a);
   const w = call.who;
   const h = handoutOr404(a, id);
   if (roleIn3(a, h.space_id, w.person.id) !== "member" || !aimedAt(h, w.person.id)) fail("forbidden");
@@ -27532,6 +27544,7 @@ async function copyReport(a, call, id) {
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in", ...n ? { submission: n } : {} });
 }
 function copyReturn(a, call, id, personId) {
+  classesOr404(a);
   const h = handoutOr404(a, id);
   leadOf2(a, call.who, h.space_id);
   const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
@@ -27543,6 +27556,7 @@ function copyReturn(a, call, id, personId) {
 // packages/core/src/org/feedback.ts
 var TITLE = { feedback: "Feedback", drafts: "Drafts" };
 function feedbackEnsure(a, call, spaceId, personId) {
+  classesOr404(a);
   const w = call.who;
   const sql = a.env.sql;
   const found = sql.one(Q.spaceGet, spaceId);
@@ -32571,6 +32585,7 @@ var LocalActors = class {
       actors: this.o.route(),
       live: live2,
       ...this.o.viewer ? { viewer: true } : {},
+      ...this.o.classes ? { classes: true } : {},
       ...kind === "org" && this.o.updater ? { updater: this.o.updater } : {},
       ...kind === "org" && this.o.backups ? { backups: this.o.backups } : {},
       ...kind === "org" && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut },
@@ -32908,6 +32923,7 @@ async function startNode(o) {
   let routed;
   const actors = new LocalActors({
     ...webFolder(o.web) ? { viewer: true } : {},
+    ...o.classes ? { classes: true } : {},
     data: o.data,
     clock,
     log,
@@ -34005,6 +34021,7 @@ function settingsFrom(env) {
       trustProxy: ["true", "1", "yes"].includes(trust2),
       ...timeZone ? { timeZone } : {},
       ...env.OPENOTE_WEB ? { web: env.OPENOTE_WEB } : {},
+      ...["1", "true", "on"].includes((env.OPENOTE_CLASS_FEATURES ?? "").toLowerCase()) ? { classes: true } : {},
       // Shared between the notebook processes; the router holds only the organisation.
       maxOpenNotebooks: Math.max(1, Math.floor(open4 / Math.max(1, processes - 1))),
       env

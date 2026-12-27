@@ -84,6 +84,7 @@ services:
 | `OPENOTE_PROCESSES` | the number of cores | Processes to run, one per core (09 §2.2) |
 | `OPENOTE_MAX_OPEN_NOTEBOOKS` | from the memory it has | Notebooks held open at once; sized from the machine unless set (09 §2) |
 | `OPENOTE_TRUST_PROXY` | `true` | Read the client address from the proxy, for rate limits |
+| `OPENOTE_CLASS_FEATURES` | `1` | Turns on class features (hand-outs, marking, feedback, new class teams). Off by default: parked for launch. On Cloudflare it is a Worker variable of the same name. Existing class data is never touched either way |
 
 ### 3.1 The setup page
 

@@ -2933,5 +2933,12 @@
   "layoutSaveButton": "Enregistrer",
   "rayMeasures": "Mesures",
   "rayReal": "Réelle",
-  "rayVirtual": "Virtuelle"
+  "rayVirtual": "Virtuelle",
+  "panelMove": "Déplacer",
+  "panelEdgeLeft": "Gauche",
+  "panelEdgeRight": "Droite",
+  "panelEdgeBottom": "Bas",
+  "viewerZoomIn": "Zoom avant",
+  "viewerZoomOut": "Zoom arrière",
+  "viewerPrevious": "Précédent"
 }

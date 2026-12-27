@@ -11071,4 +11071,25 @@ class LEn extends L {
 
   @override
   String get rayVirtual => 'Virtual';
+
+  @override
+  String get panelMove => 'Move';
+
+  @override
+  String get panelEdgeLeft => 'Left';
+
+  @override
+  String get panelEdgeRight => 'Right';
+
+  @override
+  String get panelEdgeBottom => 'Bottom';
+
+  @override
+  String get viewerZoomIn => 'Zoom in';
+
+  @override
+  String get viewerZoomOut => 'Zoom out';
+
+  @override
+  String get viewerPrevious => 'Previous';
 }

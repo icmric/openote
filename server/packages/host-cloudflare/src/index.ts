@@ -38,6 +38,8 @@ export interface Env extends CloudflareUpdateEnv {
   FILE_STORE?: string;
   /** The web viewer's files, uploaded with the Worker at setup (docs/server/27). Absent when none were. */
   ASSETS?: { fetch(request: Request): Promise<Response> };
+  /** "1" turns on hand-outs, marking, feedback and class teams. Off by default (parked for launch). */
+  OPENOTE_CLASS_FEATURES?: string;
   SESSION_KEY?: string;
   SETUP_TOKEN?: string;
   /** "1" only in `npm run local -- --lan`: plain http from private network addresses. */
@@ -178,6 +180,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       live: this.hasLive ? liveOf(this.ctx) : null,
       history: historyOf(this.ctx),
       ...(this.env.ASSETS ? { viewer: true } : {}),
+      ...(['1', 'true', 'on'].includes((this.env.OPENOTE_CLASS_FEATURES ?? '').toLowerCase()) ? { classes: true } : {}),
       ...(this.kind === 'org' ? { dial: cloudflareDial, outgoing: OUTGOING, driveApps: driveAppsFrom(this.env.GOOGLE_DRIVE_APP, this.env.ONEDRIVE_APP) } : {}),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });

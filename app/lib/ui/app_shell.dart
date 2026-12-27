@@ -5,10 +5,13 @@
 /// What each part shows is in that part's own file.
 library;
 
+import 'dock_layout.dart';
+import 'floating_viewer.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
 import '../l10n/l10n.dart';
+import '../features.dart';
 import '../l10n/labels.dart';
 import 'dart:async';
 
@@ -22,7 +25,7 @@ import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
 import '../canvas/read_only_page.dart';
 import '../math/math_field.dart';
-import '../model/flowchart.dart' show FlowSide, flowFrom, flowTo;
+import '../model/flowchart.dart' show FlowSide;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../core/onote_ffi.dart';
@@ -262,6 +265,7 @@ class _AppShellState extends State<AppShell> {
       n.dispose();
     }
     _panelEntry.dispose();
+    _dragEdge.dispose();
     _ring.dispose();
     super.dispose();
   }
@@ -982,13 +986,13 @@ class _AppShellState extends State<AppShell> {
         // default ScrollAction, which asserts when more than one primary
         // scrollable exists (the sidebar and the page both do).
         SingleActivator(LogicalKeyboardKey.arrowLeft, control: true):
-            _GoIntent(FlowSide.left),
+            _AddIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
-            _GoIntent(FlowSide.right),
+            _AddIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, control: true):
-            _GoIntent(FlowSide.top),
+            _AddIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, control: true):
-            _GoIntent(FlowSide.bottom),
+            _AddIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft,
             control: true, shift: true): _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight,
@@ -997,9 +1001,9 @@ class _AppShellState extends State<AppShell> {
             control: true, shift: true): _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
-        // Drawing a diagram: the arrow keys alone add to it (_SpatialIntent),
-        // Ctrl goes round it, Alt moves what is chosen, and Shift changes how it
-        // looks.
+        // Drawing a diagram: the arrow keys alone go round it, as they do round
+        // the page (_SpatialIntent), Ctrl adds to it, Alt moves what is chosen,
+        // and Shift changes how it looks.
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
             _NudgeIntent(0, -1, fine: false),
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true, shift: true):
@@ -1036,13 +1040,13 @@ class _AppShellState extends State<AppShell> {
         // in the app, and what the shortcut list shows there. Control+arrows
         // are taken by macOS for switching desktops.
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true):
-            _GoIntent(FlowSide.left),
+            _AddIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true):
-            _GoIntent(FlowSide.right),
+            _AddIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, meta: true):
-            _GoIntent(FlowSide.top),
+            _AddIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, meta: true):
-            _GoIntent(FlowSide.bottom),
+            _AddIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true, shift: true):
             _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true, shift: true):
@@ -1069,11 +1073,12 @@ class _AppShellState extends State<AppShell> {
               (i) => _arrow(i.dx, i.dy)),
           _EditIntent:
               _CanvasAction<_EditIntent>(_canvasFocus, (_) => _editSelected()),
-          _GoIntent: _DrawAction<_GoIntent>(
-              () => _canGo() || _canvasFocus.hasPrimaryFocus,
-              // Any other box has nowhere to go: it is moved, as it always was.
-              (i) => _flowOne != null && _canGo()
-                  ? _go(i.way)
+          _AddIntent: _DrawAction<_AddIntent>(
+              () => _drawing || _canvasFocus.hasPrimaryFocus,
+              // Nothing can be added to any other box: it is moved, as it always
+              // was.
+              (i) => _flowOne != null
+                  ? _add(i.way)
                   : _nudge(i.way.out.dx, i.way.out.dy, fine: false)),
           _LookIntent: _DrawAction<_LookIntent>(
               () => _drawing && _looks() != null, (i) => _look(i.way)),
@@ -1082,7 +1087,7 @@ class _AppShellState extends State<AppShell> {
             _canvasFocus.requestFocus();
           }),
           _JoinIntent: _DrawAction<_JoinIntent>(
-              () => _flowShape != null && _canGo(),
+              () => _flowShape != null && _canJoin(),
               (_) {
             if (app.startFlowJoin(_flowShape!)) _canvasFocus.requestFocus();
           }),
@@ -1309,10 +1314,11 @@ class _AppShellState extends State<AppShell> {
     ]);
   }
 
-  /// The one open panel, or null. A single switch rather than five `if`s in
-  /// the Row so the F6 marker is applied in exactly one place — a panel that
-  /// grew its own `if` would quietly drop out of the rotation.
-  Widget? _openPanel(TreeNode? page) => switch (app.openPanel) {
+  /// The content of panel [kind], or null when it has nothing to show. A single
+  /// switch rather than five `if`s in the Row so the F6 marker is applied in
+  /// exactly one place — a panel that grew its own `if` would quietly drop out
+  /// of the rotation.
+  Widget? _panelFor(SidePanelKind kind, TreeNode? page) => switch (kind) {
         SidePanelKind.study => StudyPanel(app: app),
         SidePanelKind.planner => PlannerPanel(app: app),
         SidePanelKind.tags => _TagsPanel(app: app),
@@ -1321,33 +1327,56 @@ class _AppShellState extends State<AppShell> {
         // Gone for anyone not writing English.
         SidePanelKind.review =>
           !app.review.available ? null : ReviewPanel(app: app),
-        SidePanelKind.marking =>
-          app.markingTarget == null ? null : MarkingPanel(app: app),
-        SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
-        null => null,
+        SidePanelKind.marking => !Features.classes || app.markingTarget == null
+            ? null
+            : MarkingPanel(app: app),
+        SidePanelKind.feedback =>
+          !Features.classes || page == null ? null : FeedbackPanel(app: app),
+        SidePanelKind.viewer =>
+          app.viewer == null ? null : DockedViewer(app: app),
       };
 
-  /// **Where the open panel goes, and how it is resized** — the same for every
-  /// panel (style guide §7c). Beside the page while the page keeps at least
-  /// [kPanelMinCanvas] beside it, dragged wider or narrower by its left edge;
-  /// otherwise a sheet over the lower part of the window, dragged taller or
-  /// shorter by its top bar. [room] is the width the page and panel share.
-  ({Widget panel, bool sheet})? _placedPanel(TreeNode? page,
-      {required double room, bool forceSheet = false}) {
-    final kind = app.openPanel;
-    final panel = _openPanel(page);
-    if (kind == null || panel == null) return null;
-    final sheet = forceSheet || room < app.panelWidth(kind) + kPanelMinCanvas;
+  /// Where the panel being dragged would dock, and where the pointer is, for the
+  /// lit zone. Null when no drag is under way.
+  final ValueNotifier<DockEdge?> _dragEdge = ValueNotifier<DockEdge?>(null);
+  Offset _lastDrag = Offset.zero;
+
+  /// The shell's panels, each docked where it was put (style guide §7c). Beside
+  /// the page while the page keeps at least [kPanelMinCanvas] beside them,
+  /// each dragged wider or narrower by its inner edge; otherwise only the one
+  /// in use, as a sheet over the lower part of the window, dragged taller or
+  /// shorter by its top bar. [room] is the width the page and panels share.
+  ({Widget? left, Widget? right, Widget? bottom}) _dockedPanels(
+      TreeNode? page,
+      {required double room,
+      bool forceSheet = false}) {
+    const none = (left: null, right: null, bottom: null);
     final h = MediaQuery.sizeOf(context).height;
     // A floor that still shows a few rows, a ceiling that leaves the page its
     // top.
     final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
-    final roomLeft = room - kPanelMinCanvas;
-    final maxW = roomLeft < kPanelMin ? kPanelMin : roomLeft;
-    return (
-      sheet: sheet,
-      panel: PanelPlacement(
+    final shown = <DockEdge, SidePanelKind>{
+      for (final e in DockEdge.values)
+        if (app.dock.shown(e) case final k?)
+          if (_panelFor(k, page) != null) e: k,
+    };
+    if (shown.isEmpty) return none;
+    final active = app.openPanel;
+    final sides = [DockEdge.left, DockEdge.right]
+        .where(shown.containsKey)
+        .toList();
+    final need = sides.fold<double>(
+        0, (sum, e) => sum + app.panelWidth(shown[e]!));
+    final narrow = forceSheet || room < need + kPanelMinCanvas;
+
+    Widget place(DockEdge edge, SidePanelKind kind,
+        {required bool sheet, required double maxW}) {
+      final inUse = kind == active;
+      final content = _panelFor(kind, page)!;
+      final bottom = edge == DockEdge.bottom || sheet;
+      final built = PanelPlacement(
         sheet: sheet,
+        edge: edge,
         width: app.panelWidth(kind),
         minWidth: kPanelMin,
         maxWidth: maxW,
@@ -1361,12 +1390,90 @@ class _AppShellState extends State<AppShell> {
           app.setPanelWidth(kind, app.panelWidth(kind));
           app.setPanelSheetShare(app.panelSheetShare);
         },
-        child: PanelEntryFocus(
-          node: _panelEntry,
-          child: _regionWrap(_Region.panel, panel),
-        ),
-      ),
+        onMoveTo: sheet ? null : (e) => app.movePanel(kind, e),
+        onDragMove: sheet
+            ? null
+            : (p) {
+                _lastDrag = p;
+                _dragEdge.value =
+                    dockEdgeAt(_dragAreaPoint(p), _dragArea());
+              },
+        onDragEnd: sheet
+            ? null
+            : () {
+                final e = _dragEdge.value;
+                _dragEdge.value = null;
+                if (e != null) {
+                  app.movePanel(kind, e);
+                } else if (kind == SidePanelKind.viewer) {
+                  // Let go out in the middle: the viewer comes off its edge and
+                  // floats there.
+                  app.floatViewer(viewerRectAt(
+                      _dragAreaPoint(_lastDrag), _dragArea()));
+                }
+              },
+        child: inUse
+            ? PanelEntryFocus(
+                node: _panelEntry,
+                child: _regionWrap(_Region.panel, content),
+              )
+            : content,
+      );
+      if (!bottom || sheet) return built;
+      final tabs = app.dock.tabs(DockEdge.bottom);
+      if (tabs.length < 2) return built;
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        _DockTabs(app: app, tabs: tabs, shown: kind),
+        built,
+      ]);
+    }
+
+    if (narrow) {
+      // One thing at a time: the panel in use, over the lower part.
+      final k = active != null && shown.containsValue(active)
+          ? active
+          : shown.values.first;
+      final edge = shown.entries.firstWhere((e) => e.value == k).key;
+      return (
+        left: null,
+        right: null,
+        bottom: place(edge, k, sheet: true, maxW: kPanelMax),
+      );
+    }
+    double maxFor(DockEdge e) {
+      final other = e == DockEdge.left ? DockEdge.right : DockEdge.left;
+      final otherW =
+          shown.containsKey(other) ? app.panelWidth(shown[other]!) : 0.0;
+      final left = room - kPanelMinCanvas - otherW;
+      return left < kPanelMin ? kPanelMin : left;
+    }
+
+    return (
+      left: shown[DockEdge.left] == null
+          ? null
+          : place(DockEdge.left, shown[DockEdge.left]!,
+              sheet: false, maxW: maxFor(DockEdge.left)),
+      right: shown[DockEdge.right] == null
+          ? null
+          : place(DockEdge.right, shown[DockEdge.right]!,
+              sheet: false, maxW: maxFor(DockEdge.right)),
+      bottom: shown[DockEdge.bottom] == null
+          ? null
+          : place(DockEdge.bottom, shown[DockEdge.bottom]!,
+              sheet: false, maxW: kPanelMax),
     );
+  }
+
+  /// The area panels dock inside, for the lit zones: the page column.
+  final GlobalKey _dockArea = GlobalKey();
+
+  Size _dragArea() =>
+      (_dockArea.currentContext?.findRenderObject() as RenderBox?)?.size ??
+      MediaQuery.sizeOf(context);
+
+  Offset _dragAreaPoint(Offset global) {
+    final box = _dockArea.currentContext?.findRenderObject() as RenderBox?;
+    return box == null ? global : box.globalToLocal(global);
   }
 
   /// True when any route (dialog, viewer, menu) sits above the shell. The
@@ -1449,16 +1556,23 @@ class _AppShellState extends State<AppShell> {
     return b != null && b.type.isFlow && !b.locked ? b : null;
   }
 
-  /// An arrow key alone. A held one never draws: it would fill the page.
+  /// An arrow key alone: to what is that way.
   void _arrow(int dx, int dy) {
     final way = _sideOf(dx, dy);
     if (app.flowJoin.value != null) return app.aimFlowJoin(way);
-    final b = _flowShape;
-    if (b == null) {
+    if (_flowOne == null) {
       _spatial(dx, dy);
-    } else if (!_held) {
-      _show(app.flowNext(b, way));
+    } else {
+      _go(way);
     }
+  }
+
+  /// Ctrl with an arrow key: the next shape that way. A held one draws only
+  /// one, or it would fill the page. Out of an arrow there is none to draw.
+  void _add(FlowSide way) {
+    final b = _flowShape;
+    if (b == null || _held || app.flowJoin.value != null) return;
+    _show(app.flowNext(b, way));
   }
 
   static FlowSide _sideOf(int dx, int dy) => dx < 0
@@ -1469,21 +1583,13 @@ class _AppShellState extends State<AppShell> {
               ? FlowSide.top
               : FlowSide.bottom;
 
-  /// From the words too, except on a Mac: Cmd with an arrow key goes to the end
-  /// of the line there.
-  bool _canGo() =>
-      _drawing ||
-      _flowOne != null &&
-          app.editingBlockId == _flowOne!.id &&
-          defaultTargetPlatform != TargetPlatform.macOS;
+  /// From the words too.
+  bool _canJoin() =>
+      _drawing || _flowOne != null && app.editingBlockId == _flowOne!.id;
 
   void _go(FlowSide way) {
-    if (app.flowJoin.value != null) return;
     final from = _flowOne;
-    if (from == null) {
-      _spatial(way.out.dx.round(), way.out.dy.round());
-      return;
-    }
+    if (from == null) return;
     final to = app.flowStop(from, way);
     // With nothing that way it stays, out of the words.
     app.select((to ?? from).id);
@@ -1491,20 +1597,9 @@ class _AppShellState extends State<AppShell> {
     _show(to);
   }
 
-  /// Out of the words with an arrow key alone: to the next shape that way,
-  /// over the arrow between, since one press is one thing to write in.
-  void _leaveWords(FlowSide way) {
-    final from = _flowOne;
-    if (from == null) return;
-    var to = app.flowStop(from, way);
-    if (to != null && to.type == BlockType.connector) {
-      final start = flowFrom(to).id, end = flowTo(to).id;
-      to = app.blockById((start == from.id ? end : start) ?? '') ?? to;
-    }
-    app.select((to ?? from).id);
-    _canvasFocus.requestFocus();
-    _show(to);
-  }
+  /// Out of the words with an arrow key: the same as when it is only chosen.
+  void _leaveWords(FlowSide way, {required bool add}) =>
+      add ? _add(way) : _go(way);
 
   /// Bring [b] into view, with room round it for its handles.
   void _show(Block? b) {
@@ -1995,8 +2090,8 @@ class _AppShellState extends State<AppShell> {
                 // window.** The column to the right of the navigator is what
                 // the canvas and any panel share, so that is the width asked:
                 // a wide window with the navigator open and a narrow one with
-                // it folded can leave the same room. See [_placedPanel].
-                final placed = _placedPanel(page, room: size.maxWidth);
+                // it folded can leave the same room. See [_dockedPanels].
+                final placed = _dockedPanels(page, room: size.maxWidth);
                 return Column(
                   children: [
                     _regionWrap(_Region.toolbar, CommandBar(app: app)),
@@ -2027,8 +2122,11 @@ class _AppShellState extends State<AppShell> {
                     // arrows to the next (docs/server/19 §3).
                     StudentStrip(app: app),
                     Expanded(
-                      child: Row(
+                      key: _dockArea,
+                      child: Stack(fit: StackFit.expand, children: [
+                      Positioned.fill(child: Row(
                         children: [
+                          if (placed.left != null) placed.left!,
                           Expanded(
                             // The gate is HERE, at the point the canvas would
                             // be built, rather than only on the click that
@@ -2050,13 +2148,16 @@ class _AppShellState extends State<AppShell> {
                                             key: ValueKey(app.pageId),
                                             state: app))),
                           ),
-                          // The panel draws its own left edge, which is also
+                          // A panel draws its own inner edge, which is also
                           // the handle that resizes it.
-                          if (placed != null && !placed.sheet) placed.panel,
+                          if (placed.right != null) placed.right!,
                         ],
-                      ),
+                      )),
+                      FloatingViewer(app: app, zone: _dragEdge),
+                      _DockZone(edge: _dragEdge),
+                      ]),
                     ),
-                    if (placed != null && placed.sheet) placed.panel,
+                    if (placed.bottom != null) placed.bottom!,
                     _StatusBar(app: app),
                   ],
                 );
@@ -2082,7 +2183,7 @@ extension _PhoneShell on _AppShellState {
   Widget _phoneShell(BuildContext context, TreeNode? page) {
     final w = MediaQuery.sizeOf(context).width;
     // Every panel is a sheet here: there is no room beside the page.
-    final placed = _placedPanel(page, room: w, forceSheet: true);
+    final placed = _dockedPanels(page, room: w, forceSheet: true);
     return Scaffold(
       key: _scaffoldKey,
       drawer: Drawer(
@@ -2117,7 +2218,7 @@ extension _PhoneShell on _AppShellState {
                   ),
                 ]),
               ),
-              if (placed != null) placed.panel,
+              if (placed.bottom != null) placed.bottom!,
               _regionWrap(_Region.toolbar, CommandBar(app: app)),
             ]),
             AlertPopup(app: app, regionFocus: _alertRegion),
@@ -2435,7 +2536,7 @@ List<Widget> _overviewSwitch(AppState app, L l) => [
         IconButton(
           icon: Icon(_overviewIcon(kind), size: OnoteIcon.md),
           tooltip: kind.label(l),
-          isSelected: app.openPanel == kind,
+          isSelected: app.isPanelOpen(kind),
           visualDensity: VisualDensity.compact,
           onPressed: () => app.showPageOverviewAs(kind),
         ),
@@ -3075,8 +3176,8 @@ class _EditIntent extends Intent {
   const _EditIntent();
 }
 
-class _GoIntent extends Intent {
-  const _GoIntent(this.way);
+class _AddIntent extends Intent {
+  const _AddIntent(this.way);
   final FlowSide way;
 }
 
@@ -3137,4 +3238,87 @@ class _DemoNotice extends StatelessWidget {
           ),
         ],
       );
+}
+
+
+/// The tabs along a bottom dock that holds more than one panel.
+class _DockTabs extends StatelessWidget {
+  const _DockTabs(
+      {required this.app, required this.tabs, required this.shown});
+
+  final AppState app;
+  final List<SidePanelKind> tabs;
+  final SidePanelKind shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final l = L.of(context);
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      height: 32,
+      decoration: BoxDecoration(
+        color: s.chrome,
+        border: Border(top: BorderSide(color: s.border)),
+      ),
+      child: Row(children: [
+        for (final k in tabs)
+          InkWell(
+            mouseCursor: WidgetStateMouseCursor.clickable,
+            onTap: () => app.showPanel(k),
+            child: Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5),
+              decoration: BoxDecoration(
+                border: Border(
+                    bottom: BorderSide(
+                        color: k == shown ? primary : Colors.transparent,
+                        width: 2)),
+              ),
+              child: Text(k.label(l),
+                  style: OnoteType.small.copyWith(
+                      color: k == shown ? s.textPrimary : s.textSecondary)),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+/// The strip that lights up while a panel is dragged toward an edge.
+class _DockZone extends StatelessWidget {
+  const _DockZone({required this.edge});
+
+  final ValueNotifier<DockEdge?> edge;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return ValueListenableBuilder<DockEdge?>(
+      valueListenable: edge,
+      builder: (context, e, _) => e == null
+          ? const SizedBox.shrink()
+          : Positioned.fill(
+              child: IgnorePointer(
+                child: LayoutBuilder(builder: (context, c) {
+                  final r = dockZone(e, c.biggest);
+                  return Stack(children: [
+                    Positioned.fromRect(
+                      rect: r,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: primary.withValues(alpha: OnoteAlpha.drag),
+                          border: Border.all(
+                              color: primary.withValues(
+                                  alpha: OnoteAlpha.borderOnTint),
+                              width: 2),
+                        ),
+                      ),
+                    ),
+                  ]);
+                }),
+              ),
+            ),
+    );
+  }
 }

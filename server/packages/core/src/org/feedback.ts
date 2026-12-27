@@ -5,6 +5,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
+import { classesOr404 } from './classes.js';
 import { touch, type NotebookRow } from './access.js';
 import { createNotebook } from './spaces.js';
 import type { Call } from './gate.js';
@@ -17,6 +18,7 @@ const TITLE = { feedback: 'Feedback', drafts: 'Drafts' } as const;
 /** `POST /spaces/:id/feedback/:person`: makes, if they are not made yet, this member's Feedback notebook and the team's
  * Drafts notebook, and says which they are. Leads of the team and admins only. Safe to call again. */
 export function feedbackEnsure(a: OrgActor, call: Call, spaceId: string, personId: string): Response {
+  classesOr404(a);
   const w = call.who!;
   const sql = a.env.sql;
   const found = sql.one<SpaceRow>(Q.spaceGet, spaceId);

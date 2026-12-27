@@ -11174,4 +11174,25 @@ class LEs extends L {
 
   @override
   String get rayVirtual => 'Virtual';
+
+  @override
+  String get panelMove => 'Mover';
+
+  @override
+  String get panelEdgeLeft => 'Izquierda';
+
+  @override
+  String get panelEdgeRight => 'Derecha';
+
+  @override
+  String get panelEdgeBottom => 'Abajo';
+
+  @override
+  String get viewerZoomIn => 'Acercar';
+
+  @override
+  String get viewerZoomOut => 'Alejar';
+
+  @override
+  String get viewerPrevious => 'Anterior';
 }

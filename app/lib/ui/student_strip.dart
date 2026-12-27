@@ -11,6 +11,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../features.dart';
 import '../state/app_state.dart';
 import '../state/class_sidebar.dart';
 import '../theme/tokens.dart';
@@ -22,6 +23,7 @@ class StudentStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!Features.classes) return const SizedBox.shrink();
     final block = app.openStudentClass;
     final open = app.notebookId;
     if (block == null || open == null) return const SizedBox.shrink();

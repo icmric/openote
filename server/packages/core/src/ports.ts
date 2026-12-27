@@ -124,6 +124,11 @@ export interface ActorEnv {
   live: Live | null;
   /** This host carries the web viewer's files (docs/server/27). Left out means it does not: web viewing is then not offered. */
   viewer?: boolean;
+  /**
+   * Class features are on (hand-outs, marking, feedback, sending a page for review and new class teams). Left out means
+   * off, which is how releases ship (Eric, 27 Dec 2026: parked for launch). Existing class data is never touched either way.
+   */
+  classes?: boolean;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
   /** Tests only: where Google and Microsoft sign-in calls go. Hosts leave it out and the standard `fetch` and the real providers are used. */

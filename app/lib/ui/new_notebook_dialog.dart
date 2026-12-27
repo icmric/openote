@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../features.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import 'choice_card.dart';
@@ -27,8 +28,10 @@ class NotebookLayout {
 /// The built-in layouts, named in the person's language.
 List<NotebookLayout> builtInLayouts(L l) => [
       NotebookLayout('blank', l.layoutBlank, const []),
-      NotebookLayout('class', l.layoutClass,
-          [l.layoutSecLessons, l.layoutSecHomework, l.layoutSecRevision]),
+      // The Class layout is a class feature: parked for launch (lib/features.dart).
+      if (Features.classes)
+        NotebookLayout('class', l.layoutClass,
+            [l.layoutSecLessons, l.layoutSecHomework, l.layoutSecRevision]),
       NotebookLayout('project', l.layoutProject,
           [l.layoutSecNotes, l.layoutSecTasks, l.layoutSecDecisions]),
     ];

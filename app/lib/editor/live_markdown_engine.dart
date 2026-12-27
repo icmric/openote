@@ -1619,6 +1619,17 @@ class _LiveMarkdownSession extends OnoteEditSession {
       }
       return KeyEventResult.handled;
     }
+    // Out of the words of a shape, into a new one. Not on a Mac, where Cmd with
+    // an arrow key goes to the end of the line.
+    if (hw.isControlPressed &&
+        !hw.isMetaPressed &&
+        !hw.isAltPressed &&
+        !hw.isShiftPressed &&
+        defaultTargetPlatform != TargetPlatform.macOS &&
+        app.blockById(app.editingBlockId ?? '')?.type == BlockType.shape &&
+        _leaveWords(event, add: true)) {
+      return KeyEventResult.handled;
+    }
     // A chord is somebody else's (Ctrl+B, Ctrl+Enter, the canvas nudges).
     if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) {
       return KeyEventResult.ignored;
@@ -1668,23 +1679,10 @@ class _LiveMarkdownSession extends OnoteEditSession {
         app.flowThroughId = null;
       }
     }
-    if (!part && app.flowThroughId == null && !hw.isShiftPressed) {
-      final way = switch (k) {
-        LogicalKeyboardKey.arrowLeft => FlowSide.left,
-        LogicalKeyboardKey.arrowRight => FlowSide.right,
-        LogicalKeyboardKey.arrowUp => FlowSide.top,
-        LogicalKeyboardKey.arrowDown => FlowSide.bottom,
-        _ => null,
-      };
-      final leave = app.leaveWords;
-      if (way != null &&
-          leave != null &&
-          (app.blockById(app.editingBlockId ?? '')?.type.isFlow ?? false) &&
-          _noMoreWords(way)) {
-        // One held down stops at the end of them.
-        if (event is KeyDownEvent) leave(way);
-        return KeyEventResult.handled;
-      }
+    if (!hw.isShiftPressed &&
+        (app.blockById(app.editingBlockId ?? '')?.type.isFlow ?? false) &&
+        _leaveWords(event, add: false)) {
+      return KeyEventResult.handled;
     }
     // The caret crossing an equation steps INSIDE it, one step, from either
     // side (v0.20 B.4). Only a plain arrow: Shift+arrow selects OVER the
@@ -1868,6 +1866,27 @@ class _LiveMarkdownSession extends OnoteEditSession {
 
   /// Whether the caret is as far [way] as the words go. Never while letters
   /// are being put together, when the arrow keys pick from a list.
+  bool _leaveWords(KeyEvent event, {required bool add}) {
+    final way = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => FlowSide.left,
+      LogicalKeyboardKey.arrowRight => FlowSide.right,
+      LogicalKeyboardKey.arrowUp => FlowSide.top,
+      LogicalKeyboardKey.arrowDown => FlowSide.bottom,
+      _ => null,
+    };
+    final leave = app.leaveWords;
+    if (part ||
+        app.flowThroughId != null ||
+        way == null ||
+        leave == null ||
+        !_noMoreWords(way)) {
+      return false;
+    }
+    // One held down stops at the end of them.
+    if (event is KeyDownEvent) leave(way, add: add);
+    return true;
+  }
+
   bool _noMoreWords(FlowSide way) {
     final v = controller.value, sel = v.selection;
     if (!sel.isValid ||

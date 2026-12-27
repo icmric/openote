@@ -19,7 +19,7 @@ run_one() {
   local data pid
   data="$(mktemp -d)"
   OPENOTE_ADDRESS="http://127.0.0.1:$PORT" OPENOTE_PORT=$PORT OPENOTE_DATA="$data" \
-    OPENOTE_PROCESSES=1 OPENOTE_TRUST_PROXY=false OPENOTE_SETUP_TOKEN="$SETUP" \
+    OPENOTE_PROCESSES=1 OPENOTE_CLASS_FEATURES=1 OPENOTE_TRUST_PROXY=false OPENOTE_SETUP_TOKEN="$SETUP" \
     OPENOTE_SESSION_KEY="k1:$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')" \
     node "$SERVER_JS" > "$data/server.log" 2>&1 &
   pid=$!
