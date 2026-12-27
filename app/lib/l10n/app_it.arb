@@ -1500,6 +1500,8 @@
   "linkCantOpen": "Openote non può aprire questo link",
   "linkOpenFailed": "Impossibile aprire il link.",
   "fileMissing": "Il file manca.",
+  "fileTooBigToImport": "Questo file è troppo grande per essere importato.",
+  "fileNotReadableToImport": "Non è stato possibile leggere questo file.",
   "fileNoApp": "Nessuna app su questo dispositivo apre questo tipo di file. Salva invece una copia.",
   "videoNoApp": "Nessuna app su questo dispositivo apre questo tipo di file.",
   "fileOpenFailed": "Impossibile aprire il file.",

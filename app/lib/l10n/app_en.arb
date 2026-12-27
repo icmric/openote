@@ -7803,6 +7803,14 @@
   "@fileMissing": {
     "description": "A file box on the page."
   },
+  "fileTooBigToImport": "This file is too big to bring across.",
+  "@fileTooBigToImport": {
+    "description": "A file box on a page, for an attached file that was too big to bring across when a notebook was imported."
+  },
+  "fileNotReadableToImport": "This file could not be read.",
+  "@fileNotReadableToImport": {
+    "description": "A file box on a page, for an attached file that could not be read when a notebook was imported."
+  },
   "fileNoApp": "No app on this device opens this kind of file. Save a copy instead.",
   "@fileNoApp": {
     "description": "A file box on the page."

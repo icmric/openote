@@ -5852,6 +5852,12 @@ class LEn extends L {
   String get fileMissing => 'The file is missing.';
 
   @override
+  String get fileTooBigToImport => 'This file is too big to bring across.';
+
+  @override
+  String get fileNotReadableToImport => 'This file could not be read.';
+
+  @override
   String get fileNoApp =>
       'No app on this device opens this kind of file. Save a copy instead.';
 

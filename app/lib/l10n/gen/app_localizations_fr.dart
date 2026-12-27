@@ -5923,6 +5923,13 @@ class LFr extends L {
   String get fileMissing => 'Le fichier est introuvable.';
 
   @override
+  String get fileTooBigToImport =>
+      'Ce fichier est trop volumineux pour être importé.';
+
+  @override
+  String get fileNotReadableToImport => 'Ce fichier n’a pas pu être lu.';
+
+  @override
   String get fileNoApp =>
       'Aucune appli de cet appareil n’ouvre ce type de fichier. Enregistrez plutôt une copie.';
 

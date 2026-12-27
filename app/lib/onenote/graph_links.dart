@@ -47,6 +47,28 @@ String relinkMarkdown(String markdown, Map<String, String> pageIdsByOneNoteId) {
   });
 }
 
+/// Settle every `[label](onenote:…)` link a `.one` import left in [markdown].
+///
+/// A link to a page that was imported becomes a real page link, `[[label|id]]`,
+/// the form the editor knows. Any other keeps its address, after the label, as
+/// plain text, because the app does not open `onenote:` and a link that goes
+/// nowhere is worse than an address a person can read. Returns the text
+/// unchanged when it holds no such link.
+String settleOneNoteLinks(
+    String markdown, Map<String, String> pageIdsByOneNoteId) {
+  if (!markdown.contains('](onenote:')) return markdown;
+  return markdown.replaceAllMapped(_link, (m) {
+    final href = m.group(2)!;
+    final guid = oneNotePageIdIn(href);
+    final target = guid == null ? null : pageIdsByOneNoteId[guid];
+    final label = m.group(1)!;
+    if (target == null) return label.isEmpty ? href : '$label ($href)';
+    // A wiki label is `[^\]|]+`: neither character can stay in it.
+    final shown = label.replaceAll(RegExp(r'[|\]]'), ' ').trim();
+    return '[[${shown.isEmpty ? href : shown}|$target]]';
+  });
+}
+
 /// `[label](onenote:…)`.
 ///
 /// The address runs to the closing bracket. OneNote writes `&` and `%` freely

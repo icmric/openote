@@ -174,6 +174,8 @@ class ImportWriterResult {
     required this.tags,
     required this.droppedStrokes,
     this.binnedPageIds = const [],
+    this.pageGuids = const {},
+    this.linkPageIds = const [],
     required this.skippedSections,
     required this.lastSeq,
   });
@@ -192,6 +194,11 @@ class ImportWriterResult {
   /// Pages the source no longer lists, to go to the recycle bin.
   final List<String> binnedPageIds;
 
+  /// OneNote's identity of each page → the page written, and the pages whose
+  /// text links to a OneNote page: the job settles those links at the end.
+  final Map<String, String> pageGuids;
+  final List<String> linkPageIds;
+
   final List<String> skippedSections;
 
   /// The op-log sequence this device reached. The main isolate persists it into
@@ -209,6 +216,8 @@ class ImportWriterResult {
         tags: (m['tags'] as num?)?.toInt() ?? 0,
         droppedStrokes: (m['dropped'] as num?)?.toInt() ?? 0,
         binnedPageIds: ((m['binned'] as List?) ?? const []).cast<String>().toList(),
+        pageGuids: ((m['guids'] as Map?) ?? const {}).cast<String, String>(),
+        linkPageIds: ((m['linkPages'] as List?) ?? const []).cast<String>().toList(),
         skippedSections:
             ((m['skipped'] as List?) ?? const []).cast<String>().toList(),
         lastSeq: (m['seq'] as num?)?.toInt() ?? 0,
@@ -262,6 +271,7 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
     // Handing a file over is not finished until the handle is gone.
     Map<String, Object?>? terminal;
     try {
+      settleLinksAfterImport = true;
       if (config.sqliteLibrary != null) {
         useSqliteLibraryAt(config.sqliteLibrary!);
       }
@@ -355,6 +365,8 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
         'tags': lastImportedTags,
         'dropped': lastDroppedStrokes,
         'binned': lastBinnedPageIds,
+        'guids': lastPageGuids,
+        'linkPages': lastLinkPageIds,
         'skipped': skipped,
         'seq': sink.lastSeq,
       };

@@ -154,6 +154,13 @@ const PID_TABLE_COLS: u32 = 0x001D58;
 const PID_TABLE_COL_WIDTHS: u32 = 0x001D66;
 const JCID_NUMBER_LIST: u32 = 0x00060012;
 const JCID_IMAGE: u32 = 0x00060011;
+/// An attached file (EmbeddedFileNode). Its container object holds the bytes.
+const JCID_EMBEDDED_FILE: u32 = 0x00060035;
+/// EmbeddedFileContainer: the object that holds the file's bytes.
+const PID_EMBED_CONTAINER: u32 = 0x001D9B;
+/// The attachment's own file name (UTF-16), and the name it is shown under.
+const PID_EMBED_NAME: u32 = 0x001C22;
+const PID_EMBED_NAME_ALT: u32 = 0x001D9C;
 
 // Character/paragraph styling (on 00020001 / 0012004D style objects).
 const PID_FONT: u32 = 0x001C0A; // font family name (UTF-16)
@@ -260,6 +267,15 @@ const PID_IMG_NATH: u32 = 0x0034CE; // natural height
 /// 321×254-px PNG (321/5.35 ≈ 60), so ~60 px per unit.
 const UNIT_PX: f32 = 60.0;
 
+/// Ink-space → half-inch page units. An explicit scaling on the container is a
+/// multiplier on the default (HIMETRIC-like, 2540/inch → 1270 per half-inch):
+/// resized ink carries ~1.2 or ~2.4. Read as an absolute scale, those strokes
+/// came out thousands of pixels wide and were dropped as undecodable.
+fn ink_scale(explicit: Option<f32>) -> f32 {
+    const DEFAULT_INK_SCALE: f32 = 1.0 / 1270.0;
+    explicit.map_or(DEFAULT_INK_SCALE, |v| v * DEFAULT_INK_SCALE)
+}
+
 const MAGIC_FRAG_HEADER: u64 = 0xA4567AB1F5F7F4C4;
 const PNG_SIG: &[u8] = &[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1A, b'\n'];
 
@@ -361,6 +377,25 @@ pub struct PageBox {
     /// of leaving gaps where OneNote's taller text used to be.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_size_pt: Option<f32>,
+    /// kind=="file": the index of this attachment in the page's `files`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<usize>,
+    /// kind=="file": the attachment object, until its bytes are looked up.
+    #[serde(skip)]
+    pub file_canon: Option<u32>,
+}
+
+/// One attached file: its name and bytes, or why the bytes did not come.
+#[derive(Serialize, Default)]
+pub struct ImportedFile {
+    pub name: String,
+    /// The file's size in bytes, when known.
+    pub size: u64,
+    /// Set when the bytes did not come: "too_big" or "unreadable".
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub problem: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub data_base64: String,
 }
 
 /// One decoded ink stroke, in Openote page pixels.
@@ -402,6 +437,13 @@ pub struct ImportedPage {
     /// notebook still looks like OneNote's.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub in_bin: bool,
+    /// Attached files, each shown by a `"file"` box.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<ImportedFile>,
+    /// The page's own identity as OneNote writes it in a link's `page-id=`
+    /// (lower-case, hyphenated), so a link to it can find the page it became.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub guid: String,
 }
 
 #[derive(Serialize, Default)]
@@ -576,6 +618,11 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
 fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
     let r = Reader { d: bytes };
     let objs = std::mem::take(&mut wo.objs);
+    for (sp, oid, g) in std::mem::take(&mut wo.file_refs) {
+        if let Some(&loc) = wo.file_store.get(&g) {
+            wo.file_data.insert((sp, oid), loc);
+        }
+    }
 
     // ── Group objects by object space ──────────────────────────────────────
     // CompactIDs are per-space, and each page's content tree lives in its own
@@ -715,6 +762,8 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
     let mut skipped_unlisted = 0usize;
     let mut skipped_far_strokes = 0usize;
     let mut binned_pages = 0usize;
+    // Bytes of attached files carried so far in this section.
+    let mut files_bytes = 0u64;
 
     // Unique PNGs recovered from the file data store, matched to image objects
     // below by natural pixel size (±2px).
@@ -1135,6 +1184,23 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
             }
             let ps = read_propset(&r, child.stp, child.cb);
             let has_pos = ps.get(PID_IMG_POSX).is_some() || ps.get(PID_IMG_POSY).is_some();
+            if child.jcid == JCID_EMBEDDED_FILE {
+                // An attached file placed on the page by itself.
+                let fy = if has_pos {
+                    MY + ps.f32(PID_IMG_POSY).unwrap_or(0.0) * UNIT_PX
+                } else {
+                    stack_y
+                };
+                boxes.push(PageBox {
+                    kind: "file".into(),
+                    x: MX + ps.f32(PID_IMG_POSX).unwrap_or(0.0) * UNIT_PX,
+                    y: fy,
+                    file_canon: Some(res.canon(cid, rev)),
+                    ..Default::default()
+                });
+                stack_y = stack_y.max(fy + FILE_BOX_H) + 24.0;
+                continue;
+            }
             let x = MX + ps.f32(PID_IMG_POSX).unwrap_or(0.0) * UNIT_PX;
             let y = if has_pos {
                 MY + ps.f32(PID_IMG_POSY).unwrap_or(0.0) * UNIT_PX
@@ -1261,6 +1327,8 @@ kind: "table".into(),
                     flow: 0,
                     font: None,
                     font_size_pt: None,
+                    file: None,
+                    file_canon: None,
                 });
                 stack_y += rows * 33.0 + 44.0;
             }
@@ -1284,9 +1352,8 @@ kind: "table".into(),
             // Ink-space → half-inch page units. When the container carries no
             // explicit scaling, raw units are HIMETRIC-like (2540/inch →
             // 1270 per half-inch), verified against a real file's layout.
-            const DEFAULT_INK_SCALE: f32 = 1.0 / 1270.0;
-            let scale_x = cps.f32(PID_INK_SCALING_X).unwrap_or(DEFAULT_INK_SCALE);
-            let scale_y = cps.f32(PID_INK_SCALING_Y).unwrap_or(DEFAULT_INK_SCALE);
+            let scale_x = ink_scale(cps.f32(PID_INK_SCALING_X));
+            let scale_y = ink_scale(cps.f32(PID_INK_SCALING_Y));
             // Page offset: the container's own offsets plus its ancestors'.
             let (bx, by) = canon_of(o).and_then(abs_offset).unwrap_or((0.0, 0.0));
             for data_oid in cps.oids(PID_INK_DATA_REF) {
@@ -1484,6 +1551,8 @@ kind: "table".into(),
             }
         }
 
+        let files = resolve_files(&r, &objs, &res, sp, &wo.file_data, &mut boxes, &mut files_bytes);
+
         // Identity from the gosid correlation: title, subpage level, and
         // display order all come from THIS space's entry in the section's page
         // list — no ordinal guessing. A page listed there imports even when we
@@ -1537,7 +1606,7 @@ kind: "table".into(),
             .unwrap_or_else(|| "Imported page".into());
         let level = meta.map(|m| m.1).unwrap_or(0);
         let ord = meta.map(|m| m.2).unwrap_or(usize::MAX);
-        pages.push((ord, ImportedPage { title, date_text, boxes, images, ink, level, dropped_strokes, in_bin }));
+        pages.push((ord, ImportedPage { title, date_text, boxes, images, ink, level, dropped_strokes, in_bin, files, guid: own_guid_of(sp).map(guid_text).unwrap_or_default() }));
     }
 
     // Sort by the section's display order; unmatched pages keep file order at
@@ -1626,6 +1695,86 @@ fn line_flow_h(l: &Line, img_idx: &HashMap<u32, String>) -> f32 {
         .max(LINE_H)
 }
 
+/// Biggest attached file carried across, and biggest total per section. Bigger
+/// ones come as a card with the name and the reason, never silently dropped.
+const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_FILES_BYTES_PER_SECTION: u64 = 256 * 1024 * 1024;
+
+/// Look up the name and bytes of each `"file"` box's attachment and number the
+/// boxes into the page's `files`. A file whose bytes cannot be found, or are too
+/// big, still gets its card, with the reason.
+#[allow(clippy::too_many_arguments)]
+fn resolve_files(
+    r: &Reader,
+    objs: &[Obj],
+    res: &Resolver,
+    sp: usize,
+    file_data: &HashMap<(usize, u32), (usize, usize)>,
+    boxes: &mut [PageBox],
+    total: &mut u64,
+) -> Vec<ImportedFile> {
+    let mut files = Vec::new();
+    for b in boxes.iter_mut().filter(|b| b.kind == "file") {
+        let Some(canon) = b.file_canon else { continue };
+        let Some(&oi) = res.by_canon.get(&canon) else { continue };
+        let o = &objs[oi];
+        let ps = read_propset(r, o.stp, o.cb);
+        let utf16 = |pid: u32| match ps.get(pid) {
+            Some(PVal::Str(v)) => {
+                let u: Vec<u16> = v.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+                String::from_utf16_lossy(&u).trim_end_matches('\0').trim().to_string()
+            }
+            _ => String::new(),
+        };
+        let mut name = utf16(PID_EMBED_NAME);
+        if name.is_empty() {
+            name = utf16(PID_EMBED_NAME_ALT);
+        }
+        // Only a bare file name: whatever a path in the file says, nothing
+        // here ever names a place outside the notebook.
+        let name = name.rsplit(['\\', '/']).next().unwrap_or("").trim().to_string();
+        let bytes = ps
+            .oids(PID_EMBED_CONTAINER)
+            .into_iter()
+            .filter_map(|cid| res.get(cid, o.rev))
+            .find_map(|ci| file_data.get(&(sp, res.obj(ci).own_oid)).copied());
+        let mut f = ImportedFile { name, ..Default::default() };
+        match bytes {
+            Some((_, len)) if len > MAX_FILE_BYTES || *total + len as u64 > MAX_FILES_BYTES_PER_SECTION => {
+                f.size = len as u64;
+                f.problem = "too_big".into();
+            }
+            Some((at, len)) => match r.d.get(at..at.saturating_add(len)) {
+                Some(data) => {
+                    *total += len as u64;
+                    f.size = len as u64;
+                    f.data_base64 = base64_encode(data);
+                }
+                None => f.problem = "unreadable".into(),
+            },
+            None => f.problem = "unreadable".into(),
+        }
+        b.file = Some(files.len());
+        files.push(f);
+    }
+    files
+}
+
+/// A GUID as the text OneNote writes in a link: hyphenated, lower-case, the
+/// first three groups read little-endian from the 16 bytes in the file.
+fn guid_text(b: [u8; 16]) -> String {
+    format!(
+        "{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+        u16::from_le_bytes([b[4], b[5]]),
+        u16::from_le_bytes([b[6], b[7]]),
+        b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+    )
+}
+
+/// The room an attached file's card takes in a flow, in page px.
+const FILE_BOX_H: f32 = 56.0;
+
 fn emit_boxes(
     lines: &[Line],
     x: f32,
@@ -1680,6 +1829,8 @@ fn emit_boxes(
                 flow,
                 font: dominant_font(seg),
                 font_size_pt: dominant_size(seg),
+                file: None,
+                file_canon: None,
             });
             *cy += seg.iter().map(|l| line_flow_h(l, img_idx)).sum::<f32>() + 14.0;
         }
@@ -1702,10 +1853,25 @@ kind: "table".into(),
                 flow,
                 font: None,
                 font_size_pt: None,
+                file: None,
+                file_canon: None,
             });
             // Advance the flow by the table's own height so whatever follows
             // keeps its spacing (one row ≈ 1.5 text lines, plus chrome).
             cy += rows * LINE_H * 1.5 + 20.0;
+            continue;
+        }
+        if let Some(canon) = l.file {
+            flush(&mut seg, x, w, &mut cy, out, img_idx, flow, base_depth);
+            out.push(PageBox {
+                kind: "file".into(),
+                x,
+                y: cy,
+                flow,
+                file_canon: Some(canon),
+                ..Default::default()
+            });
+            cy += FILE_BOX_H;
             continue;
         }
         if let Some(latex) = &l.math {
@@ -1723,6 +1889,8 @@ kind: "math".into(),
                 flow,
                 font: None,
                 font_size_pt: None,
+                file: None,
+                file_canon: None,
             });
             cy += 48.0;
         } else {
@@ -1908,6 +2076,47 @@ struct WalkOut {
     /// there an unlisted page is a version, not a page. Set by that reader; the
     /// legacy files never need it.
     listed_only: bool,
+    /// (space, object) of a file-data object → where its bytes sit in the buffer.
+    file_data: HashMap<(usize, u32), (usize, usize)>,
+    /// Desktop layout: the file data store (GUID → where the bytes are) and the
+    /// objects that point into it, joined into `file_data` once the walk is done.
+    file_store: HashMap<[u8; 16], (usize, usize)>,
+    file_refs: Vec<(usize, u32, [u8; 16])>,
+}
+
+/// FileDataStoreListReferenceFND's list holds FileDataStoreObjectReferenceFNDs.
+const FNID_FILE_DATA_STORE_OBJ_REF: u16 = 0x094;
+/// ObjectDeclarationFileData3RefCountFND and its large-count twin.
+const FNID_OBJ_DECL_FILE3_REF: u16 = 0x072;
+const FNID_OBJ_DECL_FILE3_LARGE_REF: u16 = 0x073;
+
+/// A FileDataStoreObject (MS-ONESTORE 2.6.13) starts with a 36-byte header and
+/// its bytes follow; returns where they are in the file.
+fn file_store_bytes(r: &Reader, blob: Fcr) -> Option<(usize, usize)> {
+    const HEADER: usize = 36; // guidHeader 16, cbLength 8, unused 4, reserved 8
+    let at = blob.stp as usize;
+    let len = r.u64(at.checked_add(16)?) as usize;
+    let start = at.checked_add(HEADER)?;
+    (start.checked_add(len)? <= r.d.len()).then_some((start, len))
+}
+
+/// `<ifndf>{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}` (UTF-16) as the 16 bytes a
+/// GUID takes in the file: the first three groups little-endian.
+fn file_ref_guid(utf16: &[u8]) -> Option<[u8; 16]> {
+    let units: Vec<u16> = utf16.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let text = String::from_utf16(&units).ok()?;
+    let hex: String = text.strip_prefix("<ifndf>")?.chars().filter(|c| c.is_ascii_hexdigit()).collect();
+    if hex.len() != 32 {
+        return None;
+    }
+    let mut b = [0u8; 16];
+    for (i, byte) in b.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()?;
+    }
+    b[..4].reverse();
+    b[4..6].reverse();
+    b[6..8].reverse();
+    Some(b)
 }
 
 /// Walk the file-node graph, collecting every object declaration as an [Obj]
@@ -1992,19 +2201,56 @@ fn walk(
                 // ObjectDeclaration2Body { oid(CompactID), jcid, flags }.
                 if let Some(blob) = node_ref(r, o + 4, stp_fmt, cb_fmt) {
                     let body = o + 4 + ref_size(stp_fmt, cb_fmt);
-                    out.objs.push(Obj {
-                        own_oid: r.u32(body),
-                        jcid: r.u32(body + 4),
-                        stp: blob.stp as usize,
-                        cb: blob.cb as usize,
-                        space,
-                        rev: *cur_rev,
-                        versioned: *in_version,
-                    });
+                    if id == FNID_FILE_DATA_STORE_OBJ_REF {
+                        // Not an object: a file in the file data store, named by
+                        // the GUID that follows the reference.
+                        if body + 16 <= r.d.len() {
+                            if let Some(loc) = file_store_bytes(r, blob) {
+                                let mut g = [0u8; 16];
+                                g.copy_from_slice(&r.d[body..body + 16]);
+                                out.file_store.insert(g, loc);
+                            }
+                        }
+                    } else {
+                        out.objs.push(Obj {
+                            own_oid: r.u32(body),
+                            jcid: r.u32(body + 4),
+                            stp: blob.stp as usize,
+                            cb: blob.cb as usize,
+                            space,
+                            rev: *cur_rev,
+                            versioned: *in_version,
+                        });
+                    }
                 }
             } else if base_type == 0 {
                 let body = o + 4;
                 match id {
+                    // An object whose bytes are a file in the file data store
+                    // (an attachment's container): oid, jcid, a reference count
+                    // (1 byte, or 4 for the large form), then the store's
+                    // `<ifndf>{GUID}` name as a length-prefixed UTF-16 string.
+                    FNID_OBJ_DECL_FILE3_REF | FNID_OBJ_DECL_FILE3_LARGE_REF => {
+                        let count = if id == FNID_OBJ_DECL_FILE3_REF { 1 } else { 4 };
+                        let s0 = body + 8 + count;
+                        let cch = r.u32(s0) as usize;
+                        let text = s0.checked_add(4).and_then(|a| Some((a, a.checked_add(cch.checked_mul(2)?)?)));
+                        if let Some((a, e)) = text.filter(|&(_, e)| e <= o + size && e <= r.d.len()) {
+                            if let Some(g) = file_ref_guid(&r.d[a..e]) {
+                                let oid = r.u32(body);
+                                out.objs.push(Obj {
+                                    own_oid: oid,
+                                    jcid: r.u32(body + 4),
+                                    stp: 0,
+                                    cb: 0,
+                                    space,
+                                    rev: *cur_rev,
+                                    versioned: *in_version,
+                                });
+                                out.file_refs.push((space, oid, g));
+                            }
+                        }
+                    }
                     // Which revision this declaration belongs to: the space as
                     // it stands (no context), or a stored page version (7FND's
                     // `gctxid`). See [FNID_REV_MANIFEST_START7].
@@ -2778,6 +3024,12 @@ fn encode_url(u: &str) -> String {
 /// schemes on purpose (a deliberate security decision), so emitting a link it
 /// would print literally only swaps one kind of junk for another.
 fn markdown_link(url: &str, label: &str) -> String {
+    markdown_link_with(url, label, false)
+}
+
+/// [markdown_link]; with `keep_page_links` a link to a OneNote page stays a real
+/// Markdown link for the importer to settle (see below).
+fn markdown_link_with(url: &str, label: &str, keep_page_links: bool) -> String {
     let url = encode_url(url);
     let lower = url.to_ascii_lowercase();
     let openable = lower.starts_with("http://")
@@ -2788,6 +3040,22 @@ fn markdown_link(url: &str, label: &str) -> String {
         .filter(|c| !matches!(c, '[' | ']' | '\n' | '\r') && !is_field_control(*c))
         .collect();
     let label = label.trim();
+    // A link to a page of a OneNote notebook stays a real Markdown link. The
+    // app does not open `onenote:`, so on its own it would print as source;
+    // the importer settles every one once the pages exist, as a link to the
+    // page it became or, when that page was not imported, as the label with
+    // the address after it.
+    if keep_page_links
+        && lower.starts_with("onenote:")
+        && lower.contains("page-id=")
+        && !label.trim().is_empty()
+    {
+        let label: String = label
+            .chars()
+            .filter(|c| !matches!(c, '[' | ']' | '\n' | '\r') && !is_field_control(*c))
+            .collect();
+        return format!("[{}]({url})", label.trim());
+    }
     if !openable {
         // The app opens three schemes on purpose, so `[x](onenote:…)` would
         // print as literal source — but DROPPING the address is worse than
@@ -2949,7 +3217,7 @@ fn linkify_hyperlink_runs(runs: &mut Vec<SRun>) {
                 label = back.trim().to_string();
             }
         }
-        edits.push((lo, hi, markdown_link(&f.url, &label)));
+        edits.push((lo, hi, markdown_link_with(&f.url, &label, true)));
     }
     if edits.is_empty() {
         // Only unrecognised fields: strip the scaffolding in place.
@@ -3707,6 +3975,9 @@ struct Line {
     /// the image object's OID. Rendered as its own block whose height advances
     /// the flow, so following text (and the boxes below) keep their spacing.
     image: Option<u32>,
+    /// An attached file sitting in the outline flow: the embedded-file object's
+    /// canonical OID. Becomes a box of its own, like a table or an equation.
+    file: Option<u32>,
 }
 
 impl Line {
@@ -3730,6 +4001,7 @@ impl Line {
     /// indent of its own, so it must not define the indent of its neighbours.
     fn is_blank(&self) -> bool {
         self.image.is_none()
+            && self.file.is_none()
             && self.math.is_none()
             && self.table.is_none()
             && self.runs.iter().all(|r| r.text.trim().is_empty())
@@ -4292,6 +4564,7 @@ fn collect_inner(
                     math: Some(latex),
                     table: None,
                     image: None,
+                    file: None,
                 });
             } else {
                 // Prose, mixed prose+math, or a display equation whose
@@ -4335,6 +4608,7 @@ fn collect_inner(
                     math: None,
                     table: None,
                     image: None,
+                    file: None,
                 });
             }
         } else if o.jcid == JCID_RICHTEXT_RUN {
@@ -4373,6 +4647,7 @@ fn collect_inner(
                 math: None,
                 table: None,
                 image: None,
+                file: None,
             });
         }
     }
@@ -4402,8 +4677,25 @@ fn collect_inner(
                         math: None,
                         table: Some(grid),
                         image: None,
+                        file: None,
                     });
                 }
+                continue;
+            }
+            if child.jcid == JCID_EMBEDDED_FILE {
+                // An attached file in the outline flow: a box of its own, so
+                // what follows keeps its place and the file keeps its name.
+                out.push(Line {
+                    depth: depth + 1,
+                    tags: Vec::new(),
+                    is_list: false,
+                    bullet: String::new(),
+                    runs: Vec::new(),
+                    math: None,
+                    table: None,
+                    image: None,
+                    file: Some(res.canon(cid, o.rev)),
+                });
                 continue;
             }
             if child.jcid == JCID_IMAGE {
@@ -4419,6 +4711,7 @@ fn collect_inner(
                     math: None,
                     table: None,
                     image: Some(res.canon(cid, o.rev)),
+                    file: None,
                 });
                 continue;
             }
@@ -6150,6 +6443,13 @@ fn fmt_pval(v: &PVal) -> String {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn resized_ink_scales_the_default_not_replaces_it() {
+        assert_eq!(ink_scale(None), 1.0 / 1270.0);
+        let s = ink_scale(Some(1.2));
+        assert!((s - 1.2 / 1270.0).abs() < 1e-9);
+    }
+
+    #[test]
     fn only_a_true_copy_is_left_out_of_the_recycle_bin() {
         let stroke = |n: usize| ImportedStroke { x: vec![0.0; n], y: vec![0.0; n], p: vec![], color: String::new(), size: 2.0, opacity: 1.0 };
         let page = |text: &str, strokes: &[usize], in_bin: bool| ImportedPage {
@@ -6165,6 +6465,8 @@ mod tests {
             level: 0,
             dropped_strokes: 0,
             in_bin,
+            files: Vec::new(),
+            guid: String::new(),
         };
         let mut pages = vec![
             page("Alpha", &[3, 4], false),
@@ -6220,6 +6522,7 @@ mod tests {
             math: None,
             table,
             image: None,
+            file: None,
         };
         let inner = TableGrid {
             cells: vec![vec!["a".into(), "b".into()], vec!["c".into(), String::new()]],
@@ -6248,6 +6551,7 @@ mod tests {
             math: None,
             table: None,
             image: Some(7),
+            file: None,
         };
         let grid = TableGrid {
             cells: vec![vec![String::new(), "text".into()]],
@@ -6595,6 +6899,7 @@ mod tests {
             math: None,
             table: None,
             image: Some(999),
+            file: None,
         };
         let lines = vec![&first, &ghost, &third];
         let (md, tags) = outline_markdown_tagged(&lines, &HashMap::new(), Some(0));
@@ -6633,6 +6938,7 @@ mod tests {
             math: None,
             table: None,
             image: None,
+            file: None,
         }
     }
 
@@ -6726,6 +7032,7 @@ mod tests {
             math: None,
             table: None,
             image: None,
+            file: None,
         }
     }
 
@@ -7005,6 +7312,21 @@ mod tests {
     /// But the ADDRESS is kept. This same conversion runs over notes that were
     /// imported long ago (the repair path), where the `.one` may be gone, so a
     /// silently discarded link target is user data nothing can bring back.
+    #[test]
+    fn a_link_to_a_onenote_page_in_a_run_stays_a_real_link_for_the_importer_to_settle() {
+        let kept = markdown_link_with("onenote:https://x.example/A B.one#Page&section-id={S}&page-id={7A}&end", "My page", true);
+        assert_eq!(
+            kept,
+            "[My page](onenote:https://x.example/A%20B.one#Page&section-id={S}&page-id={7A}&end)"
+        );
+        // Without a page, or where nothing settles it afterwards, the old form.
+        assert_eq!(markdown_link_with("onenote:///C:/a.one", "My page", true), "My page (onenote:///C:/a.one)");
+        assert_eq!(
+            markdown_link("onenote:https://x.example/a.one#P&page-id={7A}&end", "My page"),
+            "My page (onenote:https://x.example/a.one#P&page-id={7A}&end)"
+        );
+    }
+
     #[test]
     fn unopenable_schemes_degrade_to_text_but_keep_the_address() {
         assert_eq!(
@@ -7786,10 +8108,12 @@ mod tests {
         jcid: u32,
         /// Its ObjectSpaceObjectPropSet bytes, from [propset_blob].
         blob: Vec<u8>,
+        /// Declared as a file-data object pointing into the file data store.
+        file_ref: Option<[u8; 16]>,
     }
 
     fn decl(n: u8, jcid: u32, blob: Vec<u8>) -> Decl {
-        Decl { n, jcid, blob }
+        Decl { n, jcid, blob, file_ref: None }
     }
 
     /// One revision manifest of a synthetic object space.
@@ -7903,6 +8227,28 @@ mod tests {
                     nodes.extend(fnode(FNID_ROOT_OBJECT_REF3, 0, &body));
                 }
                 for d in &rev.decls {
+                    if let Some(g) = d.file_ref {
+                        // ObjectDeclarationFileData3RefCountFND: oid, jcid, a one
+                        // byte count, `<ifndf>{GUID}`, then an empty extension.
+                        let mut body = cid(d.n).to_le_bytes().to_vec();
+                        body.extend_from_slice(&d.jcid.to_le_bytes());
+                        body.push(1);
+                        let text = format!(
+                            "<ifndf>{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}",
+                            u32::from_le_bytes([g[0], g[1], g[2], g[3]]),
+                            u16::from_le_bytes([g[4], g[5]]),
+                            u16::from_le_bytes([g[6], g[7]]),
+                            g[8], g[9], g[10], g[11], g[12], g[13], g[14], g[15]
+                        );
+                        let units: Vec<u16> = text.encode_utf16().collect();
+                        body.extend_from_slice(&(units.len() as u32).to_le_bytes());
+                        for u in units {
+                            body.extend_from_slice(&u.to_le_bytes());
+                        }
+                        body.extend_from_slice(&0u32.to_le_bytes());
+                        nodes.extend(fnode(FNID_OBJ_DECL_FILE3_REF, 0, &body));
+                        continue;
+                    }
                     let (stp, cb) = self.blob(&d.blob);
                     // ObjectDeclaration2RefCountFND: the BlobRef to the property
                     // set, then ObjectDeclaration2Body { oid, jcid, flags } and
@@ -7933,6 +8279,39 @@ mod tests {
                 body.extend_from_slice(&exguid(guid, 0));
                 nodes.extend(fnode(FNID_OBJECT_SPACE_LIST_REF, 2, &body));
             }
+            self.fragment(&nodes)
+        }
+
+        /// The file data store: one FileDataStoreObject per file, listed by
+        /// FileDataStoreObjectReferenceFNDs. Returns the list's reference.
+        fn file_store(&mut self, files: &[([u8; 16], &[u8])]) -> (u64, u32) {
+            let mut nodes = Vec::new();
+            for (g, data) in files {
+                let mut obj = vec![0u8; 16]; // guidHeader (not checked)
+                obj.extend_from_slice(&(data.len() as u64).to_le_bytes());
+                obj.extend_from_slice(&[0u8; 12]); // unused + reserved
+                obj.extend_from_slice(data);
+                let (stp, cb) = self.blob(&obj);
+                let mut body = fcr_bytes(stp, cb);
+                body.extend_from_slice(g);
+                nodes.extend(fnode(FNID_FILE_DATA_STORE_OBJ_REF, 1, &body));
+            }
+            self.fragment(&nodes)
+        }
+
+        /// [Self::root] with the file data store listed too.
+        fn root_with_files(
+            &mut self,
+            spaces: &[((u64, u32), [u8; 16])],
+            store: (u64, u32),
+        ) -> (u64, u32) {
+            let mut nodes = Vec::new();
+            for &((stp, cb), guid) in spaces {
+                let mut body = fcr_bytes(stp, cb);
+                body.extend_from_slice(&exguid(guid, 0));
+                nodes.extend(fnode(FNID_OBJECT_SPACE_LIST_REF, 2, &body));
+            }
+            nodes.extend(fnode(0x090, 2, &fcr_bytes(store.0, store.1)));
             self.fragment(&nodes)
         }
 
@@ -8125,6 +8504,55 @@ mod tests {
         let gids: Vec<(u32, [u8; 16])> =
             pages.iter().enumerate().map(|(k, p)| (k as u32 + 2, p.0)).collect();
         f.space(guid, &[Rev { versioned: false, roots: vec![1], gids, decls }])
+    }
+
+    /// An attached file reaches the page as a box of its own, in the flow where
+    /// it sat, with its name and its bytes, read from the file data store.
+    #[test]
+    fn an_attached_file_comes_across_with_its_name_and_bytes() {
+        let mut f = OneFile::new();
+        let pdf = b"%PDF-1.4 a made-up file %%EOF";
+        let file_guid = [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40];
+        let store = f.file_store(&[(file_guid, &pdf[..])]);
+        let (space, page) = ([0xB1; 16], [0x21; 16]);
+        let mut container = decl(6, 0x0008_0036, Vec::new());
+        container.file_ref = Some(file_guid);
+        let embedded = propset_blob(
+            &[cid(6)],
+            &[
+                (PID_EMBED_CONTAINER, 0x08, Vec::new()),
+                (PID_EMBED_NAME, 0x07, utf16_data("C:\\Uni\\Notes.pdf")),
+            ],
+        );
+        let sp = f.space(
+            space,
+            &[Rev::live(
+                &[1],
+                vec![
+                    decl(1, JCID_PAGE_NODE, kids_blob(&[2])),
+                    decl(2, JCID_OUTLINE, kids_blob(&[3, 5, 4])),
+                    decl(3, JCID_RICHTEXT_RUN, run_blob("Before")),
+                    decl(4, JCID_RICHTEXT_RUN, run_blob("After")),
+                    decl(5, JCID_EMBEDDED_FILE, embedded),
+                    container,
+                    decl(7, JCID_PAGE_METADATA, page_id_blob(&page)),
+                ],
+            )],
+        );
+        let dir_guid = [0xDB; 16];
+        let dir = dir_space(&mut f, dir_guid, &[(space, page, "Alpha")], &[0]);
+        let root = f.root_with_files(&[(dir, dir_guid), (sp, space)], store);
+        let section = import_one(&f.finish(root));
+
+        assert!(section.ok, "{:?}", section.error);
+        let p = &section.pages[0];
+        assert_eq!(p.files.len(), 1, "one attachment");
+        assert_eq!(p.files[0].name, "Notes.pdf", "a bare file name, never a path");
+        assert_eq!(p.files[0].problem, "");
+        assert_eq!(p.files[0].data_base64, base64_encode(pdf));
+        let kinds: Vec<&str> = p.boxes.iter().map(|b| b.kind.as_str()).collect();
+        assert_eq!(kinds, ["text", "file", "text"], "the file sits between the lines it sat between");
+        assert_eq!(p.boxes[1].file, Some(0));
     }
 
     /// A 120 x 60 PNG, only as far as the importer reads one: its signature,

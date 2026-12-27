@@ -5926,6 +5926,13 @@ class LDe extends L {
   String get fileMissing => 'Die Datei fehlt.';
 
   @override
+  String get fileTooBigToImport => 'Diese Datei ist zu groß zum Übernehmen.';
+
+  @override
+  String get fileNotReadableToImport =>
+      'Diese Datei konnte nicht gelesen werden.';
+
+  @override
   String get fileNoApp =>
       'Keine App auf diesem Gerät öffnet diese Art von Datei. Speichere stattdessen eine Kopie.';
 

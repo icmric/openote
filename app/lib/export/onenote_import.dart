@@ -10,6 +10,7 @@ import '../core/ids.dart';
 import '../core/onote_ffi.dart';
 import '../editor/inline_table.dart' show kTableCellPad;
 import '../model/models.dart';
+import '../onenote/graph_links.dart' show settleOneNoteLinks;
 import '../model/tags.dart';
 import '../state/app_state.dart';
 import '../store/repository.dart';
@@ -304,6 +305,8 @@ Future<double> _measuredFlowHeightPaced(
       return total + _flowGapAfterTable;
     case 'math':
       return 48.0;
+    case 'file':
+      return 56.0;
     default:
       final md = b['markdown'] as String? ?? '';
       if (md.trim().isEmpty) return 0;
@@ -417,6 +420,8 @@ double _measuredFlowHeight(Map<String, dynamic> b) {
       // flutter_math can't be measured without laying it out; keep the
       // parser's allowance rather than pretend to a number we don't have.
       return 48.0;
+    case 'file':
+      return 56.0;
     default:
       final md = b['markdown'] as String? ?? '';
       if (md.trim().isEmpty) return 0;
@@ -565,6 +570,18 @@ int lastDroppedStrokes = 0;
 /// the job puts them in the recycle bin once the notebook is whole.
 List<String> lastBinnedPageIds = [];
 
+/// OneNote's own identity of each page written by the last import (the
+/// `page-id` its links carry) → the page written for it, and the pages whose
+/// text holds a link to a OneNote page. The job settles those links once every
+/// page exists, because a link on the first page points at the last.
+Map<String, String> lastPageGuids = {};
+List<String> lastLinkPageIds = [];
+
+/// Set by the background writer, which settles page links itself afterwards.
+/// Anywhere else a link to a OneNote page is written as its label and address
+/// straight away, so no text is ever left holding source.
+bool settleLinksAfterImport = false;
+
 /// Import already-parsed pages as a new section. Returns (page count, first id).
 ///
 /// Split out of [importOneNoteFile] so the import half can be driven without a
@@ -601,6 +618,8 @@ void resetImportReport() {
   lastSkippedSections = const [];
   lastDroppedStrokes = 0;
   lastBinnedPageIds = [];
+  lastPageGuids = {};
+  lastLinkPageIds = [];
   lastImportedImages = 0;
   lastImportedStrokes = 0;
   lastImportedTags = 0;
@@ -957,6 +976,8 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     ));
 
     if (page['in_bin'] == true) lastBinnedPageIds.add(node.id);
+    final guid = (page['guid'] as String?)?.toLowerCase();
+    if (guid != null && guid.isNotEmpty) lastPageGuids[guid] = node.id;
 
     // Store image blobs FIRST: box markdown references in-flow images by index
     // (`![image](onote-img://N)`), which we rewrite to the stored blob hash so
@@ -1063,9 +1084,11 @@ String importOneParsedPage(ImportSink sink, String sectionId,
           for (final row in raw)
             [
               for (var c = 0; c < row.length; c++)
-                placePictures(row[c],
-                    maxW: (c < colWidths.length ? colWidths[c] : 240) -
-                        kTableCellPad.horizontal)
+                settleOneNoteLinks(
+                    placePictures(row[c],
+                        maxW: (c < colWidths.length ? colWidths[c] : 240) -
+                            kTableCellPad.horizontal),
+                    const {})
             ]
         ];
         final content = <String, dynamic>{'cells': cells};
@@ -1080,6 +1103,11 @@ String importOneParsedPage(ImportSink sink, String sectionId,
                   : (140.0 * cells.first.length).clamp(240.0, 900.0)),
           content: content,
         ));
+        continue;
+      }
+      if (b['kind'] == 'file') {
+        final block = _attachedFile(sink, page, b, x, y);
+        if (block != null) blocks.add(block);
         continue;
       }
       if (b['kind'] == 'math') {
@@ -1098,6 +1126,13 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       if (text.isEmpty) continue;
       text = placePictures(text);
       if (text.trim().isEmpty) continue;
+      if (text.contains('](onenote:')) {
+        if (settleLinksAfterImport) {
+          if (!lastLinkPageIds.contains(node.id)) lastLinkPageIds.add(node.id);
+        } else {
+          text = settleOneNoteLinks(text, const {});
+        }
+      }
       final content = <String, dynamic>{'text': text, 'autoWidth': false};
       final font = b['font'] as String?;
       if (font != null && font.isNotEmpty) content['font'] = font;
@@ -1255,6 +1290,65 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     sink.page(node.id, blocks, PageProps());
     return node.id;
   }
+}
+
+/// One attached file of a page, as the block it becomes: the file itself in the
+/// notebook's blob store, or, when its bytes did not come (too big, or not
+/// readable), a card with its name that says so. The same block a dropped file
+/// is, so opening one follows the same rules for programs and scripts.
+Block? _attachedFile(ImportSink sink, Map<String, dynamic> page,
+    Map<String, dynamic> box, double x, double y) {
+  final files = (page['files'] as List?) ?? const [];
+  final i = (box['file'] as num?)?.toInt() ?? -1;
+  if (i < 0 || i >= files.length) return null;
+  final f = (files[i] as Map).cast<String, dynamic>();
+  final name = (f['name'] as String?)?.trim() ?? '';
+  final shown = name.isEmpty ? sink.words.importUnnamedFile : name;
+  final size = (f['size'] as num?)?.toInt() ?? 0;
+  final problem = f['problem'] as String? ?? '';
+  Uint8List? bytes;
+  final b64 = f['data_base64'] as String? ?? '';
+  if (problem.isEmpty && b64.isNotEmpty) {
+    try {
+      bytes = base64Decode(b64);
+    } catch (_) {
+      bytes = null;
+    }
+  }
+  if (bytes == null || bytes.isEmpty) {
+    // `notImported` names the reason; the card shows it in the reader's
+    // language. Nothing is stored, so nothing can be opened from it.
+    return Block(
+      type: BlockType.file,
+      x: x,
+      y: y,
+      w: 300,
+      content: {
+        'name': shown,
+        'size': size,
+        'notImported': problem == 'too_big' ? 'tooBig' : 'unreadable',
+      },
+    );
+  }
+  final isPdf = bytes.length > 4 &&
+      bytes[0] == 0x25 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x44 &&
+      bytes[3] == 0x46;
+  final mime = isPdf ? 'application/pdf' : 'application/octet-stream';
+  final hash = sink.blob(bytes, mime);
+  return Block(
+    type: BlockType.file,
+    x: x,
+    y: y,
+    w: 300,
+    content: {
+      'blob': 'sha256:$hash',
+      'name': shown,
+      'mime': mime,
+      'size': bytes.length,
+    },
+  );
 }
 
 /// A section/notebook title from a file or folder name. Public because the

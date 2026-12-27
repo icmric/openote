@@ -1500,6 +1500,8 @@
   "linkCantOpen": "Openote 无法打开此链接",
   "linkOpenFailed": "无法打开该链接。",
   "fileMissing": "文件不见了。",
+  "fileTooBigToImport": "此文件太大，无法导入。",
+  "fileNotReadableToImport": "无法读取此文件。",
   "fileNoApp": "此设备上没有可以打开此类文件的应用。请改为保存副本。",
   "videoNoApp": "此设备上没有可以打开此类文件的应用。",
   "fileOpenFailed": "无法打开该文件。",

@@ -5595,6 +5595,12 @@ class LZh extends L {
   String get fileMissing => '文件不见了。';
 
   @override
+  String get fileTooBigToImport => '此文件太大，无法导入。';
+
+  @override
+  String get fileNotReadableToImport => '无法读取此文件。';
+
+  @override
   String get fileNoApp => '此设备上没有可以打开此类文件的应用。请改为保存副本。';
 
   @override

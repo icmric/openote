@@ -5913,6 +5913,14 @@ class LIt extends L {
   String get fileMissing => 'Il file manca.';
 
   @override
+  String get fileTooBigToImport =>
+      'Questo file è troppo grande per essere importato.';
+
+  @override
+  String get fileNotReadableToImport =>
+      'Non è stato possibile leggere questo file.';
+
+  @override
   String get fileNoApp =>
       'Nessuna app su questo dispositivo apre questo tipo di file. Salva invece una copia.';
 

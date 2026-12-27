@@ -5901,6 +5901,13 @@ class LEs extends L {
   String get fileMissing => 'Falta el archivo.';
 
   @override
+  String get fileTooBigToImport =>
+      'Este archivo es demasiado grande para traerlo.';
+
+  @override
+  String get fileNotReadableToImport => 'No se pudo leer este archivo.';
+
+  @override
   String get fileNoApp =>
       'Ninguna app de este dispositivo abre este tipo de archivo. Guarda una copia.';
 

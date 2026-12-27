@@ -9107,6 +9107,18 @@ abstract class L {
   /// **'The file is missing.'**
   String get fileMissing;
 
+  /// A file box on a page, for an attached file that was too big to bring across when a notebook was imported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too big to bring across.'**
+  String get fileTooBigToImport;
+
+  /// A file box on a page, for an attached file that could not be read when a notebook was imported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read.'**
+  String get fileNotReadableToImport;
+
   /// A file box on the page.
   ///
   /// In en, this message translates to:

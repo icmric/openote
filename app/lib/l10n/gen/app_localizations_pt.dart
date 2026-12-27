@@ -5897,6 +5897,13 @@ class LPt extends L {
   String get fileMissing => 'O arquivo está faltando.';
 
   @override
+  String get fileTooBigToImport =>
+      'Este arquivo é grande demais para ser trazido.';
+
+  @override
+  String get fileNotReadableToImport => 'Não foi possível ler este arquivo.';
+
+  @override
   String get fileNoApp =>
       'Nenhum app neste dispositivo abre esse tipo de arquivo. Salve uma cópia.';
 

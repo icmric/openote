@@ -623,6 +623,9 @@ class ImportJob extends ChangeNotifier {
       for (final id in result.binnedPageIds) {
         await app.deleteNodeIn(nb, id);
       }
+      // Links to OneNote pages become links to the pages they now are; the
+      // rest keep their address after the label.
+      app.settleImportedLinks(nb, result.pageGuids, result.linkPageIds);
       app.reloadNodes();
       app.refresh();
 

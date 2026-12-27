@@ -781,6 +781,9 @@ pub(super) fn convert_with_report(d: &[u8]) -> Option<(Vec<u8>, WalkOut, Report)
                 continue;
             };
             let own_oid = syn.obj(*ex);
+            if let Some(&at_len) = slot.file.as_ref().and_then(|b| blob_at.get(b)) {
+                wo.file_data.insert((sp, own_oid), at_len);
+            }
             let (stp, cb) = match &g.data {
                 Data::Bytes { oids, cells, at, len } => {
                     let Some(raw) = d.get(*at..at.checked_add(*len)?) else { continue };
