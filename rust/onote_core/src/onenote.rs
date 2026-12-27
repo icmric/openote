@@ -412,6 +412,48 @@ pub struct ImportedSection {
     /// file still holds), left out the same way. For the log.
     #[serde(skip_serializing_if = "no_pages_skipped")]
     pub skipped_unlisted: usize,
+    /// Strokes absurdly far from everything else on their page, left out.
+    #[serde(skip_serializing_if = "no_pages_skipped")]
+    pub skipped_far_strokes: usize,
+}
+
+/// A stroke whose points lie more than this far (px) from the middle of the
+/// page's other strokes is a stray, not writing: one such stroke made a page
+/// 1.2 million px tall. Distance from the page corner is never used, because
+/// long pages are real.
+const FAR_STROKE_PX: f32 = 100_000.0;
+
+/// Remove strokes absurdly far from everything else on the page; returns how
+/// many. Judged against the median of the strokes' own centres.
+fn drop_far_strokes(ink: &mut Vec<ImportedStroke>) -> usize {
+    fn centre(s: &ImportedStroke) -> Option<(f32, f32)> {
+        let f = |v: &[f32]| {
+            let (lo, hi) = v.iter().fold((f32::MAX, f32::MIN), |a, &x| (a.0.min(x), a.1.max(x)));
+            (lo <= hi).then_some((lo + hi) / 2.0)
+        };
+        Some((f(&s.x)?, f(&s.y)?))
+    }
+    if ink.len() < 2 {
+        return 0;
+    }
+    let med = |mut v: Vec<f32>| {
+        v.sort_by(|a, b| a.total_cmp(b));
+        v[v.len() / 2]
+    };
+    let cs: Vec<Option<(f32, f32)>> = ink.iter().map(centre).collect();
+    let xs: Vec<f32> = cs.iter().flatten().map(|c| c.0).collect();
+    let ys: Vec<f32> = cs.iter().flatten().map(|c| c.1).collect();
+    if xs.is_empty() {
+        return 0;
+    }
+    let (mx, my) = (med(xs), med(ys));
+    let before = ink.len();
+    let mut keep = cs.iter();
+    ink.retain(|_| match keep.next().and_then(|c| *c) {
+        Some((x, y)) => (x - mx).abs() <= FAR_STROKE_PX && (y - my).abs() <= FAR_STROKE_PX,
+        None => true,
+    });
+    before - ink.len()
 }
 
 fn no_pages_skipped(n: &usize) -> bool {
@@ -457,6 +499,7 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
                 pages: vec![],
                 skipped_versions: 0,
                 skipped_unlisted: 0,
+            skipped_far_strokes: 0,
             },
         };
     }
@@ -468,6 +511,7 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
             pages: vec![],
             skipped_versions: 0,
                 skipped_unlisted: 0,
+            skipped_far_strokes: 0,
         };
     }
 
@@ -625,6 +669,7 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
     let listed_guids: HashSet<[u8; 16]> = space_meta.keys().filter_map(|&sp| own_guid_of(sp)).collect();
     let mut skipped_versions = 0usize;
     let mut skipped_unlisted = 0usize;
+    let mut skipped_far_strokes = 0usize;
 
     // Unique PNGs recovered from the file data store, matched to image objects
     // below by natural pixel size (±2px).
@@ -1398,6 +1443,7 @@ kind: "table".into(),
         // list — no ordinal guessing. A page listed there imports even when we
         // recovered no content (an empty page beats a silently missing one);
         // an unlisted space with no content is skipped.
+        skipped_far_strokes += drop_far_strokes(&mut ink);
         let meta = space_meta.get(&sp);
         // Only when the section's list was read: a file whose list could not be
         // read keeps every page it has rather than none.
@@ -1495,9 +1541,10 @@ kind: "table".into(),
             pages: vec![],
             skipped_versions: 0,
                 skipped_unlisted: 0,
+            skipped_far_strokes: 0,
         };
     }
-    ImportedSection { ok: true, error: None, pages, skipped_versions, skipped_unlisted }
+    ImportedSection { ok: true, error: None, pages, skipped_versions, skipped_unlisted, skipped_far_strokes }
 }
 
 /// Turn one outline's lines into boxes. The outline stays ONE unified text box
@@ -6049,6 +6096,17 @@ fn fmt_pval(v: &PVal) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_stroke_absurdly_far_away_is_dropped_and_long_pages_are_kept() {
+        use super::*;
+        let mk = |x: f32, y: f32| ImportedStroke { x: vec![x, x + 5.0], y: vec![y, y + 5.0], p: vec![], color: String::new(), size: 2.0, opacity: 1.0 };
+        let mut ink = vec![mk(100.0, 100.0), mk(200.0, 5000.0), mk(300.0, 40000.0), mk(1.31e6, 1.25e6)];
+        assert_eq!(drop_far_strokes(&mut ink), 1);
+        assert_eq!(ink.len(), 3);
+        let mut long: Vec<_> = (0..5).map(|i| mk(100.0, i as f32 * 20000.0)).collect();
+        assert_eq!(drop_far_strokes(&mut long), 0);
+    }
+
     fn text_box(x: f32, y: f32, md: &str) -> PageBox {
         PageBox { kind: "text".into(), x, y, markdown: md.into(), ..Default::default() }
     }

@@ -56,6 +56,7 @@ Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir) async {
   final failed = <String>[];
   var versions = 0;
   var unlisted = 0;
+  var farStrokes = 0;
   for (final f in nb.files) {
     final path = p.joinAll([dir.path, ...f.path.split('/')]);
     final bytes = await File(path).readAsBytes();
@@ -72,6 +73,7 @@ Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir) async {
     }
     versions += (one['skipped_versions'] as num?)?.toInt() ?? 0;
     unlisted += (one['skipped_unlisted'] as num?)?.toInt() ?? 0;
+    farStrokes += (one['skipped_far_strokes'] as num?)?.toInt() ?? 0;
     final norm = f.path;
     final slash = norm.lastIndexOf('/');
     final file = slash < 0 ? norm : norm.substring(slash + 1);
@@ -87,12 +89,12 @@ Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir) async {
   if (sections.isEmpty) {
     throw ShareFilesException(GraphProblem.readFailed);
   }
-  if (versions > 0 || unlisted > 0) {
+  if (versions > 0 || unlisted > 0 || farStrokes > 0) {
     // Counts only, for the log: older versions of pages and deleted pages that
     // the online files still hold are not imported.
     // stays-english: technical detail for the log
     debugPrint('[openote/import] online files: left out $versions older '
-        'versions and $unlisted unlisted pages');
+        'versions, $unlisted unlisted pages and $farStrokes far-off strokes');
   }
   return jsonEncode({'ok': true, 'sections': sections, 'failed': failed});
 }
