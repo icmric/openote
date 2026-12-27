@@ -2,9 +2,8 @@
 // OneDrive (docs/server/05 §8c). One registration each, for every Openote server; a kind with none here is not
 // offered. A server owner can use a registration of their own instead (the host's settings).
 //
-// These are not secrets: the sign-in is the kind for devices with no browser, whose client id and secret ship
-// inside the program. What protects a person's files is that they approve it themselves, and that it reaches
-// only the files Openote made.
+// Only what has no secret may be built in: Microsoft's id. Google's client has a secret, and Google's rules
+// forbid putting its client details in a public repository, so a Google registration is always the host's own setting.
 export type DriveKind = 'google' | 'microsoft';
 export interface DriveApp {
   id: string;

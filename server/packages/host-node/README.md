@@ -43,7 +43,8 @@ the other processes by a stable hash of their id, so each notebook's SQLite file
 The router runs the front, then calls the owner's actor over a local socket in `/data/run/`; a live
 connection to a notebook is passed to its owner whole, with the client's address in a header only
 the router sets. A process that stops is started again after a second; its notebooks answer *busy*
-(503, Retry-After) meanwhile, which devices retry. Changing `OPENOTE_PROCESSES` is safe: owners
+(503, Retry-After) meanwhile, which devices retry. At a start the router opens its port only once they
+are all up (or after 15 seconds), so nobody is refused because a process was still starting. Changing `OPENOTE_PROCESSES` is safe: owners
 are decided at start-up.
 
 ## Data folder
