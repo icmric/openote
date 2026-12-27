@@ -17609,6 +17609,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Virtual'**
   String get rayVirtual;
+
+  /// Tooltip on a side panel’s icon, which moves the panel to another edge of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get panelMove;
+
+  /// Menu item: dock the panel on the left of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get panelEdgeLeft;
+
+  /// Menu item: dock the panel on the right of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get panelEdgeRight;
+
+  /// Menu item: dock the panel along the bottom of the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get panelEdgeBottom;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

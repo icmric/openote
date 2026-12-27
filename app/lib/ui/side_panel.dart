@@ -18,6 +18,8 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 
 import '../theme/tokens.dart';
+import 'click_cursor.dart';
+import 'dock_layout.dart';
 
 /// Where F6 should land when it cycles into the panel region.
 ///
@@ -123,17 +125,19 @@ class SidePanel extends StatelessWidget {
         child: body,
       );
     }
-    if (place.sheet) return _sheet(context, place, body);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      // The panel's left edge is its handle, the way the navigator's columns
-      // are resized, and it draws the hairline between the page and the panel.
-      MouseRegion(
+    if (place.sheet || place.edge == DockEdge.bottom) {
+      return _sheet(context, place, body, flat: !place.sheet);
+    }
+    final onLeft = place.edge == DockEdge.left;
+    final handle = MouseRegion(
         cursor: SystemMouseCursors.resizeColumn,
         child: GestureDetector(
           key: const ValueKey('panel-resize'),
           behavior: HitTestBehavior.opaque,
-          // Dragging left widens it: the panel is on the right.
-          onHorizontalDragUpdate: (d) => place.onWidthBy(-d.delta.dx),
+          // Dragging away from the page's side widens it: left on the right
+          // edge, right on the left edge.
+          onHorizontalDragUpdate: (d) =>
+              place.onWidthBy(onLeft ? d.delta.dx : -d.delta.dx),
           onHorizontalDragEnd: (_) => place.onResizeEnd(),
           child: Container(
             width: 5,
@@ -142,20 +146,23 @@ class SidePanel extends StatelessWidget {
             child: Container(width: 1, color: s.border),
           ),
         ),
-      ),
-      Container(
-        width: place.width.clamp(place.minWidth, place.maxWidth),
-        color: s.chrome,
-        child: body,
-      ),
-    ]);
+    );
+    final panel = Container(
+      width: place.width.clamp(place.minWidth, place.maxWidth),
+      color: s.chrome,
+      child: body,
+    );
+    return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: onLeft ? [panel, handle] : [handle, panel]);
   }
 
   /// The same panel over the lower part of a narrow window: a grab bar that
   /// sets its height, then the header and the body. It sits in the shell's
   /// column between the page and the status bar, so the page above shrinks to
   /// what is left instead of being covered.
-  Widget _sheet(BuildContext context, PanelPlacement place, Widget body) {
+  Widget _sheet(BuildContext context, PanelPlacement place, Widget body,
+      {bool flat = false}) {
     final s = context.surfaces;
     final h = MediaQuery.sizeOf(context).height;
     return Container(
@@ -163,11 +170,19 @@ class SidePanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: s.chrome,
         border: Border(top: BorderSide(color: s.border)),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x33000000), blurRadius: 18, offset: Offset(0, -4))
-        ],
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+        // Docked along the bottom it is a flat strip like the side panels;
+        // the raised, rounded sheet is only for a window too narrow to dock.
+        boxShadow: flat
+            ? null
+            : const [
+                BoxShadow(
+                    color: Color(0x33000000),
+                    blurRadius: 18,
+                    offset: Offset(0, -4))
+              ],
+        borderRadius: flat
+            ? null
+            : const BorderRadius.vertical(top: Radius.circular(14)),
       ),
       child: Column(children: [
         // The grey bar is a handle, and does what it looks like it does: drag
@@ -221,7 +236,22 @@ class PanelPlacement extends InheritedWidget {
     required this.onSheetShareBy,
     required this.onResizeEnd,
     required super.child,
+    this.edge = DockEdge.right,
+    this.onMoveTo,
+    this.onDragMove,
+    this.onDragEnd,
   });
+
+  /// The edge the panel is docked on.
+  final DockEdge edge;
+
+  /// The header's Move menu picked an edge.
+  final void Function(DockEdge edge)? onMoveTo;
+
+  /// The header's icon is being dragged: where the pointer is, in the window.
+  /// The shell lights the edge it would dock to, and docks on [onDragEnd].
+  final void Function(Offset global)? onDragMove;
+  final VoidCallback? onDragEnd;
 
   /// Drawn as a sheet along the bottom rather than beside the page.
   final bool sheet;
@@ -256,7 +286,8 @@ class PanelPlacement extends InheritedWidget {
       old.width != width ||
       old.minWidth != minWidth ||
       old.maxWidth != maxWidth ||
-      old.sheetHeight != sheetHeight;
+      old.sheetHeight != sheetHeight ||
+      old.edge != edge;
 }
 
 /// The panel header, separately available for surfaces that need the anatomy
@@ -282,11 +313,16 @@ class PanelHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
+    final place = PanelPlacement.maybeOf(context);
+    final leading = Icon(icon, size: OnoteIcon.sm, color: s.textSecondary);
     return Padding(
       padding: EdgeInsets.fromLTRB(OnoteSpace.x5, touch ? 0 : OnoteSpace.x5,
           OnoteSpace.x2, OnoteSpace.x2),
       child: Row(children: [
-        Icon(icon, size: OnoteIcon.sm, color: s.textSecondary),
+        if (place?.onMoveTo == null || place?.sheet == true)
+          leading
+        else
+          _MoveHandle(place: place!, child: leading),
         const SizedBox(width: OnoteSpace.x3),
         Expanded(
           child: Text(title.toUpperCase(),
@@ -396,6 +432,51 @@ class PanelAction extends StatelessWidget {
             child: Text(label, style: OnoteType.ui.copyWith(color: primary)),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// The panel's icon, which is also how it is moved: drag it to an edge of the
+/// window, or click it for the three places. Without a label on screen: the
+/// tooltip says what it does.
+class _MoveHandle extends StatelessWidget {
+  const _MoveHandle({required this.place, required this.child});
+
+  final PanelPlacement place;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return GestureDetector(
+      onPanUpdate: (d) => place.onDragMove?.call(d.globalPosition),
+      onPanEnd: (_) => place.onDragEnd?.call(),
+      onPanCancel: () => place.onDragEnd?.call(),
+      child: PopupMenuButton<DockEdge>(
+        key: const ValueKey('panel-move'),
+        tooltip: l.panelMove,
+        padding: EdgeInsets.zero,
+        position: PopupMenuPosition.under,
+        onSelected: place.onMoveTo,
+        itemBuilder: (_) => [
+          for (final e in DockEdge.values)
+            CheckedPopupMenuItem<DockEdge>(
+              value: e,
+              checked: e == place.edge,
+              child: Text(switch (e) {
+                DockEdge.left => l.panelEdgeLeft,
+                DockEdge.right => l.panelEdgeRight,
+                DockEdge.bottom => l.panelEdgeBottom,
+              }),
+            ),
+        ],
+        child: ClickCursor(
+          child: Padding(
+            padding: const EdgeInsets.all(OnoteSpace.x2),
+            child: child,
+          ),
+        ),
       ),
     );
   }

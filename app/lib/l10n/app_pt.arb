@@ -2933,5 +2933,9 @@
   "layoutSaveButton": "Salvar",
   "rayMeasures": "Medidas",
   "rayReal": "Real",
-  "rayVirtual": "Virtual"
+  "rayVirtual": "Virtual",
+  "panelMove": "Mover",
+  "panelEdgeLeft": "Esquerda",
+  "panelEdgeRight": "Direita",
+  "panelEdgeBottom": "Em baixo"
 }

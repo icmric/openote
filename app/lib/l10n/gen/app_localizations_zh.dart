@@ -10583,4 +10583,16 @@ class LZh extends L {
 
   @override
   String get rayVirtual => '虚像';
+
+  @override
+  String get panelMove => '移动';
+
+  @override
+  String get panelEdgeLeft => '左侧';
+
+  @override
+  String get panelEdgeRight => '右侧';
+
+  @override
+  String get panelEdgeBottom => '底部';
 }

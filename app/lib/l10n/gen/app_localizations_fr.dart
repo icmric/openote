@@ -11217,4 +11217,16 @@ class LFr extends L {
 
   @override
   String get rayVirtual => 'Virtuelle';
+
+  @override
+  String get panelMove => 'Déplacer';
+
+  @override
+  String get panelEdgeLeft => 'Gauche';
+
+  @override
+  String get panelEdgeRight => 'Droite';
+
+  @override
+  String get panelEdgeBottom => 'Bas';
 }

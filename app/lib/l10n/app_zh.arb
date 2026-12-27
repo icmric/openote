@@ -2933,5 +2933,9 @@
   "layoutSaveButton": "保存",
   "rayMeasures": "测量",
   "rayReal": "实像",
-  "rayVirtual": "虚像"
+  "rayVirtual": "虚像",
+  "panelMove": "移动",
+  "panelEdgeLeft": "左侧",
+  "panelEdgeRight": "右侧",
+  "panelEdgeBottom": "底部"
 }

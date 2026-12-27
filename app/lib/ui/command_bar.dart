@@ -296,7 +296,7 @@ class _CommandBarState extends State<CommandBar>
         // The spell-check pill: whether it is there, and lit while its panel
         // is open. Its own state (checked, how many) it listens to itself.
         app.review.available,
-        app.openPanel,
+        app.panelsKey,
         app.penSize,
         app.touchDrawing,
         app.eraserMode,
@@ -497,7 +497,7 @@ class _CommandBarState extends State<CommandBar>
                             width: 64,
                             icon: Icons.spellcheck,
                             label: l.reviewTitle,
-                            selected: app.openPanel == SidePanelKind.review,
+                            selected: app.isPanelOpen(SidePanelKind.review),
                             onPressed: app.toggleReview,
                             inline: Padding(
                               padding:

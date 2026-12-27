@@ -11183,4 +11183,16 @@ class LIt extends L {
 
   @override
   String get rayVirtual => 'Virtuale';
+
+  @override
+  String get panelMove => 'Sposta';
+
+  @override
+  String get panelEdgeLeft => 'Sinistra';
+
+  @override
+  String get panelEdgeRight => 'Destra';
+
+  @override
+  String get panelEdgeBottom => 'In basso';
 }

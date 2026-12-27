@@ -260,7 +260,7 @@ extension AppMarking on AppState {
 
   void closeMarking() {
     _markingOf[this] = null;
-    if (openPanel == SidePanelKind.marking) togglePanel(SidePanelKind.marking);
+    if (isPanelOpen(SidePanelKind.marking)) closePanel(SidePanelKind.marking);
   }
 
   /// The boxes of the page being marked that carry a worth: the questions.
