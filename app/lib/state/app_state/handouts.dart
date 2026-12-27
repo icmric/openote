@@ -408,6 +408,32 @@ extension AppHandouts on AppState {
     return h != null && h.handIn ? h : null;
   }
 
+  /// Sends a page of the person's own to [reviewer], a lead of their team, and hands it in. From then on it is an
+  /// ordinary hand-out for one person: decided, sent back with changes asked for, handed in again. Nothing is
+  /// kept on this device unless the server accepted it, so a failure leaves the page as it was.
+  Future<bool> sendForReview({
+    required String nb,
+    required String page,
+    required String title,
+    required String spaceId,
+    required String reviewer,
+    required ServerAccount account,
+  }) async {
+    if (handoutOfPage(page) != null) return false;
+    try {
+      final r = await account.manage('POST', '/api/v1/spaces/$spaceId/reviews',
+          body: {'page': page, 'title': title, 'reviewer': reviewer});
+      final h = HandoutForMe.fromJson({
+        ...r,
+        'mine': {'state': 'collected', 'version': r['version'], 'page': page},
+      });
+      _myHandouts[page] = (handout: h, account: account);
+    } catch (_) {
+      return false;
+    }
+    return handInPage(nb, page);
+  }
+
   /// Hands in the copy on [page]: the server is told, and what is on the page now becomes what was handed in,
   /// so anything done afterwards shows as changed.
   Future<bool> handInPage(String nb, String page) async {

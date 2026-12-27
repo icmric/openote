@@ -1834,6 +1834,12 @@ note on a whole box tints that box's edge instead. In the Feedback list, a click
 scrolls to the note and flashes it. A suggestion says *Use this* (Secondary) and
 later *Used* or *Open* to the lead. *Done* ticks only on the member's own device.
 
+**Send for review** *(parked for launch; docs/planning/send-for-review.md).* A page menu item, then a dialog
+with a tick box to the left of each reviewer's name, so several can be chosen. **Send** is Primary and stays off until
+one is ticked. The sender's Feedback panel shows an **Overall** line and one row per reviewer; anyone Rejected makes it
+Rejected, else anyone asking for changes makes it Changes needed, else Pending, else Approved. Suggestions that
+disagree stay side by side with the reviewer's name. Nothing is merged for the sender.
+
 **Permission.** Leads read members' pages and cannot edit them. The permission
 *Edit members' pages* is off by default and is the only way a lead can.
 

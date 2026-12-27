@@ -725,4 +725,11 @@ CREATE TABLE handout_submission (
   PRIMARY KEY (handout_id, person_id, n)
 );
 `,
+  /* 27: a person sends a page of their own to a reviewer (Eric, 25 Dec 2026: the same system for a business as for a class).
+     It is a hand-out for one person with no template behind it: `reviewer` is the lead who may see and decide it.
+     Null for every ordinary hand-out. */
+`
+-- additive
+ALTER TABLE handout ADD COLUMN reviewer TEXT;
+`,
 ];

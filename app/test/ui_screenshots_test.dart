@@ -84,6 +84,9 @@ import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/ui/diagram_picker.dart';
 import 'package:openote/ui/flow_choices.dart';
 import 'package:openote/ui/app_shell.dart';
+import 'package:openote/ui/review_dialog.dart';
+import 'package:openote/theme/tokens.dart';
+import 'package:openote/ui/side_panel.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
 import 'package:openote/ui/earlier_versions_dialog.dart';
 import 'package:openote/ui/onote_dialog.dart';
@@ -593,6 +596,162 @@ void main() {
       });
       await shot(t, app, b, 'marking${tag}_${b.name}', size: size);
     });
+  }
+
+  // **Send for review**: a member picks which lead of their team looks at a page of their own.
+  for (final b in Brightness.values) {
+    testWidgets('send for review ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      t.view.physicalSize = const Size(900, 640);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        locale: app.uiLocale,
+        theme: onoteTheme(Brightness.light),
+        darkTheme: onoteTheme(Brightness.dark),
+        themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+        debugShowCheckedModeBanner: false,
+        builder: (_, child) => RepaintBoundary(key: key, child: child),
+        home: Builder(
+            builder: (c) => Scaffold(
+                body: Center(
+                    child: TextButton(
+                        onPressed: () => showSendForReview(c,
+                            app: app,
+                            account: null,
+                            spaceId: 's',
+                            nb: 'n',
+                            page: 'p',
+                            title: 'My plan',
+                            leads: const [
+                              (id: 'a', name: 'Alex Ng'),
+                              (id: 'b', name: 'Priya Rao'),
+                            ]),
+                        child: const Text('open'))))),
+      ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Priya Rao'));
+      await t.pumpAndSettle();
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/send_for_review_${b.name}.png'));
+    });
+  }
+
+  // **Several reviewers** (design only, 27 Dec 2026; parked, docs/planning/send-for-review.md): the picker with a box
+  // beside each name, and what the member sees when reviewers answer differently. Built from the real panel frame and
+  // tokens, not wired to anything.
+  for (final b in Brightness.values) {
+    for (final which in ['picker', 'answers']) {
+      testWidgets('several reviewers $which ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        t.view.physicalSize = which == 'picker' ? const Size(900, 640) : const Size(360, 330);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final key = GlobalKey();
+        Widget picker(BuildContext c) {
+          final l = L.of(c);
+          final on = {'Alex Ng', 'Priya Rao'};
+          return AlertDialog(
+            title: Text(l.reviewSendTitle),
+            content: DialogBody(width: 400, children: [
+              DialogHeading(l.reviewWho),
+              for (final n in ['Alex Ng', 'Priya Rao', 'Sam Lee'])
+                CheckboxListTile(
+                  dense: true,
+                  mouseCursor: SystemMouseCursors.click,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(n),
+                  value: on.contains(n),
+                  onChanged: (_) {},
+                ),
+            ]),
+            actions: [
+              TextButton(onPressed: () {}, child: Text(l.commonCancel)),
+              FilledButton(onPressed: () {}, child: Text(l.reviewSend)),
+            ],
+          );
+        }
+
+        Widget answers(BuildContext c) {
+          final l = L.of(c);
+          final sf = c.surfaces;
+          Widget row(String who, String what, {String? sub}) => Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: OnoteSpace.x5, vertical: OnoteSpace.x2),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(who, style: OnoteType.uiStrong.copyWith(color: sf.textPrimary))),
+                    Text(what, style: OnoteType.ui.copyWith(color: sf.textPrimary)),
+                  ]),
+                  if (sub != null)
+                    Text(sub, style: OnoteType.caption.copyWith(color: sf.textSecondary)),
+                ]),
+              );
+          return Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 360,
+              height: 330,
+              child: SidePanel(
+                title: l.feedbackTitle,
+                icon: Icons.rule,
+                onClose: () {},
+                child: ListView(children: [
+                  // stays-english: design mock, not shipped
+                  row('Overall', l.decisionChanges, sub: 'Everyone has to approve'),
+                  const Divider(),
+                  row('Alex Ng', '✓ ${l.decisionApproved}'),
+                  row('Priya Rao', l.decisionChanges),
+                  row('Sam Lee', l.decisionPending),
+                  const Divider(),
+                  row('Priya Rao', l.feedbackOpen,
+                      // stays-english: design mock, not shipped
+                      sub: 'in the spring → in September'),
+                  row('Sam Lee', l.feedbackOpen,
+                      // stays-english: design mock, not shipped
+                      sub: 'in the spring → in June'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: OnoteSpace.x5, vertical: OnoteSpace.x2),
+                    // stays-english: design mock, not shipped
+                    child: Text('Two people asked for different words. Use one. The other stays open for them to see.',
+                        style: OnoteType.caption.copyWith(color: sf.textSecondary)),
+                  ),
+                ]),
+              ),
+            ),
+          );
+        }
+
+        await t.pumpWidget(MaterialApp(
+          localizationsDelegates: kOnoteLocalizations,
+          supportedLocales: kOnoteLocales,
+          locale: app.uiLocale,
+          theme: onoteTheme(Brightness.light),
+          darkTheme: onoteTheme(Brightness.dark),
+          themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+          debugShowCheckedModeBanner: false,
+          builder: (_, child) => RepaintBoundary(key: key, child: child),
+          home: Builder(
+              builder: (c) => Scaffold(
+                  backgroundColor: c.surfaces.canvas,
+                  body: which == 'picker'
+                      ? Center(child: Material(child: SizedBox(width: 480, child: picker(c))))
+                      : answers(c))),
+        ));
+        await t.pumpAndSettle();
+        await expectLater(
+            find.byKey(key), matchesGoldenFile('goldens/reviewers_${which}_${b.name}.png'));
+      });
+    }
   }
 
   // **Notes, decisions and the member's own Feedback panel** on a worksheet of three questions (feedback design,

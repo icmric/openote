@@ -10576,6 +10576,27 @@ class LZh extends L {
   String get layoutSaveButton => '保存';
 
   @override
+  String get navMenuSendForReview => '提交审核';
+
+  @override
+  String get reviewSendTitle => '提交审核';
+
+  @override
+  String get reviewWho => '由谁审核';
+
+  @override
+  String get reviewNoOne => '这个团队里还没有人可以审核。';
+
+  @override
+  String get reviewSend => '发送';
+
+  @override
+  String get reviewDone => '已提交审核';
+
+  @override
+  String get reviewFailed => '发送失败。请再试一次。';
+
+  @override
   String get rayMeasures => '测量';
 
   @override

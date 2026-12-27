@@ -11176,6 +11176,27 @@ class LIt extends L {
   String get layoutSaveButton => 'Salva';
 
   @override
+  String get navMenuSendForReview => 'Invia per la revisione';
+
+  @override
+  String get reviewSendTitle => 'Invia per la revisione';
+
+  @override
+  String get reviewWho => 'Chi la rivede';
+
+  @override
+  String get reviewNoOne => 'Nessuno di questo team può ancora rivedere.';
+
+  @override
+  String get reviewSend => 'Invia';
+
+  @override
+  String get reviewDone => 'Inviata per la revisione';
+
+  @override
+  String get reviewFailed => 'Non è stato possibile inviarla. Riprova.';
+
+  @override
   String get rayMeasures => 'Misure';
 
   @override

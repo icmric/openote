@@ -11197,6 +11197,28 @@ class LDe extends L {
   String get layoutSaveButton => 'Speichern';
 
   @override
+  String get navMenuSendForReview => 'Zur Prüfung senden';
+
+  @override
+  String get reviewSendTitle => 'Zur Prüfung senden';
+
+  @override
+  String get reviewWho => 'Wer prüft die Seite';
+
+  @override
+  String get reviewNoOne => 'Noch niemand in diesem Team kann prüfen.';
+
+  @override
+  String get reviewSend => 'Senden';
+
+  @override
+  String get reviewDone => 'Zur Prüfung gesendet';
+
+  @override
+  String get reviewFailed =>
+      'Das Senden hat nicht geklappt. Versuche es noch einmal.';
+
+  @override
   String get rayMeasures => 'Maße';
 
   @override

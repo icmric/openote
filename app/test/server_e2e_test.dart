@@ -37,6 +37,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/model/feedback_records.dart' show FeedbackDecision;
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/state/own_devices_state.dart' show SignedOut;
@@ -1994,5 +1995,96 @@ void main() {
       // And no page of theirs mentions the other member's note.
       expect(d.feedbackShown(copy[who]!).notes.any((n) => n.text.contains(other)), isFalse);
     }
+  }, skip: skip, timeout: _long);
+
+  test(
+      'review request: a member sends a page of their own to a lead, who decides it with changes needed, '
+      'and nobody else can see it', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    final space = await accA.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'teal', 'layout': 'class'});
+    final spaceId = space['id'] as String;
+    final code = (space['code'] as Map)['short'] as String;
+    final b = await device('B');
+    final accB = await b.joinServer(address: _server!, code: code, name: 'Sam');
+    final req = ((await accA.manage('GET', '/api/v1/org/requests'))['items'] as List).single as Map;
+    await accA.manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+    expect(await accB.waitForAnswer(), JoinState.approved);
+    await a.addServerNotebooks(accA);
+    await b.addServerNotebooks(accB);
+    final mine = repos['B']!
+        .notebooks
+        .firstWhere((n) =>
+            b.isServerNotebook(n.id) &&
+            ServerNotebookState.load(n.logDir!).kind == 'part')
+        .id;
+
+    // Sam writes a page of their own and sends it to Alex.
+    await b.selectNotebook(mine);
+    await b.addSection(nameIt: false);
+    final pageId = b.pageId!;
+    b.renameNode(pageId, 'My plan');
+    b.blocks = [Block(id: 'p1', type: BlockType.text, x: 0, y: 0, content: {'text': 'We will measure the swing.'})];
+    b.markDirty();
+    await b.flushSave();
+    await _until(() => b.serverLinkState(mine) == ServerLinkState.connected);
+    await b.pushFolderNow(mine);
+    final members = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/members'))['items'] as List).cast<Map>();
+    final lead = members.firstWhere((m) => m['spaceRole'] == 'lead')['person'] as String;
+    expect(
+        await b.sendForReview(nb: mine, page: pageId, title: 'My plan', spaceId: spaceId, reviewer: lead, account: accB),
+        isTrue);
+    expect(b.handoutOfPage(pageId), isNotNull);
+
+    // Alex sees it, handed in, with one hand-in.
+    final board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    final person = ((board['people'] as List).single as Map).cast<String, dynamic>();
+    expect(person['state'], 'handed_in');
+    expect(person['submissions'] as List, hasLength(1));
+    expect(board['title'], 'My plan');
+
+    // Alex opens it on their device. There is nothing to mark, so it is decided on.
+    await a.addServerNotebooks(accA);
+    final key = '${accA.org}/$spaceId';
+    await _until(() => a.memberNotebookOf(key, 'Sam') != null, what: 'member notebook');
+    final samNb = a.memberNotebookOf(key, 'Sam')!;
+    await a.selectNotebook(samNb);
+    await _until(() {
+      a.reloadNodes();
+      return repos['A']!.loadNodes(samNb).any((n) => n.id == pageId);
+    }, what: 'page arrives');
+    expect(await a.openMarking(accA, spaceId, person['person'] as String, samNb, pageId, 1,
+        handout: board['id'] as String, who: 'Sam'), isTrue);
+    expect(a.markingQuestions(), isEmpty);
+    a.selectedBlockId = 'p1';
+    expect(a.feedbackAddNote('Say which swing.', words: 'swing', instead: 'pendulum swing'), isTrue);
+    expect(a.markingDecide(FeedbackDecision.changesNeeded), isTrue);
+    final target = a.markingTarget!;
+    expect(a.markingSend(), isTrue);
+    await _until(() => !a.markingWaiting(target.feedback), what: 'delivered');
+
+    // Sam sees the decision and the suggestion, and nothing of anyone else's.
+    await b.addServerNotebooks(accB);
+    await b.collectHandouts();
+    await _until(() => b.feedbackShown(pageId).latest != null, what: 'Sam sees it', seconds: 15);
+    expect(b.feedbackShown(pageId).latest!.decision, FeedbackDecision.changesNeeded);
+    expect(b.feedbackShown(pageId).notes.single.kind, 'suggest');
+    expect(b.feedbackUse(b.feedbackShown(pageId).notes.single), isTrue);
+    await b.flushSave();
+    expect(await b.handInPage(mine, pageId), isTrue);
+    final again = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    expect((((again['people'] as List).single as Map)['submissions'] as List), hasLength(2));
   }, skip: skip, timeout: _long);
 }
