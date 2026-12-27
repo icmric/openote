@@ -40,8 +40,7 @@ const double kRibbonNamedHeight = 60;
 const double kRibbonSlimHeight = 44;
 
 /// The name under a command's icon.
-const TextStyle kCommandNameStyle =
-    TextStyle(fontSize: 11, height: 13 / 11, fontWeight: FontWeight.w400);
+final TextStyle kCommandNameStyle = OnoteType.caption.copyWith(height: 13 / 11);
 
 /// The width of one [CommandIcon], its margin included: on the slim row, and
 /// on the named row, where the icons grow into the height the names give it
@@ -132,7 +131,7 @@ class CommandButton extends StatelessWidget {
     final iconRow = Row(mainAxisSize: MainAxisSize.min, children: [
       IconTheme.merge(
         data: IconThemeData(
-            size: 20, color: enabled && iconColor != null ? iconColor : fg),
+            size: OnoteIcon.lg, color: enabled && iconColor != null ? iconColor : fg),
         child: glyph ?? Icon(icon),
       ),
       if (dropdown)
@@ -145,7 +144,7 @@ class CommandButton extends StatelessWidget {
         foregroundColor: fg,
         disabledForegroundColor: s.textDisabled,
         backgroundColor: selected ? commandOnFill(context) : null,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        shape: RoundedRectangleBorder(borderRadius: OnoteRadius.mdAll),
         minimumSize: names ? const Size(54, 52) : const Size(34, 34),
         padding: EdgeInsets.symmetric(horizontal: names ? 8 : 7),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -252,7 +251,7 @@ class CommandIcon extends StatelessWidget {
             (dropdown
                 ? Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(icon, size: glyph),
-                    const Icon(Icons.arrow_drop_down, size: 13),
+                    const Icon(Icons.arrow_drop_down, size: OnoteIcon.mark),
                   ])
                 : Icon(icon)),
         iconSize: glyph,
@@ -267,7 +266,7 @@ class CommandIcon extends StatelessWidget {
           fixedSize: Size(width, size),
           padding: EdgeInsets.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          shape: RoundedRectangleBorder(borderRadius: OnoteRadius.mdAll),
         ).copyWith(
           foregroundColor: WidgetStateProperty.resolveWith(
               (st) => st.contains(WidgetState.disabled)

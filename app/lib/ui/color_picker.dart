@@ -121,7 +121,7 @@ Future<String?> showOnoteColorPicker(BuildContext context, AppState app,
         elevation: 8,
         color: ctx.surfaces.chrome,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: OnoteRadius.xlAll,
           side: BorderSide(color: ctx.surfaces.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -449,7 +449,7 @@ class _ColourPanelState extends State<ColourPanel>
         : widget.kind == ColourFor.background && widget.initial == null;
     final row = InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: OnoteRadius.mdAll,
       onTap: () => widget.onDone(auto ? kColourAuto : kColourNone),
       child: Container(
         height: 32,
@@ -458,7 +458,7 @@ class _ColourPanelState extends State<ColourPanel>
           color: current
               ? context.surfaces.textPrimary.withValues(alpha: .07)
               : null,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
         ),
         child: Row(children: [
           SizedBox(
@@ -470,7 +470,7 @@ class _ColourPanelState extends State<ColourPanel>
           Expanded(child: Text(text)),
           if (current)
             Icon(Icons.check,
-                size: 16, color: Theme.of(context).colorScheme.primary),
+                size: OnoteIcon.sm, color: Theme.of(context).colorScheme.primary),
         ]),
       ),
     );
@@ -493,7 +493,7 @@ class _ColourPanelState extends State<ColourPanel>
       height: 30,
       decoration: BoxDecoration(
         color: shown,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: OnoteRadius.mdAll,
         border: Border.all(color: s.border),
       ),
     );
@@ -502,7 +502,7 @@ class _ColourPanelState extends State<ColourPanel>
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: s.canvas,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         border: Border.all(color: s.border),
       ),
       alignment: Alignment.centerLeft,
@@ -666,14 +666,14 @@ class _Swatch extends StatelessWidget {
         selected: selected,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: OnoteRadius.smAll,
           onTap: onTap,
           child: Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
               color: colour,
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: OnoteRadius.smAll,
               border: Border.all(
                   color: selected
                       ? Theme.of(context).colorScheme.primary
@@ -758,7 +758,7 @@ class _MineSwatchState extends State<_MineSwatch> {
                     height: 15,
                     decoration: BoxDecoration(
                         color: s.textPrimary, shape: BoxShape.circle),
-                    child: Icon(Icons.close, size: 11, color: s.chrome),
+                    child: Icon(Icons.close, size: OnoteIcon.mark, color: s.chrome),
                   ),
                 ),
               ),
@@ -791,7 +791,7 @@ class _AddSwatch extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: OnoteRadius.smAll,
         onTap: onTap,
         child: CustomPaint(
           painter: _Dashed(colour: c),
@@ -841,23 +841,23 @@ class _MoreRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: OnoteRadius.lgAll,
       onTap: onTap,
       child: Container(
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: OnoteRadius.lgAll,
           border: Border.all(
               color: open ? scheme.primary : context.surfaces.border),
         ),
         child: Row(children: [
-          const Icon(Icons.palette_outlined, size: 17),
+          const Icon(Icons.palette_outlined, size: OnoteIcon.md),
           const SizedBox(width: 8),
           Expanded(
               child: Text(label,
                   style: const TextStyle(fontWeight: FontWeight.w600))),
-          Icon(open ? Icons.expand_less : Icons.expand_more, size: 18),
+          Icon(open ? Icons.expand_less : Icons.expand_more, size: OnoteIcon.md),
         ]),
       ),
     );

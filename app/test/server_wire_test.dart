@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:openote/core/bytes.dart';
 import 'package:openote/sync/server_wire.dart';
 
 Map<String, dynamic> _vectors(String name) => jsonDecode(File(

@@ -106,6 +106,10 @@ describe('going back to an earlier time', () => {
     expect((await undo(TEST_SECRETS.SETUP_TOKEN, 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA')).status).toBe(403);
     expect((await undo('wrong', recoveryCode)).status).toBe(403);
     expect((await admin.req('POST', '/api/v1/org/rollback/undo', { code: TEST_SECRETS.SETUP_TOKEN })).status).toBe(403);
+    expect((await undo(TEST_SECRETS.SETUP_TOKEN, recoveryCode)).status).toBe(503); // the notebooks are still being told
+    s.sleep('notebook', a);
+    s.clock.advance(2000);
+    await s.runAlarms();
     const ok = await undo(TEST_SECRETS.SETUP_TOKEN, recoveryCode);
     expect(ok.status).toBe(202);
     const oldNb = made.get(`notebook:${a}`)!;

@@ -67,7 +67,8 @@ class Presence {
     if (device is! String || page is! String || x is! num || y is! num) {
       return null;
     }
-    double? d(String k) => switch (m[k]) { final num n => n.toDouble(), _ => null };
+    double? d(String k) =>
+        switch (m[k]) { final num n => n.toDouble(), _ => null };
     final name = m['name'];
     return Presence(
       device: device,

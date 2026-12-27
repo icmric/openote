@@ -8,15 +8,21 @@
 //     before any tool code runs.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/api/diagram_image.dart' show kDiagramImageBytes;
 import 'package:openote/api/mcp_server.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 
 import 'support/sqlite.dart';
+
+/// A picture one dot big.
+final _dot = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
 
 void main() {
   var haveSqlite = false;
@@ -152,7 +158,7 @@ void main() {
           'update_block', 'delete_blocks', 'move_blocks', 'rename_page',
           'move_page', 'delete_page',
           // Diagrams.
-          'create_diagram', 'tidy_diagram',
+          'create_diagram', 'tidy_diagram', 'diagram_image',
         ]));
   });
 
@@ -465,6 +471,105 @@ void main() {
       expect((seen['frames'] as List).single['has'], hasLength(2));
     });
   }
+
+  /// The PNG a tool answered with, and its size. Null when it gave none.
+  Future<(Uint8List, int, int)?> imageOf(
+      String tool, Map<String, Object?> args) async {
+    final r = await rpc('tools/call', {'name': tool, 'arguments': args});
+    final result = r['result'] as Map;
+    expect(result['isError'], isFalse, reason: '$result');
+    final content = (result['content'] as List).cast<Map>();
+    expect(content.first['type'], 'text');
+    if (content.length == 1) return null;
+    expect(content, hasLength(2));
+    expect(content[1]['type'], 'image');
+    expect(content[1]['mimeType'], 'image/png');
+    final png = base64Decode(content[1]['data'] as String);
+    expect(png.sublist(1, 4), utf8.encode('PNG'));
+    final size = ByteData.sublistView(png, 16, 24);
+    return (png, size.getUint32(0), size.getUint32(4));
+  }
+
+  test('a picture of a diagram comes back with it', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    for (final onScreen in [false, true]) {
+      final pageId = await newPage('Seen $onScreen');
+      if (onScreen) await app.selectPage(pageId);
+      final flow = {
+        'pageId': pageId,
+        'mermaid': 'flowchart TD\n A([Go]) --> B{Done?}\n B -->|Yes| C[Stop]',
+      };
+      final made = await imageOf('create_diagram', flow);
+      expect(made, isNotNull, reason: 'on screen: $onScreen');
+      final (_, w, h) = made!;
+      expect(h, greaterThan(w), reason: 'it goes down the page');
+      expect(await imageOf('create_diagram', {...flow, 'image': false}), isNull);
+
+      await call('create_diagram',
+          {'pageId': pageId, 'mermaid': 'pie title Pets\n "Dogs" : 3\n "Cats" : 1'});
+      final seen = await call(
+          'read_page', {'pageId': pageId, 'format': 'diagrams'}) as Map;
+      final shape =
+          (((seen['diagrams'] as List).first as Map)['shapes'] as List).first['id'];
+      final chart = (seen['charts'] as List).single['id'];
+
+      // The same one again, only that one, and then all of the page.
+      final one = await imageOf(
+          'diagram_image', {'pageId': pageId, 'blockId': shape});
+      expect(one!.$1, made.$1);
+      expect(await imageOf('diagram_image', {'pageId': pageId, 'blockId': chart}),
+          isNotNull);
+      final all = await imageOf('diagram_image', {'pageId': pageId});
+      expect(all!.$3 / all.$2, greaterThan(h / w));
+      expect(await imageOf('tidy_diagram', {'pageId': pageId, 'blockId': shape}),
+          isNotNull);
+    }
+
+    final empty = await newPage('Empty');
+    final none = await call('diagram_image', {'pageId': empty});
+    expect((none as McpToolFailure).message, contains('no diagram'));
+    await call('append_markdown', {'pageId': empty, 'markdown': 'Only words'});
+    final words = (await call('read_page', {'pageId': empty}))['blocks'] as List;
+    final not = await call('diagram_image',
+        {'pageId': empty, 'blockId': (words.single as Map)['id']});
+    expect((not as McpToolFailure).message, contains('not part of a diagram'));
+  });
+
+  test('a big diagram comes back small enough to be sent', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final pageId = await newPage('Big');
+    final big = await imageOf('create_diagram', {
+      'pageId': pageId,
+      'shapes': [
+        for (var i = 0; i < 400; i++) {'id': '$i', 'text': 'Step number $i'}
+      ],
+      'arrows': [
+        for (var i = 1; i < 400; i++) {'from': '${(i - 1) ~/ 3}', 'to': '$i'}
+      ],
+    });
+    final (png, w, h) = big!;
+    expect(png.length, lessThanOrEqualTo(kDiagramImageBytes));
+    expect([w, h], everyElement(lessThanOrEqualTo(1501)));
+  });
+
+  test('a picture in a shape is drawn from a notebook that is not open',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final other = await repo.createNotebook('Other');
+    final hash = repo.putBlob(other.id, _dot, 'image/png');
+    final page = repo.loadNodes(other.id)
+        .firstWhere((n) => n.kind == NodeKind.page).id;
+    Future<Uint8List> drawn(String hash) async => (await imageOf(
+            'create_diagram', {
+          'pageId': page,
+          'shapes': [
+            {'id': 'a', 'text': '![](sha256:$hash =40x40)'}
+          ],
+        }))!
+        .$1;
+    expect(await drawn(hash), isNot(await drawn('0' * 64)),
+        reason: 'a missing one is only an outline');
+  });
 
   test('a diagram from Mermaid, and what is wrong with a request', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

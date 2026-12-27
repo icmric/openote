@@ -16,9 +16,9 @@ import '../ui/pdf_viewer_dialog.dart';
 import 'video_block_view.dart';
 import '../ui/onote_dialog.dart';
 import '../ui/toast.dart';
+import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../ui/advanced_details.dart';
-import '../store/atomic_write.dart';
 
 /// File attachment block (MEDIA-2): the file lives in the notebook's
 /// content-addressed blob store; "Save a copy…" extracts it back out.
@@ -78,7 +78,7 @@ class FileBlockView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.attach_file,
-              size: 20, color: Theme.of(context).colorScheme.primary),
+              size: OnoteIcon.lg, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 8),
           Flexible(
             child: Column(
@@ -87,23 +87,22 @@ class FileBlockView extends StatelessWidget {
               children: [
                 Text(name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w500)),
-                Text(_fmtSize(size),
-                    style: TextStyle(
-                        fontSize: 11, color: context.surfaces.textDisabled)),
+                    style: OnoteType.ui.copyWith(fontWeight: FontWeight.w500)),
+                Text(formatBytes(L.of(context), size),
+                    style: OnoteType.caption.copyWith(
+                            color: context.surfaces.textDisabled)),
               ],
             ),
           ),
           const SizedBox(width: 8),
           IconButton(
-            icon: const Icon(Icons.open_in_new, size: 16),
+            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).fileOpenInApp,
             onPressed: () => _openWithDefaultApp(context),
           ),
           IconButton(
-            icon: const Icon(Icons.download_outlined, size: 16),
+            icon: const Icon(Icons.download_outlined, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).commonSaveCopy,
             onPressed: () => _saveCopy(context),
@@ -133,7 +132,7 @@ class FileBlockView extends StatelessWidget {
                 ? box.localToGlobal(box.size.center(Offset.zero))
                 : null);
       },
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: OnoteRadius.lgAll,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -146,7 +145,7 @@ class FileBlockView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
             child: Row(children: [
               Icon(Icons.picture_as_pdf_outlined,
-                  size: 18, color: scheme.primary),
+                  size: OnoteIcon.md, color: scheme.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -155,19 +154,19 @@ class FileBlockView extends StatelessWidget {
                   children: [
                     Text(name == null || name.isEmpty ? 'PDF' : name,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w500)),
+                        style:
+                            OnoteType.ui.copyWith(fontWeight: FontWeight.w500)),
                     Text(
                         pages == null
                             ? L.of(context).pdfOpenToRead
                             : L.of(context).pdfPagesOpen(pages),
-                        style: TextStyle(
-                            fontSize: 11, color: context.surfaces.textDisabled)),
+                        style: OnoteType.caption.copyWith(
+                                color: context.surfaces.textDisabled)),
                   ],
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.download_outlined, size: 16),
+                icon: const Icon(Icons.download_outlined, size: OnoteIcon.sm),
                 visualDensity: VisualDensity.compact,
                 tooltip: L.of(context).commonSaveCopy,
                 onPressed: () => _saveCopy(context),
@@ -203,7 +202,7 @@ class FileBlockView extends StatelessWidget {
       // OS. A card that looks clickable and silently does nothing is worse
       // than one that plainly is not.
       onTap: openable ? () => _openLink(context, url) : null,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: OnoteRadius.lgAll,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -213,7 +212,7 @@ class FileBlockView extends StatelessWidget {
                 kind == 'video'
                     ? Icons.play_circle_outline
                     : Icons.link_outlined,
-                size: 22,
+                size: OnoteIcon.touch,
                 color: openable ? scheme.primary : context.surfaces.textDisabled),
             const SizedBox(width: 10),
             Flexible(
@@ -223,22 +222,22 @@ class FileBlockView extends StatelessWidget {
                 children: [
                   Text(name == null || name.isEmpty ? url : name,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w500)),
+                      style:
+                          OnoteType.ui.copyWith(fontWeight: FontWeight.w500)),
                   Text(
                       openable
                           ? (host.isEmpty ? url : host)
                           : L.of(context).linkCantOpen,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11, color: context.surfaces.textDisabled)),
+                      style: OnoteType.caption.copyWith(
+                              color: context.surfaces.textDisabled)),
                 ],
               ),
             ),
             if (openable) ...[
               const SizedBox(width: 8),
               Icon(Icons.open_in_new,
-                  size: 14, color: context.surfaces.textDisabled),
+                  size: OnoteIcon.sm, color: context.surfaces.textDisabled),
             ],
           ],
         ),
@@ -343,23 +342,13 @@ class FileBlockView extends StatelessWidget {
       _toast(context, L.of(context).fileMissing);
       return;
     }
-    final loc = await chooseSaveLocation(
-        suggestedName: block.content['name'] as String? ?? 'file');
-    if (loc == null) return;
-    try {
-      await atomicWriteBytes(loc.path, bytes);
-    } catch (e) {
-      // A full stick, a protected folder: the write threw into an unhandled
-      // Future and the student was told nothing at all.
-      if (context.mounted) {
-        showProblemToast(context, L.of(context).copyFailed, details: e);
-      }
-      return;
-    }
     String? where;
     try {
-      where = await finishSave(loc.path);
+      where = await saveBytesAs(
+          suggestedName: block.content['name'] as String? ?? 'file',
+          bytes: bytes);
     } catch (e) {
+      // A full stick, a protected folder: say so.
       if (context.mounted) {
         showProblemToast(context, L.of(context).copyFailed, details: e);
       }
@@ -369,12 +358,6 @@ class FileBlockView extends StatelessWidget {
       _toast(context, L.of(context).savedTo(where));
     }
   }
-
-  String _fmtSize(int b) => b < 1024
-      ? '$b B'
-      : b < 1024 * 1024
-          ? '${(b / 1024).toStringAsFixed(1)} KB'
-          : '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
 }
 
 /// The first page of a stored PDF, rendered once per card.
@@ -428,7 +411,7 @@ class _PdfThumbnailState extends State<_PdfThumbnail> {
                 color: OnoteColors.paper100,
                 child: Center(
                   child: Icon(Icons.picture_as_pdf_outlined,
-                      size: 32, color: context.surfaces.textDisabled),
+                      size: OnoteIcon.xl, color: context.surfaces.textDisabled),
                 ),
               )
             : pdfThumbnailImage(

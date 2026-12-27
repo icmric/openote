@@ -1,7 +1,7 @@
 /// **How much have I written?** — words, characters and reading time for a
 /// page (PLANNING: *"Word counter, char count, estimated reading time."*).
 ///
-/// Every essay a student hands in has a word limit on it, and the number they
+/// Every essay a person hands in has a word limit on it, and the number they
 /// are counting is the number a marker will count: the words they WROTE, not
 /// the characters the file happens to hold. So this counts the text as it
 /// READS, not as it is stored — `**bold**` is one word, a link is its label,
@@ -56,7 +56,7 @@ class PageStats {
 /// they are prose. Code does NOT — a code block is a listing, and nobody
 /// counts it towards an essay — and neither do image or file names, page
 /// links' targets, or the markup itself. A flashcard's question and answer
-/// count, because a student writes them in words.
+/// count, because a person writes them in words.
 ///
 /// Deliberately a pure function over blocks, so it can be tested to the
 /// character without a widget in sight. **On a long page it is not cheap** —
@@ -255,8 +255,12 @@ String plainTextOf(String markdown) {
   for (final line in markdown.split('\n')) {
     out.writeln(_inlineText(_stripLineMarkers(line)));
   }
-  return out.toString();
+  return out.toString().replaceAll(_unseen, '');
 }
+
+/// What keeps a mark from being read as one, in words that came from another
+/// app (`plainly` in `diagram/loose.dart`). Nothing to a reader, or a search.
+final RegExp _unseen = RegExp('[\u2060\ufeff]');
 
 /// Bullets, numbers, checkboxes, quote marks and heading hashes: punctuation
 /// of the layout, not of the sentence.

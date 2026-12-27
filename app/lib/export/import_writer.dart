@@ -38,6 +38,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:flutter/widgets.dart' show Locale;
 
+import '../core/bytes.dart';
 import '../l10n/l10n.dart';
 
 import '../store/sqlite_backend.dart';

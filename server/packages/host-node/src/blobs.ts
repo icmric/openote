@@ -21,6 +21,7 @@ const LIST_LIMIT = 1000;
 /** Temporary files older than this were left by a write that stopped; they are removed. */
 const LEFTOVER_MS = 3600_000;
 
+/** Files kept in a folder. */
 export class FolderBlobs implements Blobs {
   constructor(private readonly data: string) {}
 

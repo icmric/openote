@@ -13,6 +13,8 @@ library;
 
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/material.dart'
+    show MaterialLocalizations;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -27,10 +29,30 @@ export 'gen/app_localizations.dart' show L, lookupL;
 /// an English "Paste" inside a Spanish sentence.
 const List<LocalizationsDelegate<Object>> kOnoteLocalizations = [
   L.delegate,
-  GlobalMaterialLocalizations.delegate,
+  _DayFirstMaterial(),
   GlobalWidgetsLocalizations.delegate,
   GlobalCupertinoLocalizations.delegate,
 ];
+
+/// Flutter's own words and dates, with English asked for as Australia writes
+/// it. Plain `en` is American there: its date picker reads "Dec 25", takes a
+/// typed 12/25/2026 and starts the week on Sunday, while every date Openote
+/// writes itself is day, month, year.
+class _DayFirstMaterial extends LocalizationsDelegate<MaterialLocalizations> {
+  const _DayFirstMaterial();
+
+  static const _all = GlobalMaterialLocalizations.delegate;
+
+  @override
+  bool isSupported(Locale locale) => _all.isSupported(locale);
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) => _all.load(
+      locale == const Locale('en') ? const Locale('en', 'AU') : locale);
+
+  @override
+  bool shouldReload(_DayFirstMaterial old) => false;
+}
 
 /// Generated from the `.arb` files present, so adding `app_fr.arb` and
 /// regenerating is the whole job of adding French — no list to remember to
@@ -45,7 +67,7 @@ const List<Locale> kOnoteLocales = L.supportedLocales;
 /// wanted: a Chinese machine gets Chinese with nothing to set up. But when
 /// NOTHING matches it returns `supportedLocales.first`, and that list is
 /// generated in alphabetical order of the `.arb` files. The first entry is
-/// `de`. So an Icelandic student, whose language Openote does not have, was
+/// `de`. So an Icelandic person, whose language Openote does not have, was
 /// being handed **German** — a language they very likely do not read, chosen
 /// because "de" sorts before "en".
 ///

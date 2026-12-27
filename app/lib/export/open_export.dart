@@ -1,17 +1,18 @@
 import 'save_where.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../core/escape_html.dart';
+import '../diagram/json_canvas.dart';
 import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import 'md_common.dart';
-import '../store/atomic_write.dart';
 
 /// Open-format exporters (OPEN-5/6/7): the "glass box" promise made real.
 ///
@@ -29,16 +30,14 @@ Future<String?> exportPageJsonCanvas(AppState app) async {
   if (app.pageId == null) return null;
   await app.flushSave();
   final page = app.nodes.firstWhere((n) => n.id == app.pageId);
-  final location = await chooseSaveLocation(
+  return saveBytesAs(
     suggestedName: '${safeFilename(page.title)}.canvas',
     acceptedTypeGroups: const [
       XTypeGroup(label: 'JSON Canvas', extensions: ['canvas'])
     ],
+    bytes: Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ')
+        .convert(_jsonCanvas(app.blocks, 'assets')))),
   );
-  if (location == null) return null;
-  await atomicWriteString(location.path,
-      const JsonEncoder.withIndent('  ').convert(_jsonCanvas(app.blocks, 'assets')));
-  return finishSave(location.path);
 }
 
 // ── Single-page InkML (OPEN-7) ────────────────────────────────────────────
@@ -48,15 +47,13 @@ Future<String?> exportPageInkML(AppState app) async {
   await app.flushSave();
   final inkml = _inkML(app.blocks);
   final page = app.nodes.firstWhere((n) => n.id == app.pageId);
-  final location = await chooseSaveLocation(
+  return saveBytesAs(
     suggestedName: '${safeFilename(page.title)}.inkml',
     acceptedTypeGroups: const [
       XTypeGroup(label: 'InkML', extensions: ['inkml', 'xml'])
     ],
+    bytes: Uint8List.fromList(utf8.encode(inkml ?? _emptyInkML())),
   );
-  if (location == null) return null;
-  await atomicWriteString(location.path, inkml ?? _emptyInkML());
-  return finishSave(location.path);
 }
 
 // ── Builders (pure; unit-testable) ────────────────────────────────────────
@@ -73,6 +70,7 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
   final nodes = <Map<String, dynamic>>[];
   final edges = <Map<String, dynamic>>[];
   final scene = flowSceneOf(blocks);
+  var groups = 0;
   for (final b in blocks) {
     final x = b.x.round();
     final y = b.y.round();
@@ -96,7 +94,10 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           'type': 'text',
           'text': cardToMarkdown(b.content['front'] as String? ?? '',
               b.content['back'] as String? ?? ''),
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.chart:
         // Its numbers, which is what a reader can do something with.
@@ -109,7 +110,10 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
               '**$t**',
             tableToMarkdown(b.content['cells']),
           ].join('\n\n'),
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.graph:
         // JSON Canvas has no curve, so a graph travels as the text of its
@@ -118,7 +122,10 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           'id': b.id,
           'type': 'text',
           'text': 'Graph of \$${b.content['latex'] ?? ''}\$',
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.substitute:
         // Same reasoning as a graph: a substitute block travels as the text
@@ -129,61 +136,54 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
         if (snode == null) {
           stext = 'Evaluate \$$slatex\$';
         } else {
-          stext =
-              'Evaluate \$$slatex\$ at ${snode.given}: ${snode.answer}';
+          stext = 'Evaluate \$$slatex\$ at ${snode.given}: ${snode.answer}';
         }
         nodes.add({
           'id': b.id,
           'type': 'text',
           'text': stext,
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.shape:
-        nodes.add({
-          'id': b.id,
-          'type': 'text',
-          'text': '${b.content['text'] ?? ''}',
-          'x': x, 'y': y, 'width': w,
-          'height': flowRectOf(b).height.round(),
-        });
+        final node = canvasNodeOf(b);
+        // A group goes behind what is in it.
+        nodes.insert(node['type'] == 'group' ? groups++ : nodes.length, node);
       case BlockType.connector:
         // An edge joins two nodes; one with a loose end cannot be written.
-        final from = flowFrom(b).id, to = flowTo(b).id;
-        if (!scene.has(from) || !scene.has(to)) break;
-        final path = scene.pathOf(b);
-        final heads = FlowHeads.of(b.content['heads']);
-        final text = '${b.content['text'] ?? ''}'.trim();
-        edges.add({
-          'id': b.id,
-          'fromNode': from,
-          'fromSide': path.fromSide!.name,
-          'fromEnd': heads == FlowHeads.both ? 'arrow' : 'none',
-          'toNode': to,
-          'toSide': path.toSide!.name,
-          'toEnd': heads == FlowHeads.none ? 'none' : 'arrow',
-          if (text.isNotEmpty) 'label': text,
-        });
+        if (canvasEdgeOf(b, scene) case final e?) edges.add(e);
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';
         nodes.add({
           'id': b.id,
           'type': 'text',
           'text': latex.isEmpty ? '' : '\$\$$latex\$\$',
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.code:
         nodes.add({
           'id': b.id,
           'type': 'text',
           'text': codeToMarkdown(b.content),
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.table:
         nodes.add({
           'id': b.id,
           'type': 'text',
           'text': tableToMarkdown(b.content['cells']),
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       case BlockType.image:
         final hash =
@@ -194,7 +194,10 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           'id': b.id,
           'type': 'file',
           'file': '$assetPrefix/$hash.$ext',
-          'x': x, 'y': y, 'width': w, 'height': h,
+          'x': x,
+          'y': y,
+          'width': w,
+          'height': h,
         });
       default:
         break; // ink/file/embed have no JSON Canvas equivalent
@@ -235,7 +238,8 @@ String? _inkML(List<Block> blocks) {
       buf
         ..writeln('    <brush xml:id="$id">')
         ..writeln('      <brushProperty name="tool" value="${_xml(s.tool)}"/>')
-        ..writeln('      <brushProperty name="color" value="${_xml(s.colorHex)}"/>')
+        ..writeln(
+            '      <brushProperty name="color" value="${_xml(s.colorHex)}"/>')
         ..writeln('      <brushProperty name="width" value="${s.size}"/>')
         ..writeln('      <brushProperty name="opacity" value="${s.opacity}"/>')
         ..writeln('    </brush>');
@@ -258,8 +262,7 @@ String? _inkML(List<Block> blocks) {
   return buf.toString();
 }
 
-String _emptyInkML() =>
-    '<?xml version="1.0" encoding="UTF-8"?>\n'
+String _emptyInkML() => '<?xml version="1.0" encoding="UTF-8"?>\n'
     '<ink xmlns="http://www.w3.org/2003/InkML"/>\n';
 
 String _num(double v) {
@@ -268,4 +271,3 @@ String _num(double v) {
 }
 
 String _xml(String s) => escapeHtml(s);
-

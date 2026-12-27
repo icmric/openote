@@ -127,6 +127,8 @@ describe('server updates', () => {
     const { s, admin } = await server(u);
     const before = await j(await admin.req('GET', '/api/v1/org/updates'));
     expect(before.body).toMatchObject({ auto: true, time: '00:00', version: SERVER_VERSION, available: null, canInstall: null });
+    // An admin is told what kind of host this is and whether it carries the web viewer; a person who is not an admin is told nothing.
+    expect(before.body).toMatchObject({ platform: u.build, viewer: true });
 
     const checked = await j(await admin.req('POST', '/api/v1/org/updates/check', {}));
     expect(checked.status).toBe(200);

@@ -10,7 +10,7 @@
 ///
 /// **Four streams, one list.** Exams, dated to-dos, reminders and a subscribed
 /// timetable are stored in four different places for four good reasons (see
-/// `planner_state.dart`), and a student does not care about any of them. They
+/// `planner_state.dart`), and a person does not care about any of them. They
 /// arrive here flattened into rows that all behave the same way: click to go
 /// there, right-click to re-date.
 ///
@@ -41,6 +41,7 @@ import 'side_panel.dart';
 import 'planner_format.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'pick_when.dart';
 import 'toast.dart';
 import 'click_cursor.dart';
 
@@ -59,7 +60,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
   /// The month grid is **off by default** and remembered per session.
   ///
   /// v0.5 §4 is explicit that a grid is presentation and the agenda is what a
-  /// student reads daily. Opening on the calendar would put the layout first
+  /// person reads daily. Opening on the calendar would put the layout first
   /// and the answer second.
   bool _showMonth = false;
 
@@ -127,7 +128,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
   // ── The catch-up list (v0.5 §1) ──────────────────────────────────────
   //
   // A desktop app that is not running cannot interrupt you. Pretending
-  // otherwise is the worst outcome — a student who trusts a reminder that never
+  // otherwise is the worst outcome — a person who trusts a reminder that never
   // arrives is worse off than one who never set it — so a reminder that came
   // due while Openote was closed is a first-class state, said out loud.
 
@@ -140,7 +141,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
       padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
       decoration: BoxDecoration(
         color: scheme.primary.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         border: Border.all(color: scheme.primary.withValues(alpha: .35)),
       ),
       child: Column(
@@ -148,21 +149,19 @@ class _PlannerPanelState extends State<PlannerPanel> {
         children: [
           Row(children: [
             Icon(Icons.notifications_active_outlined,
-                size: 16, color: scheme.primary),
+                size: OnoteIcon.sm, color: scheme.primary),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 away
                     ? L.of(context).planRemindersAway(alerts.length)
                     : L.of(context).planRemindersHeading(alerts.length),
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary),
+                style: OnoteType.small.copyWith(
+                        fontWeight: FontWeight.w700, color: scheme.primary),
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.done_all, size: 16),
+              icon: const Icon(Icons.done_all, size: OnoteIcon.sm),
               visualDensity: VisualDensity.compact,
               tooltip: L.of(context).planDoneAll,
               // **Dismisses, rather than merely hiding.** This button used to
@@ -179,10 +178,10 @@ class _PlannerPanelState extends State<PlannerPanel> {
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Text('${r.title}  ·  ${clockIn(L.of(context), r.at)}',
-                      style: const TextStyle(fontSize: 12, height: 1.35)),
+                      style: OnoteType.small),
                 ),
                 if (r.source == AlertSource.reminder)
-                  _SnoozeButton(
+                  SnoozeMenu(iconOnly: true, 
                     // Measured from now, not from the reminder's own time —
                     // snoozing something that came due yesterday "by ten
                     // minutes" must land ten minutes from now, or it fires
@@ -190,7 +189,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
                     onSnooze: (d) => planner.snoozeAlert(r.id, d),
                   ),
                 IconButton(
-                  icon: const Icon(Icons.done, size: 16),
+                  icon: const Icon(Icons.done, size: OnoteIcon.sm),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
@@ -224,12 +223,11 @@ class _PlannerPanelState extends State<PlannerPanel> {
             child: Text(
                 L.of(context).planTimetableError(
                     calendarProblemIn(L.of(context), err)),
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ),
         // Surfaced rather than buried in a menu. A lecture shown at the wrong
         // hour, or a monthly seminar appearing once, is the kind of thing a
-        // student would otherwise conclude was a bug in Openote — and the
+        // person would otherwise conclude was a bug in Openote — and the
         // parser already knows exactly what it could not read.
         if (planner.calendarWarnings.isNotEmpty)
           Padding(
@@ -240,9 +238,8 @@ class _PlannerPanelState extends State<PlannerPanel> {
               child: Text(
                   L.of(context)
                       .planCalendarNotes(planner.calendarWarnings.length),
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.primary)),
+                  style: OnoteType.caption.copyWith(
+                          color: Theme.of(context).colorScheme.primary)),
             ),
           ),
       ],
@@ -258,11 +255,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
           child: Row(children: [
             Text(dayFullIn(L.of(context), day),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6,
-                    color: context.surfaces.textSecondary)),
+                style: OnoteType.overline.quiet(context)),
             const Spacer(),
             InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
@@ -270,7 +263,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(L.of(context).planShowAll,
-                    style: TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
+                    style: OnoteType.caption.quiet(context)),
               ),
             ),
           ]),
@@ -279,7 +272,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: Text(L.of(context).planNothingOnDay,
-                style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary)),
+                style: OnoteType.small.quiet(context)),
           )
         else
           for (final it in items) _row(context, it, now),
@@ -293,20 +286,16 @@ class _PlannerPanelState extends State<PlannerPanel> {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 3),
       child: Row(children: [
         Text(bucket.titleIn(L.of(context)).toUpperCase(),
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .6,
-                color: bucket == AgendaBucket.overdue
-                    ? OnoteColors.danger
-                    : context.surfaces.textSecondary)),
+            style: OnoteType.overline.copyWith(
+                    color: bucket == AgendaBucket.overdue
+                        ? context.surfaces.danger
+                        : context.surfaces.textSecondary)),
         // The date, once, beside TODAY — the one heading where knowing the
         // actual date is worth the pixels.
         if (isToday) ...[
           const Spacer(),
           Text(dayFullIn(L.of(context), now),
-              style: TextStyle(
-                  fontSize: 11, color: context.surfaces.textSecondary)),
+              style: OnoteType.caption.quiet(context)),
         ],
       ]),
     );
@@ -333,18 +322,18 @@ class _PlannerPanelState extends State<PlannerPanel> {
                 Text(it.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 13,
-                        height: 1.3,
-                        decoration:
-                            it.done ? TextDecoration.lineThrough : null,
-                        color: it.done ? context.surfaces.textSecondary : null)),
+                    style: OnoteType.ui.copyWith(
+                            decoration: it.done
+                                ? TextDecoration.lineThrough
+                                : null,
+                            color: it.done
+                                ? context.surfaces.textSecondary
+                                : null)),
                 if (it.subtitle case final s?)
                   Text(s,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11, color: context.surfaces.textSecondary)),
+                      style: OnoteType.caption.quiet(context)),
               ],
             ),
           ),
@@ -352,10 +341,11 @@ class _PlannerPanelState extends State<PlannerPanel> {
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child: Text(plannerWhenIn(L.of(context), it, now),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: overdue ? FontWeight.w700 : FontWeight.w400,
-                    color: overdue ? OnoteColors.danger : scheme.primary)),
+                style: OnoteType.caption.copyWith(
+                        fontWeight: overdue ? FontWeight.w700 : FontWeight.w400,
+                        color: overdue
+                            ? context.surfaces.danger
+                            : scheme.primary)),
           ),
           // A visible way to be finished with a reminder.
           //
@@ -421,7 +411,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
     };
     return Padding(
       padding: const EdgeInsets.only(top: 1),
-      child: Icon(icon, size: 16, color: colour),
+      child: Icon(icon, size: OnoteIcon.sm, color: colour),
     );
   }
 
@@ -431,7 +421,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
         actions: [
           PanelAction(
               icon: Icons.flag_outlined,
-              label: L.of(context).studyAddExam,
+              label: L.of(context).studyAddDeadline,
               onTap: _addExam),
           PanelAction(
               icon: Icons.notifications_none,
@@ -461,7 +451,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
           onSelected: (v) => _onAdd(v, now),
           itemBuilder: (_) => [
             PopupMenuItem(value: 'reminder', child: Text(l.planMenuReminder)),
-            PopupMenuItem(value: 'exam', child: Text(l.planMenuExam)),
+            PopupMenuItem(value: 'exam', child: Text(l.planMenuDeadline)),
             PopupMenuItem(value: 'task', child: Text(l.planMenuTask)),
             const PopupMenuDivider(),
             PopupMenuItem(value: 'ics', child: Text(l.planSubscribe)),
@@ -470,9 +460,9 @@ class _PlannerPanelState extends State<PlannerPanel> {
            child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.add, size: 16),
+              const Icon(Icons.add, size: OnoteIcon.sm),
               const SizedBox(width: 5),
-              Text(l.planAddDate, style: const TextStyle(fontSize: 12)),
+              Text(l.planAddDate, style: OnoteType.small),
             ]),
            ),
           ),
@@ -485,7 +475,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
                     width: 13,
                     height: 13,
                     child: CircularProgressIndicator(strokeWidth: 1.8))
-                : const Icon(Icons.sync, size: 16),
+                : const Icon(Icons.sync, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: _calendarTooltip(l, sub, now),
             onPressed:
@@ -493,8 +483,8 @@ class _PlannerPanelState extends State<PlannerPanel> {
           ),
         PopupMenuButton<String>(
           tooltip: l.planSettings,
-          icon: const Icon(Icons.tune, size: 16),
-          iconSize: 15,
+          icon: const Icon(Icons.tune, size: OnoteIcon.sm),
+          iconSize: OnoteIcon.sm,
           position: PopupMenuPosition.over,
           onSelected: _onSettings,
           itemBuilder: (_) => [
@@ -582,7 +572,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
           // "Openote never writes to anyone's calendar".
           PopupMenuItem(
             enabled: false,
-            child: Text(l.planReadOnly, style: const TextStyle(fontSize: 12)),
+            child: Text(l.planReadOnly, style: OnoteType.small),
           ),
       ],
     );
@@ -654,8 +644,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
       showOnoteDialog<TreeNode>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: Text(L.of(ctx).planWhichSection,
-              style: const TextStyle(fontSize: 15)),
+          title: Text(L.of(ctx).planWhichSection),
           children: [
             for (final s in sections)
               SimpleDialogOption(
@@ -663,10 +652,10 @@ class _PlannerPanelState extends State<PlannerPanel> {
                 child: Row(children: [
                   Expanded(
                       child: Text(s.title.isEmpty ? L.of(ctx).navUntitled : s.title,
-                          style: const TextStyle(fontSize: 13))),
+                          style: OnoteType.ui)),
                   if (app.study.examDate(s.id) != null)
                     const Icon(Icons.flag_outlined,
-                        size: 16, color: OnoteColors.brass500),
+                        size: OnoteIcon.sm, color: OnoteColors.brass500),
                 ]),
               ),
           ],
@@ -692,20 +681,19 @@ class _PlannerPanelState extends State<PlannerPanel> {
     final chosen = await showOnoteDialog<TaggedLine>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(L.of(ctx).planWhichLine,
-            style: const TextStyle(fontSize: 15)),
+        title: Text(L.of(ctx).planWhichLine),
         children: [
           for (final t in candidates)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, t),
               child: Row(children: [
-                Icon(t.tag.kind.icon, size: 16, color: t.tag.kind.color),
+                Icon(t.tag.kind.icon, size: OnoteIcon.sm, color: t.tag.kind.color),
                 const SizedBox(width: 7),
                 Expanded(
                     child: Text(t.text.isEmpty ? L.of(ctx).planEmptyLine : t.text,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13))),
+                        style: OnoteType.ui)),
               ]),
             ),
         ],
@@ -731,7 +719,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
     // Attached to the open page when there is one, free-standing when there
     // isn't. v0.5 §7 left that an open decision; allowing it is the resolution,
     // because "call the tutor at 3" belongs to no page and refusing it means
-    // the student simply loses the reminder rather than filing it better.
+    // the person simply loses the reminder rather than filing it better.
     planner.reminders.add(
       text: r.text,
       at: r.at,
@@ -772,26 +760,20 @@ class _PlannerPanelState extends State<PlannerPanel> {
   Future<void> _showWarnings() => showOnoteDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(L.of(ctx).planAboutCalendar,
-              style: const TextStyle(fontSize: 15)),
-          content: SizedBox(
+          title: Text(L.of(ctx).planAboutCalendar),
+          content: DialogBody(
             width: 460,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(L.of(ctx).planAboutCalendarBody,
-                      style: const TextStyle(fontSize: 12, height: 1.45)),
-                  const SizedBox(height: 10),
-                  for (final w in planner.calendarWarnings)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: Text('· $w',
-                          style: const TextStyle(fontSize: 12, height: 1.4)),
-                    ),
-                ],
-              ),
-            ),
+            children: [
+              Text(L.of(ctx).planAboutCalendarBody,
+                  style: OnoteType.small.copyWith(height: 1.45)),
+              const SizedBox(height: 10),
+              for (final w in planner.calendarWarnings)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text('· $w',
+                      style: OnoteType.small),
+                ),
+            ],
           ),
           actions: [
             TextButton(
@@ -803,52 +785,19 @@ class _PlannerPanelState extends State<PlannerPanel> {
 
   Future<DateTime?> _pickDay(
       {required DateTime initial, required DateTime now, String? help}) {
-    // A date already past cannot be the picker's opening date — `showDatePicker`
-    // asserts when the initial date precedes the first one — but the planner
-    // must be able to re-date something overdue, so the FIRST date reaches back
-    // rather than the initial one jumping forward.
-    final first = DateTime(now.year, now.month, now.day - 365);
-    return showDatePicker(
-      context: context,
-      initialDate: initial.isBefore(first) ? first : initial,
-      firstDate: first,
-      lastDate: DateTime(now.year + 5, now.month, now.day),
-      helpText: help ?? L.of(context).planPickDate,
-      confirmText: L.of(context).examSet,
-    );
+    // The first date reaches back, so something overdue opens on its own day.
+    return pickDay(context, initial,
+        first: DateTime(now.year, now.month, now.day - 365),
+        last: DateTime(now.year + 5, now.month, now.day),
+        help: help ?? L.of(context).planPickDate,
+        confirm: L.of(context).examSet);
   }
-}
-
-/// Snooze, offered on the alert itself.
-///
-/// A nudge you cannot postpone is one you dismiss and forget, which is the
-/// failure mode that makes people turn reminders off.
-class _SnoozeButton extends StatelessWidget {
-  const _SnoozeButton({required this.onSnooze});
-  final void Function(Duration) onSnooze;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<int>(
-        tooltip: L.of(context).planSnooze,
-        padding: EdgeInsets.zero,
-        iconSize: 14,
-        icon: const Icon(Icons.snooze, size: 16),
-        onSelected: (m) => onSnooze(Duration(minutes: m)),
-        itemBuilder: (_) => [
-          PopupMenuItem(value: 10, child: Text(L.of(context).planSnooze10)),
-          PopupMenuItem(value: 60, child: Text(L.of(context).planSnoozeHour)),
-          PopupMenuItem(
-              value: 60 * 3, child: Text(L.of(context).planSnoozeEvening)),
-          PopupMenuItem(
-              value: 60 * 24, child: Text(L.of(context).planSnoozeTomorrow)),
-        ],
-      );
 }
 
 /// Setting a reminder: what, and when.
 ///
 /// **Relative buttons first, an exact time second.** "In an hour" is what a
-/// student actually means when they think "come back to this", and making them
+/// person actually means when they think "come back to this", and making them
 /// compute 15:40 from 14:40 is the friction that stops the thought being
 /// captured at all.
 class _ReminderDialog extends StatefulWidget {
@@ -893,22 +842,15 @@ class _ReminderDialogState extends State<_ReminderDialog> {
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(
-        context: context, initialTime: TimeOfDay.fromDateTime(_at));
-    if (t == null || !mounted) return;
-    setState(() => _at = DateTime(_at.year, _at.month, _at.day, t.hour, t.minute));
+    final at = await pickTime(context, _at);
+    if (at != null && mounted) setState(() => _at = at);
   }
 
   Future<void> _pickDate() async {
-    final today = DateTime(widget.now.year, widget.now.month, widget.now.day);
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _at.isBefore(today) ? today : _at,
-      firstDate: today,
-      lastDate: DateTime(today.year + 5, today.month, today.day),
-    );
-    if (d == null || !mounted) return;
-    setState(() => _at = DateTime(d.year, d.month, d.day, _at.hour, _at.minute));
+    final now = widget.now;
+    final at = await pickDay(context, _at,
+        first: now, last: DateTime(now.year + 5, now.month, now.day));
+    if (at != null && mounted) setState(() => _at = at);
   }
 
   @override
@@ -932,58 +874,53 @@ class _ReminderDialogState extends State<_ReminderDialog> {
 
     final l = L.of(context);
     return AlertDialog(
-      title: Text(l.planRemindMe, style: const TextStyle(fontSize: 15)),
-      content: SizedBox(
+      title: Text(l.planRemindMe),
+      content: DialogBody(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _text,
-              autofocus: true,
-              style: const TextStyle(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: l.planReminderHint,
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => submit(),
+        children: [
+          TextField(
+            controller: _text,
+            autofocus: true,
+            style: OnoteType.ui,
+            decoration: InputDecoration(
+              hintText: l.planReminderHint,
+              isDense: true,
             ),
-            const SizedBox(height: 14),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              _chip(l.planIn30, () => _shift(const Duration(minutes: 30))),
-              _chip(l.planInHour, () => _shift(const Duration(hours: 1))),
-              _chip(l.planThisEvening, () => _setTimeOfDay(19, 0)),
-              _chip(l.planTomorrowMorning,
-                  () => _setTimeOfDay(9, 0, dayOffset: 1)),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              TextButton.icon(
-                icon: const Icon(Icons.event, size: 16),
-                label: Text(relativeWhenIn(l, when, widget.now),
-                    style: const TextStyle(fontSize: 12)),
-                onPressed: _pickDate,
-              ),
-              TextButton.icon(
-                icon: const Icon(Icons.schedule, size: 16),
-                label: Text(clockIn(l, _at),
-                    style: const TextStyle(fontSize: 12)),
-                onPressed: _pickTime,
-              ),
-            ]),
-            const SizedBox(height: 4),
-            // Said plainly rather than buried in a help page: a reminder a
-            // student wrongly believes will interrupt them is worse than no
-            // reminder at all (v0.5 §1).
-            Text(
-              l.planNudgeNote,
-              style: TextStyle(fontSize: 11, height: 1.4,
-                  color: context.surfaces.textSecondary),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => submit(),
+          ),
+          const SizedBox(height: 14),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            _chip(l.planIn30, () => _shift(const Duration(minutes: 30))),
+            _chip(l.planInHour, () => _shift(const Duration(hours: 1))),
+            _chip(l.planThisEvening, () => _setTimeOfDay(19, 0)),
+            _chip(l.planTomorrowMorning,
+                () => _setTimeOfDay(9, 0, dayOffset: 1)),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            TextButton.icon(
+              icon: const Icon(Icons.event, size: OnoteIcon.sm),
+              label: Text(relativeWhenIn(l, when, widget.now),
+                  style: OnoteType.small),
+              onPressed: _pickDate,
             ),
-          ],
-        ),
+            TextButton.icon(
+              icon: const Icon(Icons.schedule, size: OnoteIcon.sm),
+              label: Text(clockIn(l, _at),
+                  style: OnoteType.small),
+              onPressed: _pickTime,
+            ),
+          ]),
+          const SizedBox(height: 4),
+          // Said plainly rather than buried in a help page: a reminder a
+          // person wrongly believes will interrupt them is worse than no
+          // reminder at all (v0.5 §1).
+          Text(
+            l.planNudgeNote,
+            style: OnoteType.caption.quiet(context),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -998,7 +935,7 @@ class _ReminderDialogState extends State<_ReminderDialog> {
   }
 
   Widget _chip(String label, VoidCallback tap) => ActionChip(
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Text(label, style: OnoteType.small),
         visualDensity: VisualDensity.compact,
         onPressed: tap,
       );
@@ -1027,40 +964,34 @@ class _CalendarDialogState extends State<_CalendarDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(L.of(context).planSubscribe,
-            style: const TextStyle(fontSize: 15)),
-        content: SizedBox(
+        title: Text(L.of(context).planSubscribe),
+        content: DialogBody(
           width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                L.of(context).planSubscribeBody,
-                style: const TextStyle(fontSize: 12, height: 1.45),
+          children: [
+            Text(
+              L.of(context).planSubscribeBody,
+              style: OnoteType.small.copyWith(height: 1.45),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _url,
+              autofocus: true,
+              style: OnoteType.ui,
+              decoration: const InputDecoration(
+                hintText: _icsExample,
+                isDense: true,
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _url,
-                autofocus: true,
-                style: const TextStyle(fontSize: 13),
-                decoration: const InputDecoration(
-                  hintText: _icsExample,
-                  isDense: true,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (v) => v.trim().isEmpty
-                    ? null
-                    : Navigator.pop(context, v.trim()),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                L.of(context).planReadOnlyNote,
-                style: TextStyle(
-                    fontSize: 11, height: 1.4, color: context.surfaces.textSecondary),
-              ),
-            ],
-          ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (v) => v.trim().isEmpty
+                  ? null
+                  : Navigator.pop(context, v.trim()),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              L.of(context).planReadOnlyNote,
+              style: OnoteType.caption.quiet(context),
+            ),
+          ],
         ),
         actions: [
           TextButton(

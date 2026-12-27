@@ -48,7 +48,7 @@ class MathItem {
   final String id;
   final MathCat cat;
 
-  /// What a student would call it. Shown in the tooltip and searched.
+  /// What a person would call it. Shown in the tooltip and searched.
   final String name;
 
   /// Plain text on the button face, when a character says it best (π, ≤).
@@ -63,7 +63,7 @@ class MathItem {
   /// Other commands that build the same thing.
   ///
   /// [typeIt] is the ONE route a tooltip advertises; these are the ones a
-  /// student might reasonably reach for anyway. `\root` was the advertised
+  /// person might reasonably reach for anyway. `\root` was the advertised
   /// route to an nth root before `\rt` took over, and a shortcut that used
   /// to work and silently stopped is worse than one that never existed.
   final List<String> alsoTypeIt;
@@ -86,7 +86,7 @@ class MathItem {
   /// It carries a rule rather than only a fact. `math_tex_safety_test.dart`
   /// requires every structure to have a [typeIt], so that moving chips off
   /// the row leaves nothing reachable by mouse alone; a variant is exempt,
-  /// because the shape it is a variant of has the route and the student can
+  /// because the shape it is a variant of has the route and the person can
   /// always type `\sum` and fill the slots themselves. Giving `\sumin` a
   /// control word of its own would put a string nobody would guess into the
   /// autocorrect table, which is clutter rather than access.
@@ -261,7 +261,7 @@ final List<MathItem> _structures = [
   // The headache is real and it is not the symbol: it is typing `i`, `=`, `1`
   // into a subscript, Tab, `n` into a superscript, Tab — six keystrokes and
   // two slot moves before writing any of the maths you were actually thinking
-  // about. These are the forms a student writes over and over, and the blank
+  // about. These are the forms a person writes over and over, and the blank
   // ones above are untouched.
   //
   // **Where the caret lands is why these work.** `insertNodes` puts it in the
@@ -601,7 +601,7 @@ final List<MathItem> _common = [
 ];
 
 /// The full Greek alphabet, lower and upper. Each carries its NAME, so a
-/// student who can only say "theta" finds θ, and typing `theta` writes it.
+/// person who can only say "theta" finds θ, and typing `theta` writes it.
 final List<MathItem> _greek = () {
   const lower = <(String, String)>[
     ('alpha', 'α'), ('beta', 'β'), ('gamma', 'γ'), ('delta', 'δ'),
@@ -615,8 +615,8 @@ final List<MathItem> _greek = () {
   //
   // TeX has no `\Alpha`, `\Beta`, `\Rho` and so on for a reason: capital
   // alpha IS a capital A, so the command would be a synonym for a letter you
-  // can already type. That is a typesetter's reason, not a student's — asked
-  // for the Greek alphabet, "some of it" is a wrong answer, and a student
+  // can already type. That is a typesetter's reason, not a person's — asked
+  // for the Greek alphabet, "some of it" is a wrong answer, and a person
   // hunting for capital sigma has no way to know that eleven of the
   // twenty-four are special. Each of the other thirteen inserts the Latin
   // capital it is drawn as, which is exactly what it looks like set.
@@ -638,7 +638,7 @@ final List<MathItem> _greek = () {
         cat: MathCat.greek,
         name: n,
         label: glyph,
-        // `epsilon` renders as the round ε students are taught, not
+        // `epsilon` renders as the round ε people are taught, not
         // \epsilon's lunate ϵ; `phi` likewise.
         tex: switch (n) {
           'epsilon' => r'\varepsilon',
@@ -655,7 +655,7 @@ final List<MathItem> _greek = () {
         label: glyph,
         tex: tex,
         // Only the eleven TeX names answer to a backslash; the rest are
-        // ordinary capitals and the student simply types them.
+        // ordinary capitals and the person simply types them.
         typeIt: tex.startsWith('\\') ? tex : null,
       ),
   ];
@@ -762,7 +762,7 @@ final List<MathItem> _science = [
 ];
 
 /// Upright function names — the rule every textbook follows, applied without
-/// the student having to know it exists.
+/// the person having to know it exists.
 final List<MathItem> _functions = () {
   // Ordered so an inverse can sit next to what it inverts (the list is built
   // in two passes below, and the panel reads in this order). `sin cos tan`
@@ -888,7 +888,7 @@ final List<MathItem> _functions = () {
 /// The negations, kept together.
 ///
 /// The owner: *"missing the nots for some of the chars, those sorts of
-/// things."* A student who has ≤ and needs ≰ should not have to know that TeX
+/// things."* A person who has ≤ and needs ≰ should not have to know that TeX
 /// spells it `\\nleq` — the door has both, side by side, and the plain-words
 /// search finds either by "not".
 final List<MathItem> _negations = [
@@ -909,7 +909,7 @@ final List<MathItem> _negations = [
   _symbol(id: 'niff', cat: MathCat.compare, name: 'not equivalent to', label: '⇎', tex: r'\nLeftrightarrow', cls: MClass.rel),
 ];
 
-/// The rest of what a student reaches for. Anything here that the renderer
+/// The rest of what a person reaches for. Anything here that the renderer
 /// cannot draw is cut by `math_inventory_test`'s generated sweep before it can
 /// ever reach a button — that is what makes adding to this list safe.
 final List<MathItem> _extras = [
@@ -996,7 +996,7 @@ final Map<String, MathItem> mathControlWords = () {
 
   // **A symbol answers to its own name.** The table was keyed off `typeIt`
   // alone, and `typeIt` is the SHORTEST route rather than the canonical one —
-  // infinity advertises `\oo`, so `\infty`, the name every student who has
+  // infinity advertises `\oo`, so `\infty`, the name every person who has
   // met LaTeX would reach for, produced nothing at all. Registering the
   // command a symbol actually emits fixes that for every row at once, and the
   // advertised shortcut still wins where the two differ.
@@ -1036,7 +1036,7 @@ final Map<String, MathItem> mathControlWords = () {
   // into the symbol)."* `\infinity` is this pass; `\inf` is an
   // [MathItem.alsoTypeIt] on the row, because no rule can derive it.
   //
-  // The NAME is the one field that is already written to be what a student
+  // The NAME is the one field that is already written to be what a person
   // would say — it is what the tooltip shows and what the search ranks
   // highest — so registering it costs nothing and covers the whole table at
   // once, rather than hand-writing an alias per row and missing most of them.
@@ -1086,12 +1086,12 @@ final List<(String, MathItem)> mathOperatorRuns = () {
 /// * **A NAME must beat an ALIAS.** Every term scored alike, so an earlier
 ///   row's loose alias outranked a later row's exact name: "angle" found the
 ///   degree sign before ∠, "sigma" found Σ before σ, "therefore" found ⇒
-///   before ∴. The student typed the thing's own name and got something else —
+///   before ∴. The person typed the thing's own name and got something else —
 ///   and since Enter inserts the first hit, they got it in their equation.
 /// * **A query LONGER than the stored term must still match.** Scoring only
 ///   compared equality, prefix and substring, so "greater than or equal to"
 ///   scored zero against the name "greater than or equal", and the panel then
-///   told the student the symbol did not exist. A token-overlap branch catches
+///   told the person the symbol did not exist. A token-overlap branch catches
 ///   the natural longer phrasing.
 /// [item]'s name in [l]'s words. Function abbreviations (sin, log) and
 /// Greek letters have no translation and keep their own name.

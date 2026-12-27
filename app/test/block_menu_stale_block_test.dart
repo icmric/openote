@@ -74,7 +74,7 @@ void main() {
     final now = app.blocks.single;
     expect(identical(now, old), isFalse);
 
-    await t.tap(find.text('Pin'));
+    await t.tap(find.byTooltip('Pin'));
     await t.pumpAndSettle();
 
     expect(app.blocks.single.locked, isTrue,
@@ -101,7 +101,7 @@ void main() {
     await t.tap(find.text('menu'));
     await t.pumpAndSettle();
     app.blocks = [];
-    await t.tap(find.text('Pin'));
+    await t.tap(find.byTooltip('Pin'));
     await t.pumpAndSettle();
     expect(app.blocks, isEmpty);
     expect(t.takeException(), isNull);

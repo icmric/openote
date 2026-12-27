@@ -6,7 +6,7 @@
 // `/.well-known/openote` and in the session answer, where devices remember it. It signs nothing but the
 // fixed text below, which names the address that is answering, so a fake server cannot pass on an
 // answer it got from the real one.
-import { b64url, fromB64url, utf8 } from '../auth/bytes.js';
+import { b64url, fromB64url, sha256, utf8 } from '../auth/bytes.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
@@ -58,6 +58,13 @@ export async function prove(a: OrgActor, call: Call): Promise<Response> {
   const k = await load(a);
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, k.priv, utf8(proofText(call.origin, nonce as string)) as Uint8Array<ArrayBuffer>));
   return json({ signature: b64url(sig) });
+}
+
+/** The secret in a notebook's view link, made from the organisation key and the code's id: the same every
+ * time (Ed25519 signs the same text to the same bytes), so the owner's app can show the link whenever it
+ * likes while the server keeps only a hash of it. Nobody without the key can work it out. */
+export async function linkToken(a: OrgActor, codeId: string): Promise<string> {
+  return b64url(await sha256(await signText(a, `openote-link-v1\n${codeId}`)));
 }
 
 /** A signature by the organisation key over `text` (the audit head, docs/server/23 §9). */

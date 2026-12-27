@@ -33,7 +33,8 @@ abstract final class FormatGate {
     final mine = store.readDeviceFiles()[device] ?? const <String, dynamic>{};
     final said = mine['reads'];
     if (said is Map &&
-        readsHere.entries.every((e) => (said[e.key] as num?)?.toInt() == e.value) &&
+        readsHere.entries
+            .every((e) => (said[e.key] as num?)?.toInt() == e.value) &&
         said.length == readsHere.length) {
       return true;
     }

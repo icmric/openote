@@ -24,6 +24,7 @@ import '../state/app_state.dart';
 import '../state/page_protection.dart';
 import '../theme/onote_theme.dart';
 import 'onote_dialog.dart';
+import '../theme/tokens.dart';
 
 /// Ask for a new passcode and a policy. Returns null if cancelled.
 Future<({String passcode, UnlockPolicy policy})?> askNewPasscode(
@@ -81,84 +82,76 @@ class _SetPasscodeDialogState extends State<_SetPasscodeDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Row(children: [
-        const Icon(Icons.lock_outline, size: 19),
+        const Icon(Icons.lock_outline, size: OnoteIcon.md),
         const SizedBox(width: 8),
         Flexible(child: Text(l.protectLockTitle(widget.nodeTitle))),
       ]),
-      content: SizedBox(
+      content: DialogBody(
         width: 460,
-        child: DialogScrollBody(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Said first, and in full, because after this dialog there is no
-              // other moment where the user is deciding what to trust it with.
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                decoration: BoxDecoration(
-                  color: OnoteColors.brass400.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(10),
+        children: [
+          // Said first, and in full, because after this dialog there is no
+          // other moment where the user is deciding what to trust it with.
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: OnoteColors.brass400.withValues(alpha: .12),
+              borderRadius: OnoteRadius.lgAll,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.protectBetaHeadline,
+                    style: OnoteType.uiStrong),
+                const SizedBox(height: 6),
+                Text(
+                  l.protectBetaBody,
+                  style: OnoteType.small.copyWith(height: 1.45),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.protectBetaHeadline,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    Text(
-                      l.protectBetaBody,
-                      style: const TextStyle(fontSize: 12.5, height: 1.45),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _a,
-                autofocus: true,
-                obscureText: true,
-                decoration:
-                    InputDecoration(labelText: l.protectPasscode, errorText: _error),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _b,
-                obscureText: true,
-                decoration: InputDecoration(labelText: l.protectPasscodeAgain),
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: 16),
-              Text(l.protectAskAgain,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              RadioGroup<UnlockPolicy>(
-                groupValue: _policy,
-                onChanged: (v) => setState(() => _policy = v ?? _policy),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final p in UnlockPolicy.values)
-                      RadioListTile<UnlockPolicy>(
-                        value: p,
-                        title: Text(_policyLabel(l, p),
-                            style: const TextStyle(fontSize: 13.5)),
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _a,
+            autofocus: true,
+            obscureText: true,
+            decoration:
+                InputDecoration(labelText: l.protectPasscode, errorText: _error),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _b,
+            obscureText: true,
+            decoration: InputDecoration(labelText: l.protectPasscodeAgain),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 16),
+          Text(l.protectAskAgain,
+              style: OnoteType.uiStrong),
+          const SizedBox(height: 4),
+          RadioGroup<UnlockPolicy>(
+            groupValue: _policy,
+            onChanged: (v) => setState(() => _policy = v ?? _policy),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final p in UnlockPolicy.values)
+                  RadioListTile<UnlockPolicy>(
+                    value: p,
+                    title: Text(_policyLabel(l, p),
+                        style: OnoteType.ui),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -206,7 +199,7 @@ class _UnlockDialogState extends State<_UnlockDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Row(children: [
-        const Icon(Icons.lock_outline, size: 19),
+        const Icon(Icons.lock_outline, size: OnoteIcon.md),
         const SizedBox(width: 8),
         Flexible(child: Text(l.protectLockedTitle(widget.nodeTitle))),
       ]),

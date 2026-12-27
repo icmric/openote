@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { DriveApps } from './offsite/apps.js';
 import type { Dial } from './mail/smtp.js';
 import type { Issuers, OidcFetch } from './auth/oidc.js';
 import type { ReleaseManifest } from './update/release.js';
@@ -121,10 +122,17 @@ export interface ActorEnv {
   scheduler: Scheduler;
   actors: ActorHost;
   live: Live | null;
+  /** This host carries the web viewer's files (docs/server/27). Left out means it does not: web viewing is then not offered. */
+  viewer?: boolean;
+  /**
+   * Class features are on (hand-outs, marking, feedback, sending a page for review and new class teams). Left out means
+   * off, which is how releases ship (Eric, 27 Dec 2026: parked for launch). Existing class data is never touched either way.
+   */
+  classes?: boolean;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
   /** Tests only: where Google and Microsoft sign-in calls go. Hosts leave it out and the standard `fetch` and the real providers are used. */
-  oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean };
+  oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean; builtIn?: Partial<Record<'microsoft', string>> };
   /** The Org actor only, on a host that makes its own backups (Docker). */
   backups?: Backups;
   /** On a host that keeps this actor's own history (Cloudflare: 30 days), so it can be put back to an earlier time. */
@@ -136,6 +144,10 @@ export interface ActorEnv {
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
   /** The Org actor only: opens a connection to a mail server, for the admins' email alerts (docs/server/25). */
   dial?: Dial;
+  /** The Org actor only: how much one run of this host may call out, for the off-server copy. Left out where there is no limit. */
+  outgoing?: { calls: number; pages: number };
+  /** The Org actor only: the owner's own registrations with Google and Microsoft, in place of Openote's. */
+  driveApps?: DriveApps;
   /** Tests only: let the copy go to an http or private address. */
   allowPrivateOffsite?: boolean;
 }
@@ -183,7 +195,11 @@ export interface Backups {
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
   makeKey(): Promise<string>;
   /** The backups there are, newest first. */
-  list(): Promise<{ name: string; at: number; encrypted: boolean }[]>;
+  list(): Promise<{ name: string; at: number; encrypted: boolean; bad?: boolean }[]>;
+  /** Whether a backup is being made or opened now, the nightly one too. */
+  busy?(): Promise<boolean>;
+  /** The last restore that was opened but could not be put in place; what was there is still there. */
+  restoreProblem?(): Promise<{ at: number; name: string } | null>;
   /**
    * Opens a backup and checks it, then arranges for it to replace everything when the server restarts
    * (the data it replaces is kept aside, not deleted). `restarting` says whether the host restarts by
@@ -193,8 +209,20 @@ export interface Backups {
 }
 
 /** What the front (the stateless request handler) is given. */
+/** The web viewer's files (docs/server/27), served under /web/. A host that has none leaves it out. */
+export interface WebFiles {
+  /**
+   * The file at [path] (no leading slash, already checked to hold no `..`), or null. [opts.accept] is the browser's
+   * Accept-Encoding and [opts.ifNoneMatch] its If-None-Match: a host that knows a file's tag may answer
+   * `notModified` without reading it, and may send it compressed (`encoding`) when the browser takes that.
+   */
+  get(path: string, opts?: { accept?: string; ifNoneMatch?: string }): Promise<{ body: Uint8Array; type: string; etag?: string; encoding?: 'br' | 'gzip' } | { notModified: true; etag: string } | null>;
+}
+
 export interface FrontEnv {
   clock: Clock;
+  /** The web viewer's files, when this host carries them. */
+  web?: WebFiles;
   log: Log;
   secrets: Secrets;
   actors: ActorHost;

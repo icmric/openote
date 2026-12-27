@@ -28,7 +28,7 @@ import '../core/open_target.dart'
     show notebookFolderExtension, notebookPointerFileName, notebookPointerText;
 import '../l10n/l10n.dart';
 import '../store/fs.dart';
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import 'op_log.dart' show blobHashPattern;
 import 'saf_folder.dart';
 

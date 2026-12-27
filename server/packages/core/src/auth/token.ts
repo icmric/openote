@@ -39,6 +39,7 @@ async function hmac(key: Uint8Array, data: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, utf8(data) as Uint8Array<ArrayBuffer>));
 }
 
+/** A session token, signed with the newest key. */
 export async function makeToken(keys: SessionKeys, payload: Omit<TokenPayload, 'k'>): Promise<string> {
   const p = b64url(utf8(JSON.stringify({ k: keys.current.id, ...payload })));
   return `v1.${p}.${b64url(await hmac(keys.current.key, `v1.${p}`))}`;

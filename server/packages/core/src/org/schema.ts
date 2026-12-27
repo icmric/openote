@@ -197,7 +197,7 @@ CREATE TABLE secret_hash (
 ALTER TABLE notebook ADD COLUMN access_pushed INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX access_grant_subject ON access_grant(subject);
 `,
-  /* 4: "Just me" organisations and notebook share codes (docs/server/14 §3.1, §3.2). A CHECK can
+  /* 4: Personal servers and notebook share codes (docs/server/14 §3.1, §3.2). A CHECK can
      only change by rebuilding its table. The code table is a parent of join_request, and SQLite counts a
      dropped parent's children as broken even when the table comes straight back, so the child is
      set aside first and put back after. */ `
@@ -474,6 +474,255 @@ CREATE TABLE mail_queue (
   target TEXT NOT NULL,
   detail TEXT NOT NULL,
   actor TEXT
+);
+`,
+  /* 14: the copy kept somewhere else, again: Google Drive and OneDrive too, and it picks up where it left
+        off. Takes over from `offsite`, which an older build still finds, empty. Neither table is in an archive. */ `-- additive
+CREATE TABLE copy_place (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL,
+  tag TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
+  bucket TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL DEFAULT '',
+  user TEXT NOT NULL DEFAULT '',
+  secret TEXT NOT NULL,
+  account TEXT NOT NULL DEFAULT '',
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL DEFAULT 7,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  last_pages INTEGER,
+  run_set TEXT,
+  run_cursor TEXT,
+  run_pages INTEGER NOT NULL DEFAULT 0,
+  run_started INTEGER,
+  fails INTEGER NOT NULL DEFAULT 0,
+  tries INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER NOT NULL DEFAULT 0,
+  tidy INTEGER NOT NULL DEFAULT 0,
+  known TEXT NOT NULL DEFAULT '[]',
+  memory TEXT NOT NULL DEFAULT '{}',
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO copy_place (id, kind, tag, url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at)
+  SELECT 1, kind, lower(hex(randomblob(3))), url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at FROM offsite;
+DELETE FROM offsite;
+CREATE TABLE copy_signin (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL,
+  device_code TEXT NOT NULL,
+  user_code TEXT NOT NULL,
+  url TEXT NOT NULL,
+  interval_ms INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  next_at INTEGER NOT NULL,
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL,
+  person_id TEXT NOT NULL
+);
+`,
+  /* 15: one kind of server besides "Personal": an organisation (Eric, 24 Dec 2026). A school or business server keeps
+     exactly what it had: what its old kind chose for itself is written down as settings first, so nothing changes.
+     The CHECK on the kind changes by rebuilding the table, as in migration 4. */ `
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT k.key, k.value, NULL, 0 FROM (
+    SELECT 'spaces.membersSeeEachOther' AS key, 'true' AS value
+    UNION ALL SELECT 'spaces.cursors', '"everyone"'
+    UNION ALL SELECT 'spaces.submitting', 'false'
+    UNION ALL SELECT 'personal.membersMayShare', 'true'
+    UNION ALL SELECT 'links.allowed', 'true'
+  ) k WHERE (SELECT kind FROM org LIMIT 1) = 'business';
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT 'storage.limit.member', '1000000000', NULL, 0 WHERE (SELECT kind FROM org LIMIT 1) = 'school';
+
+CREATE TABLE org_v15 (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('organisation','personal')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal' ELSE 'organisation' END, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
+DROP TABLE org;
+ALTER TABLE org_v15 RENAME TO org;
+`,
+  /* 16: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */ `
+ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
+`,
+  /* 17: a person's own devices (docs/server/28). `pairing` is a device waiting for the person's next one;
+     its tries and messages go with it. `device_mail` is what a person's devices leave for each other: the
+     server cannot read it. A code with `bound_key` lets in that one device and is never typed. */ `
+-- additive
+ALTER TABLE code ADD COLUMN bound_device TEXT;
+ALTER TABLE code ADD COLUMN bound_key BLOB;
+CREATE INDEX code_bound ON code(bound_device);
+CREATE TABLE pairing (
+  id TEXT PRIMARY KEY,
+  locator TEXT NOT NULL UNIQUE,
+  person_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE pairing_try (
+  id TEXT PRIMARY KEY,
+  pairing_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('open','closed')),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX pairing_try_pairing ON pairing_try(pairing_id);
+CREATE INDEX pairing_try_device ON pairing_try(device_id);
+CREATE TABLE pairing_message (
+  try_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  side TEXT NOT NULL CHECK (side IN ('old','new')),
+  body TEXT NOT NULL,
+  PRIMARY KEY (try_id, n)
+);
+CREATE TABLE device_mail (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_device TEXT NOT NULL,
+  from_device TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX device_mail_to ON device_mail(to_device);
+`,
+  /* 18: collections (Eric, 25 Dec 2026): a named group of notebooks and teams on an organisation's server, up to
+     two levels deep. It only organises; it never decides who can see a notebook. A notebook or a team is in one
+     collection or none. */ `
+-- additive
+CREATE TABLE collection (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  parent_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+ALTER TABLE notebook ADD COLUMN collection_id TEXT;
+ALTER TABLE space ADD COLUMN collection_id TEXT;
+`,  /* 20: hand-outs (Eric, 25 Dec 2026): a team lead hands out a page of the team's material; each member's own
+     device makes its own copy in My work and reports how it is going. The server only keeps this record. */
+`
+-- additive
+CREATE TABLE handout (
+  id TEXT PRIMARY KEY,
+  space_id TEXT NOT NULL,
+  notebook_id TEXT NOT NULL,
+  page_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  audience TEXT,
+  hand_in INTEGER NOT NULL DEFAULT 1,
+  lock_on_hand_in INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1,
+  state TEXT NOT NULL DEFAULT 'active',
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX handout_space ON handout(space_id);
+CREATE TABLE handout_copy (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','changed','returned')),
+  version INTEGER NOT NULL,
+  page_id TEXT,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id)
+);
+`,
+  /* 19: sign in with an account Openote is already registered with (docs/server/ sign-in with existing accounts, 25 Dec
+     2026). The organisations whose people may join by signing in, with no approval step. A Microsoft organisation is
+     its directory (tenant) id. */ `
+-- additive
+CREATE TABLE signin_org (
+  provider TEXT NOT NULL CHECK (provider IN ('microsoft')),
+  tenant TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  added_by TEXT,
+  added_at INTEGER NOT NULL,
+  PRIMARY KEY (provider, tenant)
+);
+`,
+  /* 21: an organisation's own sign-in (Okta, Keycloak, a university's), named by its address (Eric, 25 Dec 2026). One
+     row. Its people join as members when the signed token's email is in `domains`. */ `
+-- additive
+CREATE TABLE signin_custom (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  issuer TEXT NOT NULL,
+  client_id TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  domains TEXT NOT NULL DEFAULT '[]',
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+`,  /* 22: what a copy looked like when it was handed in (Eric, 25 Dec 2026: what is done after hand-in shows
+     differently): each block's id with a short fingerprint, so a lead's review can mark what was added or changed. */
+`
+-- additive
+ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
+`,
+  /* 24: held student work, and ready-made layouts people add (Eric, 26 Dec 2026). A student's imported work waits in a
+     leads-only group notebook until a lead confirms who they are. A layout with no owner is for everybody. Positional: renumber when merged in order. */ `
+-- additive
+CREATE TABLE held_work (
+  notebook_id TEXT PRIMARY KEY REFERENCES notebook(id),
+  space_id TEXT NOT NULL,
+  label TEXT NOT NULL,
+  person_id TEXT,
+  matched_by TEXT,
+  matched_at INTEGER,
+  collected_at INTEGER,
+  collected_part TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX held_work_space ON held_work(space_id);
+CREATE TABLE layout_preset (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('notebook','team')),
+  sections TEXT NOT NULL,
+  owner_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`,
+  /* 26: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+     a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
+     level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten.
+     (This was 23 before layouts took 24. Positional: it sits after 24, and the find-a-person work takes the next place after it.) */
+`
+-- additive
+UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
+-- What each hand-in held (feedback design): the page as handed in, a file in the member's own notebook that the
+-- server keeps (pins) so it cannot be let go or replaced. A hand-in again makes the next one; none is overwritten.
+-- What a notebook is for when its kind is not enough: 'feedback' (a member's returned feedback, marks and decisions)
+-- or 'drafts' (a team's feedback not yet sent). Null for every other notebook.
+ALTER TABLE notebook ADD COLUMN purpose TEXT;
+CREATE TABLE handout_submission (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  notebook_id TEXT NOT NULL,
+  file_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id, n)
 );
 `,
 ];

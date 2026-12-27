@@ -78,6 +78,13 @@ abstract final class OnoteType {
       fontSize: 13,
       height: 18 / 13);
 
+  /// [ui] where a finger does the choosing: the phone's lists and sheets.
+  static const touch = TextStyle(
+      fontFamily: family,
+      fontFamilyFallback: onoteFontFallback,
+      fontSize: 14,
+      height: 20 / 14);
+
   /// Emphasis within [ui] — a row's title against its subtitle, a count.
   static const uiStrong = TextStyle(
       fontFamily: family,
@@ -122,13 +129,28 @@ abstract final class OnoteType {
       height: 16 / 12);
 }
 
-/// Icon sizes (style guide §6). Three, not eleven.
+/// [OnoteType] in the colours it is most often shown in.
+extension OnoteTypeColour on TextStyle {
+  /// Text that explains or adds to what is beside it.
+  TextStyle quiet(BuildContext context) =>
+      copyWith(color: context.surfaces.textSecondary);
+
+  /// Text that says something went wrong, or that something will be lost.
+  TextStyle danger(BuildContext context) =>
+      copyWith(color: context.surfaces.danger);
+}
+
+/// Icon sizes (style guide §6). Six, not eleven, and nothing between.
 ///
 /// Optical, not arithmetic: 16 is the workhorse and pairs with [OnoteType.ui];
 /// 18 gives the command bar a little more presence without a second row of
 /// height; 20 is for the collapsed rail and empty states, where an icon is
 /// doing the work of a picture.
 abstract final class OnoteIcon {
+  /// A mark on or beside something small: a tick on a tile, the arrow of a
+  /// button that opens a menu.
+  static const mark = 12.0;
+
   /// Rows, panel headers, inline markers, menu leading icons.
   static const sm = 16.0;
 
@@ -137,6 +159,9 @@ abstract final class OnoteIcon {
 
   /// The navigator rail, anywhere an icon carries meaning alone.
   static const lg = 20.0;
+
+  /// Whatever a finger presses: the phone's bars, the row of commands on touch.
+  static const touch = 22.0;
 
   /// Empty-state art — the one icon on a surface with nothing else on it.
   /// The app had 32, 34 and 44 doing this job in three places.
@@ -293,6 +318,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     required this.textSecondary,
     required this.textDisabled,
     this.warning = OnoteColors.warning,
+    this.danger = OnoteColors.danger,
+    this.success = OnoteColors.success,
   });
 
   /// The page itself — and **nothing else**. Keeping this exclusive is what
@@ -336,6 +363,13 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
   /// read before acting. Never a button.
   final Color warning;
 
+  /// Loss and failure, as words, an icon or a line. A **filled** red button
+  /// is `OnoteColors.danger` in both themes, because its words are white.
+  final Color danger;
+
+  /// Saved, synced, right. Never a button.
+  final Color success;
+
   static const light = OnoteSurfaces(
     canvas: OnoteColors.paper0,
     chrome: OnoteColors.paper50,
@@ -361,6 +395,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textSecondary: OnoteColors.moon300,
     textDisabled: OnoteColors.moon400,
     warning: OnoteColors.warningDark,
+    danger: OnoteColors.dangerDark,
+    success: OnoteColors.successDark,
   );
 
   /// Midnight: a true black page, chrome a step above it.
@@ -376,6 +412,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textSecondary: OnoteColors.moon300,
     textDisabled: OnoteColors.moon400,
     warning: OnoteColors.warningDark,
+    danger: OnoteColors.dangerDark,
+    success: OnoteColors.successDark,
   );
 
   /// High contrast, light: black on white, firm lines.
@@ -405,6 +443,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     textSecondary: OnoteColors.moon100,
     textDisabled: OnoteColors.moon300,
     warning: OnoteColors.warningDark,
+    danger: OnoteColors.dangerDark,
+    success: OnoteColors.successDark,
   );
 
   @override
@@ -420,6 +460,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
     Color? textSecondary,
     Color? textDisabled,
     Color? warning,
+    Color? danger,
+    Color? success,
   }) =>
       OnoteSurfaces(
         canvas: canvas ?? this.canvas,
@@ -433,6 +475,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
         textSecondary: textSecondary ?? this.textSecondary,
         textDisabled: textDisabled ?? this.textDisabled,
         warning: warning ?? this.warning,
+        danger: danger ?? this.danger,
+        success: success ?? this.success,
       );
 
   @override
@@ -450,6 +494,8 @@ class OnoteSurfaces extends ThemeExtension<OnoteSurfaces> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textDisabled: Color.lerp(textDisabled, other.textDisabled, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      success: Color.lerp(success, other.success, t)!,
     );
   }
 }

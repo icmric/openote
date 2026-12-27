@@ -15,9 +15,11 @@ import {
   type Log,
   type Secrets,
   type Updater,
+  type WebFiles,
   KEEP_MS,
   mayStart,
   notStarted,
+  driveAppsFrom,
 } from '@openote/core';
 import { cloudflareDial } from './dial.js';
 import { DurableSql } from './sql.js';
@@ -34,12 +36,21 @@ export interface Env extends CloudflareUpdateEnv {
   FILESTORE?: DurableObjectNamespace<FileObject>;
   /** "r2" or "objects" (the No card store), chosen at setup. */
   FILE_STORE?: string;
+  /** The web viewer's files, uploaded with the Worker at setup (docs/server/27). Absent when none were. */
+  ASSETS?: { fetch(request: Request): Promise<Response> };
+  /** "1" turns on hand-outs, marking, feedback and class teams. Off by default (parked for launch). */
+  OPENOTE_CLASS_FEATURES?: string;
   SESSION_KEY?: string;
   SETUP_TOKEN?: string;
   /** "1" only in `npm run local -- --lan`: plain http from private network addresses. */
   LAN_TEST?: string;
+  /** The owner's own registrations for copies to Google Drive (`id secret`) and OneDrive (the id), if any. */
+  GOOGLE_DRIVE_APP?: string;
+  ONEDRIVE_APP?: string;
 }
 
+/** The free plan allows 50 calls out and little processor time in one run. */
+const OUTGOING = { calls: 40, pages: 4 };
 const ID_HEADER = `${INTERNAL_PREFIX}actor-id`;
 const clock = { now: () => Date.now() };
 const log: Log = {
@@ -51,6 +62,25 @@ const secretsOf = (env: Env): Secrets => ({ get: async (n) => env[n] });
 /** R2 when chosen at setup and bound; otherwise the No card store; nothing silently goes nowhere. */
 const blobsOf = (env: Env): Blobs =>
   env.FILE_STORE === 'r2' && env.FILES ? new R2Blobs(env.FILES) : env.FILE_STORE !== 'r2' && env.FILESTORE ? new ObjectBlobs({ FILESTORE: env.FILESTORE }) : new NoBlobs();
+
+/**
+ * The viewer's files as the front reads them: by path, from the Worker's own static assets. Nothing is
+ * served from here directly; the front checks the path first and adds the security headers.
+ */
+function webOf(env: Env): WebFiles | undefined {
+  const assets = env.ASSETS;
+  if (!assets) return undefined;
+  return {
+    async get(path, opts) {
+      // The assets service keeps each file's tag and answers 304 itself; Cloudflare compresses what leaves this Worker.
+      const res = await assets.fetch(new Request(`https://assets.invalid/${path.split('/').map(encodeURIComponent).join('/')}`, opts?.ifNoneMatch ? { headers: { 'If-None-Match': opts.ifNoneMatch } } : {}));
+      const etag = res.headers.get('ETag') ?? undefined;
+      if (res.status === 304 && etag) return { notModified: true as const, etag };
+      if (res.status !== 200) return null;
+      return { body: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('Content-Type') ?? 'application/octet-stream', ...(etag ? { etag } : {}) };
+    },
+  };
+}
 
 function actorsOf(env: Env): ActorHost {
   return {
@@ -149,7 +179,9 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
       history: historyOf(this.ctx),
-      ...(this.kind === 'org' ? { dial: cloudflareDial } : {}),
+      ...(this.env.ASSETS ? { viewer: true } : {}),
+      ...(['1', 'true', 'on'].includes((this.env.OPENOTE_CLASS_FEATURES ?? '').toLowerCase()) ? { classes: true } : {}),
+      ...(this.kind === 'org' ? { dial: cloudflareDial, outgoing: OUTGOING, driveApps: driveAppsFrom(this.env.GOOGLE_DRIVE_APP, this.env.ONEDRIVE_APP) } : {}),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });
     return this.actor;
@@ -172,6 +204,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
   }
 }
 
+/** The organisation, as a Durable Object. */
 export class OrgObject extends ActorObject<OrgActor> {
   protected readonly kind = 'org';
   protected override updater(): Updater {
@@ -182,6 +215,7 @@ export class OrgObject extends ActorObject<OrgActor> {
   }
 }
 
+/** A notebook, as a Durable Object. */
 export class NotebookObject extends ActorObject<NotebookActor> {
   protected override readonly hasLive = true;
   protected readonly kind = 'notebook';
@@ -214,7 +248,7 @@ export default {
   fetch(request: Request, env: Env): Promise<Response> {
     const ip = request.headers.get('CF-Connecting-IP') ?? undefined;
     const tz = (request as { cf?: { timezone?: unknown } }).cf?.timezone;
-    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, {
+    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env), ...(env.ASSETS ? { web: webOf(env)! } : {}) }, request, {
       ...(ip ? { ip } : {}),
       ...(typeof tz === 'string' ? { timeZone: tz } : {}),
       lanTest: env.LAN_TEST === '1',

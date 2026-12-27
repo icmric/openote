@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'advanced_details.dart';
 
@@ -36,7 +36,7 @@ class _SaveProblemDialog extends StatelessWidget {
     final details = problem.details;
     final l = L.of(context);
     return AlertDialog(
-      icon: const Icon(Icons.error_outline, color: OnoteColors.danger),
+      icon: Icon(Icons.error_outline, color: context.surfaces.danger),
       title: Text(problem.shortIn(l)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),

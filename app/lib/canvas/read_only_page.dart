@@ -15,10 +15,12 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../ui/marking_panel.dart' show kPageMarkWidth;
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../ui/hand_in_edit_dialog.dart';
 import '../ui/page_zoom_scroll.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
@@ -37,8 +39,16 @@ class ReadOnlyPage extends StatelessWidget {
     final pageId = app.pageId;
     if (pageId == null) return const SizedBox.shrink();
     final s = context.surfaces;
-    final source = PortalSource.of(app, pageId);
-    final rect = portalExtentOf(app, source.blocks);
+    // As handed in: the boxes the review put together, not what is stored now.
+    final source = handInShownFor(pageId) != null
+        ? PortalSource.ofBlocks(app.blocks)
+        : PortalSource.of(app, pageId);
+    var rect = portalExtentOf(app, source.blocks);
+    // Room to the right of the questions for their marks.
+    if ((app.markingTarget?.page == pageId || app.feedbackShown(pageId).latest != null) &&
+        source.blocks.any((b) => (b.worth ?? 0) > 0)) {
+      rect = Rect.fromLTRB(rect.left, rect.top, rect.right + kPageMarkWidth + 24, rect.bottom);
+    }
     final width = math.max(rect.width, _minWidth);
     return PageZoomScroll(
       key: ValueKey('read-only-$pageId'),
@@ -46,9 +56,10 @@ class ReadOnlyPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: s.canvas,
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: SelectionArea(
+        onSelectionChanged: (c) => app.setPageSelection(c?.plainText),
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: 0,
@@ -86,8 +97,9 @@ class ReadOnlyBar extends StatelessWidget {
     if (why == null) return const SizedBox.shrink();
     final l = L.of(context);
     final s = context.surfaces;
+    final handIn = handInShownFor(app.pageId) != null;
     final text = switch (why) {
-      ReadOnlyWhy.viewOnly => l.readOnlyViewOnly,
+      ReadOnlyWhy.viewOnly => handIn ? l.handoutShownAsHandedIn : l.readOnlyViewOnly,
       ReadOnlyWhy.noAccess => l.serverWhyNoAccess,
       ReadOnlyWhy.takenOver => l.serverWhyTakenOver,
       ReadOnlyWhy.movedHere => l.serverWhyMovedHere,
@@ -111,6 +123,7 @@ class ReadOnlyBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (handIn) HandInChip(app: app),
         ]),
       ),
     );

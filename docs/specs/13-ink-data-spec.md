@@ -285,6 +285,8 @@ Stroke coordinates are **page-space absolute** (not block-relative): the ink blo
 
 The model is recognition-ready without committing to a recognizer: strokes carry the exact shape ML Kit Digital Ink consumes (points + t), and recognition results, when they arrive, attach as **derived annotations** (`"recognized": {"text": "…", "confidence": 0.87, "engine": "mlkit@x.y"}`) — never replacing stroke data (INK-11). Ink-to-math feeds the [Math Input Spec](12-math-input-spec.md) grammar with the recognized linear string, reusing the entire build pipeline.
 
+**Shapes** are read by geometry alone, on the device (`ink/sketch.dart`). The result is an ordinary stroke in place of the drawn one, or a `shape` or `connector` block of a diagram, so nothing about the format changes. It is the one case where a reading replaces the stroke, because the person asked for it by holding still or choosing it. The drawn stroke goes on the page first, so undo has it.
+
 ## 8. Invariants (testable)
 
 1. Stroke arrays are equal length (`x,y,t` mandatory; `p,tx,ty` each either empty or full length).

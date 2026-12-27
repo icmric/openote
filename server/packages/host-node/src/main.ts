@@ -10,6 +10,10 @@
 //   OPENOTE_DURABILITY          "full" (default) waits for the disk on every commit; "normal" is faster on a slow disk
 //   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default false
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
+//   OPENOTE_GOOGLE_DRIVE_APP    your own Google registration for copies to Google Drive, "id secret"; usually not needed
+//   OPENOTE_ONEDRIVE_APP        your own Microsoft registration for copies to OneDrive, the id; usually not needed
+//   OPENOTE_WEB                 the folder of the web viewer's files; leave unset to carry no viewer
+//   OPENOTE_CLASS_FEATURES      "1" turns on hand-outs, marking, feedback and class teams; off by default (parked for launch)
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
 //
 // The first process is the supervisor (supervisor.ts): it starts the newest checked build, which
@@ -20,10 +24,11 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
-import { applyPendingRestore, backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
+import { applyPendingRestore, backUpNow, backupSettings, backupsFor, inline, listBackups, restore, scheduleBackups, type BackupResult, type Opened, type Work } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
+/** A setting that cannot be used, in words for the person who set it. */
 export class SettingError extends Error {}
 
 function whole(name: string, v: string | undefined, fallback: number, min: number, max: number): number {
@@ -48,6 +53,7 @@ export interface Settings {
   processes: number;
 }
 
+/** The settings, from environment variables. */
 export function settingsFrom(env: Record<string, string | undefined>): Settings {
   const raw = env.OPENOTE_ADDRESS;
   if (!raw) throw new SettingError('Set OPENOTE_ADDRESS to the address people will use, e.g. https://notes.example.org.');
@@ -80,12 +86,19 @@ export function settingsFrom(env: Record<string, string | undefined>): Settings 
       listen: { port: whole('OPENOTE_PORT', env.OPENOTE_PORT, 8080, 1, 65535) },
       trustProxy: ['true', '1', 'yes'].includes(trust),
       ...(timeZone ? { timeZone } : {}),
+      ...(env.OPENOTE_WEB ? { web: env.OPENOTE_WEB } : {}),
+      ...(['1', 'true', 'on'].includes((env.OPENOTE_CLASS_FEATURES ?? '').toLowerCase()) ? { classes: true } : {}),
       // Shared between the notebook processes; the router holds only the organisation.
       maxOpenNotebooks: Math.max(1, Math.floor(open / Math.max(1, processes - 1))),
       env,
     },
   };
 }
+
+/** What a notebook process tells the router once it answers. */
+const UP = 'up';
+/** The longest people are kept out for one; then the server opens, and its notebooks answer busy until it is up. */
+const UP_MS = 15_000;
 
 async function runWorker(s: Settings, i: number): Promise<void> {
   const node = await startNode({ ...s.base, role: roleOf(s.base.data, i, s.processes) });
@@ -94,6 +107,7 @@ async function runWorker(s: Settings, i: number): Promise<void> {
   process.on('SIGINT', stop);
   // The router went away: so does this process.
   process.on('disconnect', stop);
+  process.send?.(UP);
 }
 
 async function runRouter(s: Settings): Promise<void> {
@@ -102,6 +116,11 @@ async function runRouter(s: Settings): Promise<void> {
   loadSecrets(s.base.data, s.base.env); // made once, before the other processes read it
   let stopping = false;
   const workers = new Map<number, ChildProcess>();
+  // Opening the port before the notebook processes are up would refuse the first edits after every start.
+  const starting = new Set(Array.from({ length: s.processes - 1 }, (_, i) => i + 1));
+  let allUp = () => {};
+  const up = new Promise<void>((resolve) => (allUp = resolve));
+  if (!starting.size) allUp();
   const spawn = (i: number) => {
     const child = fork(process.argv[1]!, process.argv.slice(2), {
       env: { ...process.env, OPENOTE_PROCESS: String(i) },
@@ -109,6 +128,9 @@ async function runRouter(s: Settings): Promise<void> {
       stdio: 'inherit',
     });
     workers.set(i, child);
+    child.on('message', (m) => {
+      if (m === UP && starting.delete(i) && !starting.size) allUp();
+    });
     child.on('exit', (code, signal) => {
       if (stopping) return;
       stdoutLog.event('host.restart', { process: i, code, signal });
@@ -123,25 +145,33 @@ async function runRouter(s: Settings): Promise<void> {
   let stopWith = (_code: number) => {};
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
+  const late = new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      stdoutLog.event('host.start-late', { processes: [...starting] });
+      resolve();
+    }, UP_MS);
+    void up.then(() => clearTimeout(timer));
+  });
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
+    node = await startNode({ ...s.base, ready: Promise.race([up, late]), role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
       // The swap happens as the server starts again; only a supervised server does that by itself.
       if (!supervised) return false;
       setTimeout(() => stopWith(RESTART), 1000).unref();
       return true;
-    }) }) });
+    }, workFor(s)) }) });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');
     throw e;
   }
   stdoutLog.event('host.start', { address: s.base.address, port: node.port, processes: s.processes });
-  const line = await setupLine(node, s.base.address).catch(() => null);
+  const line = await setupLine(node, s.base.address, !!s.base.env?.OPENOTE_SETUP_TOKEN).catch(() => null);
   if (line) process.stdout.write(line + '\n');
-  // A new build is the build once it has opened the organisation's database and answered.
+  // A new build is the build once it has opened the organisation's database and answered, and so have its
+  // notebook processes. (They may be late: not waited for here.)
   if (supervised) {
     const res = await node.front(new Request(new URL('/.well-known/openote', s.base.address))).catch(() => null);
-    if (res?.status === 200) markHealthy(s.base.data, SERVER_VERSION);
+    if (res?.status === 200) void up.then(() => stopping || markHealthy(s.base.data, SERVER_VERSION));
   }
   stopWith = (code: number) => {
     if (stopping) return;
@@ -158,11 +188,50 @@ async function runRouter(s: Settings): Promise<void> {
   };
   // Nightly backups (05 §5); `OPENOTE_BACKUP_TIME=off` turns them off.
   if (s.base.env?.OPENOTE_BACKUP_TIME !== 'off') {
-    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog);
+    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog, workFor(s));
   }
   const stop = () => stopWith(0);
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
+}
+
+/** Nothing about a backup may take longer; then the process doing it is ended. */
+const JOB_MS = 6 * 3_600_000;
+
+/** One long backup job in a process of its own, so the server goes on answering meanwhile. */
+function jobProcess<T>(s: Settings, ask: Job): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const child = fork(process.argv[1]!, ['backup-job'], { env: { ...process.env, OPENOTE_PROCESS: '' }, execArgv: process.execArgv, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    const timer = setTimeout(() => child.kill('SIGKILL'), JOB_MS);
+    timer.unref();
+    let answer: { value: T } | null = null;
+    child.on('message', (m) => (answer = { value: m as T }));
+    child.on('error', (e) => (clearTimeout(timer), reject(e)));
+    child.on('exit', (code, signal) => {
+      clearTimeout(timer);
+      if (answer) resolve(answer.value);
+      else reject(new Error(`the backup process ended (${signal ?? code})`));
+    });
+    // The backup key goes this way, not on the command line, where other programs could read it.
+    child.send({ ...ask, data: s.base.data });
+  });
+}
+type Job = { job: 'backup' } | { job: 'open'; name: string; key?: string };
+
+const workFor = (s: Settings): Work => ({
+  backup: () => jobProcess<BackupResult>(s, { job: 'backup' }).catch((e: unknown) => ({ ok: false, at: Date.now(), error: String(e) })),
+  open: (name, key) => jobProcess<Opened>(s, { job: 'open', name, ...(key ? { key } : {}) }).catch((e: unknown): Opened => ({ ok: false, problem: 'backup', message: String(e) })),
+});
+
+/** The other end of `jobProcess`. */
+function runJob(env: Record<string, string | undefined>): void {
+  process.once('message', (m) => {
+    const ask = m as Job & { data: string };
+    const work = inline(ask.data, env);
+    void (ask.job === 'open' ? work.open(ask.name, ask.key) : work.backup()).then((r) => process.send!(r, undefined, undefined, () => process.exit(0)));
+  });
+  // The server went away before it asked. A job under way runs to its end.
+  process.on('disconnect', () => undefined);
 }
 
 /** `restore [name]` and `backup`: run with the server stopped (restore) or beside it (backup). */
@@ -170,7 +239,7 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
   const data = env.OPENOTE_DATA || '/data';
   const say = (t: string) => process.stdout.write(t + '\n');
   if (args[0] === 'backup') {
-    const r = backUpNow(data);
+    const r = backUpNow(data, Date.now(), backupSettings(data, env).keep);
     say(r.ok ? `Backed up to ${r.name}.` : `The backup failed: ${r.error}`);
     process.exit(r.ok ? 0 : 1);
   }
@@ -195,7 +264,9 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
   return false;
 }
 
+/** What the container runs. */
 export async function main(env = process.env): Promise<void> {
+  if (process.argv[2] === 'backup-job' && process.send) return runJob(env);
   if (!env.OPENOTE_PROCESS && ['backup', 'restore'].includes(process.argv[2] ?? '')) backupCommand(process.argv.slice(2), env);
   let s: Settings;
   try {

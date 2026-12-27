@@ -7,7 +7,7 @@
 /// The on-ramp already existed — Question and Definition tags with a rollup
 /// panel — so this is the small step from *finding* what you marked to
 /// *studying* it. That step is the differentiator: no mainstream notes app
-/// does it natively, and students maintain a painful second system by hand.
+/// does it natively, and people maintain a painful second system by hand.
 ///
 /// **Scope guard, revised.** This began as a pure *view* of the notes: tag a
 /// line, get a card. That stayed true and stays true — but "Currently not
@@ -26,8 +26,11 @@ library;
 
 import '../core/escape_html.dart';
 import '../model/card_upgrade.dart' show cardIdOf;
+import '../model/flowchart.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
+import '../model/ray_measures.dart' show kMeasure;
+import '../model/page_stats.dart' show plainTextOf;
 import '../model/tags.dart';
 
 /// Where a card came from, so review can jump back to the note.
@@ -42,7 +45,11 @@ class Flashcard {
     required this.kind,
     this.atomId,
     this.objects = const {},
+    this.isShape = false,
   });
+
+  /// It is a shape in a diagram, asked for by leaving its words out.
+  final bool isShape;
 
   /// The card's own objects (a code block in a side), so the study panel
   /// draws them as they are on the page. Empty for a card that has none.
@@ -111,14 +118,30 @@ final _definitionSplits = [
 /// Build cards from one text block's tagged lines.
 ///
 /// Rules, chosen so that ordinary note-taking produces good cards without the
-/// student thinking about card design:
+/// person thinking about card design:
 /// - **Question** tag → that line is the front; the following *more-indented*
 ///   lines (or the next line) are the back.
 /// - **Definition** tag → split on `term — meaning`; term is the front.
 /// - A `==highlight==` inside a tagged line becomes a **cloze** blank, which
 ///   beats a whole-line recall for a fact buried in a sentence.
-List<Flashcard> cardsFromBlock(
-    Block block, String pageId, String pageTitle) {
+List<Flashcard> cardsFromBlock(Block block, String pageId, String pageTitle,
+    {List<Block> page = const []}) {
+  if (block.type == BlockType.shape) {
+    final words = shapeAnswer(block);
+    if (block.content['card'] != true || words.isEmpty) return const [];
+    return [
+      Flashcard(
+        pageId: pageId,
+        pageTitle: pageTitle,
+        blockId: block.id,
+        line: 0,
+        front: _askedInWords(block, page),
+        back: words,
+        kind: TagKind.question,
+        isShape: true,
+      )
+    ];
+  }
   // A card the user placed on the page directly (Insert > Flashcard). It is
   // ONE card and it needs no parsing — the front and back are already the two
   // things they typed. Emitting it here rather than anywhere else is what
@@ -241,6 +264,36 @@ List<Flashcard> cardsFromBlock(
   return out;
 }
 
+/// What a flashcard made from the shape [b] answers. Empty for none.
+String shapeAnswer(Block b) =>
+    b.type != BlockType.shape ||
+            FlowShape.ofBlock(b) == FlowShape.frame ||
+            // Worked out, and not something to learn.
+            '${b.content['ray']}'.startsWith(kMeasure)
+        ? ''
+        : plainTextOf(flowPictureIn(b)?.words ?? '${b.content['text'] ?? ''}')
+            .trim();
+
+/// The question of [b]'s card where it can only be words, as in Anki: what
+/// leads to it and what it leads to, the same in every language.
+String _askedInWords(Block b, List<Block> page) {
+  final by = {for (final o in page) o.id: o};
+  String beside(bool before) => {
+        for (final c in page)
+          if (c.type == BlockType.connector)
+            if ((before ? flowTo(c).id : flowFrom(c).id) == b.id)
+              if (by[before ? flowFrom(c).id : flowTo(c).id] case final o?)
+                if (o.id != b.id && shapeAnswer(o).isNotEmpty)
+                  shapeAnswer(o).split('\n').first
+      }.take(4).join(', ');
+  final before = beside(true), after = beside(false);
+  return [
+    if (before.isNotEmpty) before,
+    '**?**',
+    if (after.isNotEmpty) after,
+  ].join(' → ');
+}
+
 /// The cards that are objects in a paragraph, in the order they appear.
 ///
 /// A half-written card (a side with nothing in it) is not a card for study, as
@@ -315,7 +368,7 @@ enum StudyMode {
   due,
 
   /// Everything in scope, shuffled, schedule untouched. "Go over this again"
-  /// is the most common thing a student wants the night before an exam.
+  /// is the most common thing a person wants the night before an exam.
   cram,
 }
 
@@ -392,7 +445,7 @@ const _relearnMs = 600000;
 /// Two deliberate deviations from the classic algorithm:
 ///
 /// 1. **Ease has a floor.** SM-2's unbounded ease decay punishes a genuinely
-///    hard card into daily repetition forever — which is how students end up
+///    hard card into daily repetition forever — which is how people end up
 ///    hating their own deck.
 /// 2. **Sub-day learning steps.** Textbook SM-2 has a one-day minimum, so
 ///    pressing Again meant the card vanished until tomorrow and there was no
@@ -436,7 +489,7 @@ CardState applyGrade(CardState s, Grade g, int now) {
 /// How long [g] would put the card away for, in milliseconds: what the
 /// label under each grade button says, through `delayIn`. It runs the real
 /// scheduler on a copy, because a preview that drifts from the algorithm is
-/// worse than none: the student plans around it.
+/// worse than none: the person plans around it.
 int previewDelayMs(CardState s, Grade g, int now) =>
     applyGrade(s.copy(), g, now).dueAt - now;
 
@@ -446,7 +499,7 @@ int previewDelayMs(CardState s, Grade g, int now) =>
 ///
 /// TSV rather than `.apkg` on purpose: `.apkg` is a zip of a SQLite database
 /// with a schema that changes between Anki versions, so a generated one can
-/// break on upgrade in ways the student can't diagnose. Anki's plain-text
+/// break on upgrade in ways the person can't diagnose. Anki's plain-text
 /// import is stable, documented, and takes two clicks — and this way the export
 /// is also readable by Quizlet, Mnemosyne, and a spreadsheet.
 ///

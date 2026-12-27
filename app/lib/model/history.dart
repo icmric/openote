@@ -138,7 +138,7 @@ enum DeletionKind { page, section, sectionGroup, block }
 /// One entry in the ten-deep list.
 ///
 /// **Deliberately not keyed on `nodes`.** A purged page has no `nodes` row, and
-/// that is precisely the entry a student most needs; a foreign key here would
+/// that is precisely the entry a person most needs; a foreign key here would
 /// delete exactly the wrong rows.
 class NotableDeletion {
   const NotableDeletion({

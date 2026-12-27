@@ -8,12 +8,14 @@
 // tests open each panel and check it has the edge, that dragging it changes
 // and remembers that panel's own width, and that a narrow page gets the sheet.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/state/viewer_session.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/app_shell.dart';
 
@@ -81,14 +83,28 @@ void main() {
 
   // Review writing has its own tests (`review_writing_test.dart`) and is only
   // there for people writing English.
-  final kinds = SidePanelKind.values.where((k) => k != SidePanelKind.review);
+  // Marking only opens while a page is being marked: `ui_screenshots_test`
+  // screenshots cover it, and it shares this same panel frame.
+  final kinds = SidePanelKind.values
+      .where((k) => k != SidePanelKind.review && k != SidePanelKind.marking);
+
+  /// Opens [kind]. The viewer needs a file to show first (its pages do not
+  /// draw here, only the frame around them).
+  void open(SidePanelKind kind) {
+    if (kind == SidePanelKind.viewer) {
+      final h = repo.putBlob(app.notebookId!,
+          Uint8List.fromList([37, 80, 68, 70]), 'application/pdf');
+      app.openViewer(ViewerSession(hash: h, title: 'Lecture'));
+    }
+    app.showPanel(kind);
+  }
 
   for (final kind in kinds) {
     testWidgets('${kind.name}: dragged wider by its left edge, and remembered',
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await shell(t, const Size(1600, 900));
-      app.showPanel(kind);
+      open(kind);
       await settle(t);
       expect(edge, findsOneWidget, reason: 'beside the page, with an edge');
       expect(bar, findsNothing);
@@ -110,7 +126,7 @@ void main() {
         (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await shell(t, const Size(1000, 1000));
-      app.showPanel(kind);
+      open(kind);
       await settle(t);
       expect(bar, findsOneWidget);
       expect(edge, findsNothing);

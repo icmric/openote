@@ -2,7 +2,7 @@
 ///
 /// **Why this exists, in one line:** OneNote charges a Microsoft 365 Education
 /// subscription for math answers. We own the input grammar end to end, so
-/// evaluating what the student typed costs us a few hundred lines and is free
+/// evaluating what the person typed costs us a few hundred lines and is free
 /// forever.
 ///
 /// Deliberately a **calculator, not a CAS**: arithmetic, powers, roots, trig,
@@ -64,7 +64,7 @@ class EvalResult {
 
   /// A human-facing rendering: integers without a decimal point, everything
   /// else trimmed of trailing zeros. `0.1+0.2` should read `0.3`, not
-  /// `0.30000000000000004` — binary floating point is not the student's
+  /// `0.30000000000000004` — binary floating point is not the person's
   /// problem.
   String get display => _write(kDefaultSigFigs, pad: false);
 
@@ -72,7 +72,7 @@ class EvalResult {
   /// all -- `0.500`, not `0.5`.
   ///
   /// The zeros are not decoration. They are how a calculator says "three
-  /// figures", and they are how this app remembers the student's choice: the
+  /// figures", and they are how this app remembers the person's choice: the
   /// digits ARE the setting, so a 3 s.f. answer survives being saved, closed
   /// and reopened without a scrap of metadata riding alongside it.
   String displayAt(int figures) => _write(figures, pad: true);
@@ -81,7 +81,7 @@ class EvalResult {
     if (!isOk) return error ?? 'error';
     if (value.isNaN) return 'undefined';
     // **Zero reads as zero.** `sin(180)` lands on 1.22e-16 and `cos(90)` on
-    // 6.1e-17 — the answer is nought, and a student shown
+    // 6.1e-17 — the answer is nought, and a person shown
     // "1.22464679915e-16" has been handed floating point as if it were
     // maths. Every school calculator does this, and the cost is that a real
     // answer below a millionth of a millionth is called zero, which is not a
@@ -225,7 +225,7 @@ CompiledMath compileFunction(String input, {String variable = 'x'}) {
   // **Ask it a question before promising it works.** A name the calculator
   // has never heard of only complains when it is reached, so an expression
   // like `3z + 1` would compile happily and then draw nothing at all. Three
-  // probes, and the message the student gets is the one the calculator would
+  // probes, and the message the person gets is the one the calculator would
   // have given them.
   try {
     for (final probe in const [0.0, 1.0, -1.0]) {
@@ -265,7 +265,7 @@ class CompiledFormula {
 
   /// Every name this formula needs a value for, **in the order they are
   /// written**. That order is not cosmetic: it is the order the fields appear
-  /// in, and a student reading `v = u + a*t` expects to be asked for u, then
+  /// in, and a person reading `v = u + a*t` expects to be asked for u, then
   /// a, then t.
   final List<String> variables;
 
@@ -296,7 +296,7 @@ class CompiledFormula {
 /// The alternative was a list of every function and constant the parser knows,
 /// to subtract from the letters in the source. That list already exists, twice
 /// (`_functions`, `_constants`, plus `log2`-style names built by pattern), and
-/// a third copy that drifted would start asking students for a value of `sin`.
+/// a third copy that drifted would start asking people for a value of `sin`.
 /// Asking the parser is asking the one authority there is.
 ///
 /// Bound to 1 rather than 0 while probing, because 0 is the value that makes
@@ -335,7 +335,7 @@ CompiledFormula compileFormula(String input) {
       probe[e.name] = 1;
     } on _EvalError catch (e) {
       // A real complaint about the maths rather than about a name — `3!!`,
-      // a function given too few arguments. The student gets the parser's
+      // a function given too few arguments. The person gets the parser's
       // own words, which is what they would have got at the calculator.
       return CompiledFormula.err(e.message);
     } catch (_) {
@@ -546,7 +546,7 @@ class _Parser {
         v = (e) => _factorial(inner(e));
       } else if (i < s.length && s[i] == '%') {
         // **A per cent, not a remainder.** `%` was an infix modulo, so a
-        // student writing `25% of 80` got either an error or — worse, and
+        // person writing `25% of 80` got either an error or — worse, and
         // silently — `20 % 3 = 2`. Per cent is a year-7 operation on this
         // palette; the remainder is not on it at all.
         i++;
@@ -555,7 +555,7 @@ class _Parser {
         v = (e) => inner(e) / 100;
       } else if (i < s.length && s[i] == '°') {
         // `30°` IS an angle in degrees, whatever the surrounding rule — the
-        // student said so, and so does the ring this app writes on an angle
+        // person said so, and so does the ring this app writes on an angle
         // answer.
         //
         // **In degrees mode there is nothing to convert.** That is the whole
@@ -670,7 +670,7 @@ class _Parser {
       i++;
     }
     // Folded for the LOOKUP — `SIN(x)` is sin — but the spelling is kept for
-    // the variable case below, where it is the student's own and is about to
+    // the variable case below, where it is the person's own and is about to
     // be printed back to them beside a field. `V = I*R` asking for `i` and
     // `r` reads like a different formula from the one they wrote.
     final raw = s.substring(start, i);
@@ -819,7 +819,7 @@ class _Parser {
     'gcd': (min: 2, run: (a) => a.reduce(_gcd)),
     'lcm': (min: 2, run: (a) => a.reduce(_lcm)),
     // The REMAINDER, and the sign follows the divisor the way it does in
-    // every language a student is likely to meet next: mod(-7, 3) is 2.
+    // every language a person is likely to meet next: mod(-7, 3) is 2.
     'mod': (min: 2, run: (a) => a[0] - a[1] * (a[0] / a[1]).floorToDouble()),
     'max': (min: 2, run: (a) => a.reduce((x, y) => x > y ? x : y)),
     'min': (min: 2, run: (a) => a.reduce((x, y) => x < y ? x : y)),
@@ -901,7 +901,7 @@ class _Parser {
   /// is thirty degrees and this is what converts it, and in radians mode the
   /// ring has already done its own converting.
   /// Nobody writes `sin(π/6)` meaning degrees, so the π in the angle is the
-  /// student telling us which they meant — which is exactly what was asked
+  /// person telling us which they meant — which is exactly what was asked
   /// for. The inverses give an angle BACK in degrees, so `sin⁻¹(0.5)` is 30
   /// and `sin⁻¹(sin(30))` comes home.
   /// **Degrees out, because degrees go in.** `sin⁻¹(0.5)` is 30, and
@@ -1048,7 +1048,7 @@ class _Parser {
     q1 = q2;
     // **A denominator of 1 is not an answer.** The FIRST convergent is
     // always floor(|v|)/1, so float noise — `1/6` six times lands on
-    // 0.9999999999999999 — used to be accepted as `1/1`, and the student
+    // 0.9999999999999999 — used to be accepted as `1/1`, and the person
     // read "one over one" where the answer is 1. The doc above promises a
     // whole number returns null; this is what keeps that promise for the
     // values that are only ALMOST whole.
@@ -1069,7 +1069,7 @@ enum AngleMode {
   /// radians, because nobody writes `sin(π/6)` meaning degrees.
   degrees,
 
-  /// `sin(30)` is −0.988. What a university student, or anyone past the
+  /// `sin(30)` is −0.988. What a university person, or anyone past the
   /// unit circle, expects. A degree sign still forces degrees.
   radians,
 }

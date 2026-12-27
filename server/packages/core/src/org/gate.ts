@@ -1,5 +1,6 @@
 // The auth gate for the Org actor (spec 15 §2.4, §3.2, §4.3; 04 §5; build plan 12 §9 item 7).
 // One function decides `open`, `open+signed`, `signed`, `session` and `session+signed`, so no route can forget a check.
+import { validate } from '@openote/protocol';
 import type { Auth } from '../http/router.js';
 import { ApiError, fail } from '../http/errors.js';
 import { readBytes, JSON_LIMIT } from '../http/respond.js';
@@ -33,10 +34,22 @@ export interface Call {
   approved?: string;
 }
 
+/** The body of `call` as the schema's `def` says it must be; `bad_request` names the first field that is not. No body at all counts as `{}`. */
+export function bodyOf<T>(call: Call, schema: 'http' | 'management', def: string): T {
+  const value = call.body.length ? call.json() : {};
+  const errors = validate(schema, def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
+}
+
 /** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */
 const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
 const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 
+/** The only organisation routes a browser's session may use. */
+const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
+
+/** Checks who is asking, by the kind of proof the route wants, before its handler runs. */
 export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
   const url = new URL(req.url);
   const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
@@ -105,6 +118,9 @@ async function session(actor: OrgActor, req: Request): Promise<Who> {
   if (person.status === 'pending') fail('person_pending');
   if (person.status !== 'active') fail('unauthorised', 'not active');
   if (org.state === 'moved') fail('org_moved', 'moved', { to: org.moved_to });
+  // A browser reads notebooks and nothing else here: no management, no sharing, no settings (docs/server/27).
+  // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
+  if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
   return { person, device: device!, token: token! };
 }
 
@@ -135,7 +151,9 @@ async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceR
     })();
     // A sign-in with Google or Microsoft in progress keeps the key it started with, for the app's polling.
     const attempt = sql.one<{ public_key: Uint8Array }>(Q.attemptKeyForDevice, header!.device, actor.env.clock.now() - 60 * 60_000);
-    publicKey = bodyKey ?? pending?.public_key ?? attempt?.public_key ?? null;
+    // So does a device answering a code of Your devices (docs/server/28), for the messages after its first.
+    const pairing = call.url.pathname.startsWith('/api/v1/pair/') ? sql.one<{ public_key: Uint8Array }>(Q.tryKeyForDevice, header!.device) : undefined;
+    publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
   }
   if (!publicKey) fail('bad_signature', 'no key');
   const now = actor.env.clock.now();

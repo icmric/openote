@@ -25,8 +25,9 @@ class CanvasController extends ChangeNotifier {
     // A hand on the wheel wins. Whatever the caret was asking for is stale
     // the moment the reader decides to look somewhere else.
     _stopFollowing();
+    final was = offset;
     offset += delta;
-    clampToPage();
+    clampToPage(past: was);
     notifyListeners();
   }
 
@@ -58,8 +59,21 @@ class CanvasController extends ChangeNotifier {
     final pageFocal = screenToPage(screenFocal);
     scale = next;
     offset = screenFocal - pageFocal * scale;
-    clampToPage();
+    clampToPage(past: _roomFor(screenFocal));
     notifyListeners();
+  }
+
+  /// How far past its right and bottom edges the page may go so that what is
+  /// under [focal] stays there. Zooming in on something near the end of the
+  /// page, or on a page smaller than the window, has nowhere else to put it.
+  /// Some of the page always stays in view.
+  Offset _roomFor(Offset focal) {
+    final ps = pageSize;
+    if (ps == null || viewport == Size.zero) return offset;
+    double axis(double f, double vp, double page) =>
+        math.min(f, vp / 4) - math.max(page, vp) * scale;
+    return Offset(axis(focal.dx, viewport.width, ps.width),
+        axis(focal.dy, viewport.height, ps.height));
   }
 
   /// **One sample of a pinch**: put [anchorPage] under [screenFocal] at
@@ -87,9 +101,11 @@ class CanvasController extends ChangeNotifier {
   /// page freezing under them.
   void zoomAnchored(Offset screenFocal, Offset anchorPage, double target) {
     _stopFollowing();
+    final was = offset, from = scale;
     scale = target.clamp(minScale, maxScale);
     offset = screenFocal - anchorPage * scale;
-    clampToPage();
+    // Two fingers that only move stop at the edges, as one does.
+    clampToPage(past: scale == from ? was : _roomFor(screenFocal));
     notifyListeners();
   }
 
@@ -142,17 +158,22 @@ class CanvasController extends ChangeNotifier {
   /// you can't reveal backdrop above/left of the page; when zoomed out
   /// (page < viewport) the page sits top-left and the backdrop shows to the
   /// right/below — so its bounds are visible, "page that can be a canvas".
-  void clampToPage() {
+  ///
+  /// [past] is an offset further along than that which is allowed as well: to
+  /// zoom about the cursor ([_roomFor]), and to move back from there without a
+  /// jump. The top and the left never give, so the page still starts there.
+  void clampToPage({Offset? past}) {
     final ps = pageSize;
     if (ps == null || viewport == Size.zero) return;
-    double axis(double o, double vp, double contentPx) {
-      if (contentPx <= vp) return 0; // smaller than viewport → pin top-left
-      return o.clamp(vp - contentPx, 0.0); // fills → stay within the page
+    double axis(double o, double vp, double contentPx, double? past) {
+      // Smaller than the viewport → pinned top-left; else within the page.
+      final least = math.min(0.0, vp - contentPx);
+      return o.clamp(math.min(least, past ?? least), 0.0);
     }
 
     offset = Offset(
-      axis(offset.dx, viewport.width, ps.width * scale),
-      axis(offset.dy, viewport.height, ps.height * scale),
+      axis(offset.dx, viewport.width, ps.width * scale, past?.dx),
+      axis(offset.dy, viewport.height, ps.height * scale, past?.dy),
     );
   }
 

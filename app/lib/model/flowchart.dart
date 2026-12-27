@@ -18,6 +18,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../core/ids.dart' show newId;
 import 'flow_look.dart';
 import 'models.dart';
 import 'page_stats.dart' show plainTextOf;
@@ -25,22 +26,22 @@ import 'page_stats.dart' show plainTextOf;
 /// The shapes a flowchart is drawn with. [wire] is what a file says; never
 /// change one once released.
 enum FlowShape {
-  start('start', Size(150, 46), 'fern'),
+  start('start', Size(150, 54), 'fern'),
   step('step', Size(150, 54), 'ink'),
-  decision('decision', Size(180, 104), 'brass'),
-  io('io', Size(158, 54), 'lime'),
-  document('document', Size(150, 70), 'sky'),
-  data('data', Size(120, 84), 'orchid'),
-  sub('sub', Size(158, 54), 'rose'),
-  jump('jump', Size(56, 56), 'coral'),
-  ellipse('ellipse', Size(130, 64), 'sky'),
+  decision('decision', Size(150, 90), 'brass'),
+  io('io', Size(150, 54), 'lime'),
+  document('document', Size(150, 66), 'sky'),
+  data('data', Size(150, 78), 'orchid'),
+  sub('sub', Size(150, 54), 'rose'),
+  jump('jump', Size(78, 78), 'coral'),
+  ellipse('ellipse', Size(150, 66), 'sky'),
 
   /// A name over a list: a database's table, or a class. The first line of its
   /// words is the name.
-  entity('entity', Size(160, 98), 'sky'),
+  entity('entity', Size(150, 90), 'sky'),
 
   /// No outline: words, or a picture, that arrows can be joined to.
-  words('words', Size(120, 34), ''),
+  words('words', Size(150, 40), ''),
 
   /// Goes round other shapes, with its name at the top. It stands behind them,
   /// and moving it moves what is in it.
@@ -53,7 +54,8 @@ enum FlowShape {
   /// shape: one with no colour in the file has none. Empty for none.
   final String color;
 
-  /// How big a new one arrives.
+  /// How big a new one arrives: as near as can be to the others, so that going
+  /// from one to the next changes what it is and not where everything is.
   final Size size;
 
   /// A name a newer version wrote is drawn as a step, and left as it is in the
@@ -222,6 +224,30 @@ Block framedArrow(Block c, FlowPath path) {
 void relinkFlow(Iterable<Block> blocks, Map<String, String> oldToNew) {
   if (oldToNew.isEmpty) return;
   final copies = oldToNew.values.toSet();
+  // A copy of all of a diagram is another diagram. Of some of it, it is more of
+  // the same, but not one of the parts there is one of.
+  final some = {
+    for (final b in blocks)
+      if (b.type == BlockType.shape &&
+          !oldToNew.containsKey(b.id) &&
+          !copies.contains(b.id))
+        b.content['whole']
+  };
+  final fresh = <Object, String>{};
+  for (final b in blocks) {
+    final whole = b.content['whole'];
+    if (whole == null || !copies.contains(b.id)) continue;
+    b.content = some.contains(whole)
+        ? ({...b.content}
+          ..remove('ray')
+          ..remove('optics')
+          ..remove('scale')
+          ..remove('measure')
+          ..remove('key')
+          ..removeWhere((k, v) =>
+              k == 'line' && v != 'point' && v != 'span' || k == 'tick' || k == 'said'))
+        : {...b.content, 'whole': fresh[whole as Object] ??= newId()};
+  }
   for (final b in blocks) {
     if (b.type != BlockType.connector || !copies.contains(b.id)) continue;
     for (final k in const ['from', 'to']) {
@@ -572,6 +598,43 @@ class FlowSpot {
     return Rect.fromLTRB(l.dx, t.dy, e.dx, b.dy);
   }
 
+  /// The middle of something round that is met on whichever side.
+  Offset? get _middle => rect == null ||
+          side != null ||
+          _on != null ||
+          !const {FlowShape.jump, FlowShape.ellipse, FlowShape.start}.contains(shape)
+      ? null
+      : rect!.center;
+
+  /// Where the line from its [_middle] to [to] comes out of it.
+  Offset? _towards(Offset? to) {
+    final c = _middle;
+    if (c == null || to == null || to == c) return null;
+    final d = to - c, r = rect!;
+    if (shape == FlowShape.start && r.width > r.height) {
+      // Flat along the top and the bottom, and round at the ends.
+      final h = r.height / 2, flat = r.width / 2 - h;
+      if (d.dy != 0 && (d.dx / d.dy).abs() * h <= flat) return c + d * (h / d.dy.abs());
+      final u = d / d.distance, mid = Offset(d.dx.sign * flat, 0);
+      final along = u.dx * mid.dx + u.dy * mid.dy;
+      return c + u * (along + math.sqrt(math.max(0, along * along - flat * flat + h * h)));
+    }
+    final n = Offset(d.dx / r.width * 2, d.dy / r.height * 2).distance;
+    return c + d / n;
+  }
+
+  /// Whether a line can come out of [s] a little to one side of its middle.
+  bool _flat(FlowSide s) =>
+      _on == null &&
+      switch (shape) {
+        FlowShape.step || FlowShape.sub || FlowShape.entity => true,
+        FlowShape.frame || FlowShape.words => true,
+        FlowShape.start || FlowShape.io => s.out.dx == 0,
+        FlowShape.document => s != FlowSide.bottom,
+        FlowShape.data => s.out.dy == 0,
+        _ => false,
+      };
+
   /// Null for a loose end, which a line may leave any way it likes.
   Offset? _out(FlowSide s) => rect == null ? null : s.out;
 }
@@ -673,7 +736,12 @@ FlowPath flowRoute(FlowSpot a, FlowSpot b, FlowRoute route,
   final p0 = a.point(sa), p1 = b.point(sb);
   switch (route) {
     case FlowRoute.straight:
-      pts = [p0, p1];
+      // Something round is met on the line from middle to middle.
+      final m0 = a._middle ?? b._middle, m1 = b._middle ?? a._middle;
+      pts = [
+        a._towards(m1 == a._middle ? p1 : m1) ?? p0,
+        b._towards(m0 == b._middle ? p0 : m0) ?? p1,
+      ];
     case FlowRoute.curve:
       final reach = math.max(36.0, (p1 - p0).distance * .4);
       final straight =
@@ -691,6 +759,8 @@ FlowPath flowRoute(FlowSpot a, FlowSpot b, FlowRoute route,
       ];
       if (near.any((r) => _crosses(pts, r))) {
         pts = _elbow(p0, a._out(sa), p1, b._out(sb), ends, bodies, near).$1;
+      } else {
+        pts = _level(a, sa, b, sb, p0, p1) ?? pts;
       }
   }
   if (pts.length < 2) pts = [p0, p1];
@@ -701,6 +771,26 @@ FlowPath flowRoute(FlowSpot a, FlowSpot b, FlowRoute route,
 Offset _cubic(Offset a, Offset b, Offset c, Offset d, double t) {
   final u = 1 - t;
   return a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + d * (t * t * t);
+}
+
+/// How far out of line two shapes can be and still have one straight arrow
+/// between them: it comes out of one of them a little off the middle.
+const double kFlowLevel = 9;
+
+/// The one straight line from [a] to [b], where they are all but level.
+List<Offset>? _level(FlowSpot a, FlowSide sa, FlowSpot b, FlowSide sb,
+    Offset p0, Offset p1) {
+  if (a.rect == null || b.rect == null || sb != sa.opposite) return null;
+  final across = sa.out.dx != 0;
+  final ahead = across ? (p1.dx - p0.dx) * sa.out.dx : (p1.dy - p0.dy) * sa.out.dy;
+  final off = across ? p1.dy - p0.dy : p1.dx - p0.dx;
+  if (ahead <= 0 || off == 0 || off.abs() > kFlowLevel) return null;
+  final by = across ? Offset(0, off) : Offset(off, 0);
+  bool room(FlowSpot s) =>
+      (across ? s.rect!.height : s.rect!.width) / 2 - 8 > off.abs();
+  if (a._flat(sa) && room(a)) return [p0 + by, p1];
+  if (b._flat(sb) && room(b)) return [p0, p1 - by];
+  return null;
 }
 
 /// Does the run of straight pieces [pts] pass through the inside of [r]?

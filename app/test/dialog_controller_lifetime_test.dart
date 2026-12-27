@@ -18,6 +18,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/page_canvas.dart';
@@ -158,7 +159,8 @@ void main() {
       await t.tap(find.text('New notebook'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).last, 'Second');
-      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pump();
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
       await t.pumpAndSettle();
       await t.pump(const Duration(milliseconds: 800));
       await t.pumpAndSettle();

@@ -19,6 +19,7 @@ export function finish(res: Response): Response {
   return out;
 }
 
+/** A JSON response. */
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -26,6 +27,7 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   });
 }
 
+/** An error as the app expects it: its code, and any facts with it. */
 export function errorResponse(e: ApiError): Response {
   const headers: Record<string, string> = {};
   if (typeof e.extra.retryAfter === 'number') headers['Retry-After'] = String(e.extra.retryAfter);
@@ -62,6 +64,7 @@ export async function readBytes(req: Request, limit: number): Promise<Uint8Array
 
 export const JSON_LIMIT = 256 * 1024;
 
+/** The request's JSON, refused when it is longer than `limit`. */
 export async function readJson(req: Request, limit = JSON_LIMIT): Promise<unknown> {
   const bytes = await readBytes(req, limit);
   try {

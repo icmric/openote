@@ -4,11 +4,13 @@ import { fromB64url, hex, sha256, utf8 } from './bytes.js';
 export const SIGNATURE_WINDOW_MS = 60_000;
 export const REPLAY_MEMORY_MS = 120_000;
 
+/** The text a device signs to prove a request is its own. */
 export function requestText(origin: string, method: string, pathAndQuery: string, time: number, bodySha256Hex: string): string {
   return `openote-req-v1\n${origin}\n${method}\n${pathAndQuery}\n${time}\n${bodySha256Hex}`;
 }
 export const sessionText = (origin: string, nonce: string): string => `openote-session-v1\n${origin}\n${nonce}`;
 
+/** Whether this key signed this message. */
 export async function verifyEd25519(publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): Promise<boolean> {
   if (publicKey.length !== 32 || signature.length !== 64) return false;
   try {

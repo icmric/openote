@@ -10,11 +10,21 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../core/bytes.dart';
+import 'server_http.dart';
 import 'server_wire.dart';
+
+/// What this device runs, as servers and the person's other devices are told
+/// (`windows`, `macos`, `linux`, `android`, `ios`, `web`).
+final String devicePlatform = () {
+  final h = createServerHttp();
+  final p = h.platform;
+  h.close();
+  return p;
+}();
 
 /// A refusal or a failure to reach the server.
 class ServerProblem implements Exception {
@@ -34,6 +44,26 @@ class ServerProblem implements Exception {
   }
 
   bool get offline => code == 'offline';
+
+  /// What the server (or Cloudflare in front of it) said, for a details line:
+  /// the status, the code, the reason and a Cloudflare error number when its
+  /// page carried one. Nothing secret is ever in these.
+  String get said => [
+        // stays-english: a details line for whoever looks into it
+        if (status > 0) 'status $status',
+        code,
+        if (extra['why'] is String) extra['why'] as String,
+        if (extra['reason'] is String) extra['reason'] as String,
+        if (extra['message'] is String &&
+            (extra['message'] as String).isNotEmpty)
+          extra['message'] as String,
+        // stays-english: a details line for whoever looks into it
+        if (extra['cf'] is String) 'Cloudflare error ${extra['cf']}',
+      ].join(', ');
+
+  /// A failure with no readable answer, as a crashed Worker or a Cloudflare
+  /// limit gives: not the server asking the app to wait.
+  bool get unreadable => extra['unreadable'] == true;
 
   @override
   // stays-english: a note for the log and Details, not a message
@@ -84,38 +114,20 @@ abstract interface class LiveChannel {
   Future<void> close([int code = 1000]);
 }
 
-/// The live connection's raw messages: JSON text messages as maps, binary
-/// frames as [Frame]s. Closed with the server's close code.
-class LiveSocket implements LiveChannel {
-  LiveSocket._(this._ws) {
-    _sub = _ws.listen((m) {
-      try {
-        if (m is String) {
-          final j = jsonDecode(m);
-          if (j is Map<String, dynamic>) _in.add(Frame(j));
-        } else if (m is List<int>) {
-          for (final f in decodeFrames(Uint8List.fromList(m))) {
-            _in.add(f);
-          }
-        }
-      } on Object catch (e) {
-        // A message the app cannot read: the connection is not trusted any
-        // more. Closing makes the bridge reconnect from what it has written.
-        _in.addError(e);
-        unawaited(close(4400));
-      }
-    }, onDone: () {
-      _closeCode = _ws.closeCode;
-      _in.close();
-    }, onError: (Object e) {
-      _in.addError(e);
-    });
-  }
+/// A notebook followed by asking, for a browser (which has no raw socket) and
+/// as the fallback of spec 15 §6.6. It looks like a live connection to the
+/// bridge: the `hello` starts it, frames come out of [messages], and it ends
+/// with a close code. It only reads: a browser never writes, so any attempt to
+/// send ops is refused here as well as by the server.
+class PollingChannel implements LiveChannel {
+  PollingChannel(this._c, this._nb);
 
-  final WebSocket _ws;
-  late final StreamSubscription<dynamic> _sub;
+  final ServerClient _c;
+  final String _nb;
   final StreamController<Frame> _in = StreamController<Frame>();
   int? _closeCode;
+  bool _closed = false;
+  bool _started = false;
 
   @override
   Stream<Frame> get messages => _in.stream;
@@ -124,44 +136,89 @@ class LiveSocket implements LiveChannel {
   int? get closeCode => _closeCode;
 
   @override
-  void send(Map<String, dynamic> message) => _ws.add(jsonEncode(message));
+  void send(Map<String, dynamic> message) {
+    // Only the `hello` means anything: where to start. Presence and the rest
+    // are live-only and a viewer needs none of it.
+    if (message['t'] != 'hello' || _started) return;
+    _started = true;
+    unawaited(_run(
+        (message['have'] as num?)?.toInt() ?? 0, message['epoch'] as String?));
+  }
 
   @override
   void sendFrame(Map<String, dynamic> header, Uint8List body) =>
-      _ws.add(encodeFrame(header, body));
+      throw ServerProblem('forbidden', status: 403);
 
-  @override
-  Future<void> close([int code = 1000]) async {
+  Future<void> _run(int have, String? epoch) async {
+    var first = true;
     try {
-      await _ws.close(code);
-    } catch (_) {}
-    await _sub.cancel();
-    if (!_in.isClosed) {
-      _closeCode ??= code;
-      await _in.close();
+      while (!_closed) {
+        final frames = await _c.since(_nb, have, epoch);
+        if (_closed) return;
+        var pos = have;
+        for (final f in frames) {
+          // One `welcome`, the first; a later one would only repeat it.
+          if (f.type == 'welcome') {
+            epoch = f.header['epoch'] as String? ?? epoch;
+            if (!first) continue;
+          }
+          if (f.type == 'caughtUp') {
+            pos = (f.header['pos'] as num?)?.toInt() ?? pos;
+          }
+          _in.add(f);
+        }
+        first = false;
+        final more = pos > have;
+        have = pos;
+        // More than one page waiting: ask again at once; otherwise wait.
+        if (more && frames.length >= 500) continue;
+        // Ask again only when the server says something newer exists.
+        while (!_closed) {
+          if (await _c.waitAfter(_nb, have) > have) break;
+        }
+      }
+    } on ServerProblem catch (e) {
+      await _end(e.status == 401
+          ? 4401
+          : e.status == 403
+              ? 4403
+              : e.status == 404
+                  ? 4404
+                  : 1006);
+    } on Object catch (e) {
+      if (!_closed && !_in.isClosed) _in.addError(e);
+      await _end(1006);
     }
   }
+
+  Future<void> _end(int code) async {
+    _closeCode ??= code;
+    _closed = true;
+    if (!_in.isClosed) unawaited(_in.close());
+  }
+
+  @override
+  Future<void> close([int code = 1000]) => _end(code);
 }
 
 class ServerClient {
   ServerClient(this.origin,
-      {HttpClient? http,
+      {ServerHttp? http,
       int Function()? now,
       this.appVersion = '1.1.0',
       String? platform})
-      : _http = http ?? HttpClient(),
-        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
-        platform = platform ?? _platform() {
-    _http.connectionTimeout = const Duration(seconds: 15);
+      : _http = http ?? createServerHttp(),
+        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch) {
+    this.platform = platform ?? _http.platform;
   }
 
   /// `https://host[:port]` (or plain http for a private address), from
   /// [serverOrigin]. Signatures are made for exactly this.
   final String origin;
-  final HttpClient _http;
+  final ServerHttp _http;
   final int Function() _now;
   final String appVersion;
-  final String platform;
+  late final String platform;
 
   /// The session token, when signed in. Sent on every call but the open ones.
   String? token;
@@ -192,15 +249,7 @@ class ServerClient {
     return null;
   }
 
-  static String _platform() {
-    if (Platform.isWindows) return 'windows';
-    if (Platform.isMacOS) return 'macos';
-    if (Platform.isAndroid) return 'android';
-    if (Platform.isIOS) return 'ios';
-    return 'linux';
-  }
-
-  void close() => _http.close(force: true);
+  void close() => _http.close();
 
   // ── The plumbing ──────────────────────────────────────────────────────────
 
@@ -250,34 +299,19 @@ class ServerClient {
     required Duration timeout,
   }) async {
     try {
-      final req = await _http
-          .openUrl(method, Uri.parse('$origin$path'))
-          .timeout(const Duration(seconds: 20));
-      req.followRedirects = false;
-      req.headers.set('Openote-Protocol', '1');
-      req.headers.set('Openote-App', '$appVersion $platform');
-      if (contentType != null) req.headers.set('Content-Type', contentType);
-      for (final h in headers.entries) {
-        req.headers.set(h.key, h.value);
-      }
-      if (signAs != null) {
-        req.headers.set(
-            'Openote-Signature',
-            signatureHeader(signAs.key, signAs.device, origin, method, path,
-                _signedNow(), bytes));
-      }
+      final hs = <String, String>{
+        'Openote-Protocol': '1',
+        'Openote-App': '$appVersion $platform',
+        if (contentType != null) 'Content-Type': contentType,
+        ...headers,
+        if (signAs != null)
+          'Openote-Signature': signatureHeader(signAs.key, signAs.device,
+              origin, method, path, _signedNow(), bytes),
+      };
       final t = token;
-      if (session && t != null) req.headers.set('Authorization', 'Bearer $t');
-      req.contentLength = bytes.length;
-      if (bytes.isNotEmpty) req.add(bytes);
-      final res = await req.close().timeout(timeout);
-      final b = BytesBuilder(copy: false);
-      await for (final chunk in res.timeout(timeout)) {
-        b.add(chunk);
-      }
-      final hs = <String, String>{};
-      res.headers.forEach((k, v) => hs[k.toLowerCase()] = v.join(','));
-      return (status: res.statusCode, headers: hs, body: b.takeBytes());
+      if (session && t != null) hs['Authorization'] = 'Bearer $t';
+      return await _http.send(
+          method, Uri.parse('$origin$path'), hs, bytes, timeout);
     } on ServerProblem {
       rethrow;
     } on Object {
@@ -316,14 +350,28 @@ class ServerClient {
       if (j is Map<String, dynamic>) return j;
       throw ServerProblem('bad_answer', status: status);
     }
-    throw _problem(status, j);
+    throw _problem(status, j, body);
   }
 
-  static ServerProblem _problem(int status, Object? j) {
+  static ServerProblem _problem(int status, Object? j, [Uint8List? body]) {
     if (j is Map<String, dynamic> && j['error'] is String) {
       return ServerProblem(j['error'] as String, status: status, extra: j);
     }
-    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer', status: status);
+    // Cloudflare's own error pages say "error code: 1101" and the like.
+    String? cf;
+    if (body != null && body.isNotEmpty) {
+      final head = utf8.decode(
+          body.length > 2000 ? body.sublist(0, 2000) : body,
+          allowMalformed: true);
+      cf = RegExp(r'error code:?\s*(\d{3,4})', caseSensitive: false)
+          .firstMatch(head)?[1];
+    }
+    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer',
+        status: status,
+        extra: {
+          if (status >= 500) 'unreadable': true,
+          if (cf != null) 'cf': cf
+        });
   }
 
   // ── Discovery, joining and signing in (spec 15 §4, §5) ────────────────────
@@ -356,6 +404,27 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// Uses the server's recovery code (`POST /recover`, the server's own page
+  /// for it, asked for as data). The answer has a sign-in code for this
+  /// device, and a NEW recovery code: the one given stops working. The new
+  /// one is made here and sent along ([next]), so asking again with the same
+  /// two codes gets the same answer when the first answer was lost. A server
+  /// that does not know `newRecoveryCode` makes its own and says so.
+  Future<Map<String, dynamic>> recover(String recoveryCode, String next) async {
+    final r = await _send('POST', '/recover',
+        body: utf8.encode(jsonEncode(
+            {'recoveryCode': recoveryCode, 'newRecoveryCode': next})),
+        contentType: 'application/json',
+        session: false,
+        // stays-english: an HTTP header, never shown
+        headers: {'Accept': 'application/json'});
+    return _answer(r.status, r.body);
+  }
+
+  /// Whether this server carries the web viewer: it answers `/web/` with the page, and a server without one with a 404.
+  Future<bool> hasViewer() async =>
+      (await _send('GET', '/web/', session: false)).status == 200;
+
   /// Whether the server offers sign-in with Google or Microsoft (`provider`
   /// is null when it does not), and whether new people must use it.
   Future<Map<String, dynamic>> signinOptions() =>
@@ -364,19 +433,52 @@ class ServerClient {
   /// Starts a sign-in with Google or Microsoft for this device. The answer
   /// has the address to open in the person's browser.
   Future<Map<String, dynamic>> signinStart(ServerIdentity as,
-          {String? label, required int port}) =>
+          {String? label, int? port}) =>
       _json('POST', '/api/v1/signin/start',
           body: {
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'platform': platform,
             'appVersion': appVersion,
-            'port': port,
+            if (port != null) 'port': port,
             if (label != null && label.trim().isNotEmpty)
               'label': label.trim().length > 120
                   ? label.trim().substring(0, 120)
                   : label.trim(),
           },
+          signAs: as,
+          session: false);
+
+  /// The accounts this server can sign people in with, with nothing set up
+  /// by its owner (`providers`: each with Openote's public `clientId`).
+  Future<Map<String, dynamic>> signinAppOptions() =>
+      _json('GET', '/api/v1/signin/app/options', session: false);
+
+  /// Asks for a one-off `nonce` to put in this device's own sign-in at the
+  /// provider; the signed token that comes back is handed to
+  /// [signinAppFinish].
+  Future<Map<String, dynamic>> signinAppStart(ServerIdentity as,
+          {String? label}) =>
+      _json('POST', '/api/v1/signin/app/start',
+          body: {
+            'device': as.device,
+            'publicKey': b64url(as.key.publicKey),
+            'platform': platform,
+            'appVersion': appVersion,
+            if (label != null && label.trim().isNotEmpty)
+              'label': label.trim().length > 120
+                  ? label.trim().substring(0, 120)
+                  : label.trim(),
+          },
+          signAs: as,
+          session: false);
+
+  /// Hands the provider's signed token to the server, which answers at once:
+  /// `done` with a one-use device `code`, or `failed` with a `reason`.
+  Future<Map<String, dynamic>> signinAppFinish(
+          ServerIdentity as, String id, String provider, String idToken) =>
+      _json('POST', '/api/v1/signin/app/finish',
+          body: {'id': id, 'provider': provider, 'idToken': idToken},
           signAs: as,
           session: false);
 
@@ -410,10 +512,14 @@ class ServerClient {
   /// wrong codes over and over is stopped by itself and not the network it
   /// shares (docs/server/10 §3.4). Only the key and platform go with it: the
   /// device's name is sent when it joins, not before.
-  Future<Map<String, dynamic>> lookup(String code, {ServerIdentity? as}) =>
+  ///
+  /// A [token] is the secret at the end of a view link: it stands for the
+  /// code, and a view link lets people in without asking.
+  Future<Map<String, dynamic>> lookup(String? code,
+          {ServerIdentity? as, String? token}) =>
       _json('POST', '/api/v1/join/lookup',
           body: {
-            'code': code,
+            if (token != null) 'token': token else 'code': code,
             if (as != null) 'publicKey': b64url(as.key.publicKey),
             if (as != null) 'platform': platform,
           },
@@ -422,17 +528,26 @@ class ServerClient {
 
   /// Ask to join with [code]. Signed with the new key, whose public half is
   /// in the body (spec 15 §5.2).
+  ///
+  /// No [code] when one of the person's own devices has already let this
+  /// device's key in (docs/server/28).
   Future<Map<String, dynamic>> join(
-          {required String code,
+          {required String? code,
           required ServerIdentity as,
           required String name,
           String? memberId,
           String? email,
           String? label,
+          String? token,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
-            'code': code,
+            if (token != null)
+              'token': token
+            else if (code != null)
+              'code': code
+            else
+              'grant': true,
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,
@@ -489,6 +604,15 @@ class ServerClient {
     return s;
   }
 
+  /// The new device's side of adding a device (docs/server/28): signed with
+  /// its key for this server, and no session, since it is not on it yet.
+  Future<Map<String, dynamic>> pair(String path, ServerIdentity as,
+          {String method = 'POST',
+          Object? body,
+          Duration timeout = const Duration(seconds: 60)}) =>
+      _json(method, '/api/v1/pair$path',
+          body: body, signAs: as, session: false, timeout: timeout);
+
   /// A management call (spec 15 §11, §12): session and signed.
   ///
   /// A big action by a newly added admin is not done: the server keeps it as
@@ -496,8 +620,9 @@ class ServerClient {
   /// `needs_approval` so every screen can say so (docs/server/23).
   Future<Map<String, dynamic>> manage(
       String method, String path, ServerIdentity as,
-      {Object? body}) async {
-    final r = await _json(method, path, body: body, signAs: as);
+      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
+    final r =
+        await _json(method, path, body: body, signAs: as, timeout: timeout);
     if (r['state'] == 'open' && r['request'] is String) {
       throw ServerProblem('needs_approval', status: 202);
     }
@@ -609,17 +734,18 @@ class ServerClient {
   Future<LiveChannel> live(String nb) async {
     final t = token;
     if (t == null) throw ServerProblem('unauthorised', status: 401);
+    // A browser has no socket: it follows the notebook by asking (spec 15
+    // §6.6), through a channel that looks the same to the bridge.
+    if (!_http.hasSockets) return PollingChannel(this, nb);
     final ws = origin.replaceFirst(RegExp('^http'), 'ws');
     try {
-      final s = await WebSocket.connect('$ws${_n(nb)}/live', protocols: [
+      return await _http.openLive(Uri.parse('$ws${_n(nb)}/live'), [
         'openote.v1',
         'bearer.$t'
-      ], headers: {
+      ], {
         'Openote-Protocol': '1',
         'Openote-App': '$appVersion $platform',
-      }).timeout(const Duration(seconds: 20));
-      s.pingInterval = const Duration(seconds: 25);
-      return LiveSocket._(s);
+      });
     } on Object {
       throw ServerProblem('offline');
     }

@@ -4,7 +4,7 @@ import 'onote_theme.dart';
 
 /// **Seasonal decorations**: small, time-limited touches driven by the device
 /// clock, on top of whichever appearance is in use. Not an appearance: the
-/// student's colours are never changed, and Settings ▸ Appearance can turn the
+/// person's colours are never changed, and Settings ▸ Appearance can turn the
 /// whole layer off.
 ///
 /// One occasion so far: a small hat on the notebook icon, from a week before
@@ -23,7 +23,7 @@ Festival? festivalOn(DateTime day) =>
         : null;
 
 /// [child] with the season's decoration on it, or [child] unchanged when the
-/// student has turned decorations off or it is not the season.
+/// person has turned decorations off or it is not the season.
 Widget festiveDecorated({required bool enabled, required Widget child}) {
   if (!enabled || festivalOn(festiveClock()) != Festival.christmas) {
     return child;

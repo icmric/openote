@@ -38,7 +38,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/off_thread.dart';
 import '../store/fs.dart';
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import 'op_log.dart';
 import 'saf_folder.dart';
 import '../store/atomic_write.dart';
@@ -334,8 +334,7 @@ class FolderBridge implements NotebookBridge {
       if (mine != null && mine.existsSync()) {
         final text = mine.readAsStringSync();
         if (text != _sentDeviceFile) {
-          final docId =
-              root.where((e) => _isDir(e, 'devices')).firstOrNull?.id;
+          final docId = root.where((e) => _isDir(e, 'devices')).firstOrNull?.id;
           final there = docId == null
               ? null
               : (await folder.list(doc: docId))

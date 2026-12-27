@@ -22,6 +22,7 @@
     "deploy": "node packages/host-cloudflare/scripts/deploy.mjs",
     "bundle": "node packages/host-cloudflare/scripts/bundle.mjs && node packages/host-node/scripts/bundle.mjs --app",
     "test:node": "vitest run --root packages/host-node",
+    "moves": "npm run bundle && npm run bundle:node && OPENOTE_MOVES=1 vitest run --root packages/host-node moves",
     "bundle:node": "node packages/host-node/scripts/bundle.mjs"
   },
   "devDependencies": {

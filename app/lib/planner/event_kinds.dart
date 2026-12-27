@@ -2,7 +2,7 @@
 ///
 /// **The problem this solves.** A university feed is a wall of near-identical
 /// rows — `31251 Programming Fundamentals, Lecture (Online)` forty times over —
-/// and Openote was showing them as forty undifferentiated bullets. The student's
+/// and Openote was showing them as forty undifferentiated bullets. The person's
 /// actual question is never "list my events"; it is *"what is next, do I have to
 /// physically go, and where is the link"*. Answering that needs two derived
 /// facts the feed does not state outright:
@@ -261,7 +261,7 @@ const List<int> eventAlertLeadChoices = [0, 5, 10, 15, 30, 60];
 /// starts popping up thirty-four times a week gets its notifications switched
 /// off wholesale in the first week, and then the one alert that mattered is
 /// gone too. Off-by-default plus a one-click "remind me before classes" in the
-/// planner means the student turns on exactly what they asked for — which is
+/// planner means the person turns on exactly what they asked for — which is
 /// also the only configuration we can be confident they want.
 class EventAlertRules {
   const EventAlertRules(this._lead);

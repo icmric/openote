@@ -29,6 +29,7 @@ import 'item_marks.dart';
 import 'onote_dialog.dart';
 import 'backups_dialog.dart' show showRestoreBackup;
 import 'open_notebook.dart';
+import 'new_notebook_dialog.dart';
 import 'sidebar.dart' show showRecycleBin;
 import 'toast.dart';
 
@@ -263,51 +264,43 @@ class _NotebookManagerState extends State<_NotebookManager> {
         final roots = _allRoots();
         return AlertDialog(
           title: Text(l.nbmWhereLooks),
-          content: SizedBox(
+          content: DialogBody(
             width: 460,
-            child: DialogScrollBody(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.nbmLooksIntro,
-                      style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
+            children: [
+              Text(l.nbmLooksIntro,
+                  style: OnoteType.small.copyWith(
                           color: ctx.surfaces.textSecondary)),
-                  const SizedBox(height: 8),
-                  for (final f in roots)
-                    CheckboxListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: !skip.contains(f.path),
-                      onChanged: (v) {
-                        final next = {...skip};
-                        v == true ? next.remove(f.path) : next.add(f.path);
-                        app.setSettingValue(
-                            _lookSkipKey, next.isEmpty ? null : next.toList());
-                        setInner(() {});
-                      },
-                      title: Text(f.label, style: const TextStyle(fontSize: 13)),
-                      subtitle: Text(f.path,
-                          style: const TextStyle(fontSize: 11),
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final dir = await getDirectoryPath();
-                      if (dir == null) return;
-                      app.rememberSyncRoot(dir);
-                      setInner(() {});
-                    },
-                    icon: const Icon(Icons.add, size: 16),
-                    label: Text(l.nbmAddFolder),
-                  ),
-                ],
+              const SizedBox(height: 8),
+              for (final f in roots)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: !skip.contains(f.path),
+                  onChanged: (v) {
+                    final next = {...skip};
+                    v == true ? next.remove(f.path) : next.add(f.path);
+                    app.setSettingValue(
+                        _lookSkipKey, next.isEmpty ? null : next.toList());
+                    setInner(() {});
+                  },
+                  title: Text(f.label, style: OnoteType.ui),
+                  subtitle: Text(f.path,
+                      style: OnoteType.caption,
+                      overflow: TextOverflow.ellipsis),
+                ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final dir = await getDirectoryPath();
+                  if (dir == null) return;
+                  app.rememberSyncRoot(dir);
+                  setInner(() {});
+                },
+                icon: const Icon(Icons.add, size: OnoteIcon.sm),
+                label: Text(l.nbmAddFolder),
               ),
-            ),
+            ],
           ),
           actions: [
             FilledButton(
@@ -361,6 +354,15 @@ class _ListPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
+    final layout = app.sidebarLayout;
+    final inTeam = {
+      for (final b in layout.classes)
+        for (final n in [...b.notebooks, ...b.students, ...b.groups]) n.id
+    };
+    final own = [
+      for (final n in app.orderedNotebooks)
+        if (!inTeam.contains(n.id)) n
+    ];
     final groups = <String, List<_Found>>{};
     for (final f in found ?? const <_Found>[]) {
       (groups[f.folder.label] ??= []).add(f);
@@ -370,11 +372,7 @@ class _ListPane extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Text(text.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .6,
-                      color: s.textSecondary)),
+                  style: OnoteType.overline.copyWith(color: s.textSecondary)),
             ),
             if (trailing != null) trailing,
           ]),
@@ -387,7 +385,7 @@ class _ListPane extends StatelessWidget {
           const Spacer(),
           IconButton(
             tooltip: l.commonClose,
-            icon: const Icon(Icons.close, size: 18),
+            icon: const Icon(Icons.close, size: OnoteIcon.md),
             onPressed: onClose,
           ),
         ]),
@@ -403,11 +401,23 @@ class _ListPane extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            // The new place is given with the moved one already taken out.
-            onReorderItem: (from, to) =>
-                app.moveNotebookTo(app.orderedNotebooks[from].id, to),
+            // The new place is given with the moved one already taken out. The list shown is the person's
+            // own notebooks (a team's are under its name below), so the place is found in the whole order.
+            onReorderItem: (from, to) {
+              final moved = own[from];
+              final rest = [for (final n in own) if (n.id != moved.id) n];
+              final whole = [
+                for (final n in app.orderedNotebooks)
+                  if (n.id != moved.id) n
+              ];
+              app.moveNotebookTo(
+                  moved.id,
+                  to < rest.length
+                      ? whole.indexWhere((n) => n.id == rest[to].id)
+                      : whole.length);
+            },
             children: [
-              for (final (i, nb) in app.orderedNotebooks.indexed)
+              for (final (i, nb) in own.indexed)
                 ReorderableDelayedDragStartListener(
                   key: ValueKey('mgr-nb-${nb.id}'),
                   index: i,
@@ -422,25 +432,38 @@ class _ListPane extends StatelessWidget {
                 ),
             ],
           ),
+          // A team is one named group wherever its notebooks are listed (docs/server/19).
+          for (final block in layout.classes) ...[
+            heading(block.space.name),
+            for (final nb in [...block.notebooks, ...block.students, ...block.groups])
+              _NotebookRow(
+                app: app,
+                notebook: nb,
+                selected: nb.id == selected,
+                colour: sectionColorIn(context, app.notebookColour(nb.id)),
+                onTap: () => onSelect(nb.id),
+              ),
+          ],
           if (groups.isNotEmpty || found != null)
             heading(l.nbmFound,
                 trailing: IconButton(
                   tooltip: l.nbmWhereLooks,
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.settings_outlined,
-                      size: 16, color: s.textSecondary),
+                      size: OnoteIcon.sm, color: s.textSecondary),
                   onPressed: onLooks,
                 )),
           for (final g in groups.entries) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
               child: Row(children: [
-                Icon(Icons.cloud_outlined, size: 13, color: s.textSecondary),
+                Icon(Icons.cloud_outlined, size: OnoteIcon.mark, color: s.textSecondary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(g.key,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                      style:
+                          OnoteType.caption.copyWith(color: s.textSecondary)),
                 ),
               ]),
             ),
@@ -458,12 +481,12 @@ class _ListPane extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
         child: Wrap(children: [
           TextButton.icon(
-            icon: const Icon(Icons.delete_outline, size: 16),
+            icon: const Icon(Icons.delete_outline, size: OnoteIcon.sm),
             label: Text(l.navRecycleBin),
             onPressed: () => showRecycleBin(context, app),
           ),
           TextButton.icon(
-            icon: const Icon(Icons.healing_outlined, size: 16),
+            icon: const Icon(Icons.healing_outlined, size: OnoteIcon.sm),
             label: Text(l.nbmCheck),
             onPressed: () => _checkNotebooks(context, app),
           ),
@@ -481,7 +504,7 @@ class _NotebookRow extends StatelessWidget {
   const _NotebookRow({
     required this.app,
     required this.notebook,
-    required this.index,
+    this.index,
     required this.selected,
     required this.colour,
     required this.onTap,
@@ -489,8 +512,8 @@ class _NotebookRow extends StatelessWidget {
   final AppState app;
   final NotebookRef notebook;
 
-  /// Its place in the list, for the drag handle.
-  final int index;
+  /// Its place in the list, for the drag handle; null for a row that is not dragged (a team's).
+  final int? index;
   final bool selected;
   final Color colour;
   final VoidCallback onTap;
@@ -517,12 +540,12 @@ class _NotebookRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: OnoteRadius.lgAll,
           onTap: onTap,
           child: Container(
             decoration: BoxDecoration(
               color: selected ? scheme.primary.withValues(alpha: .12) : null,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
             ),
             // IntrinsicHeight so the handle's zone can run the full height
             // of the row: the handle and everything left of it grabs, with
@@ -532,8 +555,11 @@ class _NotebookRow extends StatelessWidget {
               child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+              if (index == null)
+                const SizedBox(width: 6)
+              else
               ReorderableDragStartListener(
-                index: index,
+                index: index!,
                 child: MouseRegion(
                   key: ValueKey('mgr-grab-${notebook.id}'),
                   cursor: SystemMouseCursors.grab,
@@ -543,7 +569,7 @@ class _NotebookRow extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(6, 0, 4, 0),
                       child: Icon(Icons.drag_indicator,
-                          size: 16, color: s.textSecondary),
+                          size: OnoteIcon.sm, color: s.textSecondary),
                     ),
                   ),
                 ),
@@ -560,10 +586,10 @@ class _NotebookRow extends StatelessWidget {
                   children: [
                     Text(notebook.title,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w500)),
+                        style: OnoteType.ui.copyWith(
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500)),
                     Row(children: [
                       Icon(
                           where == null
@@ -571,16 +597,16 @@ class _NotebookRow extends StatelessWidget {
                               : server
                                   ? Icons.dns_outlined
                                   : Icons.cloud_outlined,
-                          size: 12,
+                          size: OnoteIcon.mark,
                           color: where == null
                               ? s.textSecondary
-                              : OnoteColors.success),
+                              : context.surfaces.success),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(where ?? l.nbmThisComputerOnly,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11, color: s.textSecondary)),
+                            style: OnoteType.caption.copyWith(
+                                    color: s.textSecondary)),
                       ),
                     ]),
                   ],
@@ -594,7 +620,7 @@ class _NotebookRow extends StatelessWidget {
                   child: IconTap(
                     icon: Icons.visibility_off_outlined,
                     label: l.nbdShow,
-                    size: 14,
+                    size: OnoteIcon.sm,
                     width: 26,
                     height: 26,
                     color: s.textSecondary,
@@ -629,7 +655,7 @@ class _FoundRow extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         onTap: onOpen,
         child: Padding(
           // The same height as a notebook row above, so the found ones read
@@ -639,15 +665,12 @@ class _FoundRow extends StatelessWidget {
             Expanded(
               child: Text(found.name,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13)),
+                  style: OnoteType.ui),
             ),
             if (opening)
               const Padding(
                 padding: EdgeInsets.all(8),
-                child: SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
+                child: WorkingRing(size: 14),
               )
             else
               OutlinedButton(
@@ -676,7 +699,7 @@ class _AddNotebookButton extends StatelessWidget {
     MenuItemButton item(IconData icon, String label, VoidCallback? run,
             {Capability needs = Capability.localFiles}) =>
         MenuItemButton(
-          leadingIcon: Icon(icon, size: 16),
+          leadingIcon: Icon(icon, size: OnoteIcon.sm),
           onPressed: Capabilities.has(needs) ? run : null,
           child: Text(label),
         );
@@ -695,15 +718,12 @@ class _AddNotebookButton extends StatelessWidget {
       builder: (context, controller, _) => FilledButton.tonalIcon(
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        icon: const Icon(Icons.add, size: 18),
+        icon: const Icon(Icons.add, size: OnoteIcon.md),
         label: Text(l.nbmAdd),
       ),
       menuChildren: [
         item(Icons.note_add_outlined, l.nbmNewEmpty, () async {
-          final title = await promptForText(context,
-              title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-          if (title == null) return;
-          await app.createNotebook(title);
+          if (!await createNotebookFromPrompt(context, app)) return;
           if (app.notebookId != null) onAdded(app.notebookId!);
         }),
         // One Import: its window lists where a notebook can come from, so
@@ -733,8 +753,6 @@ class _AddNotebookButton extends StatelessWidget {
             () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
         item(Icons.dns_outlined, l.serverSetupTitle,
             () => closeThen((m, c) => showSetupServerDialog(c, app, messenger: m))),
-        item(Icons.key_outlined, l.serverFinishTitle, () => closeThen(
-            (m, c) => showSetupServerDialog(c, app, messenger: m, finish: true))),
       ],
     );
   }
@@ -754,7 +772,7 @@ class _ImportDialog extends StatelessWidget {
             {Capability needs = Capability.localFiles}) =>
         ListTile(
           dense: true,
-          leading: Icon(icon, size: 18),
+          leading: Icon(icon, size: OnoteIcon.md),
           title: Text(label),
           enabled: Capabilities.has(needs),
           mouseCursor: SystemMouseCursors.click,
@@ -762,9 +780,9 @@ class _ImportDialog extends StatelessWidget {
         );
     return AlertDialog(
       title: Text(l.nbmImport),
-      content: SizedBox(
+      content: DialogBody(
         width: 400,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        children: [
           row(Icons.library_books_outlined, l.nbmOneNote, _ImportFrom.oneNote,
               needs: Capability.onenoteImport),
           row(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
@@ -773,7 +791,7 @@ class _ImportDialog extends StatelessWidget {
           row(Icons.folder_open_outlined, l.openFolderTitle, _ImportFrom.folder),
           row(Icons.file_open_outlined, l.nbmOpenCopy, _ImportFrom.copy),
           row(Icons.history, l.nbmRestoreBackup, _ImportFrom.backup),
-        ]),
+        ],
       ),
       actions: [
         TextButton(
@@ -816,59 +834,52 @@ class _DuplicatesDialogState extends State<_DuplicatesDialog> {
     String size(int n) => formatBytes(l, n);
     return AlertDialog(
       title: Text(l.nbDuplicates),
-      content: SizedBox(
+      content: DialogBody(
         width: 480,
-        child: DialogScrollBody(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Said explicitly, because "delete the duplicates" is a
-              // frightening sentence unless the safest one is named.
-              Text(l.nbDuplicatesHint,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.35, color: s.textSecondary)),
-              for (final g in widget.groups) ...[
-                const SizedBox(height: 10),
-                Text(
-                    l.nbDuplicateGroup(g.members.length, g.title, size(g.reclaimable)),
-                    style: const TextStyle(fontSize: 12, height: 1.35)),
-                for (final m in g.members.where(
-                    (m) => widget.app.notebooks.any((n) => n.id == m.id)))
-                  Row(children: [
-                    Icon(
-                        m == g.members.first
-                            ? Icons.star_outline
-                            : Icons.content_copy_outlined,
-                        size: 14,
-                        color: s.textSecondary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                          [
-                            '${m.title} · ${size(m.bytes)}',
-                            if (m == g.members.first) l.nbmKeepLargest,
-                            if (m.isOpen) l.nbmOpenNow,
-                          ].join(' · '),
-                          style: const TextStyle(fontSize: 11),
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                    if (m != g.members.first && !m.isOpen)
-                      TextButton(
-                        onPressed: _busy != null
-                            ? null
-                            : () async {
-                                setState(() => _busy = m.id);
-                                await widget.app.deleteNotebook(m.id);
-                                if (mounted) setState(() => _busy = null);
-                              },
-                        child: Text(l.nbMoveToBin),
-                      ),
-                  ]),
-              ],
-            ],
-          ),
-        ),
+        children: [
+          // Said explicitly, because "delete the duplicates" is a
+          // frightening sentence unless the safest one is named.
+          Text(l.nbDuplicatesHint,
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
+          for (final g in widget.groups) ...[
+            const SizedBox(height: 10),
+            Text(
+                l.nbDuplicateGroup(g.members.length, g.title, size(g.reclaimable)),
+                style: OnoteType.small),
+            for (final m in g.members.where(
+                (m) => widget.app.notebooks.any((n) => n.id == m.id)))
+              Row(children: [
+                Icon(
+                    m == g.members.first
+                        ? Icons.star_outline
+                        : Icons.content_copy_outlined,
+                    size: OnoteIcon.sm,
+                    color: s.textSecondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                      [
+                        '${m.title} · ${size(m.bytes)}',
+                        if (m == g.members.first) l.nbmKeepLargest,
+                        if (m.isOpen) l.nbmOpenNow,
+                      ].join(' · '),
+                      style: OnoteType.caption,
+                      overflow: TextOverflow.ellipsis),
+                ),
+                if (m != g.members.first && !m.isOpen)
+                  TextButton(
+                    onPressed: _busy != null
+                        ? null
+                        : () async {
+                            setState(() => _busy = m.id);
+                            await widget.app.deleteNotebook(m.id);
+                            if (mounted) setState(() => _busy = null);
+                          },
+                    child: Text(l.nbMoveToBin),
+                  ),
+              ]),
+          ],
+        ],
       ),
       actions: [
         FilledButton(
@@ -910,7 +921,7 @@ Future<SharedRemoval> askSharedRemoval(BuildContext context, NotebookRef nb,
               onPressed: () => Navigator.pop(ctx, SharedRemoval.cancel),
               child: Text(l.commonCancel)),
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: OnoteColors.danger),
+              style: TextButton.styleFrom(foregroundColor: context.surfaces.danger),
               onPressed: () => Navigator.pop(ctx, SharedRemoval.everywhere),
               child: Text(l.nbDeleteEverywhere)),
           FilledButton(
@@ -1001,7 +1012,7 @@ Future<void> importOneNotePackageWithFeedback(
         messenger,
         job == null ? l.nbImportBusy : l.nbImportStarted);
   } on OneNoteUnavailable {
-    _say(messenger, l.nbCoreMissing, seconds: 8);
+    _say(messenger, l.onboardingNoNativeCore, seconds: 8);
   } catch (e) {
     _say(messenger, l.nbReadFileFailed('$e'));
   }
@@ -1062,7 +1073,7 @@ Future<void> importOneNoteSectionWithFeedback(BuildContext context, AppState app
                 )),
                 _strokeNote(l)));
   } on OneNoteUnavailable {
-    _say(m, l.nbCoreMissing, seconds: 8);
+    _say(m, l.onboardingNoNativeCore, seconds: 8);
   }
 }
 

@@ -62,6 +62,31 @@ String dayFullYearIn(L l, DateTime d) {
   );
 }
 
+/// `25 Dec 2026`: a day on its own, with its year. **Day, month, year** in
+/// English too (owner, 25 Dec 2026), which is why nothing in the app asks
+/// `intl` or Flutter for an English date: both answer "Dec 25, 2026".
+/// `date_style_test` fails when something does.
+String dateIn(L l, DateTime d) {
+  final months = l.monthsShort.split(',');
+  return l.dateDayMonthYear('${d.day}',
+      months.length == 12 ? months[d.month - 1] : '${d.month}', '${d.year}');
+}
+
+/// `25 Dec 2026, 3:21am`: a moment, for a list of what happened when.
+String dateTimeIn(L l, DateTime t) => '${dateIn(l, t)}, ${clockIn(l, t)}';
+
+/// The clock time alone for today, the date before that: when somebody asked
+/// for something.
+String askedWhenIn(L l, DateTime t, {DateTime? now}) =>
+    daysBetween(now ?? DateTime.now(), t) == 0 ? clockIn(l, t) : dateIn(l, t);
+
+/// The clock time alone for today, both before that: when something happened
+/// that is matched to what else went on then.
+String momentIn(L l, DateTime t, {DateTime? now}) =>
+    daysBetween(now ?? DateTime.now(), t) == 0
+        ? clockIn(l, t)
+        : dateTimeIn(l, t);
+
 /// The weekday alone, `Thu`, for something within the coming week.
 String weekdayShortIn(L l, DateTime d) {
   final days = l.weekdaysShort.split(',');

@@ -168,7 +168,8 @@ void main() {
       Object? plain(Object? v, [Object? key]) => switch (v) {
             final Map m => {
                 for (final k in m.keys.toList()..sort())
-                  k: k == 'id'
+                  // Which it was put on the page with is another each time.
+                  if (k != 'whole') k: k == 'id'
                       ? at[m[k]]
                       // An end's place on the page moves with the diagram.
                       : m.containsKey('id') && (k == 'x' || k == 'y')
@@ -198,7 +199,7 @@ void main() {
       app.insertRead(readDiagram(file, 'x.${f.ext}')!, const Offset(60, 120));
     }
 
-    for (final f in [DiagramFormat.drawio, DiagramFormat.excalidraw]) {
+    for (final f in [DiagramFormat.drawio, DiagramFormat.excalidraw, DiagramFormat.canvas]) {
       test('${f.name}: what comes back is what went', () async {
         for (final words in [
           _looks,
@@ -208,6 +209,7 @@ void main() {
         ]) {
           app.blocks.clear();
           app.insertRead(readDiagramText(words)!, const Offset(60, 120));
+          expect(formatsFor(app.blocks), contains(f));
           final was = all();
           await goAndComeBack(f);
           expect(all(), was, reason: words);
@@ -219,6 +221,7 @@ void main() {
           app.blocks.clear();
           app.insertDiagram(k, const Offset(60, 120));
           if (!app.blocks.any((b) => b.type == BlockType.shape)) continue;
+          if (!formatsFor(app.blocks).contains(f)) continue;
           final was = all();
           await goAndComeBack(f);
           expect(all(), was, reason: k.name);

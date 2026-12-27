@@ -9,7 +9,7 @@
 ///
 /// Counted on a real notebook: **142 `onenote:` links in sixty pages**. A
 /// contents page is nothing but these, so leaving them all pointing back at
-/// OneNote makes the imported copy a shell that keeps sending the student
+/// OneNote makes the imported copy a shell that keeps sending the person
 /// somewhere else.
 ///
 /// ## Why it happens after the import rather than during it
@@ -17,7 +17,7 @@
 /// A link on the first page routinely points at the last one, so the mapping
 /// from OneNote's page GUID to the page written for it is only complete once
 /// everything has landed — and the import writes progressively on purpose, so
-/// that a student can read the beginning while the end is still arriving.
+/// that a person can read the beginning while the end is still arriving.
 /// Rewriting as we went would therefore fix the backward links and miss every
 /// forward one, which is the worse half.
 ///

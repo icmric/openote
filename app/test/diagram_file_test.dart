@@ -12,11 +12,13 @@ import 'package:openote/canvas/media_drop.dart';
 import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/diagram/drawio.dart';
 import 'package:openote/diagram/mermaid.dart';
+import 'package:openote/export/diagram_drawing.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/chart.dart';
 import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/diagram_layout.dart';
 import 'package:openote/model/diagram_plan.dart';
+import 'package:openote/model/drawing.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -286,7 +288,8 @@ flowchart LR
       // Its first line is right, and then something is not.
       expect(readMermaid('flowchart TD\n a --> '), isNull);
       expect(readMermaid('flowchart TD\n subgraph x\n a'), isNull);
-      expect(readMermaid('sequenceDiagram\n A->>B: hi'), isNull);
+      expect(readMermaid('sequenceDiagram\n A->>B'), isNotNull);
+      expect(readMermaid('sequenceDiagram\n A->>B: hi\n loop x'), isNull);
     });
 
     test('nothing takes long, or throws, whatever it is given', () {
@@ -442,9 +445,12 @@ flowchart LR
         app.insertDiagram(DiagramKind.mindMap, const Offset(100, 100));
         final chart = app.insertChart(ChartKind.bar, const [['', 'n'], ['a', '1'], ['b', '2']],
             const Offset(700, 100), from: (block: 'a-table', atom: null));
-        for (final f in [DiagramFormat.png, DiagramFormat.svg]) {
+        for (final f in [DiagramFormat.png, DiagramFormat.svg, DiagramFormat.pdf]) {
           final file = (await diagramAs(app, [...app.blocks], f, l))!;
-          if (f == DiagramFormat.svg) {
+          if (f == DiagramFormat.pdf) {
+            expect(ascii.decode(file.sublist(0, 5)), '%PDF-');
+            continue; // Only a picture: nothing opens a PDF as a diagram.
+          } else if (f == DiagramFormat.svg) {
             XmlDocument.parse(utf8.decode(file)); // Throws if it is not XML.
           } else {
             final image = (await (await instantiateImageCodec(file)).getNextFrame()).image;
@@ -503,6 +509,19 @@ flowchart LR
       final has = {for (final b in inFrame(named('Team'), app.blocks)) b.content['text']};
       expect(has, {'a', 'b'});
       expect(flowRectOf(named('c')).overlaps(flowRectOf(named('Team'))), isFalse);
+    }, skip: !initSqliteForTests());
+
+    test('a picture that will not open is still there when it is saved', () async {
+      app.insertPlan(
+          DiagramPlan([
+            PlanShape(FlowShape.words, '',
+                box: const Rect.fromLTWH(0, 0, 80, 60),
+                picture: (bytes: Uint8List.fromList(List.filled(40, 7)), size: const Size(80, 60))),
+          ], const []),
+          const Offset(100, 100));
+      final d = await diagramDrawing(app, app.blocks, l);
+      expect(d!.marks.whereType<PictureMark>(), isEmpty);
+      expect(d.marks.whereType<PathMark>().length, greaterThanOrEqualTo(3));
     }, skip: !initSqliteForTests());
 
     test('what is saved is all that is joined, with its frame', () {

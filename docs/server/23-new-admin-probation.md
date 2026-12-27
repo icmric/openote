@@ -27,7 +27,8 @@ alone and at once, because that is the safe direction.
 **Group A, needs an established admin to agree** (it cannot be undone from inside the app, or it takes data or
 control out):
 - Delete a notebook or class, erase a person's data, archive a space.
-- Restore from a backup (it replaces what is there), set or change the backup key.
+- Restore from a backup or go back to an earlier time (it replaces what is there), set or change the backup key.
+- Send copies to another place (S3, WebDAV, Google Drive, OneDrive), or stop them.
 - Export the whole server (move to another server, the organisation archive), download a backup.
 - Install a server update or turn automatic updates on or off (it runs new code).
 - Change who can sign in: the Google or Microsoft settings (domains, required), or turn them off.

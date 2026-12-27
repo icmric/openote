@@ -46,26 +46,32 @@ void main() {
     });
   }
 
-  testWidgets('a scrolling dialog keeps a gutter for its scroll bar',
+  testWidgets('a dialog keeps a gutter for its scroll bar only when it scrolls',
       (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: onoteTheme(Brightness.light),
-      home: Scaffold(
-        body: Center(
-          child: SizedBox(
-            width: 300,
-            height: 200,
-            child: DialogScrollBody(
-              child: Container(key: const Key('content'), height: 600),
+    Future<double> gutter(double height) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: onoteTheme(Brightness.light),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 300,
+              height: 200,
+              child: DialogScrollBody(
+                child: Container(key: const Key('content'), height: height),
+              ),
             ),
           ),
         ),
-      ),
-    ));
-    final box = tester.getRect(find.byType(DialogScrollBody));
-    final content = tester.getRect(find.byKey(const Key('content')));
-    expect(box.right - content.right, kDialogScrollGutter,
+      ));
+      await tester.pumpAndSettle();
+      return tester.getRect(find.byType(DialogScrollBody)).right -
+          tester.getRect(find.byKey(const Key('content'))).right;
+    }
+
+    expect(await gutter(600), kDialogScrollGutter,
         reason: 'the bar is drawn over the right edge; nothing may sit there');
+    expect(await gutter(100), 0,
+        reason: 'no bar: the fields end where the buttons do');
     expect(kDialogScrollGutter, greaterThan(8 + 2),
         reason: "wider than the theme's bar and its margin");
   });

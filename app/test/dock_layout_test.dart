@@ -1,0 +1,72 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/ui/dock_layout.dart';
+
+void main() {
+  test('an edge holds several things and shows them all', () {
+    final d = DockLayout<String>();
+    d.dock('study', DockEdge.right);
+    d.dock('planner', DockEdge.right);
+    expect(d.items(DockEdge.right), ['study', 'planner']);
+    expect(d.open, ['study', 'planner']);
+  });
+
+  test('every edge can hold several, and they open together', () {
+    final d = DockLayout<String>()
+      ..dock('outline', DockEdge.left)
+      ..dock('study', DockEdge.right)
+      ..dock('tags', DockEdge.bottom)
+      ..dock('links', DockEdge.bottom);
+    expect(d.open, ['outline', 'study', 'tags', 'links']);
+    expect(d.items(DockEdge.bottom), ['tags', 'links']);
+  });
+
+  test('docking at a place puts it there', () {
+    final d = DockLayout<String>()
+      ..dock('a', DockEdge.bottom)
+      ..dock('b', DockEdge.bottom)
+      ..dock('c', DockEdge.bottom, index: 1);
+    expect(d.items(DockEdge.bottom), ['a', 'c', 'b']);
+  });
+
+  test('moving an item leaves its old edge', () {
+    final d = DockLayout<String>()
+      ..dock('tags', DockEdge.bottom)
+      ..dock('links', DockEdge.bottom)
+      ..dock('links', DockEdge.left);
+    expect(d.items(DockEdge.bottom), ['tags']);
+    expect(d.items(DockEdge.left), ['links']);
+  });
+
+  test('saved layout round-trips and drops unknown names', () {
+    final d = DockLayout<String>()
+      ..dock('a', DockEdge.left)
+      ..dock('b', DockEdge.bottom);
+    final back = DockLayout.fromJson<String>(
+        d.toJson((s) => s), (n) => n == 'a' || n == 'b' ? n : null);
+    expect(back.items(DockEdge.left), ['a']);
+    expect(back.items(DockEdge.bottom), ['b']);
+    final gone = DockLayout.fromJson<String>(d.toJson((s) => s), (n) => null);
+    expect(gone.open, isEmpty);
+    expect(DockLayout.fromJson<String>('junk', (n) => n).open, isEmpty);
+  });
+
+  test('an item saved on two edges keeps one', () {
+    final d = DockLayout<String>(edges: {
+      DockEdge.left: ['x'],
+      DockEdge.right: ['x'],
+    });
+    expect(d.edgeOf('x'), DockEdge.left);
+    expect(d.items(DockEdge.right), isEmpty);
+  });
+
+  test('snap zones', () {
+    const area = Size(1000, 600);
+    expect(dockEdgeAt(const Offset(500, 300), area), isNull);
+    expect(dockEdgeAt(const Offset(990, 300), area), DockEdge.right);
+    expect(dockEdgeAt(const Offset(5, 300), area), DockEdge.left);
+    expect(dockEdgeAt(const Offset(990, 590), area), DockEdge.bottom);
+    expect(dockZone(DockEdge.right, area).right, 1000);
+  });
+}

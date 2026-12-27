@@ -75,7 +75,7 @@ class _BackupCopiesListState extends State<BackupCopiesList> {
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 2),
           child: Text(widget.holder,
-              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+              style: OnoteType.caption.copyWith(color: s.textSecondary)),
         ),
       for (final c in copies)
         Padding(
@@ -84,17 +84,14 @@ class _BackupCopiesListState extends State<BackupCopiesList> {
             Expanded(
               child: Text(
                   versionWhen(l, c.at),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: OnoteType.uiStrong),
             ),
             if (_opening == c.path)
-              const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2))
+              const WorkingRing(size: 18)
             else
               OutlinedButton.icon(
                 onPressed: _opening != null ? null : () => _open(c),
-                icon: const Icon(Icons.restore, size: 16),
+                icon: const Icon(Icons.restore, size: OnoteIcon.sm),
                 label: Text(l.navRestore),
               ),
           ]),
@@ -119,7 +116,7 @@ Future<void> showBackupsOf(BuildContext context, AppState app, String holder) =>
               constraints: const BoxConstraints(maxHeight: 440),
               child: ListView(shrinkWrap: true, children: [
                 Text(l.backupRestoreNote,
-                    style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                    style: OnoteType.small.copyWith(color: s.textSecondary)),
                 const SizedBox(height: 8),
                 BackupCopiesList(app: app, holder: holder),
               ]),
@@ -150,7 +147,7 @@ Future<void> showRestoreBackup(BuildContext context, AppState app) async {
           width: 420,
           child: holders.isEmpty
               ? Text(l.backupNone,
-                  style: TextStyle(fontSize: 13, color: s.textSecondary))
+                  style: OnoteType.ui.copyWith(color: s.textSecondary))
               : ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 440),
                   child: ListView(shrinkWrap: true, children: [
@@ -158,10 +155,10 @@ Future<void> showRestoreBackup(BuildContext context, AppState app) async {
                       ListTile(
                         dense: true,
                         mouseCursor: SystemMouseCursors.click,
-                        leading: const Icon(Icons.history, size: 20),
+                        leading: const Icon(Icons.history, size: OnoteIcon.lg),
                         title: Text(backupNotebookName(h),
                             overflow: TextOverflow.ellipsis),
-                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        trailing: const Icon(Icons.chevron_right, size: OnoteIcon.md),
                         onTap: () => Navigator.pop(ctx, h),
                       ),
                   ]),

@@ -52,7 +52,7 @@ class LDe extends L {
   String get barDueDatePickerConfirm => 'Setzen';
 
   @override
-  String get barDueDatePickerTitle => 'Fällig am';
+  String get barDueDatePickerTitle => 'Fälligkeitsdatum';
 
   @override
   String get barDueDateSet => 'Fälligkeitsdatum';
@@ -141,14 +141,6 @@ class LDe extends L {
   String get barPageOverview => 'Seitenübersicht';
 
   @override
-  String barPenSize(String size) {
-    return 'Stiftgröße $size';
-  }
-
-  @override
-  String get barPenSizeExact => 'Genaue Größe';
-
-  @override
   String get barPlanner => 'Planer';
 
   @override
@@ -192,7 +184,7 @@ class LDe extends L {
   String get barStrikethrough => 'Durchgestrichen';
 
   @override
-  String get barStudy => 'Lernen';
+  String get barStudy => 'Wiederholen';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -210,8 +202,8 @@ class LDe extends L {
       'Markiere eine Zeile als Frage oder Definition, um Karteikarten zu erstellen';
 
   @override
-  String barStudyExamCountdown(String when) {
-    return ' · Prüfung $when';
+  String barStudyDeadlineCountdown(String when) {
+    return ' · Frist $when';
   }
 
   @override
@@ -474,7 +466,7 @@ class LDe extends L {
   String get insertFlashcardItem => 'Karteikarte';
 
   @override
-  String get insertGroupBringIn => 'Einfügen';
+  String get insertGroupImport => 'Importieren';
 
   @override
   String get insertGroupLinkUp => 'Links';
@@ -506,8 +498,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Folien importiert',
-      one: '1 Folie importiert',
+      other: '$count Seiten importiert',
+      one: '1 Seite importiert',
     );
     return '$_temp0$where. Schreib mit dem Stift darauf und durchsuche ihren Text.';
   }
@@ -516,7 +508,7 @@ class LDe extends L {
   String get insertPdfOntoThisPage => ' auf diese Seite';
 
   @override
-  String get insertPdfPerSlide => 'Eine Seite je Folie';
+  String get insertPdfPerPage => 'Jede auf einer eigenen Seite';
 
   @override
   String get insertPdfPrintout => 'Ausdruck auf dieser Seite';
@@ -552,7 +544,7 @@ class LDe extends L {
   String get insertVideo => 'Video';
 
   @override
-  String get insertVideoTip => 'Eine Vorlesungsaufnahme oder irgendein Weblink';
+  String get insertVideoTip => 'Eine Aufnahme oder irgendein Weblink';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -749,7 +741,7 @@ class LDe extends L {
 
   @override
   String navLockedCannotDelete(String title) {
-    return '„$title“ ist gesperrt. Entferne zuerst den Code.';
+    return '„$title“ ist gesperrt. Entferne zuerst das Passwort.';
   }
 
   @override
@@ -786,19 +778,19 @@ class LDe extends L {
   String get navMenuPrintSection => 'Abschnitt drucken';
 
   @override
-  String get navMenuRemoveExam => 'Prüfungsdatum entfernen';
+  String get navMenuRemoveDeadline => 'Frist entfernen';
 
   @override
   String get navMenuRemoveFavourite => 'Aus den Favoriten entfernen';
 
   @override
-  String get navMenuRemovePasscode => 'Code entfernen';
+  String get navMenuRemovePasscode => 'Passwort entfernen';
 
   @override
   String get navMenuRename => 'Umbenennen';
 
   @override
-  String get navMenuSetExam => 'Prüfungsdatum setzen';
+  String get navMenuSetDeadline => 'Frist setzen';
 
   @override
   String get navMenuSortAZ => 'Nach Name sortieren';
@@ -839,7 +831,7 @@ class LDe extends L {
 
   @override
   String navPasscodeRemoved(String title) {
-    return 'Code von „$title“ entfernt.';
+    return 'Passwort von „$title“ entfernt.';
   }
 
   @override
@@ -913,10 +905,6 @@ class LDe extends L {
   String nbRemoveSharedTitle(String title) {
     return '„$title“ von diesem Gerät entfernen?';
   }
-
-  @override
-  String get nbCoreMissing =>
-      'Der OneNote-Import braucht den Rust-Kern — baue onote_core.dll (siehe rust/onote_core/INTEGRATION.md).';
 
   @override
   String get nbCreate => 'Anlegen';
@@ -1223,7 +1211,7 @@ class LDe extends L {
   String get oneNoteCloudSigningIn => 'Warten auf deinen Browser…';
 
   @override
-  String get oneNoteCloudTitle => 'Ein Notizbuch aus OneNote übernehmen';
+  String get oneNoteCloudTitle => 'Aus OneNote importieren';
 
   @override
   String get oneNoteFileBody =>
@@ -1807,7 +1795,7 @@ class LDe extends L {
   }
 
   @override
-  String get protectReadHint => 'Gib den Code ein, um sie zu lesen.';
+  String get protectReadHint => 'Gib das Passwort ein, um sie zu lesen.';
 
   @override
   String get protectBetaHeadline =>
@@ -1815,13 +1803,13 @@ class LDe extends L {
 
   @override
   String get protectBetaBody =>
-      'Wer die Dateien deines Notizbuchs öffnen kann, kann sie trotzdem lesen. Ein vergessener Code lässt sich nicht wiederherstellen.';
+      'Wer die Dateien deines Notizbuchs öffnen kann, kann sie trotzdem lesen. Ein vergessenes Passwort lässt sich nicht wiederherstellen.';
 
   @override
-  String get protectPasscode => 'Code';
+  String get protectPasscode => 'Passwort';
 
   @override
-  String get protectPasscodeAgain => 'Code wiederholen';
+  String get protectPasscodeAgain => 'Passwort wiederholen';
 
   @override
   String get protectAskAgain => 'Erneut abfragen';
@@ -1830,13 +1818,13 @@ class LDe extends L {
   String get protectLock => 'Sperren';
 
   @override
-  String get protectEnterPasscode => 'Gib einen Code ein.';
+  String get protectEnterPasscode => 'Gib ein Passwort ein.';
 
   @override
-  String get protectMismatch => 'Die Codes stimmen nicht überein.';
+  String get protectMismatch => 'Die Passwörter stimmen nicht überein.';
 
   @override
-  String get protectWrong => 'Falscher Code.';
+  String get protectWrong => 'Falsches Passwort.';
 
   @override
   String get protectPolicyAlways => 'Jedes Mal';
@@ -1956,8 +1944,7 @@ class LDe extends L {
       'Openote kann dich vor einem Termin benachrichtigen. Wähle, bei welchen Arten. Die Art errät es aus dem Namen des Termins.';
 
   @override
-  String get alertsPreset =>
-      'Mich 10 Minuten vor Lehrveranstaltungen benachrichtigen';
+  String get alertsPreset => 'Mich 10 Minuten vor Terminen benachrichtigen';
 
   @override
   String get alertsAllOff => 'Alle ausschalten';
@@ -2069,7 +2056,7 @@ class LDe extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'KI-Helfer können nichts sehen oder ändern, was einen Code hat, auch wenn es entsperrt ist. Ein Programm, das Dateien auf deinem Gerät öffnen kann, könnte es trotzdem lesen.';
+      'KI-Helfer können nichts sehen oder ändern, was ein Passwort hat, auch wenn es entsperrt ist. Ein Programm, das Dateien auf deinem Gerät öffnen kann, könnte es trotzdem lesen.';
 
   @override
   String get mcpCouldNotStart => 'KI-Zugriff konnte nicht starten.';
@@ -2352,13 +2339,13 @@ class LDe extends L {
   String get studyExportAnki => 'Nach Anki exportieren';
 
   @override
-  String get studySetExam => 'Prüfungsdatum festlegen';
+  String get studySetDeadline => 'Frist festlegen';
 
   @override
-  String get studyChangeExam => 'Prüfungsdatum ändern';
+  String get studyChangeDeadline => 'Frist ändern';
 
   @override
-  String get studyRemoveExam => 'Prüfungstermin entfernen';
+  String get studyRemoveDeadline => 'Frist entfernen';
 
   @override
   String get studyForgetSchedule => 'Zeitplan zurücksetzen';
@@ -2388,7 +2375,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyReview => 'Lernen';
+  String get studyReview => 'Wiederholen';
 
   @override
   String get studyAllCaughtUp => 'Alles erledigt.';
@@ -2405,21 +2392,21 @@ class LDe extends L {
   String get studyPracticeNote => 'Üben ändert deinen Zeitplan nicht.';
 
   @override
-  String get studyThisSection => 'Diesen Abschnitt lernen';
+  String get studyThisSection => 'Diesen Abschnitt wiederholen';
 
   @override
-  String studyExamWhen(String when) {
-    return 'Prüfung $when';
+  String studyDeadlineWhen(String when) {
+    return 'Frist $when';
   }
 
   @override
   String get studyKeepSchedule => 'Diese Karteikarten behalten ihren Zeitplan.';
 
   @override
-  String get studyExamGoodLuck => 'Alle Karteikarten gesehen. Viel Erfolg.';
+  String get studyDeadlineGoodLuck => 'Alle Karteikarten gesehen. Viel Erfolg.';
 
   @override
-  String studyExamUnseenToday(int count) {
+  String studyDeadlineUnseenToday(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -2430,7 +2417,7 @@ class LDe extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Alle $count gesehen. Lerne weiter.';
+    return 'Alle $count gesehen. Mach weiter.';
   }
 
   @override
@@ -2439,7 +2426,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyExamToday => 'Prüfung heute';
+  String get studyDeadlineToday => 'Frist heute';
 
   @override
   String get studySeen => 'Gesehen';
@@ -2450,7 +2437,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyAddExam => 'Prüfungsdatum hinzufügen';
+  String get studyAddDeadline => 'Frist hinzufügen';
 
   @override
   String studyReviewedToday(int count) {
@@ -2467,7 +2454,7 @@ class LDe extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return '$days-Tage-Serie. Lerne heute, um sie zu halten.';
+    return '$days-Tage-Serie. Wiederhole heute, um sie zu halten.';
   }
 
   @override
@@ -2477,7 +2464,7 @@ class LDe extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'In den letzten $days Tagen gelernte Karteikarten';
+    return 'In den letzten $days Tagen wiederholte Karteikarten';
   }
 
   @override
@@ -2507,8 +2494,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Karteikarten gelernt.',
-      one: '1 Karteikarte gelernt.',
+      other: '$count Karteikarten wiederholt.',
+      one: '1 Karteikarte wiederholt.',
     );
     return '$_temp0';
   }
@@ -2538,16 +2525,16 @@ class LDe extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Prüfung heute.';
+  String get studyDeadlineTodayDot => 'Frist heute.';
 
   @override
-  String studyUntilExam(String countdown) {
-    return '$countdown bis zur Prüfung.';
+  String studyUntilDeadline(String countdown) {
+    return '$countdown bis zur Frist.';
   }
 
   @override
-  String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown bis zur Prüfung · $count noch nicht gesehen.';
+  String studyUntilDeadlineUnseen(String countdown, String count) {
+    return '$countdown bis zur Frist · $count noch nicht gesehen.';
   }
 
   @override
@@ -2555,8 +2542,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Diese noch einmal lernen',
-      one: 'Diese noch einmal lernen',
+      other: 'Diese noch einmal wiederholen',
+      one: 'Diese noch einmal wiederholen',
     );
     return '$_temp0';
   }
@@ -2604,21 +2591,21 @@ class LDe extends L {
   String get studyFillBlank => 'Lücke füllen';
 
   @override
-  String studyExamMenu(String when, String countdown) {
-    return 'Prüfung $when · $countdown';
+  String studyDeadlineMenu(String when, String countdown) {
+    return 'Frist $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Prüfungstermin';
+  String get deadlineTitle => 'Frist';
 
   @override
-  String examTitleFor(String section) {
-    return 'Prüfung: $section';
+  String deadlineTitleFor(String section) {
+    return 'Frist: $section';
   }
 
   @override
-  String examRemoved(String date) {
-    return 'Prüfungsdatum entfernt ($date).';
+  String deadlineRemoved(String date) {
+    return 'Frist entfernt ($date).';
   }
 
   @override
@@ -2754,7 +2741,7 @@ class LDe extends L {
 
   @override
   String get planEmptyBody =>
-      'Prüfungstermine, Fälligkeiten, Erinnerungen und Kalendertermine erscheinen hier.';
+      'Fristen, Erinnerungen und Kalendertermine erscheinen hier.';
 
   @override
   String get planAddReminder => 'Erinnerung hinzufügen';
@@ -2769,7 +2756,7 @@ class LDe extends L {
   String get planMenuReminder => 'Erinnerung';
 
   @override
-  String get planMenuExam => 'Prüfungsdatum';
+  String get planMenuDeadline => 'Frist';
 
   @override
   String get planMenuTask => 'Fälligkeit auf dieser Seite';
@@ -2867,7 +2854,7 @@ class LDe extends L {
   String get planSnoozeHour => '1 Stunde';
 
   @override
-  String get planSnoozeEvening => '3 Stunden';
+  String get planSnooze3Hours => '3 Stunden';
 
   @override
   String get planSnoozeTomorrow => 'Morgen';
@@ -2896,7 +2883,7 @@ class LDe extends L {
 
   @override
   String get planSubscribeBody =>
-      'Füge die private Adresse deines Kalenders ein, aus deinem Stundenplan, Google Kalender, Outlook oder Apple Kalender. Sie endet meist auf .ics. Keine Anmeldung nötig.';
+      'Füge die private Adresse deines Kalenders ein, aus Google Kalender, Outlook, Apple Kalender oder einem anderen. Sie endet meist auf .ics. Keine Anmeldung nötig.';
 
   @override
   String get planReadOnlyNote =>
@@ -3069,9 +3056,6 @@ class LDe extends L {
 
   @override
   String get syncOpenFolder => 'Ordner öffnen';
-
-  @override
-  String get syncGotIt => 'Verstanden';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -3855,9 +3839,6 @@ class LDe extends L {
   String get nbmNewEmpty => 'Neues Notizbuch';
 
   @override
-  String get nbmImportFrom => 'Importieren aus';
-
-  @override
   String get nbmKeepLargest => 'Größtes';
 
   @override
@@ -3938,9 +3919,6 @@ class LDe extends L {
 
   @override
   String get nbdTidyUp => 'Aufräumen';
-
-  @override
-  String get nbdBackupsIntro => 'Openote liest diese nie zurück.';
 
   @override
   String get nbdServerHeading => 'Eigener Server';
@@ -4730,9 +4708,6 @@ class LDe extends L {
   String get colourHighlightTitle => 'Markierfarbe';
 
   @override
-  String get commonApply => 'Anwenden';
-
-  @override
   String get fontSearch => 'Schriftarten suchen';
 
   @override
@@ -4927,7 +4902,7 @@ class LDe extends L {
   String get windowNothingYet => 'Noch nichts zu zeigen.';
 
   @override
-  String get windowHasPasscode => 'Diese Seite hat einen Code.';
+  String get windowHasPasscode => 'Diese Seite hat ein Passwort.';
 
   @override
   String windowOpen(String title) {
@@ -5142,7 +5117,7 @@ class LDe extends L {
   String get importHide => 'Ausblenden';
 
   @override
-  String get importStop => 'Import stoppen';
+  String get importStop => 'Import beenden';
 
   @override
   String importPagesOf(int done, int total) {
@@ -6013,7 +5988,7 @@ class LDe extends L {
 
   @override
   String get mediaLinkBody =>
-      'Ein Link öffnet sich im Browser. Nutze ihn für eine Vorlesung auf Panopto oder YouTube.';
+      'Ein Link öffnet sich im Browser. Nutze ihn für ein Video auf YouTube oder anderswo im Netz.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6540,6 +6515,23 @@ class LDe extends L {
   String get drawShapes => 'Formen';
 
   @override
+  String get drawAutoShapes => 'Auto-Formen';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Glättet Formen beim Zeichnen. Ist es aus, halte am Ende einer Form still.';
+
+  @override
+  String get menuMakeShapes => 'In Formen umwandeln';
+
+  @override
+  String get settingsHoldForShape => 'Für eine saubere Form stillhalten';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Zeichne eine Linie, ein Rechteck oder einen Kreis und halte am Ende still.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
@@ -6736,7 +6728,7 @@ class LDe extends L {
   String get mergeTitle => 'Notizbücher zusammenführen';
 
   @override
-  String get mergeBringIn => 'Hinzunehmen';
+  String get mergeAction => 'Zusammenführen';
 
   @override
   String get mergeInto => 'In';
@@ -7099,10 +7091,10 @@ class LDe extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Eines meiner Geräte hinzufügen.';
+      'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Gerät hinzufügen.';
 
   @override
-  String get serverStudentId => 'Schülernummer';
+  String get serverMemberId => 'Mitgliedsnummer';
 
   @override
   String get serverEmail => 'E-Mail';
@@ -7185,11 +7177,11 @@ class LDe extends L {
 
   @override
   String get serverErrMemberId =>
-      'Diese Schülernummer sieht nicht richtig aus. Prüfe sie und versuche es noch einmal.';
+      'Diese Mitgliedsnummer sieht nicht richtig aus. Prüfe sie und versuche es noch einmal.';
 
   @override
   String get serverErrTaken =>
-      'Mit dieser Schülernummer ist schon jemand beigetreten. Frag deine Lehrkraft.';
+      'Mit dieser Mitgliedsnummer ist schon jemand beigetreten. Frag die Leitung deines Teams.';
 
   @override
   String get serverErrAlready =>
@@ -7334,9 +7326,6 @@ class LDe extends L {
   String get shareAskEach => 'Du lässt jede Person einzeln herein';
 
   @override
-  String get shareOpen => 'Wer den Code hat, kommt herein';
-
-  @override
   String get shareMakeCode => 'Code erstellen';
 
   @override
@@ -7348,9 +7337,6 @@ class LDe extends L {
   @override
   String get shareNewCodeTip =>
       'Erstellt einen neuen Code. Der alte funktioniert dann nicht mehr';
-
-  @override
-  String get shareMore => 'Mehr';
 
   @override
   String shareCopyLinkText(String name, String link, String code) {
@@ -7454,24 +7440,18 @@ class LDe extends L {
   String get serverSetupAbout => 'Über deinen Server';
 
   @override
-  String get serverKindJustMe => 'Nur ich';
+  String get serverKindPersonal => 'Persönlich';
 
   @override
-  String get serverKindJustMeHint =>
+  String get serverKindPersonalHint =>
       'Deine eigenen Notizbücher auf allen Geräten und die Menschen, mit denen du sie teilst';
 
   @override
-  String get serverKindSchool => 'Schule';
+  String get serverKindOrganisation => 'Organisation';
 
   @override
-  String get serverKindSchoolHint =>
-      'Klassen mit ihren Lehrkräften und Lernenden';
-
-  @override
-  String get serverKindBusiness => 'Unternehmen';
-
-  @override
-  String get serverKindBusinessHint => 'Teams und die Personen darin';
+  String get serverKindOrganisationHint =>
+      'Teams und die Personen darin. Eine Schule, ein Unternehmen, ein Verein';
 
   @override
   String get serverSetupAutoUpdate => 'Server automatisch aktualisieren';
@@ -7521,7 +7501,7 @@ class LDe extends L {
   }
 
   @override
-  String get serversAddDevice => 'Eines meiner Geräte hinzufügen';
+  String get serversAddDevice => 'Gerät hinzufügen';
 
   @override
   String get serversForget => 'Vergessen';
@@ -7545,7 +7525,7 @@ class LDe extends L {
 
   @override
   String get addDeviceBody =>
-      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin.';
+      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin. Die Notizbücher, die du angelegt hast, kommen mit.';
 
   @override
   String get addDeviceExpiry => 'Gilt einmal, 15 Minuten lang.';
@@ -7675,52 +7655,52 @@ class LDe extends L {
       'Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.';
 
   @override
-  String get classMaterial => 'Unterrichtsmaterial';
+  String get teamMaterial => 'Team-Material';
 
   @override
-  String get classMyWork => 'Meine Arbeit';
+  String get teamMyWork => 'Meine Arbeit';
 
   @override
-  String get classShared => 'Gemeinsam';
+  String get teamShared => 'Gemeinsam';
 
   @override
-  String get classStudents => 'Schüler';
+  String get teamMembers => 'Mitglieder';
 
   @override
-  String get classGroups => 'Gruppen';
+  String get teamGroups => 'Gruppen';
 
   @override
-  String get classFind => 'Suchen';
+  String get teamFind => 'Suchen';
 
   @override
-  String classWaitingFor(String name) {
+  String teamWaitingFor(String name) {
     return 'Warten auf $name';
   }
 
   @override
-  String get classWaiting => 'Warten auf Beitritt';
+  String get teamWaiting => 'Warten auf Beitritt';
 
   @override
-  String get classEnded => 'Beendet. Du kannst es weiterhin lesen.';
+  String get teamEnded => 'Beendet. Du kannst es weiterhin lesen.';
 
   @override
-  String get classViewOnly =>
-      'Du kannst es ansehen. Nur die Lehrkraft kann es ändern.';
+  String get teamViewOnly =>
+      'Du kannst es ansehen. Nur die Leitung kann es ändern.';
 
   @override
-  String get classMenu => 'Klassenmenü';
+  String get teamMenu => 'Teammenü';
 
   @override
-  String get classFoldAll => 'Alle einklappen';
+  String get teamFoldAll => 'Alle einklappen';
 
   @override
-  String get classPrevStudent => 'Vorheriger Schüler, gleiche Seite';
+  String get teamPrevMember => 'Vorheriges Mitglied, gleiche Seite';
 
   @override
-  String get classNextStudent => 'Nächster Schüler, gleiche Seite';
+  String get teamNextMember => 'Nächstes Mitglied, gleiche Seite';
 
   @override
-  String classStudentOf(int n, int total) {
+  String teamMemberOf(int n, int total) {
     return '$n von $total';
   }
 
@@ -7791,6 +7771,13 @@ class LDe extends L {
 
   @override
   String get serverBackupsHeading => 'Sicherungen';
+
+  @override
+  String get serverBackupsTitle => 'Sicherungen des Servers';
+
+  @override
+  String get serverBackupsTip =>
+      'Kopien des Servers behalten oder zu einer zurückkehren';
 
   @override
   String serverBackupNightly(String time) {
@@ -7958,6 +7945,20 @@ class LDe extends L {
       'Dieser Sicherungsschlüssel öffnet die Sicherung nicht.';
 
   @override
+  String get serverBackupRunning => 'Sicherung läuft…';
+
+  @override
+  String get serverBackupOpening =>
+      'Sicherung wird zum Wiederherstellen geöffnet. Der Server startet neu, wenn sie bereit ist…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'Die letzte Wiederherstellung hat nicht geklappt. Auf dem Server wurde nichts geändert.';
+
+  @override
+  String get serverBackupBad => 'beschädigt';
+
+  @override
   String get serverBackupLocked => 'gesperrt';
 
   @override
@@ -8072,7 +8073,7 @@ class LDe extends L {
 
   @override
   String get serverArchiveAutoKeyBody =>
-      'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
+      'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel gesperrt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
 
   @override
   String get serverOffsiteBody =>
@@ -8139,7 +8140,7 @@ class LDe extends L {
 
   @override
   String get serverOffsiteKeyBody =>
-      'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu verschlüsseln.';
+      'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel gesperrt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu sperren.';
 
   @override
   String get serverOffsiteErrUrl =>
@@ -8210,6 +8211,66 @@ class LDe extends L {
   String get serverNoNotebooks => 'Noch keine.';
 
   @override
+  String get serverRailAdmins => 'Für Admins';
+
+  @override
+  String get serverPageSignIn => 'Anmeldung';
+
+  @override
+  String get serverPageAccount => 'Konto';
+
+  @override
+  String get serverSearchNotebooks => 'Notizbücher suchen';
+
+  @override
+  String get serverSearchNone => 'Kein Notizbuch passt.';
+
+  @override
+  String get serverAddMenu => 'Hinzufügen';
+
+  @override
+  String get serverAdvancedLead =>
+      'Einstellungen, die die meisten Server nie ändern.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Geräte pro Person';
+
+  @override
+  String get serverNewTeam => 'Neues Team';
+
+  @override
+  String get serverTeamNameHint => 'Name des Teams';
+
+  @override
+  String serverTeamMade(String name) {
+    return '„$name“ erstellt';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint => 'Damit bitten Personen um Aufnahme';
+
+  @override
+  String get serverNewCollection => 'Neue Sammlung';
+
+  @override
+  String get serverCollectionNameHint => 'Name der Sammlung';
+
+  @override
+  String get serverMoveTo => 'Verschieben nach';
+
+  @override
+  String get serverNoCollection => 'Keine Sammlung';
+
+  @override
+  String get serverCollectionDelete => 'Sammlung löschen';
+
+  @override
+  String get shareFoundBy => 'Gefunden von';
+
+  @override
+  String get shareFoundByAll => 'Alle';
+
+  @override
   String get serverOnThisDevice => 'Auf diesem Gerät';
 
   @override
@@ -8248,12 +8309,6 @@ class LDe extends L {
       'Alle auf diesem Server können es sehen und beitreten';
 
   @override
-  String get shareDiscoverOpen => 'Alle auf diesem Server kommen hinein';
-
-  @override
-  String get shareDiscoverTip => 'Ändern, wie Personen beitreten';
-
-  @override
   String get serverSetupUpdatedTitle => 'Dein Server ist aktualisiert';
 
   @override
@@ -8279,13 +8334,7 @@ class LDe extends L {
   String get serverRoleAdmin => 'Admin';
 
   @override
-  String get serverRoleTeacher => 'Lehrkraft';
-
-  @override
-  String get serverRoleStudent => 'Schüler';
-
-  @override
-  String get serverRoleLead => 'Inhaber';
+  String get serverRoleLead => 'Leitung';
 
   @override
   String get serverRoleMember => 'Mitglied';
@@ -8309,11 +8358,6 @@ class LDe extends L {
 
   @override
   String get serverSignOut => 'Abmelden';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return '„$device“ abmelden?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -8340,8 +8384,7 @@ class LDe extends L {
   String get serverAskedStaff => 'Möchte als Personal beitreten';
 
   @override
-  String get serverAskedClass =>
-      'Möchte einer Klasse oder einem Team beitreten';
+  String get serverAskedTeam => 'Möchte einem Team beitreten';
 
   @override
   String get serverStaffCode => 'Beitrittscode für Personal';
@@ -8380,22 +8423,22 @@ class LDe extends L {
   String get serverChangeRole => 'Ändern';
 
   @override
-  String get serverSuspend => 'Sperren';
+  String get serverSuspend => 'Aussetzen';
 
   @override
-  String get serverResume => 'Entsperren';
+  String get serverResume => 'Fortsetzen';
 
   @override
-  String get serverSuspended => 'Gesperrt';
+  String get serverSuspended => 'Ausgesetzt';
 
   @override
   String serverSuspendTitle(String name) {
-    return '$name sperren?';
+    return '$name aussetzen?';
   }
 
   @override
   String get serverSuspendBody =>
-      'Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht.';
+      'Die Person kann sich nicht anmelden oder synchronisieren, bis du das aufhebst. Nichts von ihr wird gelöscht.';
 
   @override
   String get serverYouOwn => 'Gehört dir';
@@ -8515,7 +8558,7 @@ class LDe extends L {
 
   @override
   String get serverSignInTenantHelp =>
-      'Die Verzeichnis-ID oder Domain deiner Schule oder deines Unternehmens';
+      'Die Verzeichnis-ID oder Domain deiner Organisation';
 
   @override
   String get serverSignInClientId => 'Client-ID';
@@ -8532,7 +8575,7 @@ class LDe extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      'Mit Kommas trennen, zum Beispiel schule.example. Wer eine davon hat, kann sich anmelden und bekommt ein Konto.';
+      'Mit Kommas trennen, zum Beispiel example.org. Wer eine davon hat, kann sich anmelden und bekommt ein Konto.';
 
   @override
   String get serverSignInRequire => 'Neue Personen müssen sich so anmelden';
@@ -8584,7 +8627,7 @@ class LDe extends L {
   String get serverApprovalNotebookDelete => 'Ein Notizbuch löschen';
 
   @override
-  String get serverApprovalSpaceArchive => 'Eine Klasse archivieren';
+  String get serverApprovalSpaceArchive => 'Ein Team archivieren';
 
   @override
   String get serverApprovalBackupRestore => 'Eine Sicherung wiederherstellen';
@@ -8690,7 +8733,7 @@ class LDe extends L {
 
   @override
   String serverActSuspend(String who) {
-    return '$who hat jemanden gesperrt';
+    return '$who hat jemanden ausgesetzt';
   }
 
   @override
@@ -8834,6 +8877,59 @@ class LDe extends L {
 
   @override
   String get cfForgetToken => 'Gespeichertes Token vergessen';
+
+  @override
+  String get cfSignIn => 'Mit Cloudflare anmelden';
+
+  @override
+  String get cfSignInBody =>
+      'Melde dich im Browser bei Cloudflare an. Openote richtet den Server für dich ein und speichert nichts.';
+
+  @override
+  String get cfSignInOr => 'Oder verwende stattdessen ein API-Token';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare meldet: $said';
+  }
+
+  @override
+  String get signInPageOpen => 'Openote öffnen';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '„$name“ wird in diesem Konto schon verwendet. Es wurde nichts geändert. Versuche $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Alle ähnlichen Adressen werden in diesem Konto schon verwendet. Versuche einen anderen Namen.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Dieser Server ist nicht in diesem Cloudflare-Konto. Melde dich bei dem Konto an, in dem er eingerichtet wurde.';
+
+  @override
+  String get cfErrNoRightsSignIn =>
+      'Deine Cloudflare-Anmeldung enthält eine Berechtigung nicht, die Openote braucht. Es wurde nichts geändert.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Deine Cloudflare-Anmeldung ist abgelaufen. Melde dich erneut an.';
+
+  @override
+  String get cfStepCheckSignIn => 'Anmeldung und Konto geprüft';
+
+  @override
+  String get serverUpdatesSignIn =>
+      'Melde dich bei Cloudflare an, um diesen Server zu aktualisieren. Auf dem Server und diesem Gerät wird nichts gespeichert.';
+
+  @override
+  String get serverUpdateSignInButton => 'Mit Cloudflare aktualisieren';
+
+  @override
+  String get cfTokenForgotten =>
+      'Openote speichert kein Cloudflare-Token mehr. Das auf diesem Gerät gespeicherte wurde entfernt. Du kannst es auch in Cloudflare unter „Mein Profil“ und „API-Tokens“ löschen.';
 
   @override
   String get navIconAndColour => 'Symbol und Farbe';
@@ -9355,7 +9451,7 @@ class LDe extends L {
   String get diagramGroupComputing => 'Informatik';
 
   @override
-  String get diagramGroupScience => 'Naturwissenschaft';
+  String get diagramGroupScience => 'Naturwissenschaft und Mathe';
 
   @override
   String get diagramMindMap => 'Mindmap';
@@ -9579,6 +9675,79 @@ class LDe extends L {
       'Etwas in diesem Mermaid-Text kann nicht gelesen werden.';
 
   @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'Der Server erreicht nur die Kopien, die er dort ablegt';
+
+  @override
+  String get serverOffsiteSignIn => 'Anmelden';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Erneut anmelden';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Gib diesen Code auf $site ein, auf einem beliebigen Gerät.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Seite öffnen';
+
+  @override
+  String get serverOffsiteWaiting => 'Warten auf die Anmeldung …';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'Die Anmeldung wurde nicht abgeschlossen. Versuche es erneut.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'Dort ist kein Platz mehr für eine Kopie. Schaffe Platz und kopiere dann erneut.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'Der Server ist dort nicht mehr angemeldet. Es wird nichts kopiert.';
+
+  @override
+  String get serverOffsiteTrying =>
+      'Die Kopie wurde unterbrochen. Sie wird von selbst fortgesetzt.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Der Server wird gerade zurückgesetzt. Das kann einige Minuten dauern.';
+
+  @override
+  String get serverRollbackBack =>
+      'Seitdem entfernte Personen und Geräte haben wieder Zugriff. Prüfe sie danach.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who hat den Server auf einen früheren Zeitpunkt zurückgesetzt';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'Das Zurücksetzen auf einen früheren Zeitpunkt hat nicht geklappt';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who hat geändert, wohin der Server kopiert wird';
+  }
+
+  @override
+  String get serverActOffsiteFailed =>
+      'Eine Kopie an einen anderen Ort hat nicht geklappt';
+
+  @override
+  String get serverApprovalOffsiteOff =>
+      'Kopieren an einen anderen Ort beenden';
+
+  @override
   String get flowLineThick => 'Dick';
 
   @override
@@ -9601,4 +9770,1459 @@ class LDe extends L {
 
   @override
   String get kmFlowJoin => 'Mit einer vorhandenen Form verbinden';
+
+  @override
+  String get flowMakeCards => 'Karteikarten erstellen';
+
+  @override
+  String get flowNoCards => 'Karteikarten entfernen';
+
+  @override
+  String get diagramGroupPlans => 'Pläne';
+
+  @override
+  String get diagramGroupComparing => 'Vergleichen';
+
+  @override
+  String get diagramProcess => 'Prozess';
+
+  @override
+  String get diagramProcessWords =>
+      'Swimlanes, Schwimmbahnen, Zuständigkeiten, Ablauf, BPMN';
+
+  @override
+  String get diagramTimeline => 'Zeitstrahl';
+
+  @override
+  String get diagramTimelineWords =>
+      'Zeitleiste, Geschichte, Ereignisse, Daten, Jahre';
+
+  @override
+  String get chartGantt => 'Gantt';
+
+  @override
+  String get chartGanttWords => 'Projektplan, Zeitplan, Aufgaben, Termine';
+
+  @override
+  String get diagramCriticalPath => 'Kritischer Pfad';
+
+  @override
+  String get diagramCriticalPathWords =>
+      'CPM, PERT, Netzplan, Abhängigkeiten, längster Weg';
+
+  @override
+  String get diagramJourney => 'Journey';
+
+  @override
+  String get diagramJourneyWords =>
+      'Customer Journey, Nutzerreise, Erlebnis, Stimmung, Gefühle';
+
+  @override
+  String get diagramVenn => 'Venn';
+
+  @override
+  String get diagramVennWords =>
+      'Mengen, Überschneidung, Kreise, Gemeinsamkeiten, Schnittmenge';
+
+  @override
+  String get diagramQuadrant => 'Quadranten';
+
+  @override
+  String get diagramQuadrantWords =>
+      'Matrix, dringend wichtig, Eisenhower, Prioritäten, Aufwand Nutzen';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords =>
+      'Stärken, Schwächen, Chancen, Risiken, Analyse';
+
+  @override
+  String get swotStrengths => 'Stärken';
+
+  @override
+  String get swotWeaknesses => 'Schwächen';
+
+  @override
+  String get swotOpportunities => 'Chancen';
+
+  @override
+  String get swotThreats => 'Risiken';
+
+  @override
+  String get diagramFishbone => 'Fischgräte';
+
+  @override
+  String get diagramFishboneWords => 'Ishikawa, Ursache und Wirkung, Problem';
+
+  @override
+  String get diagramSequence => 'Sequenz';
+
+  @override
+  String get diagramSequenceWords =>
+      'UML, Nachrichten, Lebenslinie, Protokoll, Aufrufe';
+
+  @override
+  String get diagramSystem => 'System';
+
+  @override
+  String get diagramSystemWords =>
+      'Architektur, C4, Komponenten, Dienste, Cloud';
+
+  @override
+  String get diagramLogicGates => 'Logikgatter';
+
+  @override
+  String get diagramLogicGatesWords =>
+      'AND, OR, NOT, digital, boolesch, Elektronik';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => 'Branches, Commits, Merge, Versionsverwaltung';
+
+  @override
+  String get diagramCircuit => 'Stromkreis';
+
+  @override
+  String get diagramCircuitWords =>
+      'Schaltplan, Widerstand, Batterie, Lampe, Schalter, Physik';
+
+  @override
+  String get diagramForces => 'Kräfte';
+
+  @override
+  String get diagramForcesWords =>
+      'Freikörperbild, Physik, Schwerkraft, Reibung, Vektoren';
+
+  @override
+  String get diagramRays => 'Strahlengang';
+
+  @override
+  String get diagramRaysWords =>
+      'Licht, Linse, Optik, Brennpunkt, Bild, Physik';
+
+  @override
+  String get diagramEnergyLevels => 'Energieniveaus';
+
+  @override
+  String get diagramEnergyLevelsWords =>
+      'Elektronen, Atom, Photon, Emission, Spektrum, Chemie';
+
+  @override
+  String get diagramPedigree => 'Stammbaumanalyse';
+
+  @override
+  String get diagramPedigreeWords =>
+      'Genetik, Vererbung, Merkmal, Biologie, Generationen';
+
+  @override
+  String get diagramPunnett => 'Punnett';
+
+  @override
+  String get diagramPunnettWords =>
+      'Quadrat, Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie';
+
+  @override
+  String get diagramNumberLine => 'Zahlenstrahl';
+
+  @override
+  String get diagramNumberLineWords =>
+      'Mathe, Ungleichung, Intervall, ganze Zahlen';
+
+  @override
+  String get flowRun => 'Ausführen';
+
+  @override
+  String get flowRunOn => 'Bis zum Ende ausführen';
+
+  @override
+  String get flowCodeToPage => 'Zur Seite hinzufügen';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name hat noch keinen Wert';
+  }
+
+  @override
+  String get flowCantWork => 'Das lässt sich nicht berechnen';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Läuft nach $countString Schritten noch';
+  }
+
+  @override
+  String get serverCodeOpenFile => 'Gespeicherte Datei öffnen';
+
+  @override
+  String get serverCodeFileNone => 'In dieser Datei steht kein Code.';
+
+  @override
+  String get serverBackupKeyFile => 'Openote-Sicherungsschlüssel';
+
+  @override
+  String get deviceBrowser => 'Ein Browser';
+
+  @override
+  String get barPenThinner => 'Dünner';
+
+  @override
+  String get barPenThicker => 'Dicker';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Oder wähle dort, sobald dein Konto verknüpft ist, $signIn, statt den Code einzugeben.';
+  }
+
+  @override
+  String get deviceMineOther => 'Dein anderes Gerät';
+
+  @override
+  String viewerAskTitle(String what) {
+    return '„$what“ ansehen anfragen';
+  }
+
+  @override
+  String get viewerYourName => 'Dein Name';
+
+  @override
+  String viewerAsk(String owner) {
+    return '$owner fragen';
+  }
+
+  @override
+  String get viewerAskOwner => 'die Besitzerin oder den Besitzer';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Warten auf $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Die Besitzerin oder der Besitzer wurde informiert. Diese Seite öffnet das Notizbuch von selbst, sobald du hineindarfst.';
+
+  @override
+  String get viewerDeclined => 'Du wurdest nicht hineingelassen.';
+
+  @override
+  String get viewerClosed =>
+      'Dieser Link lässt sich nicht im Web öffnen. Frag die Besitzerin oder den Besitzer, oder öffne ihn in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.';
+
+  @override
+  String get viewerTryAgain => 'Noch einmal';
+
+  @override
+  String get shareWebTitle => 'Auch im Browser öffnen';
+
+  @override
+  String get shareWebOn =>
+      'Wer hineindarf, kann es im Browser lesen, aber nicht ändern.';
+
+  @override
+  String get shareWebOff => 'Aus. Nur die Openote-App öffnet es.';
+
+  @override
+  String get viewerRemember => 'Diesen Browser merken';
+
+  @override
+  String get viewerRememberHint =>
+      'Auf einem gemeinsam genutzten Computer ausgeschaltet lassen.';
+
+  @override
+  String get viewerNothing =>
+      'Für dich ist noch nichts im Web freigegeben. Frag die Besitzerin oder den Besitzer.';
+
+  @override
+  String get viewerSignInTitle => 'Anmelden, um deine Notizbücher zu lesen';
+
+  @override
+  String get serverDevicesSelfAdd => 'Erlaube, eigene Geräte hinzuzufügen';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Aus: Nur ein Admin kann eine Person auf einem neuen Gerät anmelden.';
+
+  @override
+  String get serverTogetherTitle => 'Wie arbeiten die Mitglieder zusammen?';
+
+  @override
+  String get serverApart => 'Getrennt';
+
+  @override
+  String get serverApartHint =>
+      'Mitglieder sehen nur ihre eigene Arbeit. Leitende sehen alles';
+
+  @override
+  String get serverTogether => 'Gemeinsam';
+
+  @override
+  String get serverTogetherHint =>
+      'Mitglieder sehen die Arbeit der anderen und können Links teilen';
+
+  @override
+  String get addrErrBad =>
+      'Nur Buchstaben, Ziffern und Bindestriche, mit einem Punkt zwischen den Teilen. Höchstens vier Teile.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Das kostenlose Zertifikat von Cloudflare deckt einen Teil vor der Domain ab, etwa notes.example.com. Mehr Teile brauchen ein kostenpflichtiges Zertifikat von Cloudflare. Nimm einen Teil oder richte zuerst dieses Zertifikat ein.';
+
+  @override
+  String get addrNoDomains =>
+      'Um deine eigene Domain zu nutzen, erstelle den Token mit „Cloudflare öffnen“ neu, damit er deine Domains sehen kann.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Diese Adresse wird in diesem Konto schon von etwas genutzt. Nichts wurde geändert. Versuche $address.';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '$address ist in diesem Konto bereits ein Openote-Server. Aktualisiere ihn oder gehe zurück und wähle eine andere Adresse.';
+  }
+
+  @override
+  String get addDeviceHow =>
+      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein.';
+
+  @override
+  String get addDeviceOnlyYours =>
+      'Nur für ein Gerät von dir. Lies ihn niemandem vor und schick ihn niemandem.';
+
+  @override
+  String get addDeviceWaiting => 'Warten auf das Gerät';
+
+  @override
+  String get addDeviceGone =>
+      'Dieser Code gilt nicht mehr. Er ist abgelaufen oder wurde dreimal falsch eingegeben.';
+
+  @override
+  String get addDeviceIsYours => 'Ist das dein Gerät?';
+
+  @override
+  String addDeviceActs(String server) {
+    return 'Es handelt auf „$server“ als du.';
+  }
+
+  @override
+  String addDeviceActsAdmin(String server) {
+    return 'Es handelt auf „$server“ als du, auch als Admin.';
+  }
+
+  @override
+  String get addDeviceAsked =>
+      'Hat dich jemand nach dem Code gefragt? Wähle Nicht meins.';
+
+  @override
+  String get addDeviceMine => 'Meins';
+
+  @override
+  String get addDeviceNotMine => 'Nicht meins';
+
+  @override
+  String addDeviceDone(String device) {
+    return '„$device“ gehört dir';
+  }
+
+  @override
+  String addDeviceDoneBody(String server) {
+    return 'Deine Notizbücher auf „$server“ sind unterwegs dorthin.';
+  }
+
+  @override
+  String get addDeviceOthers => 'Zu deinen anderen Servern hinzufügen';
+
+  @override
+  String get addDeviceOffered => 'Tritt bei, sobald Openote dort offen ist';
+
+  @override
+  String joinAreYou(String name) {
+    return 'Bist du $name?';
+  }
+
+  @override
+  String joinPersonsDevice(String name) {
+    return 'Gerät von $name';
+  }
+
+  @override
+  String joinActsAs(String name, String server) {
+    return 'Dieses Gerät handelt auf „$server“ als $name, mit allen Notizbüchern von $name dort.';
+  }
+
+  @override
+  String get joinSomeoneElses =>
+      'Möchtest du das Notizbuch von jemand anderem? Bitte darum, es zu teilen.';
+
+  @override
+  String joinIAm(String name) {
+    return 'Ich bin $name';
+  }
+
+  @override
+  String joinWaitTitle(String device) {
+    return 'Warten auf „$device“';
+  }
+
+  @override
+  String joinWaitBody(String device) {
+    return 'Wähle auf „$device“ Meins.';
+  }
+
+  @override
+  String joinNotYours(String device) {
+    return '„$device“ hat nicht zugestimmt. Hol dir dort einen neuen Code und versuch es noch einmal.';
+  }
+
+  @override
+  String get serverErrWrongCode =>
+      'Dieser Code hat nicht funktioniert. Prüf ihn auf deinem anderen Gerät und versuch es noch einmal.';
+
+  @override
+  String get serverErrSignedIn =>
+      'Dieses Gerät ist auf dem Server schon als jemand anderes angemeldet.';
+
+  @override
+  String get serverErrDevicesOff =>
+      'Geräte hinzufügen ist auf diesem Server aus. Frag einen Admin.';
+
+  @override
+  String get serverCodeShort =>
+      'Noch ein Zeichen. Sieht dein Code aus wie ABCD-EFGH, gib auch den Strich ein.';
+
+  @override
+  String get yourDevicesHint =>
+      'Füge eines hinzu oder entferne eines, das du nicht mehr nutzt';
+
+  @override
+  String yourDevicesAddedBy(String device) {
+    return 'hinzugefügt von $device';
+  }
+
+  @override
+  String get yourDevicesEmpty =>
+      'Deine Geräte teilen Notizbücher über einen Server. Richte einen ein oder tritt einem bei und füge dann hier deine anderen Geräte hinzu.';
+
+  @override
+  String get yourDevicesAlso => 'Auch auf deinen anderen Geräten';
+
+  @override
+  String yourDevicesOn(String devices) {
+    return 'Auf $devices';
+  }
+
+  @override
+  String yourDevicesAllow(String devices) {
+    return 'Öffne Openote auf $devices und wähle Erlauben';
+  }
+
+  @override
+  String get yourDevicesJoining => 'Beitritt läuft';
+
+  @override
+  String get yourDevicesRefused => 'Dein anderes Gerät hat Nicht jetzt gewählt';
+
+  @override
+  String get yourDevicesNotThere => 'Dein anderes Gerät ist nicht mehr dabei';
+
+  @override
+  String get yourDevicesOff =>
+      'Geräte hinzufügen ist dort aus. Frag einen Admin';
+
+  @override
+  String get yourDevicesSignedOut =>
+      'Dieses Gerät wurde abgemeldet. Füge es zuerst mit einem Code neu hinzu';
+
+  @override
+  String get yourDevicesFailed => 'Beitritt nicht möglich';
+
+  @override
+  String yourDevicesElse(String name) {
+    return 'Dieses Gerät ist dort als $name, nicht als du auf deinem anderen Gerät';
+  }
+
+  @override
+  String get yourDevicesRemove => 'Gerät entfernen';
+
+  @override
+  String yourDevicesAddTo(String server) {
+    return 'Zu „$server“ hinzufügen';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Von „$server“ abmelden';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return '„$device“ von „$server“ abmelden?';
+  }
+
+  @override
+  String yourDevicesMenu(String device) {
+    return 'Mehr für „$device“';
+  }
+
+  @override
+  String yourDevicesRemoveTitle(String device) {
+    return '„$device“ entfernen?';
+  }
+
+  @override
+  String yourDevicesRemoveBody(String servers) {
+    return 'Es wird von $servers abgemeldet und kann nirgends mehr als du beitreten.';
+  }
+
+  @override
+  String get yourDevicesRemoveNotes =>
+      'Notizen, die schon darauf sind, bleiben darauf. Wurde es gestohlen, ändere die Passwörter, die du darauf genutzt hast.';
+
+  @override
+  String yourDevicesRemoveAlso(String device) {
+    return 'Auch „$device“ entfernen, das es hinzugefügt hat';
+  }
+
+  @override
+  String yourDevicesRemoved(String device) {
+    return '„$device“ ist entfernt';
+  }
+
+  @override
+  String get yourDevicesOut => 'Abgemeldet';
+
+  @override
+  String get yourDevicesAway => 'Nicht erreichbar. Openote versucht es weiter';
+
+  @override
+  String get yourDevicesNotHere =>
+      'Dieses Gerät ist nicht dabei. Bitte den Admin, das andere abzumelden';
+
+  @override
+  String get yourDevicesHide => 'Vor meinen anderen Geräten verbergen';
+
+  @override
+  String get yourDevicesHideHint =>
+      'Ein: Sie erfahren nicht, dass du auf diesem Server bist.';
+
+  @override
+  String ownAskTitle(String device, String server) {
+    return '„$device“ zu „$server“ lassen?';
+  }
+
+  @override
+  String ownAskBody(String name) {
+    return 'Dein Gerät. Es tritt als du bei, $name.';
+  }
+
+  @override
+  String ownAskReplaces(String device) {
+    return 'Du hast dort deine Gerätegrenze erreicht, daher wird „$device“ abgemeldet. Wähle noch einmal Erlauben, wenn das in Ordnung ist.';
+  }
+
+  @override
+  String ownAskAway(String servers) {
+    return 'Openote muss zuerst bei $servers nachfragen, erreicht es aber nicht. Versuche es später noch einmal.';
+  }
+
+  @override
+  String get ownAllow => 'Erlauben';
+
+  @override
+  String ownOfferTitle(String devices, String server) {
+    return '$devices ist auch auf „$server“';
+  }
+
+  @override
+  String get ownOfferBody => 'Auch auf diesem Gerät beitreten?';
+
+  @override
+  String ownAddedTitle(String device) {
+    return '„$device“ wurde deinen Geräten hinzugefügt';
+  }
+
+  @override
+  String get ownAddedBody => 'Warst du das nicht, wähle Nicht meins.';
+
+  @override
+  String ownJoinedTitle(String server) {
+    return 'Dieses Gerät ist „$server“ beigetreten';
+  }
+
+  @override
+  String deviceLineYours(String a, String b) {
+    return '„$a“ und „$b“ gehören beide dir';
+  }
+
+  @override
+  String deviceLineAsking(String a, String b) {
+    return '„$a“ und „$b“, noch nicht beide deine';
+  }
+
+  @override
+  String get yourDevice => 'Dein Gerät';
+
+  @override
+  String get handoutSectionName => 'Unterlagen';
+
+  @override
+  String get navMenuHandOut => 'Austeilen';
+
+  @override
+  String get handoutTitle => 'Diese Seite austeilen';
+
+  @override
+  String get handoutWho => 'Wer eine Kopie bekommt';
+
+  @override
+  String get handoutEveryone => 'Alle im Team';
+
+  @override
+  String get handoutChosen => 'Ausgewählte Mitglieder';
+
+  @override
+  String get handoutHandIn => 'Mitglieder können es abgeben';
+
+  @override
+  String get handoutLock => 'Eine Kopie nach der Abgabe sperren';
+
+  @override
+  String get handoutDone =>
+      'Ausgeteilt. Das Gerät jedes Mitglieds holt seine eigene Kopie.';
+
+  @override
+  String get navMenuHandIn => 'Abgeben';
+
+  @override
+  String get handoutsHeading => 'Ausgeteiltes';
+
+  @override
+  String get handoutStateWaiting => 'Wartet auf ihr Gerät';
+
+  @override
+  String get handoutStateNotStarted => 'Nicht begonnen';
+
+  @override
+  String get handoutStateWorking => 'In Arbeit';
+
+  @override
+  String get handoutStateHandedIn => 'Abgegeben';
+
+  @override
+  String get handoutStateChanged => 'Seit der Abgabe geändert';
+
+  @override
+  String get handoutStateReturned => 'Zurückgegeben';
+
+  @override
+  String get handoutReturn => 'Zurückgeben';
+
+  @override
+  String get handoutUpdateCopies => 'Kopien aktualisieren';
+
+  @override
+  String get handoutStop => 'Nicht mehr austeilen';
+
+  @override
+  String get handoutUpdateNote =>
+      'Nur Mitglieder, die noch nicht begonnen haben, bekommen die neue Version.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done von $total abgegeben';
+  }
+
+  @override
+  String get serverSignInOrgs => 'Organisationen, die per Anmeldung beitreten';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Melde dich mit Microsoft an, um deine eigene Organisation hinzuzufügen, oder tippe Verzeichnis-IDs ein, eine pro Zeile, auf Wunsch mit Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.';
+
+  @override
+  String get serverSignInOrgsSave => 'Organisationen speichern';
+
+  @override
+  String get serverSignInOrgsAdd => 'Meine Organisation hinzufügen';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'An die anderen Admins zur Freigabe gesendet.';
+
+  @override
+  String get viewerOpenApp => 'In Openote öffnen';
+
+  @override
+  String get viewerGetApp => 'Openote herunterladen';
+
+  @override
+  String get serverNoViewer =>
+      'Dieser Server kann Notizbücher noch nicht im Browser anzeigen.';
+
+  @override
+  String get serverAddViewer => 'Browser-Ansicht hinzufügen';
+
+  @override
+  String get serverAddViewerTip =>
+      'Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben.';
+
+  @override
+  String get handoutReview => 'Ansehen';
+
+  @override
+  String get handoutAfterHandIn => 'nach der Abgabe';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Diese Kopie ist noch nicht auf diesem Gerät.';
+
+  @override
+  String get handoutNothingLater =>
+      'Seit der Abgabe wurde nichts hinzugefügt oder geändert.';
+
+  @override
+  String get handoutAdded => 'Neu';
+
+  @override
+  String get handoutEdited => 'Geändert';
+
+  @override
+  String get handoutShowOnPage => 'Auf der Seite zeigen';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen warten auf Aufnahme',
+      one: '1 Person wartet auf Aufnahme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ansehen';
+
+  @override
+  String get handoutLateMark => 'Nach der Abgabe';
+
+  @override
+  String get handoutEditedLate => 'Nach der Abgabe geändert';
+
+  @override
+  String get handoutWasLabel => 'Abgegeben';
+
+  @override
+  String get handoutNowLabel => 'Jetzt';
+
+  @override
+  String get handoutNowGone => 'Nicht mehr auf der Seite';
+
+  @override
+  String get serverSignInOrganisation => 'Mit deiner Organisation anmelden';
+
+  @override
+  String get serverSignInCustomTitle => 'Die Anmeldung deiner Organisation';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Für Okta, Keycloak, eine Hochschule oder jede andere OpenID-Connect-Anmeldung. Wer sie betreut, trägt Openote dort als öffentlichen Client mit PKCE und der Weiterleitungsadresse http://localhost (beliebiger Port) ein. Personen mit den unten genannten Domains treten als Mitglieder bei, sobald sie sich anmelden.';
+
+  @override
+  String get serverSignInIssuer => 'Anmeldeadresse';
+
+  @override
+  String get serverSignInCustomSave => 'Anmeldung der Organisation speichern';
+
+  @override
+  String get serverSignInCustomClient => 'Für Openote registrierte Client-ID';
+
+  @override
+  String get serverSignInCustomDomains =>
+      'E-Mail-Domains, die beitreten dürfen';
+
+  @override
+  String get shareCopyCode => 'Code kopieren';
+
+  @override
+  String get shareCopyLink => 'Link kopieren';
+
+  @override
+  String get shareCopyInvite => 'Einladung kopieren';
+
+  @override
+  String get shareMoreTip => 'Weitere Möglichkeiten zum Teilen';
+
+  @override
+  String get shareCodeCopied => 'Code kopiert';
+
+  @override
+  String get shareInviteCopied => 'Einladung kopiert';
+
+  @override
+  String get shareWebOnOpen =>
+      'Alle mit dem Link können es im Browser lesen. Ändern können sie es nicht.';
+
+  @override
+  String get partBox => 'Kasten';
+
+  @override
+  String get partRounded => 'Abgerundeter Kasten';
+
+  @override
+  String get partCircle => 'Kreis';
+
+  @override
+  String get partDiamond => 'Raute';
+
+  @override
+  String get partCell => 'Zelle';
+
+  @override
+  String get partBattery => 'Batterie';
+
+  @override
+  String get partAc => 'Wechselstromquelle';
+
+  @override
+  String get partSwitchOpen => 'Offener Schalter';
+
+  @override
+  String get partSwitchClosed => 'Geschlossener Schalter';
+
+  @override
+  String get partResistor => 'Widerstand';
+
+  @override
+  String get partResistorZigzag => 'Widerstand (Zickzack)';
+
+  @override
+  String get partVariableResistor => 'Regelbarer Widerstand';
+
+  @override
+  String get partThermistor => 'Thermistor';
+
+  @override
+  String get partLdr => 'Fotowiderstand';
+
+  @override
+  String get partLamp => 'Lampe';
+
+  @override
+  String get partDiode => 'Diode';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Kondensator';
+
+  @override
+  String get partInductor => 'Spule';
+
+  @override
+  String get partFuse => 'Sicherung';
+
+  @override
+  String get partMotor => 'Motor';
+
+  @override
+  String get partAmmeter => 'Amperemeter';
+
+  @override
+  String get partVoltmeter => 'Voltmeter';
+
+  @override
+  String get partGround => 'Erdung';
+
+  @override
+  String get partJunction => 'Knotenpunkt';
+
+  @override
+  String get partAnd => 'UND';
+
+  @override
+  String get partOr => 'ODER';
+
+  @override
+  String get partNot => 'NICHT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Sammellinse';
+
+  @override
+  String get partConcaveLens => 'Zerstreuungslinse';
+
+  @override
+  String get partConcaveMirror => 'Hohlspiegel';
+
+  @override
+  String get partConvexMirror => 'Wölbspiegel';
+
+  @override
+  String get partPlaneMirror => 'Ebener Spiegel';
+
+  @override
+  String get partMale => 'Männlich';
+
+  @override
+  String get partMaleCarrier => 'Männlich, Überträger';
+
+  @override
+  String get partMaleHas => 'Männlich, betroffen';
+
+  @override
+  String get partFemale => 'Weiblich';
+
+  @override
+  String get partFemaleCarrier => 'Weiblich, Überträgerin';
+
+  @override
+  String get partFemaleHas => 'Weiblich, betroffen';
+
+  @override
+  String get partPointIn => 'Eingeschlossen';
+
+  @override
+  String get partPointOut => 'Nicht eingeschlossen';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Start';
+
+  @override
+  String get partStateEnd => 'Ende';
+
+  @override
+  String get partPerson => 'Person';
+
+  @override
+  String get partComputer => 'Desktop-PC';
+
+  @override
+  String get partLaptop => 'Laptop';
+
+  @override
+  String get partPhone => 'Telefon';
+
+  @override
+  String get partPrinter => 'Drucker';
+
+  @override
+  String get partServer => 'Server';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Cloud';
+
+  @override
+  String get flowTurn => 'Drehen';
+
+  @override
+  String get flowMoveAll => 'Ganzes Diagramm verschieben';
+
+  @override
+  String get logicTable => 'Wahrheitstabelle';
+
+  @override
+  String get chartAxisUp => 'Vertikale Achse';
+
+  @override
+  String get chartAxisAcross => 'Horizontale Achse';
+
+  @override
+  String get serverRecoverUse => 'Wiederherstellungscode verwenden';
+
+  @override
+  String get serverRecoverBody =>
+      'Kommen Sie wieder auf einen Server, wenn kein Gerät mehr hineinkommt. Openote meldet dieses Gerät an und der Server gibt Ihnen einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.';
+
+  @override
+  String get serverRecoverGo => 'Wieder hineinkommen';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Dieser neue Wiederherstellungscode ersetzt den alten. Der alte funktioniert nicht mehr. Bewahren Sie ihn sicher und nicht auf diesem Gerät auf.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Dieser Wiederherstellungscode stimmt nicht. Prüfen Sie jedes Zeichen.';
+
+  @override
+  String get serverNotFinished => 'Nicht fertig';
+
+  @override
+  String get serverContinue => 'Fortsetzen';
+
+  @override
+  String get serverNotFinishedRemove => 'Entfernen';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Diesen Server aus der Liste entfernen?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Was in Ihrem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
+
+  @override
+  String get markingTitle => 'Bewerten';
+
+  @override
+  String get markingFull => 'Voll';
+
+  @override
+  String get markingHalf => 'Halb';
+
+  @override
+  String get markingNone => 'Keine';
+
+  @override
+  String get markingTotal => 'Gesamt';
+
+  @override
+  String get markingSend => 'Senden';
+
+  @override
+  String get markingSent => 'Gesendet';
+
+  @override
+  String get markingDraft => 'Entwurf';
+
+  @override
+  String get markingEmpty =>
+      'Noch kein Feld auf dieser Seite hat eine Punktzahl.';
+
+  @override
+  String get markingQuestion => 'Frage';
+
+  @override
+  String get markingOutOf => 'von';
+
+  @override
+  String get markingMarks => 'Punkte';
+
+  @override
+  String get markingWorth => 'Punktzahl';
+
+  @override
+  String get markingWorthRemove => 'Punktzahl entfernen';
+
+  @override
+  String get markingSendAll => 'Alle senden';
+
+  @override
+  String get markingBack => 'Ihre Punkte und Rückmeldungen sind da';
+
+  @override
+  String get markingNotSent => 'Noch nicht gesendet';
+
+  @override
+  String get markingShow => 'Anzeigen';
+
+  @override
+  String get feedbackTitle => 'Rückmeldung';
+
+  @override
+  String get feedbackEmpty => 'Noch keine Rückmeldung auf dieser Seite.';
+
+  @override
+  String get feedbackNote => 'Notiz';
+
+  @override
+  String get feedbackAdd => 'Hinzufügen';
+
+  @override
+  String get feedbackWords => 'Wörter';
+
+  @override
+  String get feedbackInstead => 'Stattdessen';
+
+  @override
+  String get feedbackUse => 'Übernehmen';
+
+  @override
+  String get feedbackUsed => 'Übernommen';
+
+  @override
+  String get feedbackOpen => 'Offen';
+
+  @override
+  String get feedbackResubmit => 'Erneut einreichen';
+
+  @override
+  String get decisionPending => 'Ausstehend';
+
+  @override
+  String get decisionApproved => 'Genehmigt';
+
+  @override
+  String get decisionChanges => 'Änderungen nötig';
+
+  @override
+  String get decisionRejected => 'Abgelehnt';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'So angezeigt, wie abgegeben. Hier nicht änderbar.';
+
+  @override
+  String get markingNext => 'Weiter';
+
+  @override
+  String get markingOf => 'von';
+
+  @override
+  String get feedbackDone => 'Erledigt';
+
+  @override
+  String get markingWaiting => 'Wartet auf Senden';
+
+  @override
+  String get viewerMissingTitle =>
+      'Die Browser-Ansicht konnte nicht geladen werden';
+
+  @override
+  String get viewerMissingBody =>
+      'Ohne sie lassen sich Freigabe-Links nicht im Browser öffnen. Du kannst sie später unter Server hinzufügen. Ohne fortfahren?';
+
+  @override
+  String get viewerMissingGoOn => 'Ohne fortfahren';
+
+  @override
+  String get cfSignOut => 'Abmelden';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.';
+
+  @override
+  String get serverErrBroken =>
+      'Der Server hatte ein Problem und hat nicht richtig geantwortet. Versuche es später noch einmal.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Details: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'Der Server konnte nicht nach einer neueren Version suchen.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Dieser Server hat noch keinen Web-Viewer, daher öffnen sich diese Links nur in Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return '„$what“ öffnen';
+  }
+
+  @override
+  String get viewerOpen => 'Öffnen';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen haben es im Browser geöffnet',
+      one: '1 Person hat es im Browser geöffnet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNoLink => 'Noch kein Link';
+
+  @override
+  String get shareMakeLink => 'Link erstellen';
+
+  @override
+  String get shareAnyoneWithLink => 'Alle mit dem Link können';
+
+  @override
+  String get shareMoreOptions => 'Mehr Optionen';
+
+  @override
+  String get shareFewerOptions => 'Weniger Optionen';
+
+  @override
+  String get shareReadOut => 'Code zum Vorlesen';
+
+  @override
+  String get shareAddPeople => 'Personen nach Name oder E-Mail hinzufügen';
+
+  @override
+  String get shareFindNone =>
+      'Niemand auf diesem Server passt. Mit dem Link können sie beitreten.';
+
+  @override
+  String get shareAdd => 'Hinzufügen';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name hinzugefügt';
+  }
+
+  @override
+  String get serverNewShared => 'Neu';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Geteilt von $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Dieser Server braucht ein Update, bevor er Personen finden kann. Aktualisiere ihn unter Server.';
+
+  @override
+  String get shareAddAs => 'Hinzufügen als';
+
+  @override
+  String get arrowManyToMany => 'Viele zu viele';
+
+  @override
+  String get arrowExactlyOne => 'Genau eins';
+
+  @override
+  String get arrowZeroOrOne => 'Null oder eins';
+
+  @override
+  String get arrowOneOrMany => 'Eins oder viele';
+
+  @override
+  String get arrowZeroOrMany => 'Null oder viele';
+
+  @override
+  String get arrowStart => 'Anfang';
+
+  @override
+  String get arrowEnd => 'Ende';
+
+  @override
+  String get arrowSwap => 'Enden tauschen';
+
+  @override
+  String get arrowInheritance => 'Vererbung';
+
+  @override
+  String get arrowRealisation => 'Realisierung';
+
+  @override
+  String get arrowAssociation => 'Assoziation';
+
+  @override
+  String get arrowDirected => 'Gerichtete Assoziation';
+
+  @override
+  String get arrowDependency => 'Abhängigkeit';
+
+  @override
+  String get arrowAggregation => 'Aggregation';
+
+  @override
+  String get arrowComposition => 'Komposition';
+
+  @override
+  String get arrowCall => 'Aufruf';
+
+  @override
+  String get arrowSignal => 'Signal';
+
+  @override
+  String get arrowReply => 'Antwort';
+
+  @override
+  String get arrowLost => 'Verlorene Nachricht';
+
+  @override
+  String get arrowMessage => 'Nachricht';
+
+  @override
+  String get arrowDot => 'Punkt';
+
+  @override
+  String get partPointOn => 'Geht immer weiter';
+
+  @override
+  String get numberLineStep => 'Schritt';
+
+  @override
+  String get layoutStartWith => 'Beginnen mit';
+
+  @override
+  String get layoutBlank => 'Leer';
+
+  @override
+  String get layoutBlankLine => 'Ein leerer Abschnitt';
+
+  @override
+  String get layoutClass => 'Klasse';
+
+  @override
+  String get layoutProject => 'Projekt';
+
+  @override
+  String get layoutSecLessons => 'Lektionen';
+
+  @override
+  String get layoutSecHomework => 'Hausaufgaben';
+
+  @override
+  String get layoutSecRevision => 'Wiederholung';
+
+  @override
+  String get layoutSecNotes => 'Notizen';
+
+  @override
+  String get layoutSecTasks => 'Aufgaben';
+
+  @override
+  String get layoutSecDecisions => 'Entscheidungen';
+
+  @override
+  String get layoutClassTeamLine =>
+      'Jedes Mitglied hat seine eigene Meine Arbeit';
+
+  @override
+  String get layoutProjectTeamLine => 'Alle arbeiten gemeinsam';
+
+  @override
+  String get layoutBlankTeamLine => 'Wie auf diesem Server üblich';
+
+  @override
+  String get classFoundTitle => 'Klassennotizbuch';
+
+  @override
+  String get classFoundParts =>
+      'Gefunden: Inhaltsbibliothek · Zusammenarbeitsbereich · nur Lehrkräfte';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Schülerordner',
+      one: '1 Schülerordner',
+      zero: 'Keine Schülerordner',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Es kommt als ein Notizbuch. Schülerordner bleiben Gruppen.';
+
+  @override
+  String get teamLeadsOnly => 'Nur Leitung';
+
+  @override
+  String get sendClassTitle => 'An ein Team senden';
+
+  @override
+  String get sendClassTeam => 'Team';
+
+  @override
+  String get sendClassNotJoined => 'Noch nicht beigetreten';
+
+  @override
+  String get sendClassSend => 'Senden';
+
+  @override
+  String get sendClassWorking => 'Wird gesendet';
+
+  @override
+  String get sendClassDone => 'Gesendet';
+
+  @override
+  String get sendClassStopped => 'Gestoppt. Zum Fortfahren erneut senden.';
+
+  @override
+  String get sendClassNote =>
+      'Nur die Person selbst und die Leitung sehen ihre Arbeit.';
+
+  @override
+  String get layoutSaveTitle => 'Als Vorlage speichern';
+
+  @override
+  String get layoutForEveryone => 'Für alle';
+
+  @override
+  String get layoutNameHint => 'Name der Vorlage';
+
+  @override
+  String get layoutSaveButton => 'Speichern';
+
+  @override
+  String get rayMeasures => 'Maße';
+
+  @override
+  String get rayReal => 'Reell';
+
+  @override
+  String get rayVirtual => 'Virtuell';
+
+  @override
+  String get panelMove => 'Verschieben';
+
+  @override
+  String get panelEdgeLeft => 'Links';
+
+  @override
+  String get panelEdgeRight => 'Rechts';
+
+  @override
+  String get panelEdgeBottom => 'Unten';
+
+  @override
+  String get viewerZoomIn => 'Vergrößern';
+
+  @override
+  String get viewerZoomOut => 'Verkleinern';
+
+  @override
+  String get viewerPrevious => 'Vorherige';
 }

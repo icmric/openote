@@ -6,12 +6,29 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
-- **Flowcharts.** *Insert, Flowchart* puts down the first shape. Press the +
-  beside a shape for the next one, already joined, or pull the + onto another
-  shape to join the two. Arrows follow when a shape moves. There are eight
-  shapes, each with its own colour that you can change, words on arrows, and
-  Alt+arrow to draw from the keyboard. PDF export draws the chart, and Markdown export writes it as
-  Mermaid. Two people can draw in one chart at once.
+- **Diagrams.** *Insert, Diagram* has flowcharts, mind maps, databases,
+  timelines, Gantt charts, circuits and more, and charts of numbers that follow
+  a table as you type in it. Press the + beside a shape for the next one,
+  already joined. Arrows follow when a shape moves, and Ctrl with the arrow keys
+  draws one without the mouse. Two people can draw in one diagram at once. Move a lens and
+  its rays follow, with distances and angles if you want them, drag a point along a number line, and a critical path finds
+  itself. Databases, classes and sequences have arrows of their own. Pull the end of a bar or a
+  point on a chart to change its number.
+- **Step through, run and study a diagram.** Go through it one step at a time,
+  work out the sums in a flowchart and copy it as Python, or make flashcards
+  that ask for the words in the diagram itself. Logic gates can be played with:
+  turn an input on and see what lights up, with the truth table.
+- **An AI helper can see its diagrams.** A picture comes back with each one it
+  makes or tidies, and it can ask for one of any diagram or chart on a page.
+- **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
+  canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
+  right-click menu writes PNG, SVG, PDF, draw.io, Excalidraw, Obsidian and Mermaid.
+- **Draw a rough shape and hold still for a neat one.** Lines, arrows, circles,
+  ovals, boxes, triangles, diamonds and shapes of up to eight sides, in the
+  colour and size you drew them. Keep holding and pull to change the size.
+  Beside a diagram, a box or an arrow becomes a real part of it. *Auto shapes*
+  on the Draw tab does it without holding, and *Make shapes* in the right-click
+  menu does it to drawings already there. Undo gives your drawing back.
 - **LSL in code cells** ([#114](https://github.com/icmric/openote/issues/114)).
   Second Life's scripting language is at the end of the common languages.
   Keywords and events, types, built-in `ll` functions and constants such as
@@ -41,6 +58,9 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- **A shorter right-click menu.** Copy, cut, duplicate, front, back, pin and
+  delete are one row of icons at the top, and the rest is only what that box
+  can do.
 - **A much smaller download.** Windows plays video through its own engine
   (Media Foundation) and macOS through AVFoundation, so the 48 MB libmpv
   player no longer ships beside the app; the installer removes the old copy.
@@ -54,6 +74,9 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+- **Zooming with a touchpad stays on the cursor.** On Windows a pinch also slid
+  the page, further the more it zoomed. What is under the cursor now stays there,
+  near the end of a page and on a page smaller than the window too.
 - **Code cells colour HTML, CSS, Python docstrings and SQL properly.** HTML
   tags, attributes and comments are coloured, the words between tags stay
   plain (an apostrophe no longer colours the rest of the line), and a

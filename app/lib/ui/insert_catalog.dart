@@ -42,7 +42,6 @@ import '../model/diagram_kinds.dart';
 import '../state/chart_ops.dart';
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -68,12 +67,13 @@ import 'media_link_dialog.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'advanced_details.dart';
+import 'page_list.dart';
 
 /// Put one thing on the page. [at] is the top-left the block should take.
 typedef InsertRun = Future<void> Function(
     BuildContext context, AppState app, Offset at);
 
-/// One thing a student can add.
+/// One thing a person can add.
 class InsertItem {
   const InsertItem({
     required this.id,
@@ -82,7 +82,6 @@ class InsertItem {
     required this.size,
     required this.run,
     this.tooltip,
-    this.opensPicker = false,
     this.showLabel = true,
     this.onMenu = true,
     this.onRibbon = true,
@@ -115,9 +114,6 @@ class InsertItem {
   /// a ribbon press centres it on the view, a right-click puts its corner
   /// under the pointer.
   final Size size;
-
-  /// A dialog or a file picker follows, so the label ends in an ellipsis.
-  final bool opensPicker;
 
   /// **Does the ribbon print the word, or is the icon enough?**
   ///
@@ -194,10 +190,6 @@ class InsertItem {
   final String Function(L)? tooltip;
 
   final InsertRun run;
-
-  /// The label as it is written in a menu, where an ellipsis is the
-  /// convention for "something else opens".
-  String menuLabel(L l) => opensPicker ? '${label(l)}…' : label(l);
 }
 
 /// A named run of items. The title is shown as a column head in the menu and
@@ -324,7 +316,7 @@ List<InsertItem> get kMenuItemsAndExtras => [
 /// The catalog.
 ///
 /// Three groups, because three is the number of genuinely different things a
-/// student is doing: making something to fill in, bringing something in from
+/// person is doing: making something to fill in, bringing something in from
 /// elsewhere, and pointing at something that already exists.
 final List<InsertGroup> kInsertGroups = [
   InsertGroup(title: (l) => l.insertGroupWrite, items: [
@@ -352,7 +344,6 @@ final List<InsertGroup> kInsertGroups = [
           icon: Icons.grid_on_outlined,
           label: (l) => l.insertTableFromFile,
           tooltip: (l) => l.insertTableFromFileTip,
-          opensPicker: true,
           size: const Size(360, 80),
           run: insertTableFromPickedFile,
         ),
@@ -429,14 +420,13 @@ final List<InsertGroup> kInsertGroups = [
       },
     ),
   ]),
-  InsertGroup(title: (l) => l.insertGroupBringIn, items: [
+  InsertGroup(title: (l) => l.insertGroupImport, items: [
     InsertItem(
       id: 'image',
       needs: Capability.localFiles,
       icon: Icons.image_outlined,
       // "Picture", not "Image": one is a word a student uses.
       label: (l) => l.insertPicture,
-      opensPicker: true,
       size: const Size(320, 240),
       run: insertPickedImage,
     ),
@@ -445,7 +435,6 @@ final List<InsertGroup> kInsertGroups = [
       needs: Capability.localFiles,
       icon: Icons.picture_as_pdf_outlined,
       label: (l) => l.insertPdfSlides,
-      opensPicker: true,
       size: Size.zero, // it lays itself out down the page
       selfInMenu: false,
       extras: [
@@ -454,7 +443,6 @@ final List<InsertGroup> kInsertGroups = [
       needs: Capability.localFiles,
           icon: Icons.vertical_align_bottom,
           label: (l) => l.insertPdfPrintout,
-          opensPicker: true,
           size: Size.zero,
           run: (c, a, at) =>
               importPdfWithProgress(c, a, placement: PdfPlacement.currentPage),
@@ -463,8 +451,7 @@ final List<InsertGroup> kInsertGroups = [
           id: 'pdf-pages',
       needs: Capability.localFiles,
           icon: Icons.auto_stories_outlined,
-          label: (l) => l.insertPdfPerSlide,
-          opensPicker: true,
+          label: (l) => l.insertPdfPerPage,
           size: Size.zero,
           run: (c, a, at) =>
               importPdfWithProgress(c, a, placement: PdfPlacement.pagePerSlide),
@@ -475,7 +462,6 @@ final List<InsertGroup> kInsertGroups = [
           icon: Icons.branding_watermark_outlined,
           label: (l) => l.insertPdfAsCard,
           tooltip: (l) => l.insertPdfAsCardTip,
-          opensPicker: true,
           size: Size.zero,
           run: (c, a, at) =>
               importPdfWithProgress(c, a, placement: PdfPlacement.card),
@@ -490,7 +476,6 @@ final List<InsertGroup> kInsertGroups = [
       icon: Icons.play_circle_outline,
       label: (l) => l.insertVideo,
       tooltip: (l) => l.insertVideoTip,
-      opensPicker: true,
       size: const Size(340, 56),
       run: insertVideoOrLink,
     ),
@@ -499,7 +484,6 @@ final List<InsertGroup> kInsertGroups = [
       needs: Capability.localFiles,
       icon: Icons.attach_file,
       label: (l) => l.insertFile,
-      opensPicker: true,
       size: const Size(280, 48),
       run: insertPickedFile,
     ),
@@ -521,7 +505,6 @@ final List<InsertGroup> kInsertGroups = [
       label: (l) => l.insertPageLink,
       // Home has it, beside the marks: a link is something words have.
       onRibbon: false,
-      opensPicker: true,
       size: const Size(240, 40),
       run: insertPageLink,
     ),
@@ -529,7 +512,6 @@ final List<InsertGroup> kInsertGroups = [
       id: 'portal',
       icon: Icons.picture_in_picture_alt_outlined,
       label: (l) => l.insertPageWindow,
-      opensPicker: true,
       size: const Size(380, 260),
       run: (context, app, at) => showInsertPortalDialog(context, app, at),
     ),
@@ -811,10 +793,7 @@ Future<void> copyVideoIntoNotebook(BuildContext context, AppState app, Offset at
 /// canvas — is still the only sensible one.
 Future<void> insertPageLink(
     BuildContext context, AppState app, Offset at) async {
-  final pages = [
-    for (final p in app.pages)
-      if (p.id != app.pageId) (id: p.id, title: p.title)
-  ];
+  final pages = pageChoices(app);
 
   final ae = app.activeEditor;
   if (ae != null && app.canFormatText) {
@@ -832,25 +811,8 @@ Future<void> insertPageLink(
     _say(context, L.of(context).insertNoOtherPages);
     return;
   }
-  final choice = await showOnoteDialog<String>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(L.of(ctx).insertLinkToPage),
-      children: [
-        for (final p in pages)
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, p.id),
-            child: Row(children: [
-              const Icon(Icons.description_outlined, size: 16),
-              const SizedBox(width: 8),
-              Flexible(child: Text(p.title, overflow: TextOverflow.ellipsis)),
-            ]),
-          ),
-      ],
-    ),
-  );
-  if (choice == null) return;
-  app.insertPageLink(choice);
+  final choice = await showPagePicker(context, pages);
+  if (choice != null) app.insertPageLink(choice.id);
 }
 
 /// Import a PDF, with progress.

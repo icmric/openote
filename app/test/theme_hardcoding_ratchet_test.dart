@@ -92,4 +92,26 @@ void main() {
         reason: 'These files improved. Lower their baseline to the numbers '
             'below, so the gain cannot be lost:\n${better.join('\n')}');
   });
+
+  // The raw red and green are the light theme's: on a dark surface they are
+  // too dim to read (style guide §3.5).
+  test('red and green come from the theme, except under white words', () {
+    final raw = RegExp(r'OnoteColors\.(danger|success)\b');
+    final fill = RegExp(r'backgroundColor:\s*OnoteColors\.danger\b');
+    // A colour a person picks, and a badge with white figures on it.
+    const allowed = {'color_picker.dart', 'count_badge.dart'};
+    final found = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final path = f.path.replaceAll(r'\', '/');
+      if (path.startsWith('lib/theme/') ||
+          allowed.contains(path.split('/').last)) {
+        continue;
+      }
+      final src = f.readAsStringSync().replaceAll(fill, '');
+      if (raw.hasMatch(src)) found.add(path);
+    }
+    expect(found, isEmpty,
+        reason: 'Use context.surfaces.danger or .success.');
+  });
 }

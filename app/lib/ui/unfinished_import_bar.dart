@@ -36,6 +36,7 @@ import '../l10n/labels.dart';
 import '../onenote/graph_auth.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import 'onote_dialog.dart';
 
 class UnfinishedImportBar extends StatelessWidget {
   const UnfinishedImportBar({super.key, required this.app});
@@ -148,10 +149,7 @@ class _Running extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
                 horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
             child: Row(children: [
-              const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2)),
+              const WorkingRing(size: 14),
               const SizedBox(width: OnoteSpace.x3),
               Expanded(
                 child: Text(

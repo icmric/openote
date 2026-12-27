@@ -15,28 +15,39 @@ import 'package:flutter/services.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show graphProblemIn;
+import '../l10n/planner_words.dart';
+import '../onenote/graph_auth.dart' show GraphAuthException;
 import '../state/app_state.dart';
+import '../state/own_devices_state.dart' show OwnDevicesState;
+import '../sync/device_code.dart';
+import '../sync/device_pairing.dart' show DeviceAnswer, OldDevice;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_wire.dart' show codeDigitsPass, normaliseCode, serverOrigin;
-import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
+import 'device_line.dart';
 import 'onote_dialog.dart';
+import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
 import 'server_tile.dart';
-import 'servers_dialog.dart' show forgetServer;
+import 'servers_dialog.dart' show ServerErrorNote;
 import 'toast.dart';
 
 Future<void> showJoinServerDialog(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger, String? address, String? code}) async {
+    {ScaffoldMessengerState? messenger,
+    String? address,
+    String? code,
+    String? token}) async {
   final m = messenger ?? ScaffoldMessenger.of(context);
   final l = L.of(context);
   final r = await showOnoteDialog<JoinServerResult>(
     context: context,
     builder: (_) =>
-        JoinServerDialog(app: app, startAddress: address, startCode: code),
+        JoinServerDialog(
+            app: app, startAddress: address, startCode: code, startToken: token),
   );
   if (r == null) return;
   void say(JoinState s) {
@@ -71,14 +82,20 @@ typedef JoinServerResult = ({
   ServerAccount? opened
 });
 
-/// The join code box as it is typed: capitals always, the hyphen after the
-/// fourth character added by itself, and nothing but letters and numbers let
-/// in (spaces, hyphens and other marks are dropped). A whole copied invite is
-/// left alone, so the paste handler can split it into the address and code.
+/// The join code box as it is typed: capitals always, nothing but letters and
+/// numbers let in, and the code's own spacing added by itself. A whole copied
+/// invite is left alone, so the paste handler can split it into the address
+/// and code.
 ///
-/// More than eight characters, or a letter or number no code uses (I, L, O,
-/// 0, 1), are kept as typed so the person can see them; [joinCodeProblem]
-/// names them and the Next button stays off.
+/// Three shapes: digits `482 9167`; a device's code `K7Q-4XH-9TP`; and an
+/// older code `7HMV-Q2KD`. **An older code is only that when its dash was
+/// typed or pasted.** Eight letters of a device's code look just like one, and
+/// sent to a server as one they would give away the part no server may see,
+/// so letters are always spaced in threes until the person says otherwise.
+///
+/// Too many characters, or a letter or number no code uses (I, L, O, 0, 1),
+/// are kept as typed so the person can see them; [joinCodeProblem] names them
+/// and the Next button stays off.
 class JoinCodeFormatter extends TextInputFormatter {
   const JoinCodeFormatter();
 
@@ -94,46 +111,74 @@ class JoinCodeFormatter extends TextInputFormatter {
         sel.isValid ? sel.extentOffset.clamp(0, text.length) : text.length;
     final raw = StringBuffer();
     var before = 0;
+    var marks = 0;
+    var afterFourth = false;
     for (var i = 0; i < text.length; i++) {
       final ch = text[i];
-      if (!_letterOrNumber.hasMatch(ch)) continue;
+      if (!_letterOrNumber.hasMatch(ch)) {
+        // A space copied along at the end says nothing.
+        if (raw.isEmpty || text.substring(i).trim().isEmpty) continue;
+        marks++;
+        if (raw.length == 4) afterFourth = true;
+        continue;
+      }
       raw.write(ch.toUpperCase());
       if (i < cursor) before++;
     }
     final r = raw.toString();
-    // Digits are shown `482 9167`. A letter, or an eighth character, turns
-    // it into the older eight-character form below.
-    if (RegExp(r'^\d{0,7}$').hasMatch(r)) {
-      final shown = r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r;
-      final at = (before + (shown.length > 3 && before >= 3 ? 1 : 0))
-          .clamp(0, shown.length);
+    TextEditingValue show(String shown, List<int> breaks) {
+      var at = before;
+      for (final b in breaks) {
+        // Past the mark once the characters before it are all behind.
+        if (shown.length > b && before >= b - breaks.indexOf(b)) at++;
+      }
       return TextEditingValue(
-          text: shown, selection: TextSelection.collapsed(offset: at));
+          text: shown,
+          selection:
+              TextSelection.collapsed(offset: at.clamp(0, shown.length)));
     }
-    // Backspace over the added hyphen takes the hyphen away, so the fourth
-    // character can be deleted next; typing the fourth adds it.
-    final deleting = text.length < oldValue.text.length;
-    final String shown;
-    if (r.length > 4) {
-      shown = '${r.substring(0, 4)}-${r.substring(4)}';
-    } else if (r.length == 4 && !deleting) {
-      shown = '$r-';
-    } else {
-      shown = r;
+
+    // The dash of an older code: there already, or added just now by the
+    // person. One that only ended up after the fourth character because
+    // something before it was deleted does not count.
+    final was = oldValue.text;
+    final older = r.length >= 4 &&
+        r.length <= 8 &&
+        marks > 0 &&
+        (RegExp(r'^\w{4}-').hasMatch(was) ||
+            afterFourth &&
+                _marksIn(was) < marks &&
+                (marks == 1 || text.length == was.length + 1)) &&
+        !(RegExp(r'^\d+$').hasMatch(r) && _marksIn(was) == 0 && r.length > 4);
+    if (older) {
+      return show('${r.substring(0, 4)}-${r.substring(4)}', const [4]);
     }
-    final at = (before + (shown.length > 4 && before >= 4 ? 1 : 0))
-        .clamp(0, shown.length);
-    return TextEditingValue(
-        text: shown, selection: TextSelection.collapsed(offset: at));
+    // Digits are shown `482 9167`. A letter, or an eighth character, makes it
+    // one of the others.
+    if (RegExp(r'^\d{0,7}$').hasMatch(r)) {
+      return show(r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r,
+          const [3]);
+    }
+    final shown = [
+      r.substring(0, r.length.clamp(0, 3)),
+      if (r.length > 3) r.substring(3, r.length.clamp(0, 6)),
+      if (r.length > 6) r.substring(6),
+    ].join('-');
+    return show(shown, const [3, 7]);
   }
+
+  /// The marks between and after the characters of what the box showed.
+  static int _marksIn(String s) => s.replaceAll(_letterOrNumber, '').length;
 }
 
 /// What is wrong with a join code as typed, or null when there is nothing
-/// to say yet (empty, still being typed, or a whole valid code).
-enum JoinCodeProblem { badLetters, tooLong, mistyped }
+/// to say yet (empty, still being typed, or a whole valid code). [short] is
+/// not a mistake: eight letters, and the rest of a device's code or an older
+/// code's dash is still to come.
+enum JoinCodeProblem { badLetters, tooLong, mistyped, short }
 
 JoinCodeProblem? joinCodeProblem(String typed) {
-  final raw = typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  final raw = DeviceCode9.strip(typed);
   if (RegExp(r'^\d+$').hasMatch(raw)) {
     if (raw.length < 7) return null;
     if (raw.length == 7) {
@@ -143,16 +188,29 @@ JoinCodeProblem? joinCodeProblem(String typed) {
     if (raw.contains(RegExp('[01]'))) return JoinCodeProblem.tooLong;
   }
   if (RegExp(r'[ILO01]').hasMatch(raw)) return JoinCodeProblem.badLetters;
-  if (raw.length > 8) return JoinCodeProblem.tooLong;
+  if (raw.length > 9) return JoinCodeProblem.tooLong;
+  if (raw.length == 9 && DeviceCode9.parse(typed) == null) {
+    return JoinCodeProblem.mistyped;
+  }
+  if (raw.length == 8 && !_older.hasMatch(typed.trim())) {
+    return JoinCodeProblem.short;
+  }
   return null;
 }
 
-/// True only for a whole code: digits as `482 9167`, or the 4-4 form
-/// with letters and numbers that codes use. The Next button is off until then.
-bool joinCodeReady(String typed) =>
-    (RegExp(r'^\d{3} \d{3,4}$').hasMatch(typed.trim()) ||
-        RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim())) &&
-    normaliseCode(typed) != null;
+final _older = RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$');
+
+/// True only for a whole code in its own shape: digits as `482 9167`, a
+/// device's `K7Q-4XH-9TP` with its check character right, or the older 4-4
+/// form. The Next button is off until then, so part of a code is never sent.
+bool joinCodeReady(String typed) {
+  final t = typed.trim();
+  if (RegExp(r'^[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{3}$').hasMatch(t)) {
+    return DeviceCode9.parse(t) != null;
+  }
+  return (RegExp(r'^\d{3} \d{3,4}$').hasMatch(t) || _older.hasMatch(t)) &&
+      normaliseCode(t) != null;
+}
 
 /// The words for a refusal or failure, by the spec's code (spec 15 §13).
 String serverProblemText(L l, ServerProblem e) => switch (e.code) {
@@ -174,10 +232,16 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
       'rate_limited' when e.extra['reason'] == 'device' =>
         l.serverErrGuessesDevice(((e.retryAfter ?? 86400) / 3600).ceil()),
+      'busy' when e.unreadable => l.serverErrBroken,
       'rate_limited' || 'busy' => l.serverErrBusy,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
       'needs_approval' => l.serverErrNeedsApproval,
+      'wrong_code' => l.serverErrWrongCode,
+      'forbidden' when e.extra['reason'] == 'signed_in' =>
+        l.serverErrSignedIn,
+      'forbidden' when e.extra['reason'] == 'devices_off' =>
+        l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
       _ => l.serverErrGeneric,
@@ -199,7 +263,7 @@ String signInFailedText(L l, String? reason) => switch (reason) {
 String signInButtonText(L l, String provider) =>
     provider == 'microsoft' ? l.serverSignInMicrosoft : l.serverSignInGoogle;
 
-enum _Step { code, details, waiting, signin }
+enum _Step { code, details, waiting, signin, person, device }
 
 @visibleForTesting
 class JoinServerDialog extends StatefulWidget {
@@ -212,12 +276,21 @@ class JoinServerDialog extends StatefulWidget {
       this.debugSigningIn = false,
       this.debugNotebooks,
       this.startAddress,
-      this.startCode});
+      this.startCode,
+      this.startToken,
+      this.debugPerson});
   final AppState app;
+
+  /// For the screenshots and tests: the other device, on **Are you Eric?**,
+  /// or on the wait after it when [debugWaiting].
+  final OldDevice? debugPerson;
 
   /// From a link that opened Openote: the server and code to start with.
   final String? startAddress;
   final String? startCode;
+
+  /// The secret of a view link, which lets people view without asking.
+  final String? startToken;
 
   /// For the screenshots: open on the second step with this answer, or on
   /// the third when [debugWaiting].
@@ -236,6 +309,9 @@ class JoinServerDialog extends StatefulWidget {
   State<JoinServerDialog> createState() => _JoinServerDialogState();
 }
 
+/// What one step of the window shows.
+typedef _StepParts = ({String title, List<Widget> body, List<Widget> actions});
+
 class _JoinServerDialogState extends State<JoinServerDialog> {
   static final _codeStyle =
       OnoteType.mono.copyWith(fontSize: 26, height: 1.2, letterSpacing: 4);
@@ -243,6 +319,17 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   final _address = TextEditingController();
   final _addressFocus = FocusNode();
   final _code = TextEditingController();
+
+  /// The secret that came with a pasted view link, and the code it came
+  /// with: it counts only while the code box still says that.
+  String? _token;
+  String? _tokenFor;
+  void _setToken(String? t) {
+    _token = t;
+    _tokenFor = t == null ? null : _code.text;
+  }
+
+  String? get _tokenNow => _token != null && _tokenFor == _code.text ? _token : null;
   final _name = TextEditingController();
   final _member = TextEditingController();
   final _email = TextEditingController();
@@ -258,6 +345,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   /// The sign-in the server at the address offers (`google` or `microsoft`),
   /// asked once the address is known; null when it offers none.
   String? _provider;
+
+  /// Whether the server lets people sign in with Microsoft with no setup by
+  /// its owner, and the sign-in that is under way (a number, so a cancelled
+  /// one is not mistaken for the next).
+  List<Map<String, dynamic>> _appProviders = const [];
+  int _appSignIn = 0;
   Timer? _optionsTimer;
   ServerSignIn? _signIn;
 
@@ -287,6 +380,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   bool _got = false;
 
   final _codeFocus = FocusNode();
+
+  /// The person's other device, once its code was typed and proved to it.
+  DeviceAnswer? _device;
+  OldDevice? get _old => _device?.old ?? widget.debugPerson;
 
   bool get _showAddress => _known.isEmpty || _server == _another;
 
@@ -337,6 +434,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     if (widget.startAddress != null && widget.startCode != null) {
       _useAddress(widget.startAddress!);
       _code.text = widget.startCode!;
+      _setToken(widget.startToken);
       // Once drawn, look it up: the link already said everything.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _ready) unawaited(_next());
@@ -355,6 +453,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       _step = widget.debugWaiting ? _Step.waiting : _Step.details;
       _askedAt = DateTime(2026, 12, 5, 9, 2);
     }
+    if (widget.debugPerson != null) {
+      _step = widget.debugWaiting ? _Step.device : _Step.person;
+    }
   }
 
   /// The whole copied invite pasted into either box fills in both.
@@ -364,6 +465,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       // A link or invite names its server, so that one is used.
       _useAddress(got.address);
       _code.text = got.code;
+      _setToken(got.token);
     }
     // The Next button follows the code as it is typed.
     setState(() {});
@@ -379,7 +481,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     if (!_busy &&
         _step == _Step.code &&
         _ready &&
-        RegExp(r'^\d{3} \d{4}$').hasMatch(_code.text.trim())) {
+        (RegExp(r'^\d{3} \d{4}$').hasMatch(_code.text.trim()) ||
+            DeviceCode9.parse(_code.text) != null)) {
       unawaited(_next());
     }
   }
@@ -389,6 +492,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     _closed = true;
     _optionsTimer?.cancel();
     unawaited(_signIn?.close());
+    unawaited(_device?.cancel());
     _addressFocus.dispose();
     _codeFocus.dispose();
     for (final c in [_address, _code, _name, _member, _email]) {
@@ -399,7 +503,66 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
   Future<void> _askOptions(String address) async {
     final p = await ServerAccount.signInProvider(address);
-    if (mounted && address == _address.text) setState(() => _provider = p);
+    final app = await ServerAccount.appSignInProviders(address);
+    if (mounted && address == _address.text) {
+      setState(() {
+        _provider = p;
+        _appProviders = app;
+      });
+    }
+  }
+
+  /// **Continue with Microsoft** with no setup by the server's owner: this
+  /// device signs in itself and the server answers at once with a one-use
+  /// code, joined with as any other.
+  Future<void> _appSignInStart(String provider) async {
+    final mine = ++_appSignIn;
+    setState(() {
+      _error = null;
+      _signIn = null;
+      _step = _Step.signin;
+    });
+    try {
+      final r = await widget.app
+          .signInToServerWithAccount(_address.text, provider: provider);
+      if (!mounted || mine != _appSignIn) return;
+      if (r.state != 'done' || r.code == null) {
+        setState(() {
+          _step = _Step.code;
+          _error = signInFailedText(L.of(context), r.reason);
+        });
+        return;
+      }
+      await _joinWithSignInCode(r.code!);
+    } on ServerProblem catch (e) {
+      if (!mounted || mine != _appSignIn) return;
+      setState(() {
+        _step = _Step.code;
+        _error = serverProblemText(L.of(context), e);
+      });
+    } on GraphAuthException catch (e) {
+      if (!mounted || mine != _appSignIn) return;
+      setState(() {
+        _step = _Step.code;
+        _error = graphProblemIn(L.of(context), e.message, details: e.details);
+      });
+    }
+  }
+
+  /// The code a sign-in gave this device works once: join with it as with a
+  /// code made for this person.
+  Future<void> _joinWithSignInCode(String code) async {
+    await _run(() async {
+      final found = await widget.app.lookupServerCode(_address.text, code);
+      _code.text = code;
+      if (!mounted) return;
+      setState(() {
+        _found = found;
+        _step = _Step.details;
+      });
+    });
+    if (mounted && _error == null) await _ask();
+    if (mounted && _error != null) setState(() => _step = _Step.code);
   }
 
   /// **Sign in with Google or Microsoft**: opens the browser at the server's
@@ -449,7 +612,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       if (r.state == 'done' && r.code != null) {
         _signIn = null;
         // The code is this device's own and works once: join with it as with
-        // any Add one of my devices code.
+        // a code made for this person.
         await _run(() async {
           final found =
               await widget.app.lookupServerCode(s.origin, r.code!);
@@ -494,11 +657,83 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     }
   }
 
+  /// A device's code: proved to the device that shows it, and never sent to
+  /// the server (docs/server/28).
+  Future<void> _meet(DeviceCode9 code) => _run(() async {
+        final d = await widget.app.ownDevices.meet(_address.text, code);
+        if (!mounted) return unawaited(d.cancel());
+        setState(() {
+          _device = d;
+          _step = _Step.person;
+        });
+      });
+
+  /// **I’m Eric**: the other device asks its person, then this one joins.
+  Future<void> _iAm() async {
+    final d = _device;
+    if (d == null) return;
+    setState(() => _step = _Step.device);
+    await _run(() async {
+      final own = widget.app.ownDevices;
+      final yes = await own.askToBeAdded(d);
+      if (!mounted || _device != d) return;
+      if (!yes) {
+        setState(() {
+          _device = null;
+          _code.clear();
+          _step = _Step.code;
+          _error = L.of(context).joinNotYours(d.old.card.name);
+        });
+        return;
+      }
+      _joining = true;
+      final a = await own.finish(d);
+      _device = null;
+      try {
+        await widget.app.addServerNotebooks(a, joined: true);
+      } on ServerProblem catch (e) {
+        // On the server already: they come the next time Openote opens.
+        debugPrint('[openote/server] bringing notebooks in: ${e.code}');
+      }
+      if (mounted) {
+        Navigator.pop(
+            context, (title: OwnDevicesState.nameOf(a), waiting: null, opened: a));
+      }
+    });
+    _joining = false;
+    if (mounted && _error != null && _step == _Step.device) {
+      setState(() {
+        unawaited(_device?.cancel());
+        _device = null;
+        _code.clear();
+        _step = _Step.code;
+      });
+    }
+  }
+
+  /// Said yes to on the other device, and joining: too late to stop.
+  bool _joining = false;
+
+  /// Leaves the other device's code before this one is added.
+  void _leaveDevice() {
+    unawaited(_device?.cancel());
+    setState(() {
+      _device = null;
+      _code.clear();
+      _error = null;
+      _busy = false;
+      _step = _Step.code;
+    });
+  }
+
   Future<void> _next() async {
+    final own = DeviceCode9.parse(_code.text);
+    if (own != null) return _meet(own);
     var joinAtOnce = false;
     await _run(() async {
       final found =
-          await widget.app.lookupServerCode(_address.text, _code.text);
+          await widget.app.lookupServerCode(_address.text, _code.text,
+              token: _tokenNow);
       if (!mounted) return;
       // Already on this server and given a notebook: it just appears, with
       // no more questions (owner, 20 Dec 2026).
@@ -519,6 +754,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         final a = await widget.app.joinServer(
             address: found.origin,
             code: _code.text,
+            token: _tokenNow,
             // A device code joins as its maker; the server needs some name
             // and keeps the maker's, so this device's own name goes.
             name: found.isDevice
@@ -532,9 +768,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         if (!mounted) return;
         _account = a;
         if (a.state == JoinState.approved && a.moreRequest == null) {
-          // A device code joins this device as its person: their notebooks
-          // stay on the server until added here (owner, 19 Dec 2026).
-          await widget.app.addServerNotebooks(a, joined: !found.isDevice);
+          // A device code joins this device as its person: every notebook
+          // they are on in this server comes with it (owner, 25 Dec 2026).
+          await widget.app.addServerNotebooks(a, joined: true);
           if (mounted) {
             Navigator.pop(context, (
               title: found.title,
@@ -559,361 +795,425 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         }));
       });
 
+  Widget _line(OldDevice old, String whose) => DeviceLine(
+        (name: old.card.name, platform: old.card.platform, detail: whose),
+        (
+          name: widget.app.thisDeviceName,
+          platform: widget.app.ownDevices.platform,
+          detail: L.of(context).serverThisDevice
+        ),
+        solid: false,
+      );
+
   Future<void> _withdraw() => _run(() async {
         await _account?.withdraw();
         if (mounted) Navigator.pop(context);
       });
 
+  /// What went wrong, under the fields.
+  Widget _errorNote() => ServerErrorNote(
+        app: widget.app,
+        error: _error,
+        code: _errorCode,
+        address: _address.text,
+        busy: _busy,
+        onForgot: () => setState(() {
+          _error = null;
+          _errorCode = null;
+        }),
+      );
+
+  /// A small ring and what is being waited for. [still] for a screenshot,
+  /// which waits for the screen to settle.
+  Widget _waitingLine(String text, {required bool still}) => Row(children: [
+        SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+                strokeWidth: 2, value: still ? 0.7 : null)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: OnoteType.ui)),
+      ]);
+
+  /// Which server, and the code.
+  _StepParts _codeStep(L l) {
+    final s = context.surfaces;
+    final help =
+        OnoteType.caption.copyWith(color: context.surfaces.textSecondary);
+    final title = l.serverJoinTitle;
+    final body = <Widget>[
+      if (_known.isNotEmpty) ...[
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: l.serverCodeFrom,
+          // Whole rows and part of the next, so it shows there is more:
+          // fewer once there are things to show under them.
+          child: ServerTiles(maxHeight: _server == null ? 310 : 218, tiles: [
+            for (final a in _known)
+              ServerTile(
+                  label: _nameOf(a),
+                  address: Uri.parse(a.origin).authority,
+                  detail: _known
+                              .where((o) => _nameOf(o) == _nameOf(a))
+                              .length >
+                          1
+                      ? Uri.parse(a.origin).authority
+                      : null,
+                  selected: _server == a.origin,
+                  onTap: _busy ? null : () => _choose(a.origin)),
+            ServerTile(
+                label: l.serverOtherServer,
+                icon: Icons.add,
+                selected: _server == _another,
+                onTap: _busy ? null : () => _choose(_another)),
+          ]),
+        ),
+        if (_server != null) const SizedBox(height: 14),
+      ],
+      if (_showAddress) ...[
+        TextField(
+          key: const ValueKey('join-address'),
+          controller: _address,
+          enabled: !_busy,
+          focusNode: _addressFocus,
+          autofocus: _address.text.isEmpty,
+          style: OnoteType.mono.copyWith(fontSize: 13),
+          decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12, vertical: 12),
+              labelText: l.serverAddress,
+              // stays-english: an example address
+              hintText: 'notes.school.example'),
+          onChanged: _pasted,
+          onSubmitted: (_) => _busy || !_ready ? null : _next(),
+        ),
+        const SizedBox(height: 14),
+      ],
+      if (_known.isEmpty || _server != null)
+        Semantics(
+          label: l.serverCode,
+          child: TextField(
+            key: const ValueKey('join-code'),
+            controller: _code,
+            enabled: !_busy,
+            focusNode: _codeFocus,
+            textAlign: TextAlign.center,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: const [JoinCodeFormatter()],
+            style: _codeStyle,
+            decoration: InputDecoration(
+                // stays-english: the shape of a code
+                hintText: '000 0000',
+                hintStyle: _codeStyle.copyWith(color: s.textDisabled),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 14),
+                errorMaxLines: 3,
+                errorText: switch (joinCodeProblem(_code.text)) {
+                  JoinCodeProblem.badLetters => l.serverCodeBadLetters,
+                  JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                  JoinCodeProblem.mistyped => l.serverCodeMistyped,
+                  JoinCodeProblem.short || null => null,
+                },
+                helperMaxLines: 3,
+                helperText:
+                    joinCodeProblem(_code.text) == JoinCodeProblem.short
+                        ? l.serverCodeShort
+                        : null),
+            onChanged: _pasted,
+            onSubmitted: (_) => _busy || !_ready ? null : _next(),
+          ),
+        ),
+      _errorNote(),
+      if (_signedIn case final a?) ...[
+        const SizedBox(height: 10),
+        ServerNotebookList(
+            key: ValueKey(a.org),
+            app: widget.app,
+            account: a,
+            onGot: () {
+              if (mounted) setState(() => _got = true);
+            },
+            debugNotebooks: widget.debugNotebooks),
+      ],
+      // Not where this device is signed in already.
+      if ((_provider != null || _appProviders.isNotEmpty) &&
+          _signedIn == null &&
+          (_known.isEmpty || _server != null)) ...[
+        const SizedBox(height: 20),
+        Text(l.serverSignInOffered, style: help),
+        const SizedBox(height: 8),
+        for (final p in _appProviders)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _appSignInStart('${p['provider']}'),
+                child: Text(p['provider'] == 'oidc'
+                    ? ((p['label'] as String?)?.isNotEmpty == true
+                        ? p['label'] as String
+                        : l.serverSignInOrganisation)
+                    : signInButtonText(l, 'microsoft'))),
+          ),
+        if (_provider != null &&
+            !(_provider == 'microsoft' &&
+                _appProviders.any((p) => p['provider'] == 'microsoft')))
+          OutlinedButton(
+              onPressed: _busy ? null : _signInStart,
+              child: Text(signInButtonText(l, _provider!))),
+      ],
+    ];
+    final actions = <Widget>[
+      // Getting back in when no device is left: its own small dialog.
+      if (_signedIn == null)
+        TextButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    final nav = Navigator.of(context);
+                    final typed =
+                        _showAddress ? _address.text.trim() : (_server ?? '');
+                    nav.pop();
+                    showRecoverServerDialog(nav.context, widget.app,
+                        address: typed.isEmpty || typed == _another
+                            ? null
+                            : typed);
+                  },
+            child: Text(l.serverRecoverUse)),
+      TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(_got ? l.commonClose : l.commonCancel)),
+      FilledButton(
+          // Off until the code is whole and its server is known, so half a
+          // code, or one for somewhere else, is never sent.
+          onPressed: _busy || !_ready ? null : _next,
+          child: Text(l.commonNext)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// What the code is for, and the person's name.
+  _StepParts _detailsStep(L l) {
+    final found = _found!;
+    final s = context.surfaces;
+    final help =
+        OnoteType.caption.copyWith(color: context.surfaces.textSecondary);
+    final title = l.serverJoinNamed(found.title);
+    final who = found.approver;
+    final body = <Widget>[
+      Row(children: [
+        // The team's own colour (never grey), so the right team is
+        // recognisable; a shared notebook in the default notebook colour;
+        // the organisation's mark otherwise.
+        if (found.isSpace || found.isNotebook)
+          NotebookIcon(
+              color: sectionColorIn(context, found.color), size: 28)
+        else
+          Icon(Icons.domain_outlined, size: 28, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(found.title,
+                    style: OnoteType.uiStrong),
+                Text(
+                    found.isNotebook
+                        ? [
+                            if (who != null) who,
+                            switch (found.level) {
+                              'manage' => l.serverCanManage,
+                              'write' => l.serverCanEdit,
+                              _ => l.serverCanView,
+                            }
+                          ].join(' · ')
+                        : [found.orgName, if (who != null) who].join(' · '),
+                    style: help),
+              ]),
+        ),
+      ]),
+      // Add device: the server already knows who this is.
+      if (!found.isDevice) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _name,
+          enabled: !_busy,
+          autofocus: true,
+          decoration: InputDecoration(
+              isDense: true,
+              labelText: l.serverYourName,
+              // A share code makes a new person: the owner's own other
+              // device joined this way would only be able to view.
+              helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
+              helperMaxLines: 2),
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+      if (found.needsMemberId) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _member,
+          enabled: !_busy,
+          decoration: InputDecoration(
+              isDense: true,
+              labelText: l.serverMemberId,
+              helperText: found.memberIdExample),
+        ),
+      ],
+      if (found.needsEmail) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _email,
+          enabled: !_busy,
+          keyboardType: TextInputType.emailAddress,
+          decoration:
+              InputDecoration(isDense: true, labelText: l.serverEmail),
+        ),
+      ],
+      const SizedBox(height: 16),
+      ShieldNote(found.isNotebook
+          ? (found.needsApproval && who != null
+              ? l.serverShareAskNote(who)
+              : l.serverShareKeptOn)
+          : !found.needsApproval
+              ? l.serverKeptOn(found.orgName)
+              : who != null
+                  ? l.serverAskNote(who, found.orgName)
+                  : l.serverAskNoteAdmin(found.orgName)),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _step = _Step.code;
+                    _error = null;
+                  }),
+          child: Text(l.commonBack)),
+      FilledButton(
+          onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
+              ? null
+              : _ask,
+          child:
+              Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Whether the device that made the code is this person's.
+  _StepParts _personStep(L l) {
+    final old = _old!;
+    final title = l.joinAreYou(old.person);
+    final body = <Widget>[
+      _line(old, l.joinPersonsDevice(old.person)),
+      const SizedBox(height: 16),
+      Text(l.joinActsAs(old.person, old.server),
+          style: OnoteType.ui.copyWith(height: 1.45)),
+      const SizedBox(height: 12),
+      ShieldNote(l.joinSomeoneElses),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy ? null : _leaveDevice,
+          child: Text(l.commonCancel)),
+      FilledButton(
+          onPressed: _busy ? null : _iAm,
+          child: Text(l.joinIAm(old.person))),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Waiting for the other device to say yes.
+  _StepParts _deviceStep(L l) {
+    final old = _old!;
+    final title = l.joinWaitTitle(old.card.name);
+    final body = <Widget>[
+      _line(old, l.joinPersonsDevice(old.person)),
+      const SizedBox(height: 16),
+      _waitingLine(l.joinWaitBody(old.card.name), still: widget.debugWaiting),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _joining ? null : _leaveDevice,
+          child: Text(l.commonCancel)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Waiting for the browser to finish signing in.
+  _StepParts _signinStep(L l) {
+    final title = l.serverSignInTitle;
+    final body = <Widget>[
+      _waitingLine(l.serverSignInBody, still: widget.debugSigningIn),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed:
+              _signIn == null ? null : () => PlatformOpen.url(_signIn!.url),
+          child: Text(l.serverSignInAgain)),
+      const Spacer(),
+      TextButton(
+          onPressed: () => setState(() {
+                _signIn = null;
+                _appSignIn++;
+                _step = _Step.code;
+              }),
+          child: Text(l.commonCancel)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Waiting for someone to let this person in.
+  _StepParts _waitingStep(L l) {
+    final found = _found!;
+    final who = found.approver;
+    final title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
+    final at = clockIn(l, _askedAt!);
+    final body = <Widget>[
+      _waitingLine(l.serverAskedAt(found.title, at), still: widget.debugWaiting),
+      const SizedBox(height: 12),
+      Text(l.serverWaitingBody, style: OnoteType.ui.copyWith(
+                  height: 1.45, color: context.surfaces.textSecondary)),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy ? null : _withdraw,
+          child: Text(l.serverWithdraw)),
+      const Spacer(),
+      FilledButton(
+          onPressed: () => Navigator.pop(context,
+              (title: found.title, waiting: _account, opened: null)),
+          child: Text(l.commonClose)),
+    ];
+
+    return (title: title, body: body, actions: actions);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
-    final help = TextStyle(fontSize: 11, height: 1.4, color: s.textSecondary);
-    final found = _found;
-
-    // The address now answers as another organisation: the old one, which a
-    // redeploy replaced, can be forgotten here (docs/server/15 B1).
-    final old = _errorCode == 'wrong_server'
-        ? widget.app.serverAccountAt(_address.text)
-        : null;
-    Widget error() => _error == null
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
-              if (old != null)
-                TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            if (await forgetServer(context, widget.app, old) &&
-                                mounted) {
-                              setState(() {
-                                _error = null;
-                                _errorCode = null;
-                              });
-                            }
-                          },
-                    child: Text(l.serversForgetOld)),
-            ]),
-          );
-
-    final List<Widget> body;
-    final List<Widget> actions;
-    final String title;
-    switch (_step) {
-      case _Step.code:
-        title = l.serverJoinTitle;
-        body = [
-          if (_known.isNotEmpty) ...[
-            Semantics(
-              container: true,
-              explicitChildNodes: true,
-              label: l.serverCodeFrom,
-              // Whole rows and part of the next, so it shows there is more:
-              // fewer once there are things to show under them.
-              child: ServerTiles(maxHeight: _server == null ? 310 : 218, tiles: [
-                for (final a in _known)
-                  ServerTile(
-                      label: _nameOf(a),
-                      address: Uri.parse(a.origin).authority,
-                      detail: _known
-                                  .where((o) => _nameOf(o) == _nameOf(a))
-                                  .length >
-                              1
-                          ? Uri.parse(a.origin).authority
-                          : null,
-                      selected: _server == a.origin,
-                      onTap: _busy ? null : () => _choose(a.origin)),
-                ServerTile(
-                    label: l.serverOtherServer,
-                    icon: Icons.add,
-                    selected: _server == _another,
-                    onTap: _busy ? null : () => _choose(_another)),
-              ]),
-            ),
-            if (_server != null) const SizedBox(height: 14),
-          ],
-          if (_showAddress) ...[
-            TextField(
-              key: const ValueKey('join-address'),
-              controller: _address,
-              enabled: !_busy,
-              focusNode: _addressFocus,
-              autofocus: _address.text.isEmpty,
-              style: OnoteType.mono.copyWith(fontSize: 13),
-              decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 12),
-                  labelText: l.serverAddress,
-                  // stays-english: an example address
-                  hintText: 'notes.school.example'),
-              onChanged: _pasted,
-              onSubmitted: (_) => _busy || !_ready ? null : _next(),
-            ),
-            const SizedBox(height: 14),
-          ],
-          if (_known.isEmpty || _server != null)
-            Semantics(
-              label: l.serverCode,
-              child: TextField(
-                key: const ValueKey('join-code'),
-                controller: _code,
-                enabled: !_busy,
-                focusNode: _codeFocus,
-                textAlign: TextAlign.center,
-                textCapitalization: TextCapitalization.characters,
-                autocorrect: false,
-                enableSuggestions: false,
-                inputFormatters: const [JoinCodeFormatter()],
-                style: _codeStyle,
-                decoration: InputDecoration(
-                    // stays-english: the shape of a code
-                    hintText: '000 0000',
-                    hintStyle: _codeStyle.copyWith(color: s.textDisabled),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 14),
-                    errorMaxLines: 3,
-                    errorText: switch (joinCodeProblem(_code.text)) {
-                      JoinCodeProblem.badLetters => l.serverCodeBadLetters,
-                      JoinCodeProblem.tooLong => l.serverCodeTooLong,
-                      JoinCodeProblem.mistyped => l.serverCodeMistyped,
-                      null => null,
-                    }),
-                onChanged: _pasted,
-                onSubmitted: (_) => _busy || !_ready ? null : _next(),
-              ),
-            ),
-          error(),
-          if (_signedIn case final a?) ...[
-            const SizedBox(height: 10),
-            ServerNotebookList(
-                key: ValueKey(a.org),
-                app: widget.app,
-                account: a,
-                onGot: () {
-                  if (mounted) setState(() => _got = true);
-                },
-                debugNotebooks: widget.debugNotebooks),
-          ],
-          // Not where this device is signed in already.
-          if (_provider != null &&
-              _signedIn == null &&
-              (_known.isEmpty || _server != null)) ...[
-            const SizedBox(height: 20),
-            Text(l.serverSignInOffered, style: help),
-            const SizedBox(height: 8),
-            OutlinedButton(
-                onPressed: _busy ? null : _signInStart,
-                child: Text(signInButtonText(l, _provider!))),
-          ],
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy ? null : () => Navigator.pop(context),
-              child: Text(_got ? l.commonClose : l.commonCancel)),
-          FilledButton(
-              // Off until the code is whole and its server is known, so half a
-              // code, or one for somewhere else, is never sent.
-              onPressed: _busy || !_ready ? null : _next,
-              child: Text(l.commonNext)),
-        ];
-      case _Step.details:
-        title = l.serverJoinNamed(found!.title);
-        final who = found.approver;
-        body = [
-          Row(children: [
-            // The class's own colour (never grey), so the right class is
-            // recognisable; a shared notebook in the default notebook colour;
-            // the organisation's mark otherwise.
-            if (found.isSpace || found.isNotebook)
-              NotebookIcon(
-                  color: sectionColorIn(context, found.color), size: 28)
-            else
-              Icon(Icons.domain_outlined, size: 28, color: s.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(found.title,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                    Text(
-                        found.isNotebook
-                            ? [
-                                if (who != null) who,
-                                switch (found.level) {
-                                  'manage' => l.serverCanManage,
-                                  'write' => l.serverCanEdit,
-                                  _ => l.serverCanView,
-                                }
-                              ].join(' · ')
-                            : [found.orgName, if (who != null) who].join(' · '),
-                        style: help),
-                  ]),
-            ),
-          ]),
-          // Add a device: the server already knows who this is.
-          if (!found.isDevice) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _name,
-              enabled: !_busy,
-              autofocus: true,
-              decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.serverYourName,
-                  // A share code makes a new person: the owner's own other
-                  // device joined this way would only be able to view.
-                  helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
-                  helperMaxLines: 2),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-          if (found.needsMemberId) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _member,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.serverStudentId,
-                  helperText: found.memberIdExample),
-            ),
-          ],
-          if (found.needsEmail) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _email,
-              enabled: !_busy,
-              keyboardType: TextInputType.emailAddress,
-              decoration:
-                  InputDecoration(isDense: true, labelText: l.serverEmail),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-                color: s.chrome2, borderRadius: OnoteRadius.mdAll),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.shield_outlined,
-                  size: OnoteIcon.sm, color: s.textSecondary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                    found.isNotebook
-                        ? (found.needsApproval && who != null
-                            ? l.serverShareAskNote(who)
-                            : l.serverShareKeptOn)
-                        : !found.needsApproval
-                            ? l.serverKeptOn(found.orgName)
-                            : who != null
-                                ? l.serverAskNote(who, found.orgName)
-                                : l.serverAskNoteAdmin(found.orgName),
-                    style: prose),
-              ),
-            ]),
-          ),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() {
-                        _step = _Step.code;
-                        _error = null;
-                      }),
-              child: Text(l.commonBack)),
-          FilledButton(
-              onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
-                  ? null
-                  : _ask,
-              child:
-                  Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
-        ];
-      case _Step.signin:
-        title = l.serverSignInTitle;
-        body = [
-          Row(children: [
-            SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, value: widget.debugSigningIn ? 0.7 : null)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(l.serverSignInBody,
-                    style: const TextStyle(fontSize: 13, height: 1.4))),
-          ]),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed:
-                  _signIn == null ? null : () => PlatformOpen.url(_signIn!.url),
-              child: Text(l.serverSignInAgain)),
-          const Spacer(),
-          TextButton(
-              onPressed: () => setState(() {
-                    _signIn = null;
-                    _step = _Step.code;
-                  }),
-              child: Text(l.commonCancel)),
-        ];
-      case _Step.waiting:
-        final who = found!.approver;
-        title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
-        final at = TimeOfDay.fromDateTime(_askedAt!).format(context);
-        body = [
-          Row(children: [
-            SizedBox(
-                width: 14,
-                height: 14,
-                // Still for the screenshot, which waits for the screen to
-                // settle.
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, value: widget.debugWaiting ? 0.7 : null)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(l.serverAskedAt(found.title, at),
-                    style: const TextStyle(fontSize: 13))),
-          ]),
-          const SizedBox(height: 12),
-          Text(l.serverWaitingBody, style: prose),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy ? null : _withdraw,
-              child: Text(l.serverWithdraw)),
-          const Spacer(),
-          FilledButton(
-              onPressed: () => Navigator.pop(context,
-                  (title: found.title, waiting: _account, opened: null)),
-              child: Text(l.commonClose)),
-        ];
-    }
-
+    final (:title, :body, :actions) = switch (_step) {
+      _Step.code => _codeStep(l),
+      _Step.details => _detailsStep(l),
+      _Step.person => _personStep(l),
+      _Step.device => _deviceStep(l),
+      _Step.signin => _signinStep(l),
+      _Step.waiting => _waitingStep(l),
+    };
     return AlertDialog(
       title: Text(title),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: body,
-          ),
-        ),
+        children: body,
       ),
       actions: [
         if (_step == _Step.waiting || _step == _Step.signin)

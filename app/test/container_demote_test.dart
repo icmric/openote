@@ -42,7 +42,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/database.dart';
 import 'package:openote/store/free_space.dart';
-import 'package:openote/store/notebook_writer.dart' show sha256Hex;
+import 'package:openote/core/bytes.dart' show sha256Hex;
 import 'package:openote/store/repository.dart';
 
 import 'support/sqlite.dart';

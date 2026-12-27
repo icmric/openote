@@ -4,6 +4,7 @@ const enc = new TextEncoder();
 export const utf8 = (s: string): Uint8Array => enc.encode(s);
 export const fromUtf8 = (b: Uint8Array): string => new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(b);
 
+/** Base64 that is safe in an address, without padding. */
 export function b64url(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]!);
@@ -25,12 +26,14 @@ export function fromB64url(s: string): Uint8Array | null {
   }
 }
 
+/** Lowercase hex. */
 export function hex(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i++) s += bytes[i]!.toString(16).padStart(2, '0');
   return s;
 }
 
+/** The SHA-256 of bytes, or of text as UTF-8. */
 export async function sha256(data: Uint8Array | string): Promise<Uint8Array> {
   const b = typeof data === 'string' ? utf8(data) : data;
   return new Uint8Array(await crypto.subtle.digest('SHA-256', b as Uint8Array<ArrayBuffer>));
@@ -46,6 +49,7 @@ export function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 
 export const sameText = (a: string, b: string): boolean => sameBytes(utf8(a), utf8(b));
 
+/** Bytes nobody can guess. */
 export function randomBytes(n: number): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(n));
 }

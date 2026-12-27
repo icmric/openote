@@ -5,7 +5,7 @@
 ///  1. Openote makes a random secret (the *verifier*) and sends only its
 ///     SHA-256 hash (the *challenge*) to Microsoft.
 ///  2. It starts a web server on this machine, on a port nothing else is
-///     using, and opens the student's **real browser** at Microsoft's sign-in
+///     using, and opens the person's **real browser** at Microsoft's sign-in
 ///     page.
 ///  3. They sign in there. Openote never sees the password, cannot see it, and
 ///     is not in a position to — which is the whole reason the system browser
@@ -42,10 +42,12 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/bytes.dart';
 import '../core/platform_open.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
-import '../core/escape_html.dart';
+import '../core/sign_in_page.dart';
+import '../core/window_focus.dart';
 import '../l10n/l10n.dart';
 import 'graph_problem.dart';
 import '../core/secret_store.dart';
@@ -71,7 +73,7 @@ bool get graphSignInConfigured =>
 
 /// `common` — both work-or-school and personal accounts.
 ///
-/// A student's notebook is very often on a **university** account, which is a
+/// A person's notebook is very often on a **university** account, which is a
 /// work account, and just as often on a personal one. Anything narrower here
 /// locks out half the audience, which is why the registration is
 /// "Any Entra ID Tenant + Personal Microsoft accounts".
@@ -98,11 +100,11 @@ const String kGraphAuthority = 'https://login.microsoftonline.com/common';
 /// question. Microsoft's own account picker shows which account is being
 /// chosen (`prompt=select_account`, always), and the notebook list that comes
 /// back names the notebooks — which is a far better signal than an email
-/// address, since it is the notebooks the student is actually looking for. For
+/// address, since it is the notebooks the person is actually looking for. For
 /// a remembered sign-in the picker offers "use a different account", which
 /// solves the same problem without knowing who anybody is.
 ///
-/// So Openote never learns the student's name, username, email or user id, and
+/// So Openote never learns the person's name, username, email or user id, and
 /// the consent screen has two lines on it instead of four.
 const List<String> kGraphScopes = ['Notes.Read', 'offline_access'];
 
@@ -115,7 +117,12 @@ class GraphSession {
     required this.accessToken,
     required this.expiresAt,
     this.refreshToken,
+    this.idToken,
   });
+
+  /// The signed token naming who signed in, when `openid` was asked for. Used
+  /// by sign-in to an Openote Server; never stored.
+  final String? idToken;
 
   final String accessToken;
   final DateTime expiresAt;
@@ -170,9 +177,8 @@ class GraphAuth {
   /// The PKCE challenge for a verifier, exposed so the hashing itself is
   /// checked against RFC 7636's own worked example rather than assumed.
   @visibleForTesting
-  static String challengeFor(String verifier) => base64Url
-      .encode(sha256.convert(ascii.encode(verifier)).bytes)
-      .replaceAll('=', '');
+  static String challengeFor(String verifier) =>
+      b64url(sha256.convert(ascii.encode(verifier)).bytes);
 
   @visibleForTesting
   static GraphProblem friendlyTokenError(String? code, String? description) =>
@@ -201,10 +207,27 @@ class GraphAuth {
   /// [onPrompt] is handed the URL actually opened, so the UI can offer it as
   /// something to copy when a browser does not appear — a headless or
   /// locked-down machine should not be a dead end.
+  ///
+  /// With no other arguments this is the OneNote import sign-in. Signing in to
+  /// an Openote Server uses the same registration and the same loopback round
+  /// trip, asking only to know who the person is: [scopes] `openid email
+  /// profile`, [authority] the work and school address, the server's [nonce]
+  /// (which the signed token carries back), and [remember] false so no refresh
+  /// token is kept. An organisation's own provider is signed in to the same
+  /// way with its own [authorizeEndpoint] and [tokenEndpoint] (from its
+  /// published configuration) and its own client id (the constructor's).
   Future<GraphSession> signIn({
     void Function(String url)? onPrompt,
     Duration timeout = const Duration(minutes: 5),
+    List<String>? scopes,
+    String? authority,
+    String? nonce,
+    bool remember = true,
+    Uri? authorizeEndpoint,
+    Uri? tokenEndpoint,
   }) async {
+    final asked = scopes ?? kGraphScopes;
+    final at = authority ?? kGraphAuthority;
     if (!graphSignInConfigured) {
       throw GraphAuthException(GraphProblem.noSignInSetUp,
           details: 'OPENOTE_GRAPH_CLIENT_ID was not compiled in');
@@ -232,13 +255,14 @@ class GraphAuth {
     // loopback, and a browser that tries `::1` first falls back.
     final redirect = 'http://localhost:${server.port}';
     try {
-      final url = Uri.parse('$kGraphAuthority/oauth2/v2.0/authorize').replace(
+      final url = (authorizeEndpoint ?? Uri.parse('$at/oauth2/v2.0/authorize')).replace(
         queryParameters: {
           'client_id': clientId,
           'response_type': 'code',
           'redirect_uri': redirect,
           'response_mode': 'query',
-          'scope': kGraphScopes.join(' '),
+          'scope': asked.join(' '),
+          if (nonce != null) 'nonce': nonce,
           'code_challenge': challenge,
           'code_challenge_method': 'S256',
           'state': state,
@@ -277,18 +301,22 @@ class GraphAuth {
       _listening = null;
       await server.close(force: true);
       final session = await _exchange(
+        authority: at,
+        tokenEndpoint: tokenEndpoint,
         body: {
           'client_id': clientId,
           'grant_type': 'authorization_code',
           'code': code,
           'redirect_uri': redirect,
           'code_verifier': verifier,
-          'scope': kGraphScopes.join(' '),
+          'scope': asked.join(' '),
         },
       );
-      _session = session;
-      final refresh = session.refreshToken;
-      if (refresh != null) await SecretStore.write(_kRefreshKey, refresh);
+      if (remember) {
+        _session = session;
+        final refresh = session.refreshToken;
+        if (refresh != null) await SecretStore.write(_kRefreshKey, refresh);
+      }
       return session;
     } finally {
       // Always, on every path: a web server left listening after a failed
@@ -321,8 +349,7 @@ class GraphAuth {
 
       String body;
       if (error != null) {
-        body = _page(_words.graphPageFailed,
-            '${_words.graphMicrosoftSaid(error)}\n\n${_words.graphPageClose}');
+        body = _signInPage(false, _words.graphPageClose, said: error);
       } else if (code == null) {
         // Browsers ask for /favicon.ico off their own bat; that is not the
         // redirect and must not end the wait.
@@ -332,9 +359,9 @@ class GraphAuth {
       } else if (gotState != state) {
         // The one check that makes the loopback safe against another program
         // on this machine firing a request at the port mid-flow.
-        body = _page(_words.graphPageFailed, _words.graphSignInMismatch);
+        body = _signInPage(false, _words.graphSignInMismatch);
       } else {
-        body = _page(_words.graphPageSignedIn, _words.graphPageBack);
+        body = _signInPage(true, _words.graphPageBack);
       }
 
       request.response
@@ -347,6 +374,7 @@ class GraphAuth {
         ..persistentConnection = false
         ..write(body);
       await request.response.close();
+      WindowFocus.raiseSelf();
 
       if (error != null) {
         throw GraphAuthException(GraphProblem.microsoftSaid, details: error);
@@ -386,13 +414,17 @@ class GraphAuth {
     }
   }
 
-  Future<GraphSession> _exchange({required Map<String, String> body}) async {
+  Future<GraphSession> _exchange(
+      {required Map<String, String> body,
+      String? authority,
+      Uri? tokenEndpoint}) async {
     final fake = debugTokenEndpoint;
     if (fake != null) {
       final (status, json) = await fake(body);
       return _sessionFrom(status, json);
     }
-    final uri = Uri.parse('$kGraphAuthority/oauth2/v2.0/token');
+    final uri = tokenEndpoint ??
+        Uri.parse('${authority ?? kGraphAuthority}/oauth2/v2.0/token');
     late HttpClientResponse response;
     late String text;
     try {
@@ -431,13 +463,14 @@ class GraphAuth {
       accessToken: json['access_token'] as String? ?? '',
       expiresAt: DateTime.now().add(Duration(seconds: expires)),
       refreshToken: json['refresh_token'] as String?,
+      idToken: json['id_token'] as String?,
     );
   }
 
-  /// The failures a student can actually do something about.
+  /// The failures a person can actually do something about.
   static GraphProblem _friendlyTokenError(String? code, String? description) {
     // Checked BEFORE the code, because Microsoft returns this one under
-    // several different codes and it is the only failure here a student
+    // several different codes and it is the only failure here a person
     // cannot fix alone. Read from the code alone it arrives as
     // `invalid_grant`, which would tell them their sign-in had expired and
     // send them round the loop again for ever.
@@ -460,15 +493,13 @@ class GraphAuth {
   static String _randomUrlSafe(int bytes) {
     final rnd = Random.secure();
     final out = List<int>.generate(bytes, (_) => rnd.nextInt(256));
-    return base64Url.encode(out).replaceAll('=', '');
+    return b64url(out);
   }
 
-  static String _page(String heading, String body) => '<!doctype html>'
-      '<html><head><meta charset="utf-8"><title>Openote</title></head>'
-      '<body style="font-family:system-ui,sans-serif;max-width:32rem;'
-      'margin:4rem auto;padding:0 1rem;line-height:1.5">'
-      '<h1 style="font-size:1.4rem">${_escape(heading)}</h1>'
-      '<p style="white-space:pre-wrap">${_escape(body)}</p></body></html>';
-
-  static String _escape(String s) => escapeHtml(s, quotes: false);
+  String _signInPage(bool ok, String text, {String? said}) => signInPage(
+      ok: ok,
+      heading: ok ? _words.graphPageSignedIn : _words.graphPageFailed,
+      body: text,
+      openLabel: _words.signInPageOpen,
+      said: said);
 }

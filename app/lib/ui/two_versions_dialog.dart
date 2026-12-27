@@ -107,8 +107,7 @@ class _TwoVersionsDialogState extends State<TwoVersionsDialog> {
               for (final c in _boxes) ...[
                 const SizedBox(height: OnoteSpace.x4),
                 Text(l.twoVersionsOnPage(titleOf(c.pageId)),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: OnoteType.uiStrong),
                 const SizedBox(height: OnoteSpace.x2),
                 RadioGroup<int>(
                   groupValue: _choice[c],

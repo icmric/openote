@@ -6,7 +6,7 @@
 ///
 /// **The honesty rule.** This parser knows a bounded set of commands, and it
 /// says so when it meets something outside that set instead of guessing.
-/// A guess here would be the worst possible failure: the student opens an
+/// A guess here would be the worst possible failure: the person opens an
 /// imported equation, the editor silently drops the half it didn't recognise,
 /// and the first keystroke saves the damage. When [parseLatex] reports
 /// `ok == false` the block opens in the LaTeX view instead, with the source
@@ -345,7 +345,7 @@ class _Parser {
       // `16²` — was read as `1` then `6²`, so every power with more than
       // one character in its base came back WRONG the first time the note
       // was reopened: 16² became 36, 10⁸ became 0, and 1000×1.05³ became
-      // 125000. Silent, and in the student's saved work.
+      // 125000. Silent, and in the person's saved work.
       final startedAt = row.length;
       i++;
       final inner = parseRow(depth: depth + 1);
@@ -387,12 +387,12 @@ class _Parser {
         //
         // `\boxed` ONLY. `\fbox` was here too and had to go: the tree can
         // only write one of them back, so opening and saving an imported
-        // equation silently rewrote the student's `\fbox{a+b}` into
+        // equation silently rewrote the person's `\fbox{a+b}` into
         // `\boxed{a+b}` — the exact "never silently reshaped" rule this
         // parser exists to keep. Unrecognised, it goes to the LaTeX view with
         // its source intact.
         //
-        // A `\boxed` a student wrote themselves IS taken as an answer, and
+        // A `\boxed` a person wrote themselves IS taken as an answer, and
         // that is accepted: the box means the same thing either way, and the
         // only consequence is that a click can rewrite 0.75 as 3/4 — a
         // change of form, never of value, and reversible with a second
@@ -602,7 +602,7 @@ class _Parser {
       break;
     }
     if (rows.isEmpty) rows.add([MRow()]);
-    // A trailing `\\` leaves an empty final row; the student didn't ask for it.
+    // A trailing `\\` leaves an empty final row; the person didn't ask for it.
     if (rows.length > 1 &&
         rows.last.length == 1 &&
         rows.last.first.isEmpty) {
@@ -643,7 +643,7 @@ class _Parser {
       // is how a degree sign is written, and reading it as a superscript on
       // the digit before it split the number in half — `30.00°` came back as
       // `30.0` followed by `0°`, which no longer reads as a number, so the
-      // figures the student chose were lost on the next keystroke.
+      // figures the person chose were lost on the next keystroke.
       if (identical(_groupRow, row) &&
           _groupEnd == row.length &&
           _groupFrom >= 0 &&
@@ -665,7 +665,7 @@ class _Parser {
   /// `{}^{\circ}` is the degree sign, and the palette writes it as ONE atom.
   /// Read back as an empty-based superscript it became a second spelling of
   /// the same symbol, and the two had to be kept in step everywhere they were
-  /// recognised — which they were not: the figures a student chose for an
+  /// recognised — which they were not: the figures a person chose for an
   /// angle answer were remembered in one spelling and lost in the other. One
   /// degree sign, as [mathItemsById] intends.
   void _foldDegree(MRow row, MScript s) {

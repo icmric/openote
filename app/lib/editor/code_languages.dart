@@ -27,7 +27,7 @@ const String kDefaultLanguageId = 'text';
 
 /// Group titles, in the order the picker shows them. Runnable first, because
 /// "will this actually run?" is the one question the menu can answer that a
-/// student cannot; then families, so C, C++ and C# sit together instead of
+/// person cannot; then families, so C, C++ and C# sit together instead of
 /// being scattered by spelling ("More logical ordering … c -> c++, c#").
 ///
 /// Ids, not words: [codeGroupIn] says them in the reader's language.
@@ -95,7 +95,7 @@ class CodeLanguage {
   final List<String> aliases;
 
   /// Spaces per indent level. Two unless the language's own convention is
-  /// load-bearing enough that a student would be corrected for it.
+  /// load-bearing enough that a person would be corrected for it.
   final int indent;
 
   /// The line-comment marker, or '' where there isn't one. Used for the

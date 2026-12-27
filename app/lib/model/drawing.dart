@@ -11,9 +11,9 @@ import 'dart:ui';
 /// A colour by what it is for, so that each theme (and paper) has its own.
 ///
 /// One of the app's eight by name, a `RRGGBB` of somebody's own, or one of:
-/// [text], [soft], [faint], [page].
+/// [text], [soft], [faint], [page], [accent] (the app's own colour).
 abstract final class Tint {
-  static const text = 'text', soft = 'soft', faint = 'faint', page = 'page';
+  static const text = 'text', soft = 'soft', faint = 'faint', page = 'page', accent = 'accent';
 }
 
 sealed class Mark {
@@ -68,10 +68,38 @@ typedef Measure = double Function(String words, double size, bool bold);
 typedef Spot = ({Path area, String says});
 
 class Drawing {
-  const Drawing(this.size, this.marks, [this.spots = const []]);
+  const Drawing(this.size, this.marks,
+      [this.spots = const [], this.parts = const [], this.grips = const [], this.scale = const []]);
   final Size size;
   final List<Mark> marks;
   final List<Spot> spots;
+
+  /// What can have a colour of its own, by the name it is kept under.
+  final List<({Path area, String name})> parts;
+  final List<Grip> grips;
+
+  /// The lines of its scales, up and then across, for [drawChart] to keep to
+  /// while a part of it is being pulled: one that changed under the pointer
+  /// would run from it.
+  final List<List<double>> scale;
+}
+
+/// Which way a [Grip] goes.
+enum GripWay { up, along, any }
+
+/// Somewhere a part of a chart can be taken hold of and pulled, which changes
+/// the number behind it.
+class Grip {
+  const Grip(this.at, this.area, this.way, this.pull, {this.dot = true});
+  final Offset at;
+  final Rect area;
+  final GripWay way;
+
+  /// Whether it is marked. What is as wide as what it moves needs no mark.
+  final bool dot;
+
+  /// What the cells (row, column) say with it pulled this far.
+  final Map<(int, int), String> Function(Offset by) pull;
 }
 
 /// [words] cut to fit in [room], with an ellipsis where they were cut.

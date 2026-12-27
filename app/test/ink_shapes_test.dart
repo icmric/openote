@@ -6,7 +6,6 @@
 // barbs sit, which way a square grows, what Shift does to a line.
 
 import 'dart:math' as math;
-import 'dart:ui' show Offset;
 
 import 'package:flutter_test/flutter_test.dart';
 

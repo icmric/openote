@@ -7,9 +7,10 @@ import { ApiError, fail, type ErrorCode } from '../http/errors.js';
 import { json, JSON_LIMIT, readBytes, readJson } from '../http/respond.js';
 import { checkSignedRequest, clockExtra, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
 import { INTERNAL_PREFIX } from '../internal.js';
-import { b64url, fromB64url, sha256 } from '../auth/bytes.js';
+import { b64url, concat, fromB64url, sha256 } from '../auth/bytes.js';
 import { parseSessionKeys, readToken } from '../auth/token.js';
 import { decodeFrames, encodeFrame, FRAME_BODY_LIMIT, FRAME_HEADER_LIMIT } from '../util/frames.js';
+import { bookmarkFor } from '../util/history.js';
 import { migrate } from '../util/migrate.js';
 import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
@@ -30,7 +31,7 @@ export interface AccessCopy {
   generation: number;
   seeEachOther: boolean;
   people: { id: string; level: Level; name: string; role: 'lead' | 'member' }[];
-  devices: { id: string; person: string; key?: string }[];
+  devices: { id: string; person: string; key?: string; web?: boolean }[];
 }
 
 export interface MetaRow {
@@ -88,24 +89,41 @@ const DEVICE_DOC_LIMIT = 64 * 1024;
 type R = Route<NotebookActor, Caller | null>;
 const routes: R[] = [
   { method: 'PUT', path: '/api/v1/n/:id/_access', auth: 'internal', handle: (a, req) => a.putAccess(req) },
+  { method: 'POST', path: '/api/v1/n/:id/_pin', auth: 'internal', handle: async (a, req) => {
+      const b = (await req.json()) as { file?: unknown; reason?: unknown };
+      if (typeof b.file !== 'string' || typeof b.reason !== 'string') return json({ error: 'bad_request' }, 400);
+      const f = files.pinFile(a, b.file, b.reason);
+      return f ? json({ ok: true, ...f }) : json({ error: 'not_found' }, 404);
+    } },
   { method: 'POST', path: '/api/v1/n/:id/_export', auth: 'internal', handle: async (a, req) => json(await exportNotebook(a.env, ((await req.json()) as { cursor: NbCursor | null }).cursor)) },
   { method: 'POST', path: '/api/v1/n/:id/_import', auth: 'internal', handle: async (a, req) => {
       const b = (await req.json()) as { records?: unknown; finish?: boolean };
       if (b.finish) finishNotebook(a.env);
       else await importNotebook(a.env, b.records);
-      return json({ ok: true });
+      return json({ ok: true, aclVersion: a.meta()?.acl_version ?? 0 });
     } },
   { method: 'POST', path: '/api/v1/n/:id/_rollback', auth: 'internal', handle: async (a, req) => {
       // Org only (the internal caller header): go back to a time, or to a bookmark kept for undoing.
       const h = a.env.history;
       if (!h) return json({ error: 'not_found' }, 404);
-      const b = (await req.json()) as { to?: number; bookmark?: string; check?: boolean };
-      const mark = typeof b.bookmark === 'string' ? b.bookmark : typeof b.to === 'number' ? await h.at(b.to) : null;
-      if (!mark) return json({ error: 'bad_request' }, 400);
-      if (b.check) return json({ ok: true });
+      const b = (await req.json()) as { to?: number; bookmark?: string; check?: boolean; renew?: string };
+      if (typeof b.renew === 'string') {
+        // Afterwards: a new epoch, unless this is still the run that was to end (it would be lost with it).
+        if (b.renew === a.run) return json({ same: true });
+        if (a.meta()) {
+          a.env.sql.run('UPDATE meta SET epoch = ?', crypto.randomUUID());
+          live.closeAll(a, { t: 'bye', reason: 'busy', retryAfter: 0 });
+        }
+        return json(a.meta() ? { aclVersion: a.meta()!.acl_version } : { empty: true });
+      }
+      if (!a.meta() && typeof b.bookmark !== 'string') return json({ empty: true });
+      if (typeof b.bookmark !== 'string' && typeof b.to !== 'number') return json({ error: 'bad_request' }, 400);
+      const mark = typeof b.bookmark === 'string' ? b.bookmark : await bookmarkFor(h, b.to!, a.env.clock.now());
+      if (!mark) return json({ empty: true });
+      if (b.check) return json({ undo: await h.current() });
       const undo = await h.restoreOnNextStart(mark);
       h.restart();
-      return json({ undo });
+      return json({ undo, run: a.run });
     } },
   { method: 'GET', path: '/api/v1/n/:id/since', auth: 'session', handle: (a, req, _p, c) => a.since(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
@@ -129,9 +147,12 @@ const routes: R[] = [
 
 const router = new Router<NotebookActor, Caller | null>(routes, (a, req, auth) => a.gate(req, auth));
 
+/** One notebook: its edits, files and live connections. It stores what devices send and never opens it. */
 export class NotebookActor {
   /** Long-polls waiting for a position above theirs (spec §6.6). */
   private readonly waiters = new Set<{ pos: number; wake: () => void }>();
+  /** Names this run of the actor, so a caller can tell whether it has restarted. */
+  readonly run = crypto.randomUUID();
 
   constructor(readonly env: ActorEnv) {
     migrate(env.sql, NOTEBOOK_MIGRATIONS);
@@ -235,7 +256,7 @@ export class NotebookActor {
       sql.run(Q.accessClear);
       sql.run(Q.accessDeviceClear);
       for (const p of copy.people) sql.run(Q.accessInsert, p.id, p.level, p.name ?? '', p.role ?? 'member');
-      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person, d.key ?? null);
+      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person, d.key ?? null, d.web ? 1 : 0);
       sql.run(Q.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
@@ -348,7 +369,7 @@ export class NotebookActor {
     const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') ?? '500') || 500));
     const { items, upTo } = this.itemsAfter(have, limit);
     const parts = [encodeFrame(this.welcome(c)), ...items.map((i) => encodeFrame(i.header, i.body ?? undefined)), encodeFrame({ t: 'caughtUp', pos: upTo })];
-    return new Response(concatAll(parts) as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'application/x-openote-frames' } });
+    return new Response(concat(...parts) as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'application/x-openote-frames' } });
   }
 
   /** `GET …/wait` (spec §6.6): held until there is a position above `pos`, or the wait ends. */
@@ -564,6 +585,7 @@ export class NotebookActor {
   }
 }
 
+/** A stored batch as it is described to a device; the bytes follow it. */
 export function batchHeader(b: BatchRow): Record<string, unknown> {
   return {
     t: 'batch',
@@ -577,16 +599,6 @@ export function batchHeader(b: BatchRow): Record<string, unknown> {
     keyId: b.key_id,
     nonce: b.nonce ? b64url(b.nonce) : null,
   };
-}
-
-function concatAll(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
 }
 
 /** True when the bytes are UTF-8 text of one or more lines, each a JSON value. */

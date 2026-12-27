@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import 'card_view.dart';
 import 'code_cell.dart';
 import 'inline_atom_view.dart';
+import '../ui/page_list.dart';
 
 /// **The bridge between an inline atom and the note it lives in.**
 ///
@@ -104,10 +105,7 @@ InlineAtomHost blockAtomHost(
       // Read fresh each time the dialog opens: a page added or renamed since
       // the block was mounted must be in the list, and this widget is built
       // once per atom id and then kept.
-      linkPages: () => [
-            for (final p in app.pages)
-              if (p.id != app.pageId) (id: p.id, title: p.title)
-          ],
+      linkPages: () => pageChoices(app),
       rememberCell: (id, row, col) {
         app.pendingAtomCell =
             (blockId: blockId, atomId: id, row: row, col: col);

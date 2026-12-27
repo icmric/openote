@@ -117,7 +117,7 @@ describe('since and wait (spec §6.6)', () => {
     expect(all.status).toBe(200);
     const [welcome, ...rest] = all.frames;
     expect(validate('live', 'welcome', welcome!.header)).toEqual([]);
-    expect(welcome!.header).toMatchObject({ level: 'manage', state: 'active', lastPos: 2, logs: [{ log: sam.id, device: sam.id, lastSeq: 3, retired: false }] });
+    expect(welcome!.header).toMatchObject({ level: 'read', state: 'active', lastPos: 2, logs: [{ log: sam.id, device: sam.id, lastSeq: 3, retired: false }] });
     expect(rest.map((f) => f.header.t)).toEqual(['batch', 'batch', 'caughtUp']);
     expect(validate('live', 'batch', rest[0]!.header)).toEqual([]);
     expect(rest[0]!.header).toMatchObject({ pos: 1, log: sam.id, device: sam.id, firstSeq: 1, lastSeq: 2, codec: 'jsonl' });

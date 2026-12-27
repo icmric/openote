@@ -2,6 +2,7 @@
 /// follows, and letting it go its own way.
 library;
 
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:ui';
 
@@ -20,8 +21,11 @@ Block chartBlock(ChartKind kind, List<List<String>> cells, Offset at) => Block(
         type: BlockType.chart,
         x: at.dx,
         y: at.dy,
-        w: kChartSize.width,
-        h: kChartSize.height,
+        // A plan of work has a line for each piece of it.
+        w: kind == ChartKind.gantt ? 520 : kChartSize.width,
+        h: kind == ChartKind.gantt
+            ? math.max(kChartSize.height, math.min(cells.length, 60) * 26 + 60)
+            : kChartSize.height,
         content: {
           'kind': kind.name,
           'cells': [for (final r in cells) [...r]],
@@ -89,6 +93,7 @@ extension ChartOps on AppState {
       if (from == null) continue;
       final cells = TableData.from(from.$2).cells;
       if (jsonEncode(cells) == jsonEncode(c.content['cells'])) continue;
+      carryColours(c.content, TableData.from(c.content).cells, cells);
       c
         ..content['cells'] = [for (final r in cells) [...r]]
         ..updatedAt = nowMs();
@@ -105,11 +110,52 @@ extension ChartOps on AppState {
   void setChartKind(Block chart, ChartKind kind, {bool undo = true}) =>
       _change(chart, (c) => c['kind'] = kind.name, undo: undo);
 
-  /// The colour its first numbers are drawn in. The others follow on.
-  void setChartColour(Block chart, String color, {bool undo = true}) =>
+  /// The colour its first numbers are drawn in. The others follow on. With
+  /// [part], that part's alone.
+  void setChartColour(Block chart, String color, {String? part, bool undo = true}) =>
       _change(chart, (c) {
+        if (part != null) {
+          c['colors'] = {...partColours(c), part: color};
+          return;
+        }
         color == kChartColours.first ? c.remove('color') : c['color'] = color;
       }, undo: undo);
+
+  /// Write [to] into the cells (row, column) of the numbers [chart] is drawn
+  /// from: the table it follows, or its own.
+  void setChartCells(Block chart, Map<(int, int), String> to, {bool undo = true}) {
+    List<List<String>>? written(Map<String, dynamic> content) {
+      final cells = TableData.from(content).cells;
+      var changed = false;
+      for (final MapEntry(key: (r, c), value: v) in to.entries) {
+        if (r >= cells.length || c >= cells[r].length || cells[r][c] == v) continue;
+        cells[r][c] = v;
+        changed = true;
+      }
+      return changed ? cells : null;
+    }
+
+    final from = tableOf(chart);
+    final cells = written(from?.$2 ?? chart.content);
+    if (cells == null) return;
+    if (undo) pushUndo();
+    if (from case (final box, final table)) {
+      if (identical(table, box.content)) {
+        box.content['cells'] = cells;
+      } else {
+        final all = InlineAtom.allIn(box.content);
+        final atom = all[chart.content['atom']] ??
+            all.values.singleWhere((a) => a.type == 'table');
+        InlineAtom.putIn(box.content,
+            atom.copyWith(content: {...table, 'cells': cells}));
+      }
+      updateBlock(box);
+      followTables();
+    } else {
+      chart.content['cells'] = cells;
+      updateBlock(chart);
+    }
+  }
 
   /// From now on [chart] is what it is, whatever happens to the table.
   void separateChart(Block chart) => _change(

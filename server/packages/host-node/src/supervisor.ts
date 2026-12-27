@@ -60,6 +60,7 @@ export function backUp(data: string, build: Build, now = Date.now()): string {
   return to;
 }
 
+/** Runs the server and starts it again when it stops, on the older version if a new one will not start. */
 export async function supervise(data: string, image: string): Promise<void> {
   let child: ChildProcess | null = null;
   let stopping = false;

@@ -45,6 +45,13 @@ describe('what a Cloudflare server uploads to update itself', () => {
     expect(md.migrations).toEqual({ old_tag: 'v2', new_tag: 'v3', steps: [{ new_sqlite_classes: ['SearchObject'] }] });
   });
 
+  it('keeps the web viewer\'s files: the assets binding stays and no files are sent', () => {
+    const md = uploadMetadata(manifest, [...have, { name: 'ASSETS', type: 'assets' }], 'v3');
+    expect(md.keep_assets).toBe(true);
+    expect(md.bindings).toContainEqual({ type: 'assets', name: 'ASSETS' });
+    expect(uploadMetadata(manifest, have, 'v3').keep_assets).toBeUndefined();
+  });
+
   it('sends no migrations when it is at the last one, and refuses a migration it does not know', () => {
     expect(uploadMetadata(manifest, have, 'v3').migrations).toBeUndefined();
     expect(() => uploadMetadata(manifest, have, 'v9')).toThrow(/v9/);

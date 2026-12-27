@@ -26,6 +26,7 @@ const fromB64url = (s: string): Uint8Array<ArrayBuffer> => {
   return out;
 };
 
+/** A device: it signs, joins, pushes and pulls as the app does. */
 export class TestDevice {
   token: string | null = null;
   person: { id: string; name: string; role: string } | null = null;

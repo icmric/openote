@@ -12,9 +12,15 @@ import { setting } from './settings.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
 import * as signin from './signin.js';
+import * as collections from './collections.js';
+import * as held from './held.js';
+import * as layouts from './layouts.js';
+import * as handouts from './handouts.js';
+import * as feedback from './feedback.js';
 import * as discover from './discover.js';
 import * as identity from './identity.js';
 import * as manage from './manage.js';
+import * as devices from './devices.js';
 import * as pages from './pages.js';
 import * as spaces from './spaces.js';
 import * as sharing from './sharing.js';
@@ -36,7 +42,7 @@ export interface OrgRow {
   [k: string]: string | number | null;
   id: string;
   name: string;
-  kind: 'school' | 'business' | 'personal';
+  kind: 'organisation' | 'personal';
   time_zone: string;
   locale: string;
   state: 'setup' | 'active' | 'moving' | 'moved';
@@ -62,6 +68,7 @@ const routes: R[] = [
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
   { method: 'GET', path: '/', auth: 'open', handle: () => new Response(null, { status: 302, headers: { Location: '/status' } }) },
+  { method: 'GET', path: '/web-off', auth: 'open', handle: (a, r) => pages.webOff(a, r) },
   { method: 'GET', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupForm(a, r, c) },
   { method: 'POST', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupFinish(a, r, c) },
   { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverForm(a, r, c) },
@@ -69,6 +76,17 @@ const routes: R[] = [
   { method: 'GET', path: '/auth/callback', auth: 'open', handle: (a, r, _p, c) => signin.callback(a, r, c) },
   { method: 'POST', path: '/auth/confirm', auth: 'open', handle: (a, r, _p, c) => signin.confirm(a, r, c) },
   { method: 'GET', path: '/auth/done', auth: 'open', handle: (a, r) => pages.signinResult(a, r, true) },
+  { method: 'GET', path: '/api/v1/signin/app/options', auth: 'open', handle: (a) => signin.appOptions(a) },
+  { method: 'POST', path: '/api/v1/signin/app/start', auth: 'signed', handle: (a, _r, _p, c) => signin.appStart(a, c) },
+  { method: 'POST', path: '/api/v1/signin/app/finish', auth: 'signed', handle: (a, _r, _p, c) => signin.appFinish(a, c) },
+  { method: 'POST', path: '/api/v1/org/sign-in/orgs/start', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgStart(a, c) },
+  { method: 'POST', path: '/api/v1/org/sign-in/orgs/verify', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgVerify(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/sign-in/orgs/add', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgAdd(a, c) }, 'signin.orgs'),
+  { method: 'GET', path: '/api/v1/org/sign-in/custom', auth: 'session+signed', handle: (a) => signin.customGet(a) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in/custom', auth: 'session+signed', handle: (a, _r, _p, c) => signin.customPut(a, c) }, 'signin.custom'),
+  gated({ method: 'DELETE', path: '/api/v1/org/sign-in/custom', auth: 'session+signed', handle: (a, _r, _p, c) => signin.customDelete(a, c) }, 'signin.custom.off'),
+  { method: 'GET', path: '/api/v1/org/sign-in/orgs', auth: 'session+signed', handle: (a) => signin.orgsGet(a) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in/orgs', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgsPut(a, c) }, 'signin.orgs'),
   { method: 'GET', path: '/api/v1/signin/options', auth: 'open', handle: (a) => signin.options(a) },
   { method: 'POST', path: '/api/v1/signin/start', auth: 'signed', handle: (a, _r, _p, c) => signin.start(a, c) },
   { method: 'GET', path: '/api/v1/signin/:id', auth: 'signed', handle: (a, _r, p, c) => signin.poll(a, c, p.id!) },
@@ -123,12 +141,36 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/notebooks/:id/sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.sharing(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/codes', auth: 'session+signed', handle: (a, _r, p, c) => sharing.shareCode(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/people/find', auth: 'session+signed', handle: (a, _r, p, c) => sharing.peopleFind(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/people', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personAdd(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/web', auth: 'session+signed', handle: (a, _r, p, c) => sharing.webPut(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/discover', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverPut(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/join', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverJoin(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/discover', auth: 'session+signed', handle: (a, _r, _p, c) => discover.discoverList(a, c) },
+  { method: 'GET', path: '/api/v1/collections', auth: 'session+signed', handle: (a, _r, _p, c) => collections.collectionsList(a, c) },
+  { method: 'POST', path: '/api/v1/collections', auth: 'session+signed', handle: (a, _r, _p, c) => collections.collectionCreate(a, c) },
+  { method: 'PATCH', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionPatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionDelete(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.notebookCollectionPut(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/layouts', auth: 'session+signed', handle: (a, _r, _p, c) => layouts.layoutsList(a, c) },
+  { method: 'POST', path: '/api/v1/layouts', auth: 'session+signed', handle: (a, _r, _p, c) => layouts.layoutCreate(a, c) },
+  { method: 'DELETE', path: '/api/v1/layouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => layouts.layoutDelete(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCreate(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldList(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldMatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldUnmatch(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/collected', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCollected(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutsList(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutCreate(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/handouts/:id/update', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutUpdate(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/handouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutWithdraw(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/feedback/:person', auth: 'session+signed', handle: (a, _r, p, c) => feedback.feedbackEnsure(a, c!, p.id!, p.person!) },
+  { method: 'PUT', path: '/api/v1/handouts/:id/copy', auth: 'session+signed', handle: (a, _r, p, c) => handouts.copyReport(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/handouts/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => handouts.copyReturn(a, c, p.id!, p.person!) },
+  { method: 'PUT', path: '/api/v1/spaces/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.spaceCollectionPut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spacesList(a, c) },
   { method: 'POST', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spaceCreate(a, c) },
   { method: 'GET', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceGet(a, c, p.id!) },
@@ -151,8 +193,10 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/org/backups/now', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsNow(a, c) },
   gated({ method: 'POST', path: '/api/v1/org/backups/restore', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsRestore(a, c) }, 'backup.restore'),
   { method: 'GET', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteGet(a, c) },
-  { method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) },
-  { method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) },
+  gated({ method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) }, 'offsite.set'),
+  gated({ method: 'POST', path: '/api/v1/org/offsite/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteSignIn(a, c) }, 'offsite.set', { when: (a, c) => !approvals.wasApproved(a, c.who!, 'POST /api/v1/org/offsite/sign-in') }),
+  { method: 'GET', path: '/api/v1/org/offsite/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteSignInGet(a, c) },
+  gated({ method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) }, 'offsite.off'),
   { method: 'POST', path: '/api/v1/org/offsite/now', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteNow(a, c) },
   { method: 'GET', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailGet(a, c) },
   gated({ method: 'PUT', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailPut(a, c) }, 'mail.config'),
@@ -160,19 +204,36 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/limits', auth: 'session+signed', handle: (a, _r, _p, c) => joinBlocks(a, c) },
   { method: 'POST', path: '/api/v1/org/limits/clear', auth: 'session+signed', handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
-  { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) }, 'server.rollback'),
   { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
   gated({ method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) }, 'backup.key'),
   gated({ method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) }, 'server.export'),
   { method: 'POST', path: '/api/v1/org/archive/import', auth: 'setup', handle: (a, _r, _p, c) => archive.archiveImport(a, c) },
+  { method: 'PATCH', path: '/api/v1/me', auth: 'session+signed', handle: (a, r, _p, c) => manage.renameMe(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
+  { method: 'POST', path: '/api/v1/me/grants', auth: 'session+signed', handle: (a, _r, _p, c) => devices.grant(a, c) },
+  { method: 'POST', path: '/api/v1/me/pairings', auth: 'session+signed', handle: (a, _r, _p, c) => devices.open(a, c) },
+  { method: 'GET', path: '/api/v1/me/pairings/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.oldRead(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/me/pairings/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.oldSend(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/me/pairings/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.close(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/me/mail', auth: 'session+signed', handle: (a, _r, _p, c) => devices.mailRead(a, c) },
+  { method: 'POST', path: '/api/v1/me/mail', auth: 'session+signed', handle: (a, _r, _p, c) => devices.mailSend(a, c) },
+  { method: 'DELETE', path: '/api/v1/me/mail/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.mailTake(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/pair', auth: 'signed', handle: (a, _r, _p, c) => devices.begin(a, c) },
+  { method: 'GET', path: '/api/v1/pair/:id', auth: 'signed', handle: (a, _r, p, c) => devices.newRead(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/pair/:id', auth: 'signed', handle: (a, _r, p, c) => devices.newSend(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/pair/:id', auth: 'signed', handle: (a, _r, p, c) => devices.giveUp(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
 ];
 const router = new Router<OrgActor, Call>(routes, gate);
 
 const DAY = 86_400_000;
 
+/**
+ * The organisation: its people, devices, codes, teams and settings. There is one per server, and it answers
+ * every request that is not about what is inside a notebook.
+ */
 export class OrgActor {
   /** Notebooks whose access copy must be sent before this request answers (04 §5). */
   readonly dirty = new Set<string>();
@@ -220,10 +281,10 @@ export class OrgActor {
   }
 
   /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
-  private ensureOrg(): void {
+  ensureOrg(): void {
     if (this.env.sql.one(Q.orgGet)) return;
     const now = this.env.clock.now();
-    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'school', 'UTC', 'en-AU', now, now);
+    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'organisation', 'UTC', 'en-AU', now, now);
     this.env.log.event('org.created', {});
   }
 
@@ -260,6 +321,9 @@ export class OrgActor {
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm(): Promise<void> {
     if (this.badStart) return this.refuseBadStart().catch(() => undefined);
+    if (!this.alarmChecked) await this.ensureAlarm();
+    else await rollback.onAlarm(this);
+    if (this.dirty.size) await flush(this);
     await update.onUpdateAlarm(this);
     await mail.onAlarm(this);
     await offsite.onAlarm(this);
@@ -267,6 +331,7 @@ export class OrgActor {
     await update.ensureUpdateAlarm(this);
     await offsite.arm(this);
     await mail.arm(this);
+    await rollback.arm(this);
   }
 
   private async daily(): Promise<void> {
@@ -274,6 +339,7 @@ export class OrgActor {
     const sql = this.env.sql;
     // A retry of unsent access copies can wake this before the daily run; it then only retries.
     if (!(await retryUnpushed(this))) return;
+    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now + 1000); // many: a hundred at a time
     if (this.lastDaily !== null && now - this.lastDaily < DAY - 60_000) {
       await this.env.scheduler.setAlarm(this.lastDaily + DAY);
       return;
@@ -282,6 +348,7 @@ export class OrgActor {
     sql.tx(() => {
       sql.run(Q.codePrune, now);
       sql.run(Q.challengePrune, now);
+      devices.prune(this);
       sql.run(Q.joinExpire, now, now - 14 * DAY);
       sql.run(Q.ratePrune, now - DAY); // a blocked device's row starts at its block, so it lasts the day
       sql.run(Q.signaturePrune, now - 120_000);
@@ -338,6 +405,25 @@ export class OrgActor {
   lookupRate(ip: string | null, mode: 'check' | 'hit'): void {
     if (ip !== null) this.rate('lookup', ip, mode, LOOKUP_PER_NETWORK_HOUR);
     this.rate('lookup-all', '*', mode, LOOKUP_ALL_PER_HOUR);
+  }
+
+  /** Waits for `wake(key)`, for up to the `wait` seconds the caller asked for. False when it asked for none. */
+  async waitFor(key: string, call: Call): Promise<boolean> {
+    const seconds = Math.min(25, Math.max(0, Number(call.url.searchParams.get('wait') ?? '0') || 0));
+    if (seconds <= 0) return false;
+    await new Promise<void>((resolve) => {
+      const set = this.waiters.get(key) ?? new Set();
+      const done = () => {
+        clearTimeout(timer);
+        set.delete(done);
+        if (set.size === 0 && this.waiters.get(key) === set) this.waiters.delete(key);
+        resolve();
+      };
+      const timer = setTimeout(done, seconds * 1000);
+      set.add(done);
+      this.waiters.set(key, set);
+    });
+    return true;
   }
 
   wake(requestId: string): void {

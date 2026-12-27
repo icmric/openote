@@ -1,30 +1,35 @@
-import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
-/// [data] inflated, or a [FormatException] once it would exceed [maxBytes].
+import 'limited_inflate.dart' show InflatedTooLarge;
+
+/// [data] inflated, or [InflatedTooLarge] once it would exceed [maxBytes].
 /// [raw] is a bare deflate stream (a zip entry); otherwise zlib.
 Uint8List inflateLimited(List<int> data, int maxBytes, {bool raw = false}) {
-  final out = BytesBuilder(copy: false);
-  final sink = _Capped(out, maxBytes);
-  final conv = ZLibDecoder(raw: raw).startChunkedConversion(sink);
-  conv.add(data);
+  final bytes = data is Uint8List ? data : Uint8List.fromList(data);
+  final out = _Capped(maxBytes);
+  final conv = ZLibDecoder(raw: raw).startChunkedConversion(out);
+  // In slices, so a small file that would unpack into something enormous is
+  // stopped near the limit rather than after all of it has been inflated.
+  const slice = 64 * 1024;
+  for (var i = 0; i < bytes.length; i += slice) {
+    conv.add(Uint8List.sublistView(bytes, i, min(i + slice, bytes.length)));
+  }
   conv.close();
-  return out.takeBytes();
+  return out.bytes.takeBytes();
 }
 
-class _Capped extends ByteConversionSinkBase {
-  _Capped(this.out, this.max);
-  final BytesBuilder out;
+/// Refuses the piece that would take it past [max].
+class _Capped implements Sink<List<int>> {
+  _Capped(this.max);
   final int max;
+  final bytes = BytesBuilder(copy: false);
 
   @override
-  void add(List<int> chunk) {
-    if (out.length + chunk.length > max) {
-      // stays-english: a technical line, caught and never shown
-      throw const FormatException('inflated data is larger than allowed');
-    }
-    out.add(chunk);
+  void add(List<int> piece) {
+    if (bytes.length + piece.length > max) throw const InflatedTooLarge();
+    bytes.add(piece);
   }
 
   @override

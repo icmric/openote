@@ -83,8 +83,7 @@ List<BoxVersions> findBoxVersions(Materializer state, List<Op> all) {
       for (final v in g) {
         final alone = Materializer()
           ..applyAll(history.where((o) =>
-              !g.any((x) => Op.compare(x, o) == 0) ||
-              Op.compare(o, v) == 0));
+              !g.any((x) => Op.compare(x, o) == 0) || Op.compare(o, v) == 0));
         final box = alone.pages[pid]?.blocks[bid];
         versions[box == null ? '' : canonicalJson(box)] = box;
       }

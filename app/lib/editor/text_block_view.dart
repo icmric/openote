@@ -452,7 +452,7 @@ class _TextBlockViewState extends State<TextBlockView> {
       // (\symbol)`, not `symbol — type \symbol`.
       //
       // Suppressed entirely while pending (OneNote-style, no box shown
-      // yet): a hint describing marks the student cannot even see a BOX
+      // yet): a hint describing marks the person cannot even see a BOX
       // to type them into is worse than nothing at all.
       align: widget.block.type.isFlow
           ? flowAlign(widget.block)

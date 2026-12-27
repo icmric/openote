@@ -64,7 +64,7 @@ class MathHitTable {
   }
 
   /// The child under [dx], or -1 when the pointer is PAST the row's own
-  /// extent. Clicking to the right of an equation is how a student puts the
+  /// extent. Clicking to the right of an equation is how a person puts the
   /// caret at the end, so a clamped answer would make the last thing in the
   /// row un-clickable-past — you would toggle the answer every time you
   /// aimed for the end.

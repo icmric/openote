@@ -10,7 +10,6 @@
 // too — a coloured run was skipped whole, so its words were never checked.
 // The second was a punctuation finding covering no letters (`" ,"`), which the
 // whole-word search for the highlight could never find again.
-import 'dart:ui' show TextRange;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

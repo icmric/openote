@@ -73,8 +73,9 @@ SyncState syncStateOf(AppState app, String notebookId) {
 /// never the only carrier of the meaning.
 String syncStateTooltip(AppState app, String notebookId) {
   final l = app.strings;
-  if (app.isServerNotebook(notebookId))
+  if (app.isServerNotebook(notebookId)) {
     return serverTooltip(app, notebookId, l);
+  }
   final s = app.syncStatus(notebookId);
   if (s.isSynced) {
     final how = _synced(s, l);
@@ -196,7 +197,7 @@ class _Dot extends StatelessWidget {
           // colour, which is the §3.5 rule and also what makes it readable at
           // 8px on a bad monitor.
           color: switch (state) {
-            SyncState.synced => OnoteColors.success,
+            SyncState.synced => context.surfaces.success,
             SyncState.mirrored => OnoteColors.brass500,
             SyncState.serverTrouble => surfaces.warning,
             SyncState.local || SyncState.connecting => Colors.transparent,
@@ -205,7 +206,7 @@ class _Dot extends StatelessWidget {
             SyncState.local =>
               Border.all(color: surfaces.textDisabled, width: 1.4),
             SyncState.connecting =>
-              Border.all(color: OnoteColors.success, width: 1.4),
+              Border.all(color: context.surfaces.success, width: 1.4),
             _ => null,
           },
         ),

@@ -272,7 +272,7 @@ void main() {
           kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
       await g.up();
       await t.pumpAndSettle();
-      expect(find.text('Duplicate'), findsOneWidget,
+      expect(find.byTooltip('Duplicate  Ctrl+D'), findsOneWidget,
           reason: 'the menu of a box, not of the empty page');
       expect(find.text('Page background'), findsNothing);
       expect(app.selectedIds, contains(note.id));

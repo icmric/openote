@@ -27,7 +27,7 @@
 /// `flashcard` and `board` are not in `BlockView._editableType`, so tapping
 /// one of their fields never changes `editingBlockId` at all. The paragraph
 /// or equation remains the editing block for the whole gesture and would go
-/// on claiming with the student's caret sat in the field next door.
+/// on claiming with the person's caret sat in the field next door.
 ///
 /// What the claimant actually wants to know is not who owns the block but
 /// whether the keyboard is in use, and the focus manager can answer that

@@ -68,7 +68,7 @@ void main() {
     testWidgets('is twelve things, grouped for the menu', (tester) async {
       final l = await _translations(tester);
       expect(kInsertGroups.map((g) => g.title(l)).toList(),
-          ['Write', 'Bring in', 'Links']);
+          ['Write', 'Import', 'Links']);
       // Twelve until page templates were removed in favour of duplicating a
       // page: a layout is not a thing you INSERT at a point anyway.
       // Twelve again with the flowchart.
@@ -449,7 +449,7 @@ void main() {
       await open(tester);
       for (final g in kMenuGroups) {
         for (final i in g.items) {
-          expect(find.text(i.menuLabel(l)), findsOneWidget, reason: i.id);
+          expect(find.text(i.label(l)), findsOneWidget, reason: i.id);
         }
       }
       expect(find.text('Paste'), findsOneWidget);

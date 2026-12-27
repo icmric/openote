@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -27,7 +28,6 @@ import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../core/capabilities.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'onote_dialog.dart';
@@ -39,7 +39,8 @@ import 'toast.dart';
 Future<void> showExportDialog(BuildContext context, AppState app,
     {String? nodeId, ExportScope? scope}) async {
   final id = nodeId ?? app.pageId;
-  final node = id == null ? null : app.nodes.where((n) => n.id == id).firstOrNull;
+  final node =
+      id == null ? null : app.nodes.where((n) => n.id == id).firstOrNull;
   final start = scope ??
       switch (node?.kind) {
         NodeKind.page => ExportScope.page,
@@ -101,10 +102,8 @@ Future<void> openOpenoteFileWithFeedback(
     ScaffoldMessengerState messenger, AppState app, String path) async {
   final l = L.of(messenger.context);
   final arrived = await importOpenoteCopy(app, path);
-  final title = app.notebooks
-      .where((n) => n.id == arrived.notebookId)
-      .firstOrNull
-      ?.title;
+  final title =
+      app.notebooks.where((n) => n.id == arrived.notebookId).firstOrNull?.title;
   messenger.showToast(SnackBar(
     content: Text(switch (arrived.refusal) {
       null => l.copyArrived(title ?? ''),
@@ -129,9 +128,8 @@ class _ExportDialog extends StatefulWidget {
 
 class _ExportDialogState extends State<_ExportDialog> {
   AppState get app => widget.app;
-  late ExportScope _scope = widget.scope == ExportScope.pageGroup
-      ? ExportScope.page
-      : widget.scope;
+  late ExportScope _scope =
+      widget.scope == ExportScope.pageGroup ? ExportScope.page : widget.scope;
   late bool _wholeGroup = widget.scope == ExportScope.pageGroup;
   ExportFormat _format = ExportFormat.pdf;
   bool _more = false;
@@ -318,221 +316,218 @@ class _ExportDialogState extends State<_ExportDialog> {
     final l = L.of(context);
     final s = context.surfaces;
     final plan = _plan;
-    // A browser has no files to write to (#49): the dialog stays, so it is
-    // learnt, and its buttons are greyed until a download route exists.
-    final canSave = Capabilities.has(Capability.localFiles);
+    // A browser has no files to write to, but it can download one (#49): a PDF
+    // and the page formats are offered there; the formats built from files, and
+    // printing, wait for a disk.
+    final canPrint = Capabilities.has(Capability.localFiles);
+    final canSave = canPrint || kIsWeb;
     final busy = _progress != null;
     final page = _of(NodeKind.page);
     final group = page == null ? null : pageGroupOf(app, page.id);
-    final notebook = app.notebooks
-            .where((n) => n.id == app.notebookId)
-            .firstOrNull
-            ?.title ??
-        '';
+    final notebook =
+        app.notebooks.where((n) => n.id == app.notebookId).firstOrNull?.title ??
+            '';
     final formats = [
       (ExportFormat.pdf, l.expPdf, l.expPdfLine),
-      (ExportFormat.markdown, l.expMd, l.expMdLine),
-      (ExportFormat.openote, l.expOpenote, l.expOpenoteLine),
+      if (canPrint) ...[
+        (ExportFormat.markdown, l.expMd, l.expMdLine),
+        (ExportFormat.openote, l.expOpenote, l.expOpenoteLine),
+      ],
     ];
     return AlertDialog(
       title: Text(l.expTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SegmentedButton<ExportScope>(
-                key: const ValueKey('export-scope'),
-                showSelectedIcon: false,
-                segments: [
-                  for (final (sc, name) in _scopes(l))
-                    ButtonSegment(value: sc, label: Text(name)),
-                ],
-                selected: {_scope},
-                onSelectionChanged: busy
-                    ? null
-                    : (v) => setState(() => _scope = v.first),
+        stretch: true,
+        children: [
+          SegmentedButton<ExportScope>(
+            key: const ValueKey('export-scope'),
+            showSelectedIcon: false,
+            segments: [
+              for (final (sc, name) in _scopes(l))
+                ButtonSegment(value: sc, label: Text(name)),
+            ],
+            selected: {_scope},
+            onSelectionChanged:
+                busy ? null : (v) => setState(() => _scope = v.first),
+          ),
+          const SizedBox(height: 10),
+          // What it is: the name, and how many pages.
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            decoration: BoxDecoration(
+              color: s.chrome2,
+              borderRadius: OnoteRadius.lgAll,
+              border: Border.all(color: s.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(plan.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: OnoteType.uiStrong),
+                Text(
+                    [
+                      l.expPages(plan.pages.length),
+                      if (_scope != ExportScope.notebook) notebook,
+                    ].join(' · '),
+                    overflow: TextOverflow.ellipsis,
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
+              ],
+            ),
+          ),
+          // A page with subpages, or one of them: the whole group, as
+          // one (owner, 25 Nov).
+          if (_scope == ExportScope.page && group != null)
+            CheckboxListTile(
+              key: const ValueKey('export-whole-group'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _wholeGroup,
+              onChanged: busy
+                  ? null
+                  : (v) => setState(() => _wholeGroup = v ?? false),
+              title: Text(l.expWholePageGroup(group.length - 1),
+                  style: OnoteType.ui),
+            ),
+          const SizedBox(height: 8),
+          Text(l.expNow,
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
+          const SizedBox(height: 6),
+          RadioGroup<ExportFormat>(
+            groupValue: _format,
+            onChanged: (v) {
+              if (!busy && v != null) setState(() => _format = v);
+            },
+            child: Column(children: [
+              for (final (f, name, line) in formats)
+                ChoiceCard<ExportFormat>(
+                  tileKey: ValueKey('export-format-${f.name}'),
+                  value: f,
+                  selected: _format == f,
+                  title: name,
+                  line: line,
+                ),
+            ]),
+          ),
+          if (_format == ExportFormat.markdown)
+            CheckboxListTile(
+              key: const ValueKey('export-md-folder'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _asFolder,
+              onChanged: busy
+                  ? null
+                  : (v) => setState(() => _asFolder = v ?? false),
+              title:
+                  Text(l.expMdFolder, style: OnoteType.ui),
+            ),
+          // How big it will be, for the formats that carry the pictures.
+          // The line's place is kept while it is worked out, so nothing
+          // below it jumps when the figure arrives.
+          if (_format != ExportFormat.pdf && !plan.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 2),
+              child: FutureBuilder<int?>(
+                future: _sizeFor(plan),
+                builder: (_, snap) => Text(
+                    snap.data == null
+                        ? l.syncMeasuring
+                        : l.expSizeAbout(formatBytes(l, snap.data!)),
+                    key: const ValueKey('export-size'),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
               ),
-              const SizedBox(height: 10),
-              // What it is: the name, and how many pages.
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                decoration: BoxDecoration(
-                  color: s.chrome2,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: s.border),
+            ),
+          if (plan.locked > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(children: [
+                Icon(Icons.lock_outline, size: OnoteIcon.sm, color: s.textSecondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(l.expLockedOut(plan.locked),
+                      style:
+                          OnoteType.caption.copyWith(color: s.textSecondary)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(plan.title,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                    Text(
-                        [
-                          l.expPages(plan.pages.length),
-                          if (_scope != ExportScope.notebook) notebook,
-                        ].join(' · '),
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            TextStyle(fontSize: 11, color: s.textSecondary)),
-                  ],
+              ]),
+            ),
+          if (plan.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(l.expNothing,
+                  style: OnoteType.small.danger(context)),
+            ),
+          if (_scope == ExportScope.page && page != null) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed:
+                    busy ? null : () => setState(() => _more = !_more),
+                icon: AnimatedRotation(
+                  turns: _more ? .25 : 0,
+                  duration: OnoteMotion.of(context, OnoteMotion.standard),
+                  child: const Icon(Icons.chevron_right, size: OnoteIcon.md),
                 ),
+                label: Text(l.expMore),
               ),
-              // A page with subpages, or one of them: the whole group, as
-              // one (owner, 25 Nov).
-              if (_scope == ExportScope.page && group != null)
-                CheckboxListTile(
-                  key: const ValueKey('export-whole-group'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _wholeGroup,
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() => _wholeGroup = v ?? false),
-                  title: Text(l.expWholePageGroup(group.length - 1),
-                      style: const TextStyle(fontSize: 13)),
-                ),
-              const SizedBox(height: 8),
-              Text(l.expNow,
-                  style: TextStyle(fontSize: 12, color: s.textSecondary)),
-              const SizedBox(height: 6),
-              RadioGroup<ExportFormat>(
-                groupValue: _format,
-                onChanged: (v) {
-                  if (!busy && v != null) setState(() => _format = v);
-                },
-                child: Column(children: [
-                  for (final (f, name, line) in formats)
-                    ChoiceCard<ExportFormat>(
-                      tileKey: ValueKey('export-format-${f.name}'),
-                      value: f,
-                      selected: _format == f,
-                      title: name,
-                      line: line,
-                    ),
+            ),
+            if (_more)
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Wrap(spacing: 6, runSpacing: 6, children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.image_outlined, size: OnoteIcon.sm),
+                    label: Text(l.barExportPdfPicture),
+                    onPressed: busy || !canSave
+                        ? null
+                        : () => _single(exportPagePdf),
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.hub_outlined, size: OnoteIcon.sm),
+                    label: Text(l.barExportCanvas),
+                    onPressed: busy || !canSave
+                        ? null
+                        : () => _single(exportPageJsonCanvas),
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.gesture, size: OnoteIcon.sm),
+                    label: Text(l.barExportInk),
+                    onPressed: busy || !canSave
+                        ? null
+                        : () => _single(exportPageInkML),
+                  ),
                 ]),
               ),
-              if (_format == ExportFormat.markdown)
-                CheckboxListTile(
-                  key: const ValueKey('export-md-folder'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _asFolder,
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() => _asFolder = v ?? false),
-                  title: Text(l.expMdFolder,
-                      style: const TextStyle(fontSize: 13)),
-                ),
-              // How big it will be, for the formats that carry the pictures.
-              // The line's place is kept while it is worked out, so nothing
-              // below it jumps when the figure arrives.
-              if (_format != ExportFormat.pdf && !plan.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: 2),
-                  child: FutureBuilder<int?>(
-                    future: _sizeFor(plan),
-                    builder: (_, snap) => Text(
-                        snap.data == null
-                            ? l.syncMeasuring
-                            : l.expSizeAbout(formatBytes(l, snap.data!)),
-                        key: const ValueKey('export-size'),
-                        style:
-                            TextStyle(fontSize: 11, color: s.textSecondary)),
-                  ),
-                ),
-              if (plan.locked > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(children: [
-                    Icon(Icons.lock_outline, size: 14, color: s.textSecondary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(l.expLockedOut(plan.locked),
-                          style: TextStyle(
-                              fontSize: 11, color: s.textSecondary)),
-                    ),
-                  ]),
-                ),
-              if (plan.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(l.expNothing,
-                      style: const TextStyle(
-                          fontSize: 12, color: OnoteColors.danger)),
-                ),
-              if (_scope == ExportScope.page && page != null) ...[
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: busy ? null : () => setState(() => _more = !_more),
-                    icon: AnimatedRotation(
-                      turns: _more ? .25 : 0,
-                      duration: OnoteMotion.of(context, OnoteMotion.standard),
-                      child: const Icon(Icons.chevron_right, size: 18),
-                    ),
-                    label: Text(l.expMore),
-                  ),
-                ),
-                if (_more)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Wrap(spacing: 6, runSpacing: 6, children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.image_outlined, size: 16),
-                        label: Text(l.barExportPdfPicture),
-                        onPressed: busy || !canSave ? null : () => _single(exportPagePdf),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.hub_outlined, size: 16),
-                        label: Text(l.barExportCanvas),
-                        onPressed:
-                            busy || !canSave ? null : () => _single(exportPageJsonCanvas),
-                      ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.gesture, size: 16),
-                        label: Text(l.barExportInk),
-                        onPressed: busy || !canSave ? null : () => _single(exportPageInkML),
-                      ),
-                    ]),
-                  ),
-              ],
-              if (_progress case (final done, final total)?) ...[
-                const SizedBox(height: 10),
-                LinearProgressIndicator(
-                    value: total == 0 ? null : done / total),
-                const SizedBox(height: 4),
-                Text(l.expWorking(done, total),
-                    style: TextStyle(fontSize: 11, color: s.textSecondary)),
-              ],
-            ],
-          ),
-        ),
+          ],
+          if (_progress case (final done, final total)?) ...[
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+                value: total == 0 ? null : done / total),
+            const SizedBox(height: 4),
+            Text(l.expWorking(done, total),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
+          ],
+        ],
       ),
       actions: [
         if (!busy &&
             (_scope == ExportScope.page || _scope == ExportScope.section))
           TextButton.icon(
-            icon: const Icon(Icons.print_outlined, size: 16),
+            icon: const Icon(Icons.print_outlined, size: OnoteIcon.sm),
             label: Text(l.barExportPrint),
-            onPressed: canSave ? _print : null,
+            onPressed: canPrint ? _print : null,
           ),
         TextButton(
-          onPressed: busy
-              ? () => _cancel = true
-              : () => Navigator.of(context).pop(),
+          onPressed:
+              busy ? () => _cancel = true : () => Navigator.of(context).pop(),
           child: Text(l.commonCancel),
         ),
         FilledButton.icon(
           key: const ValueKey('export-save'),
-          icon: const Icon(Icons.ios_share_outlined, size: 16),
+          icon: const Icon(Icons.ios_share_outlined, size: OnoteIcon.sm),
           label: Text(l.expSave),
           onPressed: busy || !canSave || plan.isEmpty ? null : _save,
         ),

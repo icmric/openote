@@ -1,5 +1,6 @@
 // One Node process of the Openote Server (docs/server/18 §1): the HTTP server, the front, and the
 // actors this process owns. `router.ts` puts several of these together to use every core.
+import { webFolder } from './web.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -20,6 +21,8 @@ export interface NodeOptions {
   address: string;
   /** Where to listen (the router, or a single process). */
   listen: { port: number; host?: string };
+  /** Waited for before people are let in: the router's notebook processes. */
+  ready?: Promise<unknown>;
   trustProxy?: boolean;
   /** The host fact `timeZone`, only when the person running it set one (never guessed). */
   timeZone?: string;
@@ -32,6 +35,10 @@ export interface NodeOptions {
   /** How the server installs its own update (the process that holds the organisation). */
   updater?: Updater;
   backups?: Backups;
+  /** The folder holding the web viewer's files (`OPENOTE_WEB`); none means this server carries no viewer. */
+  web?: string;
+  /** Class features on (`OPENOTE_CLASS_FEATURES`). Off by default, which is how releases ship. */
+  classes?: boolean;
 }
 
 export interface RunningNode {
@@ -96,6 +103,7 @@ export function keepPrivate(data: string, log: { event(name: string, d?: Record<
   }
 }
 
+/** Starts a server on this machine. */
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
   setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
@@ -110,6 +118,8 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   const owns = role?.owns ?? (() => true);
   let routed: ActorHost;
   const actors = new LocalActors({
+    ...(webFolder(o.web) ? { viewer: true } : {}),
+    ...(o.classes ? { classes: true } : {}),
     data: o.data,
     clock,
     log,
@@ -126,12 +136,13 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   routed = {
     call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),
   };
+  const web = webFolder(o.web);
   const origin = new URL(o.address).origin;
   // A worker hears only the router, which says who the client is; the router drops any such header a client sends.
   const peer: PeerRule = role?.worker ? { trustProxy: false, peerHeader: PEER_HEADER } : { trustProxy: o.trustProxy ?? false };
   const drop = [PEER_HEADER];
   const front = (r: Request, ip?: string) =>
-    handleFront({ clock, log, secrets, actors: routed, blobs }, r, { ...(ip ? { ip } : {}), ...(o.timeZone ? { timeZone: o.timeZone } : {}) });
+    handleFront({ clock, log, secrets, actors: routed, blobs, ...(web ? { web } : {}) }, r, { ...(ip ? { ip } : {}), ...(o.timeZone ? { timeZone: o.timeZone } : {}) });
 
   const server = http.createServer({ requestTimeout: 15 * 60_000, headersTimeout: 30_000, keepAliveTimeout: 65_000 }, (req, res) => {
     void (async () => {
@@ -180,6 +191,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   if (role?.worker) await listenLocal(server, role.worker.socket);
   else {
     const { port, host } = o.listen;
+    await o.ready;
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(port, host ?? '0.0.0.0', resolve);
@@ -220,11 +232,13 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
 }
 
 /** While the server waits to be set up, the one line that says how (05 §3). */
-export async function setupLine(node: RunningNode, address: string): Promise<string | null> {
+export async function setupLine(node: RunningNode, address: string, given = false): Promise<string | null> {
   const res = await node.front(new Request(new URL('/.well-known/openote', address)));
   if (!res.ok) return null;
   const about = (await res.json()) as { state?: string };
   if (about.state !== 'setup') return null;
-  const code = await node.secrets.get('SETUP_TOKEN');
-  return `Open ${new URL('/setup', address).toString()}?code=${code} to finish setting up.`;
+  const setup = new URL('/setup', address).toString();
+  // Whoever chose the code has it (the app does). Then it is not left where everyone who may read the logs sees it.
+  if (given) return `Open ${setup} and give the setup code you chose (OPENOTE_SETUP_TOKEN) to finish setting up.`;
+  return `Open ${setup}?code=${await node.secrets.get('SETUP_TOKEN')} to finish setting up.`;
 }

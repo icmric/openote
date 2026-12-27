@@ -36,15 +36,17 @@
 /// on some other block would jump every graph back to the origin.
 library;
 
-import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../canvas/drawing_view.dart';
+import '../canvas/trackpad_pinch.dart';
 import '../l10n/l10n.dart';
 import '../math/graph_plot.dart';
 import '../math/math_problem.dart';
+import '../model/graph_drawing.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -71,7 +73,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
       ? initialViewFor(_latex)
       : GraphView.fromJson(b.content['view']);
 
-  /// True until the student moves the window themselves. Fitting the height
+  /// True until the person moves the window themselves. Fitting the height
   /// to the curve is right for a graph that has just been made and wrong the
   /// moment somebody has said where they want to look.
   bool get _fitY => b.content['fitY'] != false;
@@ -171,9 +173,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
     });
   }
 
-  /// Cumulative scale since the LAST update, for a trackpad pinch — see
-  /// [_panZoomUpdate].
-  double _pzLastScale = 1.0;
+  final _pinch = TrackpadPinch();
 
   /// **A trackpad's two-finger pan and pinch, isolated from the page the
   /// same way the wheel and a mouse drag already are.**
@@ -192,7 +192,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
   /// declines to move for a pointer that is already claimed.
   void _panZoomStart(PointerPanZoomStartEvent e) {
     widget.app.claimedPointers.add(e.pointer);
-    _pzLastScale = 1.0;
+    _pinch.start();
   }
 
   void _panZoomUpdate(PointerPanZoomUpdateEvent e) {
@@ -205,26 +205,19 @@ class _GraphBlockViewState extends State<GraphBlockView> {
     // alright ... although its pretty jagged". A trackpad's own gesture
     // recognition is not clean two-finger-centroid data: the pan it reports
     // alongside a pinch is largely an artifact of the pinch itself, not the
-    // student asking to pan, and running it through the same conversion an
+    // person asking to pan, and running it through the same conversion an
     // intentional two-finger PAN uses reads as a much bigger, unwanted
     // slide — the jaggedness on touch is this same stray pan, smaller but
-    // still there every frame.
-    //
-    // Which this frame actually is gets told apart by comparing the
-    // cumulative scale to what it was LAST frame, not to 1.0: an unchanged
-    // scale is an ordinary pan (exactly what already worked), a changed one
-    // is a pinch, and its own residual pan is discarded rather than
-    // trusted — zooming about the pointer already keeps the point under the
-    // fingers fixed, which is all a pinch is asking for.
-    if (e.scale != _pzLastScale) {
+    // still there every frame. [TrackpadPinch] tells the two apart.
+    final (:by, :pan) = _pinch.read(e);
+    if (by != null) {
       // Inverted relative to `CanvasController.zoomAt`'s convention: a
       // GraphView's factor multiplies its SPAN, so spreading fingers apart
       // (scale rising) must SHRINK the window to read as zooming in, the
       // opposite of a magnification level rising.
-      v = _zoomedAbout(v, _pzLastScale / e.scale, e.localPosition);
-      _pzLastScale = e.scale;
-    } else if (e.panDelta != Offset.zero) {
-      v = _panned(v, e.panDelta);
+      v = _zoomedAbout(v, 1 / by, e.localPosition);
+    } else if (pan != Offset.zero) {
+      v = _panned(v, pan);
     }
     _setView(v);
   }
@@ -339,12 +332,8 @@ class _GraphBlockViewState extends State<GraphBlockView> {
     // Samples follow the ZOOM: a block painter draws in page units inside the
     // canvas transform, so a magnified curve drawn at block-width resolution
     // turns into a polygon.
-    final px = (_lastSize.width * widget.app.canvas.scale)
-        .clamp(2.0, 4000.0)
-        .round();
-    final plot = source.verticalAt != null
-        ? Plot(pieces: const [], view: _view)
-        : plotFunction(source.fn!, _view, samples: px, fitY: _fitY);
+    final plot =
+        graphPlot(b, source, _lastSize, dots: widget.app.canvas.scale)!;
     // Remembered, so the next drag starts from where the curve actually is
     // rather than from where it was asked to be. Not stored — see [_drawn].
     _drawn = _fitY && plot.view.isSane ? plot.view : null;
@@ -365,19 +354,29 @@ class _GraphBlockViewState extends State<GraphBlockView> {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              size: Size.infinite,
-              painter: GraphPainter(
-                plot: plot,
-                verticalAt: source.verticalAt,
-                hover: hover,
-                curve: scheme.primary,
-                axis: s.textSecondary,
-                grid: s.border,
-                label: s.textSecondary,
-                hoverDot: scheme.primary,
-              ),
+              painter: DrawingPainter(
+                  drawGraph(plot, _lastSize,
+                      verticalAt: source.verticalAt, measure: measureWords),
+                  tintsIn(context),
+                  (s, scheme.primary)),
             ),
           ),
+          if (hover != null)
+            Positioned(
+              left: hover.screen.dx - 4,
+              top: hover.screen.dy - 4,
+              child: IgnorePointer(
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: s.textSecondary),
+                  ),
+                ),
+              ),
+            ),
           if (hover != null) _HoverLabel(hover: hover, size: _lastSize),
         ],
       ),
@@ -392,7 +391,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.show_chart, size: 20, color: s.textSecondary),
+            Icon(Icons.show_chart, size: OnoteIcon.lg, color: s.textSecondary),
             const SizedBox(height: 6),
             Text(why,
                 textAlign: TextAlign.center,
@@ -404,8 +403,8 @@ class _GraphBlockViewState extends State<GraphBlockView> {
   }
 }
 
-/// **The numbers beside the dot.** A widget, not painted text inside
-/// [GraphPainter] — ordinary `Text` layout is one line instead of a
+/// **The numbers beside the dot.** A widget, not words in the
+/// drawing: ordinary `Text` layout is one line instead of a
 /// hand-measured box, and it is what lets the values come from [gridLabel]
 /// unchanged rather than a second formatting path.
 ///
@@ -437,7 +436,7 @@ class _HoverLabel extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: s.raised.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: OnoteRadius.smAll,
             border: Border.all(color: s.border),
           ),
           child: Padding(
@@ -456,7 +455,7 @@ class _HoverLabel extends StatelessWidget {
 /// A small, quiet way back to the default window — see the comment where
 /// this is placed for the report it answers. Deliberately not a full
 /// `IconButton`'s 48px tap target: at that size, in a graph's own corner,
-/// it would eat the one place a student might want to pan or zoom FROM.
+/// it would eat the one place a person might want to pan or zoom FROM.
 class _ResetButton extends StatelessWidget {
   const _ResetButton({required this.onPressed});
 
@@ -477,7 +476,7 @@ class _ResetButton extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(Icons.restart_alt, size: 16, color: s.textSecondary),
+            child: Icon(Icons.restart_alt, size: OnoteIcon.sm, color: s.textSecondary),
           ),
         ),
       ),
@@ -485,10 +484,6 @@ class _ResetButton extends StatelessWidget {
   }
 }
 
-/// The picture itself.
-///
-/// Everything is drawn in DEVICE coordinates from maths coordinates through
-/// one mapping, so there is exactly one place a sign or a flip can be wrong.
 /// A pan that stands aside while Alt is held.
 ///
 /// **Alt-drag moves the BLOCK** — the escape hatch every block whose body
@@ -521,140 +516,4 @@ class _AltAwarePan extends PanGestureRecognizer {
   /// this recognizer has no business seeing it at all.
   @override
   bool isPointerPanZoomAllowed(PointerPanZoomStartEvent event) => false;
-}
-
-class GraphPainter extends CustomPainter {
-  const GraphPainter({
-    required this.plot,
-    required this.curve,
-    required this.axis,
-    required this.grid,
-    required this.label,
-    this.verticalAt,
-    this.hover,
-    this.hoverDot,
-  });
-
-  final Plot plot;
-  final double? verticalAt;
-  final Color curve;
-  final Color axis;
-  final Color grid;
-  final Color label;
-
-  /// Where the cursor has found itself close to the curve, if anywhere —
-  /// see `_GraphBlockViewState._canvas`. Drawn as a small dot; the numbers
-  /// beside it are [_HoverLabel]'s job, a plain widget rather than painted
-  /// text, so they get ordinary layout instead of a hand-measured box.
-  final HoverPoint? hover;
-  final Color? hoverDot;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final v = plot.view;
-    if (!v.isSane || size.isEmpty) return;
-    double sx(double x) => (x - v.x0) / v.width * size.width;
-    // y grows UP in maths and DOWN on a screen. One flip, here.
-    double sy(double y) => size.height - (y - v.y0) / v.height * size.height;
-
-    final gridPaint = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
-    final axisPaint = Paint()
-      ..color = axis
-      ..strokeWidth = 1.4;
-
-    // ── gridlines and their numbers ──────────────────────────────────────
-    final stepX = gridStep(v.width, target: math.max(3, size.width ~/ 90));
-    final stepY = gridStep(v.height, target: math.max(3, size.height ~/ 60));
-    for (final x in ticks(v.x0, v.x1, stepX)) {
-      canvas.drawLine(Offset(sx(x), 0), Offset(sx(x), size.height), gridPaint);
-    }
-    for (final y in ticks(v.y0, v.y1, stepY)) {
-      canvas.drawLine(Offset(0, sy(y)), Offset(size.width, sy(y)), gridPaint);
-    }
-
-    // ── the axes, drawn where they are and pinned to the edge when the
-    //    origin is off screen, so a graph is never unlabelled ─────────────
-    final xAxisY = sy(0).clamp(0.5, size.height - 0.5);
-    final yAxisX = sx(0).clamp(0.5, size.width - 0.5);
-    canvas.drawLine(
-        Offset(0, xAxisY), Offset(size.width, xAxisY), axisPaint);
-    canvas.drawLine(
-        Offset(yAxisX, 0), Offset(yAxisX, size.height), axisPaint);
-
-    // ── the numbers ──────────────────────────────────────────────────────
-    void text(String t, Offset at, {bool rightAlign = false}) {
-      final tp = TextPainter(
-        text: TextSpan(
-            text: t,
-            style: TextStyle(
-                fontFamily: OnoteType.family,
-                fontSize: 9,
-                color: label,
-                height: 1)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, at.translate(rightAlign ? -tp.width : 0, 0));
-    }
-
-    for (final x in ticks(v.x0, v.x1, stepX)) {
-      if (x.abs() < stepX / 1000) continue; // the origin is labelled once
-      text(gridLabel(x, stepX),
-          Offset(sx(x) + 2, (xAxisY + 2).clamp(0, size.height - 12)));
-    }
-    for (final y in ticks(v.y0, v.y1, stepY)) {
-      if (y.abs() < stepY / 1000) continue;
-      text(gridLabel(y, stepY),
-          Offset((yAxisX - 3).clamp(12, size.width), sy(y) + 1),
-          rightAlign: true);
-    }
-
-    // ── the curve ────────────────────────────────────────────────────────
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    final line = Paint()
-      ..color = curve
-      ..strokeWidth = 1.8
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true;
-
-    if (verticalAt != null) {
-      final x = sx(verticalAt!);
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-    }
-    for (final piece in plot.pieces) {
-      if (piece.length < 2) continue;
-      final path = Path()..moveTo(sx(piece.first.dx), sy(piece.first.dy));
-      for (var k = 1; k < piece.length; k++) {
-        path.lineTo(sx(piece[k].dx), sy(piece[k].dy));
-      }
-      canvas.drawPath(path, line);
-    }
-
-    final h = hover;
-    if (h != null && hoverDot != null) {
-      canvas.drawCircle(
-          h.screen, 3.5, Paint()..color = hoverDot!..style = PaintingStyle.fill);
-      canvas.drawCircle(
-          h.screen,
-          3.5,
-          Paint()
-            ..color = axis
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(GraphPainter old) =>
-      old.plot != plot ||
-      old.verticalAt != verticalAt ||
-      old.curve != curve ||
-      old.axis != axis ||
-      old.grid != grid ||
-      old.hover?.screen != hover?.screen;
 }

@@ -18,9 +18,9 @@ describe('archive input checks', () => {
       { id: 'x', n: 0, stage: 'o', o: { t: 'a', r: 'b' } },
       { id: 'x', n: -1, stage: 'o' },
       { id: 'x', n: 0, stage: 'n', nb: '00000000-0000-0000-0000-000000000000', c: null },
-      { id: 'x', n: 0, stage: 'n', nb, c: { s: 'b', p: 0, more: false, lc: null, keys: ['import-tmp/x'], key: null, off: 0, total: 0 } },
-      { id: 'x', n: 0, stage: 'n', nb, c: { s: 'b', p: 0, more: false, lc: null, keys: [], key: `file/${nb}/a`, off: -5, total: 10 } },
-      { id: 'x', n: 0, stage: 'n', nb, c: { s: 'b', p: 9, more: true, lc: null, keys: [], key: null, off: 0, total: 0 } },
+      { id: 'x', n: 0, stage: 'n', nb, c: { s: 'b', p: 0, after: '', key: 'import-tmp/x', off: 0, total: 0 } },
+      { id: 'x', n: 0, stage: 'n', nb, c: { s: 'b', p: 0, after: '', key: `file/${nb}/a`, off: -5, total: 10 } },
+      { id: 'x', n: 0, stage: 'n', nb, c: { s: 'b', p: 9, after: '', key: null, off: 0, total: 0 } },
       { id: 'x', n: 0, stage: 'n', nb, c: { s: 't', t: 'zz', r: 0 } },
       { id: 'x', n: 0, stage: 'n', nb, c: { s: 'z' } },
     ];

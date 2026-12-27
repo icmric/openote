@@ -10,7 +10,7 @@
 /// one was the whole story. From v0.17 the notebook is the **`.onotebook`
 /// directory**: the container beside it became a local-only working copy that
 /// is never synced and, after Step 7, no longer holds a single picture. So the
-/// thing a student double-clicks is a folder — or the small pointer file
+/// thing a person double-clicks is a folder — or the small pointer file
 /// inside it — and the thing they must NOT be able to open is the container.
 ///
 /// Both answers have to be given before anything opens or copies, for the same
@@ -52,7 +52,7 @@ const notebookFolderExtension = '.onotebook';
 /// exact hazard the retirement exists to close.
 const notebookPointerExtension = '.onotelink';
 
-/// The pointer file's name, in the words a student reads in Explorer.
+/// The pointer file's name, in the words a person reads in Explorer.
 ///
 /// Fixed rather than derived from the title, because the title changes and a
 /// renamed notebook must not leave a second stale pointer beside the first —
@@ -101,7 +101,7 @@ String? notebookFolderNamedBy(String path) {
 /// * **By name.** `cache.onote` is what Step 8 calls the container, and the
 ///   name survives a copy onto a USB stick, an email attachment and a rename
 ///   of the folder around it.
-/// * **By `user_version`.** A student who renames the file defeats the first
+/// * **By `user_version`.** A person who renames the file defeats the first
 ///   test, and the second still holds: the container is stamped
 ///   [onoteWorkingCopyVersion] by Step 8's migration and a notebook file never
 ///   is. Every other producer of a container stamps [onoteFormatMajor]:

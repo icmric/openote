@@ -1,0 +1,110 @@
+/// Where each dockable thing sits: the left edge, the right edge or the bottom.
+///
+/// Pure data and rules, no widgets, so the one docking system is decided here
+/// and the shell, the panels and the PDF viewer all ask it the same questions.
+///
+/// Rules:
+/// * An edge holds any number of dockables and shows them all: side by side
+///   along the bottom, one above the other down a side.
+/// * A dockable lives on exactly one edge, or is floating (a window).
+library;
+
+import 'dart:ui' show Offset, Rect, Size;
+
+enum DockEdge { left, right, bottom }
+
+/// What is docked where, for dockables identified by [T] (a panel kind, or the
+/// viewer).
+class DockLayout<T extends Object> {
+  DockLayout({Map<DockEdge, List<T>>? edges})
+      : _items = {
+          for (final e in DockEdge.values) e: [...?edges?[e]],
+        } {
+    // Fail safe on odd saved data: a dockable on two edges keeps its first.
+    final seen = <T>{};
+    for (final e in DockEdge.values) {
+      _items[e]!.removeWhere((t) => !seen.add(t));
+    }
+  }
+
+  final Map<DockEdge, List<T>> _items;
+
+  /// Everything docked on [edge], in order (left to right, or top to bottom).
+  List<T> items(DockEdge edge) => List.unmodifiable(_items[edge]!);
+
+  /// The edge [item] is docked on, or null when it is not docked.
+  DockEdge? edgeOf(T item) {
+    for (final e in DockEdge.values) {
+      if (_items[e]!.contains(item)) return e;
+    }
+    return null;
+  }
+
+  /// Everything docked, on every edge.
+  List<T> get open => [
+        for (final e in DockEdge.values) ..._items[e]!,
+      ];
+
+  /// Docks [item] on [edge], at [index] or at the end. Moves it from wherever
+  /// it was; what the edge already holds stays.
+  void dock(T item, DockEdge edge, {int? index}) {
+    undock(item);
+    final list = _items[edge]!;
+    list.insert((index ?? list.length).clamp(0, list.length), item);
+  }
+
+  /// Takes [item] off its edge.
+  void undock(T item) {
+    for (final e in DockEdge.values) {
+      _items[e]!.remove(item);
+    }
+  }
+
+  Map<String, Object?> toJson(String Function(T) name) => {
+        for (final e in DockEdge.values)
+          e.name: [for (final t in _items[e]!) name(t)],
+      };
+
+  /// Reads a saved layout. Names that no longer exist are dropped, never
+  /// guessed at.
+  static DockLayout<T> fromJson<T extends Object>(
+      Object? json, T? Function(String) parse) {
+    final items = <DockEdge, List<T>>{};
+    if (json is Map) {
+      for (final e in DockEdge.values) {
+        final list = json[e.name];
+        if (list is List) {
+          items[e] = [
+            for (final n in list)
+              if (n is String && parse(n) != null) parse(n) as T,
+          ];
+        }
+      }
+    }
+    return DockLayout<T>(edges: items);
+  }
+}
+
+/// How close to an edge a drag must be before the snap zone lights up.
+const double kDockSnapReach = 56;
+
+/// The edge a window dragged to [pointer] would snap to, or null when it is
+/// out in the middle and stays floating. The bottom wins in the bottom corners
+/// because a bottom dock spans the full width.
+DockEdge? dockEdgeAt(Offset pointer, Size area) {
+  if (pointer.dy >= area.height - kDockSnapReach) return DockEdge.bottom;
+  if (pointer.dx >= area.width - kDockSnapReach) return DockEdge.right;
+  if (pointer.dx <= kDockSnapReach) return DockEdge.left;
+  return null;
+}
+
+/// The strip that lights up for [edge] inside [area], [share] of the way across
+/// (side) or down (bottom).
+Rect dockZone(DockEdge edge, Size area, {double share = 0.38}) =>
+    switch (edge) {
+      DockEdge.left => Rect.fromLTWH(0, 0, area.width * share, area.height),
+      DockEdge.right => Rect.fromLTWH(
+          area.width * (1 - share), 0, area.width * share, area.height),
+      DockEdge.bottom => Rect.fromLTWH(
+          0, area.height * (1 - share), area.width, area.height * share),
+    };

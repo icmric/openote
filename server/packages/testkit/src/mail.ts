@@ -12,6 +12,7 @@ export interface SentMail {
 
 const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s+/g, '')), (c) => c.charCodeAt(0)));
 
+/** A mail server that keeps what it is sent. */
 export class FakeMail {
   readonly sent: SentMail[] = [];
   readonly heard: string[] = [];

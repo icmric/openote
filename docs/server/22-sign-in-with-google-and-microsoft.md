@@ -14,7 +14,7 @@ agrees at Google or Microsoft, the server checks the id_token itself (signature 
 published keys, issuer, audience, expiry, nonce, verified email, allowed domain), then shows **which
 device is asking and which account is signing it in**, with *Let it in* and *Cancel*. Only on *Let it in*
 does the server make a one-use device code for that person and hand it to the device that asked. The
-app then joins with it exactly as for *Add one of my devices*. An admin who signs in this way is an admin
+app then joins with it as a code made for that person. An admin who signs in this way is an admin
 on that device, because they are the same person.
 
 ## The sign-in ends on the device that began it
@@ -27,7 +27,7 @@ only to a poll that shows the secret. A link opened on any other device sends th
 own loopback, where nothing is listening, so the sender never gets the secret. The app passes the browser
 on to the server's `/auth/done` page. It needs no installed link handler, so it works the same on Windows,
 Mac, Linux and Android. Known limit: the browser and Openote must be on the same device, so signing in
-through a phone's browser for a desktop app is not possible (use *Add one of my devices* instead).
+through a phone's browser for a desktop app is not possible (use *Add device* instead).
 
 ## Who gets in
 
@@ -37,7 +37,7 @@ through a phone's browser for a desktop app is not possible (use *Add one of my 
   and the account's email is in one. With no domains named (a *Just me* server) nothing is created: only
   linked accounts get in.
 - **Required** (switch): a new person can no longer join with a plain code. They sign in first. People
-  already on the server, and codes made for a person (Add one of my devices), are not affected.
+  already on the server, and codes made for a person (Add device), are not affected.
 - Admin and device codes, the recovery code, and the device key keep working whatever is set.
 
 ## What is stored

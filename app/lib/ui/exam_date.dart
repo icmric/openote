@@ -1,7 +1,7 @@
 /// Setting the exam date — and, optionally, the time — on a section (P1).
 ///
 /// One helper rather than a copy in each caller, because the two entry points
-/// are deliberately far apart: the **navigator**, where a student thinks in
+/// are deliberately far apart: the **navigator**, where a person thinks in
 /// subjects ("Discrete Maths has an exam"), and the **study panel**, where they
 /// think in decks. Both must open the same picker with the same defaults, or
 /// the date silently becomes two different features.
@@ -24,10 +24,12 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../l10n/study_words.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'pick_when.dart';
 import 'toast.dart';
 
 /// How far out a new date lands when there isn't one yet. Two weeks is the
@@ -53,8 +55,8 @@ Future<bool> pickExamDate(
     context: context,
     builder: (ctx) => _ExamWhenDialog(
       title: section == null || section.title.isEmpty
-          ? L.of(context).examDateTitle
-          : L.of(context).examTitleFor(section.title),
+          ? L.of(context).deadlineTitle
+          : L.of(context).deadlineTitleFor(section.title),
       day: initialDay,
       minuteOfDay: app.study.examMinuteOfDay(sectionId),
       firstDate: start,
@@ -80,13 +82,12 @@ void clearExamDate(BuildContext context, AppState app, String sectionId) {
   final l = L.of(context);
   ScaffoldMessenger.of(context).showToast(SnackBar(
       content:
-          Text(l.examRemoved(shortDateIn(l, had, DateTime.now())))));
+          Text(l.deadlineRemoved(shortDateIn(l, had, DateTime.now())))));
 }
 
-/// `'HH:mm'` for a minute-of-day, in the local 24-hour form the settings use.
-/// Display goes through [TimeOfDay.format] so it follows the locale instead.
-String examTimeLabel(BuildContext context, int minuteOfDay) =>
-    TimeOfDay(hour: minuteOfDay ~/ 60, minute: minuteOfDay % 60).format(context);
+/// A minute of the day as the app writes a time.
+String examTimeLabel(BuildContext context, int minuteOfDay) => clockIn(
+    L.of(context), DateTime(2000, 1, 1, minuteOfDay ~/ 60, minuteOfDay % 60));
 
 class _ExamWhen {
   const _ExamWhen(this.day, this.minuteOfDay);
@@ -116,28 +117,23 @@ class _ExamWhenDialogState extends State<_ExamWhenDialog> {
   late int? _minute = widget.minuteOfDay;
 
   Future<void> _pickDay() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day,
-      firstDate: widget.firstDate,
-      lastDate: DateTime(
-          widget.firstDate.year + 3, widget.firstDate.month, widget.firstDate.day),
-      helpText: L.of(context).examDateTitle,
-      confirmText: L.of(context).examUseDate,
-    );
-    if (picked != null) setState(() => _day = picked);
+    final first = widget.firstDate;
+    final l = L.of(context);
+    final day = await pickDay(context, _day,
+        first: first,
+        last: DateTime(first.year + 3, first.month, first.day),
+        help: l.deadlineTitle,
+        confirm: l.examUseDate);
+    if (day != null && mounted) setState(() => _day = day);
   }
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _minute == null
-          ? const TimeOfDay(hour: 9, minute: 0)
-          : TimeOfDay(hour: _minute! ~/ 60, minute: _minute! % 60),
-      helpText: L.of(context).examWhatTime,
-    );
-    if (picked != null) {
-      setState(() => _minute = picked.hour * 60 + picked.minute);
+    final minute = _minute ?? 9 * 60;
+    final at = await pickTime(
+        context, DateTime(2000, 1, 1, minute ~/ 60, minute % 60),
+        help: L.of(context).examWhatTime);
+    if (at != null && mounted) {
+      setState(() => _minute = at.hour * 60 + at.minute);
     }
   }
 
@@ -147,49 +143,45 @@ class _ExamWhenDialogState extends State<_ExamWhenDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Text(widget.title, style: OnoteType.title),
-      content: SizedBox(
+      content: DialogBody(
         width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Field(
-              label: l.examDate,
-              value: shortDateIn(l, _day, DateTime.now()),
-              onTap: _pickDay,
-            ),
-            const SizedBox(height: OnoteSpace.x4),
-            if (_minute == null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.schedule, size: OnoteIcon.sm),
-                  label: Text(l.examAddTime),
-                  onPressed: _pickTime,
+        children: [
+          _Field(
+            label: l.examDate,
+            value: shortDateIn(l, _day, DateTime.now()),
+            onTap: _pickDay,
+          ),
+          const SizedBox(height: OnoteSpace.x4),
+          if (_minute == null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.schedule, size: OnoteIcon.sm),
+                label: Text(l.examAddTime),
+                onPressed: _pickTime,
+              ),
+            )
+          else
+            Row(children: [
+              Expanded(
+                child: _Field(
+                  label: l.examStarts,
+                  value: examTimeLabel(context, _minute!),
+                  onTap: _pickTime,
                 ),
-              )
-            else
-              Row(children: [
-                Expanded(
-                  child: _Field(
-                    label: l.examStarts,
-                    value: examTimeLabel(context, _minute!),
-                    onTap: _pickTime,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: OnoteIcon.sm),
-                  tooltip: l.examNoTime,
-                  onPressed: () => setState(() => _minute = null),
-                ),
-              ]),
-            const SizedBox(height: OnoteSpace.x4),
-            Text(
-              _minute == null ? l.examTimeOptional : l.examShownOnDay,
-              style: OnoteType.caption.copyWith(color: s.textSecondary),
-            ),
-          ],
-        ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: OnoteIcon.sm),
+                tooltip: l.examNoTime,
+                onPressed: () => setState(() => _minute = null),
+              ),
+            ]),
+          const SizedBox(height: OnoteSpace.x4),
+          Text(
+            _minute == null ? l.examTimeOptional : l.examShownOnDay,
+            style: OnoteType.caption.copyWith(color: s.textSecondary),
+          ),
+        ],
       ),
       actions: [
         TextButton(

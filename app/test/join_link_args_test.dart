@@ -11,10 +11,21 @@ void main() {
     expect(
         joinLinkParts(
             'openote://join?server=https%3A%2F%2Fnotes.school.example&code=482916'),
-        (address: 'https://notes.school.example', code: '482 916'));
+        (address: 'https://notes.school.example', code: '482 916', token: null));
     expect(
         joinLinkParts('openote://join?server=http://192.168.1.5:8787&code=7hmvq2kd'),
-        (address: 'http://192.168.1.5:8787', code: '7HMV-Q2KD'));
+        (address: 'http://192.168.1.5:8787', code: '7HMV-Q2KD', token: null));
+  });
+
+  test('a view link also gives its secret, and only a well-formed one', () {
+    expect(
+        joinLinkParts(
+            'openote://join?server=https%3A%2F%2Fnotes.school.example&code=4829167&token=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'),
+        (address: 'https://notes.school.example', code: '482 9167', token: 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'));
+    expect(
+        joinLinkParts(
+            'openote://join?server=https%3A%2F%2Fnotes.school.example&code=4829167&token=short')?.token,
+        isNull);
   });
 
   test('anything else is not a join link', () {

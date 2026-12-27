@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'keyboard_map.dart';
 import 'onote_dialog.dart';
@@ -33,10 +32,9 @@ class _ShortcutOverlay extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 4),
                 child: Text(section.title,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary)),
+                    style: OnoteType.small.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.primary)),
               ),
               for (final b in section.bindings)
                 Padding(
@@ -50,8 +48,7 @@ class _ShortcutOverlay extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(b.action,
-                              style: const TextStyle(
-                                  fontSize: 12.5, height: 1.35)),
+                              style: OnoteType.small),
                         ),
                       ),
                     ],
@@ -92,13 +89,11 @@ class _Keys extends StatelessWidget {
                   color: dark
                       ? context.surfaces.textDisabled.withValues(alpha: .45)
                       : context.surfaces.textDisabled.withValues(alpha: .3)),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: OnoteRadius.smAll,
             ),
             child: Text(part,
-                style: const TextStyle(
-                    fontFamily: 'JetBrains Mono',
-                    fontFamilyFallback: onoteFontFallback,
-                    fontSize: 11)),
+                style: OnoteType.mono.copyWith(
+                        fontSize: 11)),
           ),
       ],
     );

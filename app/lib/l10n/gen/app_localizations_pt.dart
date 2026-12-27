@@ -43,19 +43,19 @@ class LPt extends L {
   String get barClickIntoTextBox => 'Clique primeiro numa caixa de texto';
 
   @override
-  String get barDueDateChange => 'Mudar o prazo';
+  String get barDueDateChange => 'Mudar a data de vencimento';
 
   @override
-  String get barDueDateClear => 'Tirar o prazo';
+  String get barDueDateClear => 'Tirar a data de vencimento';
 
   @override
   String get barDueDatePickerConfirm => 'Definir';
 
   @override
-  String get barDueDatePickerTitle => 'Prazo';
+  String get barDueDatePickerTitle => 'Data de vencimento';
 
   @override
-  String get barDueDateSet => 'Prazo';
+  String get barDueDateSet => 'Data de vencimento';
 
   @override
   String get barEquationBadge => 'Equação';
@@ -139,14 +139,6 @@ class LPt extends L {
   String get barPageOverview => 'Vista geral da página';
 
   @override
-  String barPenSize(String size) {
-    return 'Espessura $size';
-  }
-
-  @override
-  String get barPenSizeExact => 'Tamanho exato';
-
-  @override
   String get barPlanner => 'Agenda';
 
   @override
@@ -190,7 +182,7 @@ class LPt extends L {
   String get barStrikethrough => 'Tachado';
 
   @override
-  String get barStudy => 'Estudo';
+  String get barStudy => 'Recapitular';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -208,8 +200,8 @@ class LPt extends L {
       'Marque uma linha como Pergunta ou Definição para criar cartões';
 
   @override
-  String barStudyExamCountdown(String when) {
-    return ' · prova $when';
+  String barStudyDeadlineCountdown(String when) {
+    return ' · prazo $when';
   }
 
   @override
@@ -271,7 +263,7 @@ class LPt extends L {
 
   @override
   String canvasDeleteSelection(String keys) {
-    return 'Eliminar ($keys)';
+    return 'Apagar ($keys)';
   }
 
   @override
@@ -407,10 +399,10 @@ class LPt extends L {
   }
 
   @override
-  String get importReading => 'A ler o bloco de notas…';
+  String get importReading => 'Lendo o caderno…';
 
   @override
-  String get importSigningIn => 'A iniciar sessão no OneNote…';
+  String get importSigningIn => 'Entrando no OneNote…';
 
   @override
   String importStoppedKept(int count) {
@@ -425,7 +417,7 @@ class LPt extends L {
   }
 
   @override
-  String get importStopping => 'A parar…';
+  String get importStopping => 'Parando…';
 
   @override
   String importThrottled(int seconds) {
@@ -441,15 +433,15 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'A importar $count páginas…',
-      one: 'A importar 1 página…',
+      other: 'Importando $count páginas…',
+      one: 'Importando 1 página…',
     );
     return '$_temp0';
   }
 
   @override
   String importWritingSection(String name) {
-    return 'A importar «$name»…';
+    return 'Importando “$name”…';
   }
 
   @override
@@ -471,7 +463,7 @@ class LPt extends L {
   String get insertFlashcardItem => 'Cartão';
 
   @override
-  String get insertGroupBringIn => 'Trazer';
+  String get insertGroupImport => 'Importar';
 
   @override
   String get insertGroupLinkUp => 'Links';
@@ -480,7 +472,7 @@ class LPt extends L {
   String get insertGroupWrite => 'Escrever';
 
   @override
-  String get insertLinkToPage => 'Ligar a uma página';
+  String get insertLinkToPage => 'Link para uma página';
 
   @override
   String get insertPageLink => 'Link';
@@ -503,17 +495,17 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count slides importados',
-      one: '1 slide importado',
+      other: '$count páginas importadas',
+      one: '1 página importada',
     );
-    return '$_temp0$where. Escreva neles com a caneta e pesquise o texto.';
+    return '$_temp0$where. Escreva nelas com a caneta e pesquise o texto.';
   }
 
   @override
   String get insertPdfOntoThisPage => ' nesta página';
 
   @override
-  String get insertPdfPerSlide => 'Uma página por slide';
+  String get insertPdfPerPage => 'Cada uma em sua própria página';
 
   @override
   String get insertPdfPrintout => 'Impresso nesta página';
@@ -549,7 +541,7 @@ class LPt extends L {
   String get insertVideo => 'Vídeo';
 
   @override
-  String get insertVideoTip => 'Uma gravação de aula, ou qualquer link da web';
+  String get insertVideoTip => 'Uma gravação, ou qualquer link da web';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -572,7 +564,7 @@ class LPt extends L {
 
   @override
   String navDeleteForeverTitle(String title) {
-    return 'Apagar «$title» de vez?';
+    return 'Apagar “$title” de vez?';
   }
 
   @override
@@ -783,7 +775,7 @@ class LPt extends L {
   String get navMenuPrintSection => 'Imprimir a seção';
 
   @override
-  String get navMenuRemoveExam => 'Tirar a data da prova';
+  String get navMenuRemoveDeadline => 'Tirar o prazo';
 
   @override
   String get navMenuRemoveFavourite => 'Tirar dos favoritos';
@@ -795,7 +787,7 @@ class LPt extends L {
   String get navMenuRename => 'Renomear';
 
   @override
-  String get navMenuSetExam => 'Definir a data da prova';
+  String get navMenuSetDeadline => 'Definir o prazo';
 
   @override
   String get navMenuSortAZ => 'Ordenar por nome';
@@ -856,7 +848,7 @@ class LPt extends L {
 
   @override
   String navMovedToBin(String title) {
-    return '«$title» foi para a lixeira.';
+    return '“$title” foi para a lixeira.';
   }
 
   @override
@@ -912,10 +904,6 @@ class LPt extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'A importação do OneNote precisa do núcleo Rust — compile onote_core.dll (veja rust/onote_core/INTEGRATION.md).';
-
-  @override
   String get nbCreate => 'Criar';
 
   @override
@@ -945,7 +933,7 @@ class LPt extends L {
 
   @override
   String get nbImportStarted =>
-      'Importando em segundo plano — pode continuar; o cartão no canto avisa quando terminar.';
+      'Importando em segundo plano. Você pode continuar; o cartão no canto avisa quando terminar.';
 
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
@@ -1114,7 +1102,7 @@ class LPt extends L {
   }
 
   @override
-  String get onboardingCloudAction => 'Iniciar sessão';
+  String get onboardingCloudAction => 'Entrar';
 
   @override
   String get onboardingCloudBody =>
@@ -1181,7 +1169,7 @@ class LPt extends L {
 
   @override
   String get onboardingStep3Body =>
-      'Cada caderno é uma pasta num formato aberto, sem precisar de conta. Ponha-o numa pasta na nuvem para o usar nos seus outros dispositivos.';
+      'Cada caderno é uma pasta num formato aberto, sem precisar de conta. Coloque-o numa pasta na nuvem para usá-lo nos seus outros dispositivos.';
 
   @override
   String get onboardingStep3Title => 'As suas notas são suas';
@@ -1207,29 +1195,29 @@ class LPt extends L {
   String get oneNoteCloudEmpty => 'Nenhum caderno nesta conta.';
 
   @override
-  String get oneNoteCloudLoading => 'A procurar os seus blocos de notas…';
+  String get oneNoteCloudLoading => 'Procurando seus cadernos…';
 
   @override
   String get oneNoteCloudOther => 'Usar outra conta';
 
   @override
-  String get oneNoteCloudSignIn => 'Iniciar sessão na Microsoft';
+  String get oneNoteCloudSignIn => 'Entrar na Microsoft';
 
   @override
-  String get oneNoteCloudSigningIn => 'A aguardar o seu navegador…';
+  String get oneNoteCloudSigningIn => 'Aguardando seu navegador…';
 
   @override
-  String get oneNoteCloudTitle => 'Trazer um bloco de notas do OneNote';
+  String get oneNoteCloudTitle => 'Importar do OneNote';
 
   @override
   String get oneNoteFileBody =>
-      'Sem iniciar sessão. Exporte primeiro um bloco de anotações ou uma secção a partir do OneNote no Windows.';
+      'Sem precisar entrar. Primeiro exporte um caderno ou uma seção do OneNote no Windows.';
 
   @override
   String get oneNoteFileTitle => 'Usar um arquivo exportado';
 
   @override
-  String get oneNotePickTitle => 'Quais blocos de notas?';
+  String get oneNotePickTitle => 'Quais cadernos?';
 
   @override
   String get oneNoteSignInBody => 'Funciona com uma conta Microsoft pessoal.';
@@ -1283,7 +1271,7 @@ class LPt extends L {
 
   @override
   String settingsUiScaleLimited(String size) {
-    return 'A mostrar a $size: esta janela é demasiado pequena para mais.';
+    return 'Mostrando $size: esta janela é pequena demais para mais.';
   }
 
   @override
@@ -1330,7 +1318,7 @@ class LPt extends L {
 
   @override
   String get settingsReportProblem =>
-      'Comunicar um problema ou sugerir uma ideia';
+      'Relatar um problema ou sugerir uma ideia';
 
   @override
   String get settingsReportProblemHint =>
@@ -1366,12 +1354,12 @@ class LPt extends L {
 
   @override
   String settingsThemeFollowingLight(String name) {
-    return 'O seu dispositivo está no modo claro agora, por isso o Openote mostra $name.';
+    return 'Seu dispositivo está no modo claro agora, então o Openote mostra $name.';
   }
 
   @override
   String settingsThemeFollowingDark(String name) {
-    return 'O seu dispositivo está no modo escuro agora, por isso o Openote mostra $name.';
+    return 'Seu dispositivo está no modo escuro agora, então o Openote mostra $name.';
   }
 
   @override
@@ -1430,7 +1418,7 @@ class LPt extends L {
 
   @override
   String get shellEmptyBody =>
-      'Tudo o que você faz aqui fica no seu aparelho,\nnum formato aberto que é seu.';
+      'Tudo o que você faz aqui fica no seu dispositivo,\nnum formato aberto que é seu.';
 
   @override
   String get shellEmptyTitle => 'Ainda não há páginas';
@@ -1440,7 +1428,7 @@ class LPt extends L {
       'Comece uma linha com # para criar um título.';
 
   @override
-  String get shellLinkedFrom => 'Ligada a partir de';
+  String get shellLinkedFrom => 'Páginas que apontam para cá';
 
   @override
   String get shellLinksTo => 'Aponta para';
@@ -1517,7 +1505,7 @@ class LPt extends L {
 
   @override
   String get shellTagsHint =>
-      'Marque uma linha para encontrá-la de novo, estudá-la ou dar-lhe um prazo.';
+      'Marque uma linha para encontrá-la de novo, estudá-la ou dar a ela uma data de vencimento.';
 
   @override
   String get shellUnlock => 'Desbloquear';
@@ -1529,10 +1517,10 @@ class LPt extends L {
   String get tableColumnRight => 'Inserir coluna à direita';
 
   @override
-  String get tableDeleteColumn => 'Eliminar coluna';
+  String get tableDeleteColumn => 'Apagar coluna';
 
   @override
-  String get tableDeleteRow => 'Eliminar linha';
+  String get tableDeleteRow => 'Apagar linha';
 
   @override
   String get tableRowAbove => 'Inserir linha acima';
@@ -1944,7 +1932,7 @@ class LPt extends L {
       'O Openote pode avisar você antes de um evento. Escolha quais tipos. Ele deduz o tipo pelo nome do evento.';
 
   @override
-  String get alertsPreset => 'Avisar-me 10 minutos antes das aulas';
+  String get alertsPreset => 'Avisar-me 10 minutos antes dos eventos';
 
   @override
   String get alertsAllOff => 'Desativar todos';
@@ -2055,7 +2043,7 @@ class LPt extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Assistentes de IA não podem ver nem alterar nada que tenha código, mesmo desbloqueado. Uma ferramenta que abra arquivos no seu dispositivo ainda poderia lê-lo.';
+      'Assistentes de IA não podem ver nem alterar nada que tenha senha, mesmo desbloqueado. Uma ferramenta que abra arquivos no seu dispositivo ainda poderia lê-lo.';
 
   @override
   String get mcpCouldNotStart => 'Não foi possível iniciar o acesso de IA.';
@@ -2336,13 +2324,13 @@ class LPt extends L {
   String get studyExportAnki => 'Exportar para o Anki';
 
   @override
-  String get studySetExam => 'Definir a data da prova';
+  String get studySetDeadline => 'Definir o prazo';
 
   @override
-  String get studyChangeExam => 'Mudar a data da prova';
+  String get studyChangeDeadline => 'Mudar o prazo';
 
   @override
-  String get studyRemoveExam => 'Remover data da prova';
+  String get studyRemoveDeadline => 'Tirar o prazo';
 
   @override
   String get studyForgetSchedule => 'Redefinir a programação';
@@ -2373,7 +2361,7 @@ class LPt extends L {
   }
 
   @override
-  String get studyReview => 'Estudar';
+  String get studyReview => 'Recapitular';
 
   @override
   String get studyAllCaughtUp => 'Tudo em dia.';
@@ -2390,21 +2378,21 @@ class LPt extends L {
   String get studyPracticeNote => 'Praticar não muda seu agendamento.';
 
   @override
-  String get studyThisSection => 'Estudar esta seção';
+  String get studyThisSection => 'Recapitular esta seção';
 
   @override
-  String studyExamWhen(String when) {
-    return 'Prova $when';
+  String studyDeadlineWhen(String when) {
+    return 'Prazo $when';
   }
 
   @override
   String get studyKeepSchedule => 'Estes cartões mantêm a programação.';
 
   @override
-  String get studyExamGoodLuck => 'Todos os cartões vistos. Boa sorte.';
+  String get studyDeadlineGoodLuck => 'Todos os cartões vistos. Boa sorte.';
 
   @override
-  String studyExamUnseenToday(int count) {
+  String studyDeadlineUnseenToday(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -2415,7 +2403,7 @@ class LPt extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Todos os $count vistos. Continue estudando.';
+    return 'Todos os $count vistos. Continue assim.';
   }
 
   @override
@@ -2424,7 +2412,7 @@ class LPt extends L {
   }
 
   @override
-  String get studyExamToday => 'Prova hoje';
+  String get studyDeadlineToday => 'Prazo hoje';
 
   @override
   String get studySeen => 'Vistos';
@@ -2435,7 +2423,7 @@ class LPt extends L {
   }
 
   @override
-  String get studyAddExam => 'Adicionar data da prova';
+  String get studyAddDeadline => 'Adicionar prazo';
 
   @override
   String studyReviewedToday(int count) {
@@ -2453,7 +2441,7 @@ class LPt extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return 'Sequência de $days dias. Estude hoje para mantê-la.';
+    return 'Sequência de $days dias. Recapitule hoje para mantê-la.';
   }
 
   @override
@@ -2463,7 +2451,7 @@ class LPt extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Cartões estudados nos últimos $days dias';
+    return 'Cartões recapitulados nos últimos $days dias';
   }
 
   @override
@@ -2492,8 +2480,8 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cartões estudados.',
-      one: '1 cartão estudado.',
+      other: '$count cartões recapitulados.',
+      one: '1 cartão recapitulado.',
     );
     return '$_temp0';
   }
@@ -2523,16 +2511,16 @@ class LPt extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Prova hoje.';
+  String get studyDeadlineTodayDot => 'Prazo hoje.';
 
   @override
-  String studyUntilExam(String countdown) {
-    return '$countdown até a prova.';
+  String studyUntilDeadline(String countdown) {
+    return '$countdown até o prazo.';
   }
 
   @override
-  String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown até a prova · $count ainda não vistos.';
+  String studyUntilDeadlineUnseen(String countdown, String count) {
+    return '$countdown até o prazo · $count ainda não vistos.';
   }
 
   @override
@@ -2540,8 +2528,8 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Estudar esses de novo',
-      one: 'Estudar esse de novo',
+      other: 'Recapitular esses de novo',
+      one: 'Recapitular esse de novo',
     );
     return '$_temp0';
   }
@@ -2589,21 +2577,21 @@ class LPt extends L {
   String get studyFillBlank => 'Preencha a lacuna';
 
   @override
-  String studyExamMenu(String when, String countdown) {
-    return 'Prova $when · $countdown';
+  String studyDeadlineMenu(String when, String countdown) {
+    return 'Prazo $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Data da prova';
+  String get deadlineTitle => 'Prazo';
 
   @override
-  String examTitleFor(String section) {
-    return 'Prova: $section';
+  String deadlineTitleFor(String section) {
+    return 'Prazo: $section';
   }
 
   @override
-  String examRemoved(String date) {
-    return 'Data da prova removida ($date).';
+  String deadlineRemoved(String date) {
+    return 'Prazo removido ($date).';
   }
 
   @override
@@ -2739,7 +2727,7 @@ class LPt extends L {
 
   @override
   String get planEmptyBody =>
-      'Datas de prova, prazos, lembretes e eventos do calendário aparecem aqui.';
+      'Prazos, lembretes e eventos do calendário aparecem aqui.';
 
   @override
   String get planAddReminder => 'Adicionar lembrete';
@@ -2754,10 +2742,10 @@ class LPt extends L {
   String get planMenuReminder => 'Lembrete';
 
   @override
-  String get planMenuExam => 'Data da prova';
+  String get planMenuDeadline => 'Prazo';
 
   @override
-  String get planMenuTask => 'Prazo nesta página';
+  String get planMenuTask => 'Data de vencimento nesta página';
 
   @override
   String get planSettings => 'Configurações do planejador';
@@ -2811,13 +2799,13 @@ class LPt extends L {
   String get planTagFirst => 'Marque primeiro uma linha desta página.';
 
   @override
-  String get planWhichLine => 'Qual linha recebe o prazo?';
+  String get planWhichLine => 'Qual linha recebe a data de vencimento?';
 
   @override
   String get planEmptyLine => 'Linha vazia';
 
   @override
-  String get planDueDate => 'Prazo';
+  String get planDueDate => 'Data de vencimento';
 
   @override
   String planReminderSet(String time, String when) {
@@ -2852,7 +2840,7 @@ class LPt extends L {
   String get planSnoozeHour => '1 hora';
 
   @override
-  String get planSnoozeEvening => '3 horas';
+  String get planSnooze3Hours => '3 horas';
 
   @override
   String get planSnoozeTomorrow => 'Amanhã';
@@ -2881,7 +2869,7 @@ class LPt extends L {
 
   @override
   String get planSubscribeBody =>
-      'Cole o endereço privado do seu calendário, do seu horário, Google Agenda, Outlook ou Calendário da Apple. Geralmente termina em .ics. Não precisa entrar.';
+      'Cole o endereço privado do seu calendário, do Google Agenda, Outlook, Calendário da Apple ou outro. Geralmente termina em .ics. Não precisa entrar.';
 
   @override
   String get planReadOnlyNote =>
@@ -3054,9 +3042,6 @@ class LPt extends L {
 
   @override
   String get syncOpenFolder => 'Abrir pasta';
-
-  @override
-  String get syncGotIt => 'Entendi';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -3839,9 +3824,6 @@ class LPt extends L {
   String get nbmNewEmpty => 'Novo caderno';
 
   @override
-  String get nbmImportFrom => 'Importar de';
-
-  @override
   String get nbmKeepLargest => 'O maior';
 
   @override
@@ -3924,9 +3906,6 @@ class LPt extends L {
   String get nbdTidyUp => 'Arrumar';
 
   @override
-  String get nbdBackupsIntro => 'O Openote nunca lê essas cópias.';
-
-  @override
   String get nbdServerHeading => 'Seu próprio servidor';
 
   @override
@@ -3952,7 +3931,7 @@ class LPt extends L {
   String get expScopePage => 'Página';
 
   @override
-  String get expScopeSection => 'Secção';
+  String get expScopeSection => 'Seção';
 
   @override
   String get expScopeGroup => 'Grupo';
@@ -3997,10 +3976,10 @@ class LPt extends L {
 
   @override
   String get expMdLine =>
-      'Ficheiros simples num zip. Sem escrita à mão nem desenhos.';
+      'Arquivos simples num zip. Sem escrita à mão nem desenhos.';
 
   @override
-  String get expOpenote => 'Ficheiro Openote';
+  String get expOpenote => 'Arquivo do Openote';
 
   @override
   String get expOpenoteLine =>
@@ -4043,16 +4022,16 @@ class LPt extends L {
 
   @override
   String copyArrived(String title) {
-    return '«$title» foi aberto como um caderno novo.';
+    return '“$title” foi aberto como um caderno novo.';
   }
 
   @override
   String get copyUnreadable =>
-      'Isso não é um ficheiro Openote, ou está danificado. Não foi adicionado nada.';
+      'Isso não é um arquivo do Openote, ou está danificado. Nada foi adicionado.';
 
   @override
   String get copyNewer =>
-      'Esse ficheiro foi criado por um Openote mais recente. Atualize o Openote para o abrir.';
+      'Esse arquivo foi criado por um Openote mais recente. Atualize o Openote para abri-lo.';
 
   @override
   String get copyEmpty => 'Esse arquivo não tem páginas. Nada foi adicionado.';
@@ -4061,7 +4040,7 @@ class LPt extends L {
   String get nbdFreeUp => 'Liberar espaço';
 
   @override
-  String get nbdFreeingUp => 'A libertar espaço…';
+  String get nbdFreeingUp => 'Liberando espaço…';
 
   @override
   String get nbdFreeUpTitle => 'Liberar espaço?';
@@ -4075,17 +4054,17 @@ class LPt extends L {
 
   @override
   String dropMoveToNotebook(String notebook) {
-    return 'Mover para «$notebook»';
+    return 'Mover para “$notebook”';
   }
 
   @override
   String navMoveDone(String name, String notebook) {
-    return '«$name» foi movido para «$notebook». Há uma cópia na lixeira do caderno anterior.';
+    return '“$name” foi movido para “$notebook”. Há uma cópia na lixeira do caderno anterior.';
   }
 
   @override
   String navMoveUnreadable(String name) {
-    return 'Não foi possível mover «$name» porque alguns arquivos dele não podem ser lidos. Nada mudou.';
+    return 'Não foi possível mover “$name” porque alguns arquivos dele não podem ser lidos. Nada mudou.';
   }
 
   @override
@@ -4094,26 +4073,26 @@ class LPt extends L {
 
   @override
   String navMoveAlreadyThere(String name) {
-    return 'Não foi possível mover «$name». Esse caderno já tem uma cópia.';
+    return 'Não foi possível mover “$name”. Esse caderno já tem uma cópia.';
   }
 
   @override
   String navMoveFailed(String name) {
-    return 'Não foi possível mover «$name». Continua onde estava.';
+    return 'Não foi possível mover “$name”. Continua onde estava.';
   }
 
   @override
   String dropMoveToEndOfNotebook(String notebook) {
-    return 'Mover para o fim de «$notebook»';
+    return 'Mover para o fim de “$notebook”';
   }
 
   @override
   String expSizeAbout(String size) {
-    return 'Cerca de $size depois de guardado';
+    return 'Cerca de $size depois de salvo';
   }
 
   @override
-  String get expMdFolder => 'Guardar como pasta de ficheiros em vez de um zip';
+  String get expMdFolder => 'Salvar como pasta de arquivos em vez de um zip';
 
   @override
   String get nbdPartFilesTip =>
@@ -4708,9 +4687,6 @@ class LPt extends L {
   String get colourHighlightTitle => 'Cor do realce';
 
   @override
-  String get commonApply => 'Aplicar';
-
-  @override
   String get fontSearch => 'Pesquisar fontes';
 
   @override
@@ -4806,7 +4782,7 @@ class LPt extends L {
   String get menuSendToBack => 'Enviar para trás';
 
   @override
-  String get menuDelete => 'Eliminar';
+  String get menuDelete => 'Apagar';
 
   @override
   String get menuDeleteKey => 'Del';
@@ -5981,7 +5957,7 @@ class LPt extends L {
 
   @override
   String get mediaLinkBody =>
-      'Um link abre no navegador. Use para uma aula no Panopto ou no YouTube.';
+      'Um link abre no navegador. Use para um vídeo no YouTube ou em outro site.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6386,7 +6362,7 @@ class LPt extends L {
 
   @override
   String mathCommaGroup(String number, String whole, String decimal) {
-    return '$number é $whole ou $decimal? Escreve o que queres dizer.';
+    return '$number é $whole ou $decimal? Escreva o que você quer dizer.';
   }
 
   @override
@@ -6508,6 +6484,23 @@ class LPt extends L {
 
   @override
   String get drawShapes => 'Formas';
+
+  @override
+  String get drawAutoShapes => 'Formas auto';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Ajusta as formas enquanto você desenha. Com isto desligado, fique parado no final de uma forma.';
+
+  @override
+  String get menuMakeShapes => 'Converter em formas';
+
+  @override
+  String get settingsHoldForShape => 'Ficar parado para uma forma perfeita';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Desenhe uma linha, um retângulo ou um círculo e fique parado no final.';
 
   @override
   String mathSymbolName(String id) {
@@ -6706,7 +6699,7 @@ class LPt extends L {
   String get mergeTitle => 'Juntar cadernos';
 
   @override
-  String get mergeBringIn => 'Trazer';
+  String get mergeAction => 'Juntar';
 
   @override
   String get mergeInto => 'Em';
@@ -6738,7 +6731,7 @@ class LPt extends L {
   String get mergeIntoThis => 'Vão ser juntados neste';
 
   @override
-  String get mergeWhyImporting => 'Primeiro termine de trazê-lo do OneNote';
+  String get mergeWhyImporting => 'Primeiro termine de importá-lo do OneNote';
 
   @override
   String get mergeWhyReadOnly =>
@@ -6857,7 +6850,7 @@ class LPt extends L {
   String get oneNoteClearAll => 'Limpar seleção';
 
   @override
-  String get oneNoteBringAs => 'Trazer como';
+  String get oneNoteBringAs => 'Importar como';
 
   @override
   String get oneNoteSeparate => 'Cadernos separados';
@@ -6918,47 +6911,45 @@ class LPt extends L {
 
   @override
   String mergeChangedCopy(String page, String notebook) {
-    return 'Há uma cópia anterior de «$page» na lixeira de $notebook, com alterações que esta junção substituiria, então nada foi movido.';
+    return 'Há uma cópia anterior de “$page” na lixeira de $notebook, com alterações que esta junção substituiria, então nada foi movido.';
   }
 
   @override
   String mergeChangedCopyHint(String notebook) {
-    return 'Abra a lixeira de $notebook, restaure essa cópia ou exclua-a e depois junte de novo.';
+    return 'Abra a lixeira de $notebook, restaure essa cópia ou apague-a e depois junte de novo.';
   }
 
   @override
   String navMoveChangedCopy(String name, String notebook) {
-    return 'Uma cópia anterior de «$name» na lixeira de $notebook tem alterações, então nada foi movido. Primeiro restaure essa cópia ou exclua-a lá.';
+    return 'Uma cópia anterior de “$name” na lixeira de $notebook tem alterações, então nada foi movido. Primeiro restaure essa cópia ou apague-a lá.';
   }
 
   @override
   String get nbmOneNote => 'OneNote';
 
   @override
-  String get nbOneNoteFileType => 'Bloco de anotações ou secção do OneNote';
+  String get nbOneNoteFileType => 'Caderno ou seção do OneNote';
 
   @override
-  String get nbmRestoreBackup => 'Restaurar uma cópia de segurança';
+  String get nbmRestoreBackup => 'Restaurar um backup';
 
   @override
-  String get backupPickNotebook => 'Que bloco de anotações?';
+  String get backupPickNotebook => 'Qual caderno?';
 
   @override
-  String get backupNone =>
-      'Ainda não há cópias de segurança neste dispositivo.';
+  String get backupNone => 'Ainda não há backups neste dispositivo.';
 
   @override
   String backupRestoreTitle(String name) {
-    return 'Restaurar «$name»';
+    return 'Restaurar “$name”';
   }
 
   @override
-  String get backupRestoreNote =>
-      'Volta como um novo bloco de anotações. Nada mais muda.';
+  String get backupRestoreNote => 'Volta como um caderno novo. Nada mais muda.';
 
   @override
   String get oneNoteSignInNote =>
-      'As contas escolares e de trabalho costumam precisar primeiro da autorização da sua equipa de informática.';
+      'Contas escolares e de trabalho costumam precisar primeiro da autorização da equipe de TI.';
 
   @override
   String get twoVersionsStatus => 'Escolher uma versão';
@@ -6989,7 +6980,7 @@ class LPt extends L {
   String get twoVersionsOther => 'A outra versão';
 
   @override
-  String get twoVersionsRemoved => 'Eliminado nesta versão.';
+  String get twoVersionsRemoved => 'Apagado nesta versão.';
 
   @override
   String get twoVersionsDrawing => 'Desenho';
@@ -7013,7 +7004,7 @@ class LPt extends L {
   }
 
   @override
-  String get serverSettingsTip => 'Definições do servidor';
+  String get serverSettingsTip => 'Configurações do servidor';
 
   @override
   String get serverOtherServer => 'Outro servidor';
@@ -7064,14 +7055,14 @@ class LPt extends L {
   }
 
   @override
-  String get serverYourName => 'O seu nome';
+  String get serverYourName => 'Seu nome';
 
   @override
   String get serverOwnNotebookHint =>
-      'É o seu próprio caderno? Num dispositivo que já o tenha, escolha Adicionar um dos meus dispositivos.';
+      'O caderno é seu? Num dispositivo que já o tenha, escolha Adicionar dispositivo.';
 
   @override
-  String get serverStudentId => 'Número de aluno';
+  String get serverMemberId => 'Número de membro';
 
   @override
   String get serverEmail => 'E-mail';
@@ -7112,7 +7103,7 @@ class LPt extends L {
 
   @override
   String get serverWaitingBody =>
-      'Pode fechar isto e continuar a trabalhar. O Openote avisa quando estiver dentro, e os blocos de notas aparecem na barra lateral.';
+      'Você pode fechar isto e continuar trabalhando. O Openote avisa quando você entrar, e os cadernos vão aparecer na barra lateral.';
 
   @override
   String get serverWithdraw => 'Retirar pedido';
@@ -7124,12 +7115,12 @@ class LPt extends L {
 
   @override
   String serverDeclined(String name) {
-    return 'O seu pedido para entrar em “$name” foi recusado.';
+    return 'Seu pedido para entrar em “$name” foi recusado.';
   }
 
   @override
   String serverExpired(String name) {
-    return 'O seu pedido para entrar em “$name” expirou. Peça outra vez com o código.';
+    return 'Seu pedido para entrar em “$name” expirou. Peça de novo com o código.';
   }
 
   @override
@@ -7142,11 +7133,11 @@ class LPt extends L {
 
   @override
   String get serverErrOffline =>
-      'O Openote não conseguiu chegar ao servidor. Verifique o endereço e a ligação.';
+      'O Openote não conseguiu acessar o servidor. Verifique o endereço e sua conexão.';
 
   @override
   String get serverErrUnknownCode =>
-      'Este servidor não conhece esse código. Confirme-o com quem lho deu.';
+      'Este servidor não conhece esse código. Confirme com quem o passou para você.';
 
   @override
   String get serverErrClosed =>
@@ -7154,19 +7145,19 @@ class LPt extends L {
 
   @override
   String get serverErrMemberId =>
-      'Esse número de aluno não parece correto. Verifique-o e tente de novo.';
+      'Esse número de membro não parece correto. Verifique-o e tente de novo.';
 
   @override
   String get serverErrTaken =>
-      'Alguém já entrou com esse número de aluno. Pergunte ao seu professor.';
+      'Alguém já entrou com esse número de membro. Pergunte ao responsável da sua equipe.';
 
   @override
   String get serverErrAlready =>
-      'Este dispositivo já entrou. Os blocos de notas estão na barra lateral.';
+      'Este dispositivo já entrou. Os cadernos estão na barra lateral.';
 
   @override
   String get serverErrNoKeyStore =>
-      'Este dispositivo não conseguiu guardar a chave de acesso em segurança, por isso não pode entrar.';
+      'Este dispositivo não conseguiu guardar a chave de acesso com segurança, então não pode entrar.';
 
   @override
   String get serverErrUpdate =>
@@ -7174,7 +7165,7 @@ class LPt extends L {
 
   @override
   String get serverErrWrongServer =>
-      'Este endereço pertence agora a outra organização, por isso o Openote não o vai usar.';
+      'Este endereço agora pertence a outra organização, então o Openote não vai usá-lo.';
 
   @override
   String get serverErrBusy =>
@@ -7192,37 +7183,36 @@ class LPt extends L {
   String get serverCanView => 'Pode ver';
 
   @override
-  String get serverCanManage => 'Pode editar e partilhar';
+  String get serverCanManage => 'Pode editar e compartilhar';
 
   @override
-  String get shareAlsoManage =>
-      'Também pode partilhar, mudar o nome e eliminar';
+  String get shareAlsoManage => 'Também pode compartilhar, renomear e apagar';
 
   @override
   String get serverCanEdit => 'Pode editar';
 
   @override
-  String get serverConnecting => 'A ligar';
+  String get serverConnecting => 'Conectando';
 
   @override
   String get serverNotConnected =>
-      'Sem ligação. As alterações ficam aqui e são enviadas depois.';
+      'Sem conexão. As alterações ficam aqui e são enviadas depois.';
 
   @override
-  String get serverUpdate => 'Atualize o Openote para continuar a sincronizar';
+  String get serverUpdate => 'Atualize o Openote para continuar sincronizando';
 
   @override
   String serverNotSending(String why) {
-    return 'Não está a enviar. $why';
+    return 'Não está enviando. $why';
   }
 
   @override
   String get serverWhyTakenOver =>
-      'Outra cópia do Openote está a usar o lugar deste dispositivo no servidor.';
+      'Outra cópia do Openote está usando o lugar deste dispositivo no servidor.';
 
   @override
   String get serverWhyMovedHere =>
-      'Este bloco de notas foi movido para aqui a partir de uma pasta na nuvem. Este dispositivo pode lê-lo aqui, e as suas alterações anteriores ficam nessa pasta.';
+      'Este caderno foi movido para cá de uma pasta na nuvem. Este dispositivo pode lê-lo aqui, e as edições anteriores dele ficam naquela pasta.';
 
   @override
   String get serverWhyOtherId => 'Este dispositivo mudou desde que entrou.';
@@ -7238,7 +7228,7 @@ class LPt extends L {
 
   @override
   String get serverWhyNoAccess =>
-      'Já não tem acesso a este bloco de notas. O que está neste dispositivo fica aqui.';
+      'Você não tem mais acesso a este caderno. O que está neste dispositivo fica aqui.';
 
   @override
   String get serverWhyMoved =>
@@ -7250,18 +7240,17 @@ class LPt extends L {
 
   @override
   String get readOnlyViewOnly =>
-      'Pode ver este bloco de notas, mas não alterá-lo.';
+      'Você pode ver este caderno, mas não alterá-lo.';
 
   @override
-  String get readOnlyOther =>
-      'Este bloco de notas não pode ser alterado agora.';
+  String get readOnlyOther => 'Este caderno não pode ser alterado agora.';
 
   @override
   String get serverMoveButton => 'Mover para o meu servidor';
 
   @override
   String serverMoveTitle(String name) {
-    return 'Mover “$name” para o seu servidor?';
+    return 'Mover “$name” para seu servidor?';
   }
 
   @override
@@ -7271,7 +7260,7 @@ class LPt extends L {
 
   @override
   String serverMoveLeaves(String folder) {
-    return 'Neste dispositivo deixa de sincronizar através de $folder. Qualquer outra pessoa que o use lá, incluindo os seus outros dispositivos, vai precisar que partilhe o acesso de novo. A cópia em $folder fica como está.';
+    return 'Neste dispositivo ele deixa de sincronizar por $folder. Quem mais o usa por lá, incluindo seus outros dispositivos, vai precisar que você compartilhe o acesso de novo. A cópia em $folder fica como está.';
   }
 
   @override
@@ -7279,29 +7268,26 @@ class LPt extends L {
 
   @override
   String serverMoved(String name) {
-    return '“$name” foi movido para o seu servidor';
+    return '“$name” foi movido para seu servidor';
   }
 
   @override
   String get serverMoveFailed =>
-      'O bloco de notas não foi movido e nada mudou neste dispositivo.';
+      'O caderno não foi movido, e nada mudou neste dispositivo.';
 
   @override
-  String get shareButton => 'Partilhar';
+  String get shareButton => 'Compartilhar';
 
   @override
   String shareTitle(String name) {
-    return 'Partilhar “$name”';
+    return 'Compartilhar “$name”';
   }
 
   @override
-  String get shareWithCode => 'Partilhar com um código';
+  String get shareWithCode => 'Compartilhar com um código';
 
   @override
   String get shareAskEach => 'Deixa entrar cada pessoa';
-
-  @override
-  String get shareOpen => 'Entra quem tiver o código';
 
   @override
   String get shareMakeCode => 'Criar código';
@@ -7317,11 +7303,8 @@ class LPt extends L {
       'Cria um novo código. O antigo deixa de funcionar';
 
   @override
-  String get shareMore => 'Mais';
-
-  @override
   String shareCopyLinkText(String name, String link, String code) {
-    return 'Entre em «$name» no Openote: $link Ou digite o código $code.';
+    return 'Entre em “$name” no Openote: $link Ou digite o código $code.';
   }
 
   @override
@@ -7361,7 +7344,7 @@ class LPt extends L {
 
   @override
   String get joinAskFailed =>
-      'Não foi possível contactar o servidor. Tente de novo ou responda em Partilhar.';
+      'Não foi possível acessar o servidor. Tente de novo ou responda em Compartilhar.';
 
   @override
   String get joinAskNotNow => 'Agora não';
@@ -7380,18 +7363,18 @@ class LPt extends L {
 
   @override
   String shareAskFirstBody(String name) {
-    return 'Quem tiver o código entra sem perguntar, por isso $name poderia voltar a entrar com ele. Se perguntar primeiro, o código muda e é você quem deixa entrar cada pessoa.';
+    return 'Quem tem o código entra sem pedir, então $name poderia entrar de novo com ele. Se você preferir decidir antes, o código muda e é você quem deixa cada pessoa entrar.';
   }
 
   @override
-  String get shareAskFirst => 'Perguntar-me primeiro';
+  String get shareAskFirst => 'Perguntar antes para mim';
 
   @override
-  String get shareStop => 'Parar de partilhar';
+  String get shareStop => 'Parar de compartilhar';
 
   @override
   String shareStopTitle(String name) {
-    return 'Parar de partilhar “$name”?';
+    return 'Parar de compartilhar “$name”?';
   }
 
   @override
@@ -7400,44 +7383,38 @@ class LPt extends L {
 
   @override
   String serverShareAskNote(String who) {
-    return 'Vamos pedir a $who que o deixe entrar. O bloco de notas fica no servidor dessa pessoa.';
+    return '$who vai receber o pedido para deixar você entrar. O caderno fica no servidor dessa pessoa.';
   }
 
   @override
-  String get serverShareKeptOn =>
-      'O bloco de notas fica no servidor do proprietário.';
+  String get serverShareKeptOn => 'O caderno fica no servidor do dono.';
 
   @override
   String get serverSetupTitle => 'Configurar um servidor';
 
   @override
   String get serverSetupBody =>
-      'Escreva o endereço do seu novo servidor e o código de configuração que ele lhe deu.';
+      'Digite o endereço do seu novo servidor e o código de configuração que ele mostrou.';
 
   @override
   String get serverSetupCode => 'Código de configuração';
 
   @override
-  String get serverSetupAbout => 'Sobre o seu servidor';
+  String get serverSetupAbout => 'Sobre seu servidor';
 
   @override
-  String get serverKindJustMe => 'Só eu';
+  String get serverKindPersonal => 'Pessoal';
 
   @override
-  String get serverKindJustMeHint =>
-      'Os seus cadernos em todos os seus dispositivos e as pessoas com quem os partilha';
+  String get serverKindPersonalHint =>
+      'Seus cadernos em todos os seus dispositivos, e as pessoas com quem você os compartilha';
 
   @override
-  String get serverKindSchool => 'Escola';
+  String get serverKindOrganisation => 'Organização';
 
   @override
-  String get serverKindSchoolHint => 'Turmas, com os seus professores e alunos';
-
-  @override
-  String get serverKindBusiness => 'Empresa';
-
-  @override
-  String get serverKindBusinessHint => 'Equipas e as pessoas que as compõem';
+  String get serverKindOrganisationHint =>
+      'Equipes e as pessoas delas. Uma escola, uma empresa, um clube';
 
   @override
   String get serverSetupAutoUpdate => 'Atualizar o servidor automaticamente';
@@ -7449,11 +7426,11 @@ class LPt extends L {
   String get serverSetupNameHelp => 'O que as pessoas veem ao entrar';
 
   @override
-  String get serverRecoveryTitle => 'O seu código de recuperação';
+  String get serverRecoveryTitle => 'Seu código de recuperação';
 
   @override
   String get serverRecoveryBody =>
-      'Se perder todos os dispositivos, este código é a única forma de voltar a entrar. Guarde-o num lugar seguro, longe deste dispositivo.';
+      'Se você perder todos os dispositivos, este código é a única forma de voltar. Guarde-o num lugar seguro, longe deste dispositivo.';
 
   @override
   String get serverRecoverySaved => 'Já o guardei';
@@ -7487,7 +7464,7 @@ class LPt extends L {
   }
 
   @override
-  String get serversAddDevice => 'Adicionar um dos meus dispositivos';
+  String get serversAddDevice => 'Adicionar dispositivo';
 
   @override
   String get serversForget => 'Esquecer';
@@ -7499,11 +7476,11 @@ class LPt extends L {
 
   @override
   String get serversForgetBody =>
-      'Este dispositivo termina a sessão. Os seus cadernos ficam neste dispositivo como cadernos normais, e nada é apagado. Para os sincronizar de novo, entre com um código novo.';
+      'Este dispositivo sai do servidor. Os cadernos ficam neste dispositivo como cadernos comuns, e nada é apagado. Para sincronizá-los de novo, entre com um código novo.';
 
   @override
   String serversForgotten(String name) {
-    return '“$name” esquecido. Os seus cadernos continuam aqui.';
+    return '“$name” esquecido. Os cadernos continuam aqui.';
   }
 
   @override
@@ -7511,19 +7488,19 @@ class LPt extends L {
 
   @override
   String get addDeviceBody =>
-      'No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador.';
+      'No novo dispositivo, escolha Adicionar caderno, depois Entrar com um código, e digite isto. Ele passa a ser você, com tudo o que você pode fazer agora, incluindo administrar. Os cadernos que você criou vêm junto.';
 
   @override
   String get addDeviceExpiry => 'Funciona uma vez, durante 15 minutos.';
 
   @override
   String addDeviceReplaces(String device) {
-    return 'Atingiu o limite de dispositivos, por isso “$device” terminará a sessão quando o novo entrar.';
+    return 'Você está no limite de dispositivos, então “$device” vai sair quando o novo entrar.';
   }
 
   @override
   String serverConnectedTo(String org) {
-    return 'Ligado a “$org”';
+    return 'Conectado a “$org”';
   }
 
   @override
@@ -7540,7 +7517,7 @@ class LPt extends L {
 
   @override
   String get serverWhereBody =>
-      'Um servidor mantém os seus cadernos atualizados em todos os seus dispositivos enquanto escreve e permite partilhá-los com outras pessoas. Configura-o uma só vez.';
+      'Um servidor mantém seus cadernos atualizados em todos os seus dispositivos enquanto você escreve, e permite compartilhá-los com outras pessoas. Você configura uma vez só.';
 
   @override
   String get serverWhereCloudflareHint =>
@@ -7554,10 +7531,10 @@ class LPt extends L {
 
   @override
   String get serverWhereNote =>
-      'O Openote não faz parte da Cloudflare. Quem gere o servidor pode ler o que nele está guardado, como em qualquer unidade partilhada.';
+      'O Openote não faz parte da Cloudflare. Quem cuida do servidor pode ler o que está nele, como em qualquer unidade compartilhada.';
 
   @override
-  String get cfConnectTitle => 'Ligar a sua conta Cloudflare';
+  String get cfConnectTitle => 'Conectar sua conta da Cloudflare';
 
   @override
   String get cfMakeKey => 'Criar um token de API';
@@ -7570,7 +7547,7 @@ class LPt extends L {
   String get cfOpen => 'Abrir a Cloudflare';
 
   @override
-  String get cfPasteKey => 'Cole-a aqui';
+  String get cfPasteKey => 'Cole aqui';
 
   @override
   String get cfKey => 'Token de API';
@@ -7585,14 +7562,14 @@ class LPt extends L {
 
   @override
   String get cfKeyNote =>
-      'O Openote usa o token para configurar o servidor e entrega-o ao servidor para as suas próprias atualizações. O Openote guarda-o no armazenamento de palavras-passe deste dispositivo, por isso não precisas de o colar de novo.';
+      'O Openote usa o token para configurar o servidor e o entrega ao servidor para as próprias atualizações dele. O Openote o guarda no cofre de senhas deste dispositivo, então você não precisa colá-lo de novo.';
 
   @override
   String get cfFree =>
       'Usa só as funcionalidades gratuitas da Cloudflare. No plano gratuito, ultrapassar um limite diário pausa o servidor até ao dia seguinte. Nunca cobra nada.';
 
   @override
-  String get cfWorkingTitle => 'A configurar o seu servidor';
+  String get cfWorkingTitle => 'Configurando seu servidor';
 
   @override
   String get cfStepCheck => 'Token e conta verificados';
@@ -7635,58 +7612,59 @@ class LPt extends L {
 
   @override
   String get cfErrOffline =>
-      'O Openote não conseguiu contactar a Cloudflare. Verifique a ligação e tente de novo.';
+      'O Openote não conseguiu acessar a Cloudflare. Verifique sua conexão e tente de novo.';
 
   @override
   String get cfErrRefused =>
       'A Cloudflare recusou esse passo. Tente de novo ou verifique a conta na Cloudflare.';
 
   @override
-  String get classMaterial => 'Material da turma';
+  String get teamMaterial => 'Material da equipe';
 
   @override
-  String get classMyWork => 'O meu trabalho';
+  String get teamMyWork => 'O meu trabalho';
 
   @override
-  String get classShared => 'Partilhado';
+  String get teamShared => 'Compartilhado';
 
   @override
-  String get classStudents => 'Alunos';
+  String get teamMembers => 'Membros';
 
   @override
-  String get classGroups => 'Grupos';
+  String get teamGroups => 'Grupos';
 
   @override
-  String get classFind => 'Procurar';
+  String get teamFind => 'Procurar';
 
   @override
-  String classWaitingFor(String name) {
+  String teamWaitingFor(String name) {
     return 'À espera de $name';
   }
 
   @override
-  String get classWaiting => 'À espera de entrar';
+  String get teamWaiting => 'À espera de entrar';
 
   @override
-  String get classEnded => 'Terminada. Ainda a podes ler.';
+  String get teamEnded => 'Encerrada. Você ainda pode lê-la.';
 
   @override
-  String get classViewOnly => 'Podes vê-lo. Só o professor o pode alterar.';
+  String get teamViewOnly =>
+      'Você pode vê-lo. Só um responsável pode alterá-lo.';
 
   @override
-  String get classMenu => 'Menu da turma';
+  String get teamMenu => 'Menu da equipe';
 
   @override
-  String get classFoldAll => 'Recolher tudo';
+  String get teamFoldAll => 'Recolher tudo';
 
   @override
-  String get classPrevStudent => 'Aluno anterior, mesma página';
+  String get teamPrevMember => 'Membro anterior, mesma página';
 
   @override
-  String get classNextStudent => 'Aluno seguinte, mesma página';
+  String get teamNextMember => 'Membro seguinte, mesma página';
 
   @override
-  String classStudentOf(int n, int total) {
+  String teamMemberOf(int n, int total) {
     return '$n de $total';
   }
 
@@ -7695,14 +7673,14 @@ class LPt extends L {
 
   @override
   String get serversEmptyBody =>
-      'Um servidor mantém os seus cadernos sincronizados em todos os dispositivos e permite partilhá-los. Configure o seu ou entre num com um código.';
+      'Um servidor mantém seus cadernos sincronizados em todos os seus dispositivos e permite compartilhá-los. Configure o seu, ou entre em um com um código.';
 
   @override
-  String get serversConnected => 'Ligado';
+  String get serversConnected => 'Conectado';
 
   @override
   String get serversWhenOpen =>
-      'Sincroniza quando um dos seus cadernos está aberto';
+      'Sincroniza quando um dos cadernos dele está aberto';
 
   @override
   String get serverReadyJoined => 'Este dispositivo já entrou.';
@@ -7715,7 +7693,7 @@ class LPt extends L {
       'Abra os detalhes de um caderno e escolha Mover para o meu servidor.';
 
   @override
-  String get serverReadyDeviceTitle => 'Usá-lo noutro dispositivo';
+  String get serverReadyDeviceTitle => 'Usar em outro dispositivo';
 
   @override
   String get serverReadyDeviceBody =>
@@ -7756,7 +7734,14 @@ class LPt extends L {
   }
 
   @override
-  String get serverBackupsHeading => 'Cópias de segurança';
+  String get serverBackupsHeading => 'Backups';
+
+  @override
+  String get serverBackupsTitle => 'Backups do servidor';
+
+  @override
+  String get serverBackupsTip =>
+      'Guardar cópias do servidor ou voltar para uma delas';
 
   @override
   String serverBackupNightly(String time) {
@@ -7791,15 +7776,15 @@ class LPt extends L {
   String get serverBackupNow => 'Copiar agora';
 
   @override
-  String get serverBackupKeyTitle => 'Guarde a chave das cópias';
+  String get serverBackupKeyTitle => 'Guarde a chave dos backups';
 
   @override
   String get serverBackupKeyBody =>
-      'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
+      'Os backups são bloqueados com esta chave, então uma pasta de backups copiada não pode ser lida sozinha. Você vai precisar dela para restaurar. O Openote não pode mostrá-la de novo.';
 
   @override
   String get serverBackupKeyWarn =>
-      'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
+      'Guarde-a fora deste servidor. Sem ela, os backups não podem ser restaurados.';
 
   @override
   String get serverBackupKeySaved => 'Guardei a chave';
@@ -7822,35 +7807,35 @@ class LPt extends L {
   String get serverBackupKeyNew => 'Criar uma nova chave';
 
   @override
-  String get serverArchiveHeading => 'Arquivo';
+  String get serverArchiveHeading => 'Cópia completa';
 
   @override
   String get serverArchiveBody =>
-      'Um ficheiro bloqueado com tudo o que está neste servidor, para configurar um novo. Guarde um de vez em quando, antes de precisar dele.';
+      'Um arquivo bloqueado com tudo o que está neste servidor, para configurar um novo. Salve um de vez em quando, antes de precisar.';
 
   @override
-  String get serverArchiveSave => 'Guardar um arquivo';
+  String get serverArchiveSave => 'Salvar uma cópia completa';
 
   @override
   String get serverArchiveSaving =>
-      'A guardar o arquivo. Mantenha esta janela aberta.';
+      'Salvando a cópia completa. Deixe esta janela aberta.';
 
   @override
-  String get serverArchiveSaved => 'Arquivo guardado';
+  String get serverArchiveSaved => 'Cópia completa salva';
 
   @override
-  String get serverArchiveKeyTitle => 'Guarde a chave do arquivo';
+  String get serverArchiveKeyTitle => 'Guarde a chave da cópia completa';
 
   @override
   String get serverArchiveKeyBody =>
-      'O arquivo fica bloqueado com esta chave. Quem tiver o ficheiro e esta chave pode ler tudo, e sem a chave ninguém pode. O Openote não a pode mostrar outra vez.';
+      'A cópia completa é bloqueada com esta chave. Quem tiver o arquivo e esta chave pode ler tudo, e sem a chave ninguém pode. O Openote não pode mostrá-la de novo.';
 
   @override
   String get serverArchiveKeyWarn =>
-      'Guarde-a separada do ficheiro de arquivo. Sem ela o arquivo não pode ser aberto.';
+      'Guarde-a separada do arquivo. Sem ela, a cópia completa não pode ser aberta.';
 
   @override
-  String get serverRestoreRow => 'Tem um arquivo de outro servidor?';
+  String get serverRestoreRow => 'Tem uma cópia completa de outro servidor?';
 
   @override
   String get serverRestoreRowBody =>
@@ -7860,56 +7845,55 @@ class LPt extends L {
   String get serverRestoreButton => 'Restaurar';
 
   @override
-  String get serverRestoreTitle => 'Restaurar a partir de um arquivo';
+  String get serverRestoreTitle => 'Restaurar de uma cópia completa';
 
   @override
   String get serverRestoreBody =>
-      'Este servidor é novo e está vazio, por isso nada é substituído. Escolha o ficheiro de arquivo e escreva a chave mostrada ao guardar.';
+      'Este servidor é novo e está vazio, então nada é substituído. Escolha o arquivo da cópia completa e digite a chave mostrada quando ele foi salvo.';
 
   @override
-  String get serverRestoreChoose => 'Escolher arquivo';
+  String get serverRestoreChoose => 'Escolher cópia';
 
   @override
-  String get serverRestoreKey => 'Chave do arquivo';
+  String get serverRestoreKey => 'Chave da cópia completa';
 
   @override
-  String get serverRestoreWorking =>
-      'A restaurar. Mantenha esta janela aberta.';
+  String get serverRestoreWorking => 'Restaurando. Deixe esta janela aberta.';
 
   @override
   String serverRestoreDone(String name) {
-    return '$name voltou. Todos iniciam sessão outra vez nos dispositivos que já usam. Se este servidor tiver um novo endereço, primeiro um admin entra com o código de recuperação e depois todos voltam a juntar-se com um novo código.';
+    return '$name está de volta. As pessoas entram de novo nos dispositivos que já usam. Se este servidor tiver um endereço novo, um administrador entra primeiro com o código de recuperação, e depois todos entram com um código novo.';
   }
 
   @override
-  String get serverArchiveErrKey => 'Essa chave não abre este arquivo.';
+  String get serverArchiveErrKey => 'Essa chave não abre esta cópia.';
 
   @override
   String get serverArchiveErrDamaged =>
-      'Este arquivo está danificado ou é de um Openote mais recente. Atualize este servidor e tente de novo.';
+      'Esta cópia está danificada ou é de um Openote mais recente. Atualize este servidor e tente de novo.';
 
   @override
   String get serverArchiveErrShort =>
-      'Este arquivo termina cedo demais. Escolha o ficheiro completo.';
+      'Esta cópia termina cedo demais. Escolha o arquivo inteiro.';
 
   @override
   String get serverBackupRestoreTitle => 'Restaurar uma cópia';
 
   @override
   String get serverBackupRestoreBody =>
-      'Isto substitui tudo neste servidor pela cópia escolhida: pessoas, cadernos e ficheiros. O que mudou desde então desaparece do servidor, e os dispositivos enviam de novo as suas cópias. O que existe agora fica guardado à parte no disco do servidor, não é apagado.';
+      'Isto substitui tudo neste servidor pelo backup escolhido: pessoas, cadernos e arquivos. O que mudou desde então some do servidor, e os dispositivos enviam as próprias cópias de novo. O que está aqui agora fica guardado à parte no disco do servidor, não é apagado.';
 
   @override
   String get serverBackupRestoreKey => 'Chave das cópias';
 
   @override
   String serverBackupRestoreType(String name) {
-    return 'Escreva $name para confirmar';
+    return 'Digite $name para confirmar';
   }
 
   @override
   String get serverBackupRestoreStarted =>
-      'A restaurar. O servidor reinicia dentro de momentos; inicie sessão de novo se for pedido.';
+      'Restaurando. O servidor reinicia em instantes. Depois, entre de novo se for pedido.';
 
   @override
   String get serverBackupRestoreManual =>
@@ -7921,6 +7905,20 @@ class LPt extends L {
 
   @override
   String get serverBackupRestoreErrKey => 'Essa chave não abre esta cópia.';
+
+  @override
+  String get serverBackupRunning => 'Fazendo backup…';
+
+  @override
+  String get serverBackupOpening =>
+      'Abrindo um backup para restaurar. O servidor reinicia quando estiver pronto…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'A última restauração não funcionou. Nada mudou no servidor.';
+
+  @override
+  String get serverBackupBad => 'danificado';
 
   @override
   String get serverBackupLocked => 'bloqueada';
@@ -7938,7 +7936,7 @@ class LPt extends L {
 
   @override
   String get serverAddressBody =>
-      'Use isto quando o servidor mudou. O Openote verifica se o novo endereço contém esta mesma organização antes de enviar o que quer que seja. O que ainda não foi enviado fica neste dispositivo e é enviado quando houver ligação.';
+      'Use isto quando o servidor tiver mudado de lugar. O Openote confere se o novo endereço tem esta mesma organização antes de enviar qualquer coisa. O que ainda não foi enviado fica neste dispositivo e é enviado quando houver conexão.';
 
   @override
   String get serverAddressField => 'Novo endereço';
@@ -7947,22 +7945,22 @@ class LPt extends L {
   String get serverAddressRun => 'Alterar';
 
   @override
-  String get serverAddressDone => 'A usar o novo endereço';
+  String get serverAddressDone => 'Usando o novo endereço';
 
   @override
   String get serverErrNoServerKey =>
-      'Este dispositivo ainda não conhece a chave deste servidor, por isso não consegue saber se o novo endereço é o mesmo servidor. Junte-se de novo com um novo código.';
+      'Este dispositivo ainda não conhece a chave deste servidor, então não consegue saber se o novo endereço é o mesmo servidor. Entre de novo com um código novo.';
 
   @override
   String get serverErrUnknownDevice =>
-      'O servidor nesse endereço não conhece este dispositivo. Junte-se de novo com um novo código.';
+      'O servidor nesse endereço não conhece este dispositivo. Entre de novo com um código novo.';
 
   @override
   String get serverRollbackHeading => 'Voltar atrás no tempo';
 
   @override
   String serverRollbackBody(int days) {
-    return 'O Cloudflare guarda o histórico deste servidor durante $days dias. Pode repor tudo como estava num momento anterior.';
+    return 'A Cloudflare guarda o histórico deste servidor por $days dias. Você pode deixar tudo como estava num momento anterior.';
   }
 
   @override
@@ -7972,7 +7970,7 @@ class LPt extends L {
 
   @override
   String serverRollbackKept(String until) {
-    return 'O estado anterior é guardado até $until. Só o código de configuração da conta de alojamento e o código de recuperação o podem repor, não quem tem sessão iniciada aqui.';
+    return 'O estado anterior fica guardado até $until. Só o código de configuração da conta de hospedagem e o código de recuperação podem trazê-lo de volta, não quem entrou aqui.';
   }
 
   @override
@@ -7983,7 +7981,7 @@ class LPt extends L {
 
   @override
   String get serverRollbackWarn =>
-      'Tudo neste servidor, pessoas, dispositivos, cadernos e definições, volta a como estava no momento escolhido. O que foi escrito desde então é retirado do servidor, e os dispositivos enviam de novo as suas cópias. Como está agora fica guardado à parte durante 30 dias, fora do alcance de quem tem sessão iniciada.';
+      'Tudo neste servidor, pessoas, dispositivos, cadernos e configurações, volta a ser como era no momento escolhido. O que foi escrito desde então sai do servidor, e os dispositivos enviam as próprias cópias de novo. O estado de agora fica guardado à parte por 30 dias, fora do alcance de quem entrou.';
 
   @override
   String get serverRollbackDay => 'Dia';
@@ -7998,7 +7996,7 @@ class LPt extends L {
 
   @override
   String get serverRollbackStarted =>
-      'A voltar atrás. O servidor recupera dentro de momentos; inicie sessão de novo se for pedido.';
+      'Voltando. O servidor se recupera em instantes. Entre de novo se for pedido.';
 
   @override
   String get serverRollbackErr =>
@@ -8006,7 +8004,7 @@ class LPt extends L {
 
   @override
   String get serverArchiveAutoBody =>
-      'Ou guarde uma cópia numa pasta deste dispositivo, cerca de uma por dia enquanto o Openote estiver aberto.';
+      'Ou guarde uma cópia numa pasta deste dispositivo, mais ou menos uma por dia enquanto o Openote estiver aberto.';
 
   @override
   String get serverArchiveAutoTip =>
@@ -8014,7 +8012,7 @@ class LPt extends L {
 
   @override
   String serverArchiveAutoOn(String folder) {
-    return 'É guardada uma cópia cerca de uma vez por dia em $folder.';
+    return 'Salvando uma cópia mais ou menos uma vez por dia em $folder.';
   }
 
   @override
@@ -8023,7 +8021,7 @@ class LPt extends L {
   }
 
   @override
-  String get serverArchiveAutoNone => 'Ainda não foi guardada nenhuma cópia.';
+  String get serverArchiveAutoNone => 'Nenhuma cópia salva ainda.';
 
   @override
   String get serverArchiveAutoProblem =>
@@ -8037,7 +8035,7 @@ class LPt extends L {
 
   @override
   String get serverArchiveAutoKeyBody =>
-      'Cada cópia guardada na pasta está bloqueada com esta chave. Guarde-a num local seguro que não seja este dispositivo: sem ela não é possível abrir nenhuma cópia. Este dispositivo também a guarda, apenas para poder fazer cada nova cópia.';
+      'Cada cópia salva na pasta é bloqueada com esta chave. Guarde-a num lugar seguro que não seja este dispositivo: sem ela, nenhuma cópia pode ser aberta. Este dispositivo também a guarda, só para poder fazer cada nova cópia.';
 
   @override
   String get serverOffsiteBody =>
@@ -8045,7 +8043,7 @@ class LPt extends L {
 
   @override
   String get serverOffsiteHow =>
-      'Cada cópia está bloqueada. Para a restaurar, escolha todas as suas páginas numeradas ao configurar um servidor novo.';
+      'Cada cópia é bloqueada. Para restaurar uma, escolha todas as páginas numeradas dela ao configurar um servidor novo.';
 
   @override
   String get serverOffsiteS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2';
@@ -8075,26 +8073,26 @@ class LPt extends L {
   String get serverOffsiteFolder => 'Pasta (opcional)';
 
   @override
-  String get serverOffsiteUser => 'Chave de acesso ou nome de utilizador';
+  String get serverOffsiteUser => 'Chave de acesso ou nome de usuário';
 
   @override
-  String get serverOffsiteSecret => 'Chave secreta ou palavra-passe';
+  String get serverOffsiteSecret => 'Chave secreta ou senha';
 
   @override
-  String get serverOffsiteSave => 'Guardar e testar';
+  String get serverOffsiteSave => 'Salvar e testar';
 
   @override
   String serverOffsiteWhere(String where) {
-    return 'A copiar para $where.';
+    return 'Copiando para $where.';
   }
 
   @override
   String serverOffsiteFailed(String when) {
-    return 'A cópia de $when não funcionou. Volta a tentar mais tarde.';
+    return 'A cópia de $when não funcionou. O servidor tenta de novo mais tarde.';
   }
 
   @override
-  String get serverOffsiteRunning => 'A copiar agora.';
+  String get serverOffsiteRunning => 'Copiando agora.';
 
   @override
   String get serverOffsiteNone => 'Ainda nada foi copiado.';
@@ -8104,36 +8102,36 @@ class LPt extends L {
 
   @override
   String get serverOffsiteKeyBody =>
-      'Cada cópia que o servidor guarda está bloqueada com esta chave. Guarde-a num local seguro que não seja este servidor: sem ela não é possível abrir nenhuma cópia. O servidor também a guarda, apenas para bloquear cada cópia.';
+      'Cada cópia que o servidor salva é bloqueada com esta chave. Guarde-a num lugar seguro que não seja este servidor: sem ela, nenhuma cópia pode ser aberta. O servidor também a guarda, só para bloquear cada cópia.';
 
   @override
   String get serverOffsiteErrUrl =>
-      'Esse endereço não pode ser usado. Tem de começar por https e não estar numa rede privada.';
+      'Esse endereço não pode ser usado. Ele precisa começar com https e não pode estar numa rede privada.';
 
   @override
   String get serverOffsiteErrReach =>
-      'Não funcionou. Verifique o endereço e o início de sessão.';
+      'Não funcionou. Verifique o endereço, o usuário e a senha.';
 
   @override
   String get serverOffsiteErrField => 'Verifique os dados e tente de novo.';
 
   @override
   String serverUpdatesInstalling(String version) {
-    return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
+    return 'Instalando a versão $version. Os cadernos se reconectam sozinhos quando terminar.';
   }
 
   @override
   String serverUpdatesFailed(String version) {
-    return 'A última atualização não foi instalada, por isso o servidor ficou na versão $version. Pode tentar novamente.';
+    return 'A última atualização não foi instalada, então o servidor ficou na versão $version. Você pode tentar de novo.';
   }
 
   @override
   String get serverUpdatesSetUpAgain =>
-      'Este servidor foi configurado antes de os servidores se poderem atualizar sozinhos. Use Configurar um servidor mais uma vez com a mesma conta Cloudflare. Os blocos de notas e as pessoas mantêm-se.';
+      'Este servidor foi configurado antes de os servidores poderem se atualizar sozinhos. Use Configurar um servidor mais uma vez com a mesma conta da Cloudflare. Os cadernos e as pessoas ficam.';
 
   @override
   String get serverUpdatesCannot =>
-      'Este servidor não se pode atualizar sozinho onde está a correr. Atualize-o lá.';
+      'Este servidor não pode se atualizar sozinho onde está rodando. Atualize-o por lá.';
 
   @override
   String serverUpdatesInstallTitle(String version) {
@@ -8142,7 +8140,7 @@ class LPt extends L {
 
   @override
   String get serverUpdatesInstallBody =>
-      'O servidor faz uma cópia de segurança e depois reinicia com a nova versão. Os blocos de notas de todos fazem uma pausa e depois voltam a ligar-se. Se a nova versão não arrancar, o servidor volta sozinho a esta.';
+      'O servidor faz um backup e depois reinicia na nova versão. Os cadernos de todos param um pouco e se reconectam. Se a nova versão não iniciar, o servidor volta sozinho para esta.';
 
   @override
   String get serverUpdatesAutoOffTitle =>
@@ -8150,7 +8148,7 @@ class LPt extends L {
 
   @override
   String get serverUpdatesAutoOffBody =>
-      'Vai instalar cada atualização a partir daqui, incluindo as correções de segurança.';
+      'Você vai instalar cada atualização por aqui, inclusive as correções de segurança.';
 
   @override
   String get serverUpdatesAutoOff => 'Desativar';
@@ -8162,16 +8160,77 @@ class LPt extends L {
   String get serverPageTip => 'Abrir a página web do servidor no navegador';
 
   @override
-  String get serverOpenTip => 'Ver os blocos de notas e as definições';
+  String get serverOpenTip => 'Ver os cadernos e as configurações';
 
   @override
-  String get serverNotebooksHere => 'Os seus blocos de notas neste servidor';
+  String get serverNotebooksHere => 'Seus cadernos neste servidor';
 
   @override
-  String get serverNotebooksToJoin => 'Blocos de notas a que se pode juntar';
+  String get serverNotebooksToJoin => 'Cadernos em que você pode entrar';
 
   @override
   String get serverNoNotebooks => 'Ainda nenhum.';
+
+  @override
+  String get serverRailAdmins => 'Para administradores';
+
+  @override
+  String get serverPageSignIn => 'Início de sessão';
+
+  @override
+  String get serverPageAccount => 'Conta';
+
+  @override
+  String get serverSearchNotebooks => 'Pesquisar cadernos';
+
+  @override
+  String get serverSearchNone => 'Nenhum caderno corresponde.';
+
+  @override
+  String get serverAddMenu => 'Adicionar';
+
+  @override
+  String get serverAdvancedLead =>
+      'Definições que a maioria dos servidores nunca altera.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Dispositivos por pessoa';
+
+  @override
+  String get serverNewTeam => 'Nova equipa';
+
+  @override
+  String get serverTeamNameHint => 'Nome da equipa';
+
+  @override
+  String serverTeamMade(String name) {
+    return '«$name» criada';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint =>
+      'As pessoas usam-no para pedir para entrar';
+
+  @override
+  String get serverNewCollection => 'Nova coleção';
+
+  @override
+  String get serverCollectionNameHint => 'Nome da coleção';
+
+  @override
+  String get serverMoveTo => 'Mover para';
+
+  @override
+  String get serverNoCollection => 'Sem coleção';
+
+  @override
+  String get serverCollectionDelete => 'Eliminar coleção';
+
+  @override
+  String get shareFoundBy => 'Encontrado por';
+
+  @override
+  String get shareFoundByAll => 'Todos';
 
   @override
   String get serverOnThisDevice => 'Neste dispositivo';
@@ -8180,15 +8239,15 @@ class LPt extends L {
   String get serverAddToDevice => 'Adicionar a este dispositivo';
 
   @override
-  String get serverJoinNow => 'Juntar-se';
+  String get serverJoinNow => 'Entrar';
 
   @override
   String get serverOthersMayAdd =>
-      'Deixar outros adicionar os seus próprios blocos de notas';
+      'Deixar outras pessoas adicionarem os próprios cadernos';
 
   @override
   String get serverOthersMayAddHint =>
-      'As pessoas com quem partilha um bloco de notas também podem guardar aqui os seus.';
+      'As pessoas com quem você compartilha um caderno também podem guardar os delas aqui.';
 
   @override
   String serverAddedToDevice(String title) {
@@ -8202,51 +8261,39 @@ class LPt extends L {
   String get sharePrivate => 'Privado';
 
   @override
-  String get sharePrivateHint => 'Só quem tem um código se pode juntar';
+  String get sharePrivateHint => 'Só quem tem um código pode entrar';
 
   @override
   String get shareDiscoverable => 'Visível';
 
   @override
   String get shareDiscoverableHint =>
-      'Todos neste servidor o podem ver e juntar-se';
+      'Todos neste servidor podem vê-lo e entrar';
 
   @override
-  String get shareDiscoverOpen => 'Qualquer pessoa neste servidor entra';
-
-  @override
-  String get shareDiscoverTip => 'Alterar como as pessoas se juntam';
-
-  @override
-  String get serverSetupUpdatedTitle => 'O seu servidor está atualizado';
+  String get serverSetupUpdatedTitle => 'Seu servidor está atualizado';
 
   @override
   String serverSetupUpdatedBody(String version) {
-    return 'Agora usa a versão $version. Os blocos de notas, as pessoas e as sessões ficam como estavam.';
+    return 'Agora ele roda a versão $version. Os cadernos, as pessoas e os acessos continuam como estavam.';
   }
 
   @override
   String get serverSetupUpdatedJoin =>
-      'Para o usar neste dispositivo, junte-se com um código.';
+      'Para usá-lo neste dispositivo, entre com um código.';
 
   @override
   String nbdRemoveServerBody(String server) {
-    return 'Fica em “$server” e nos seus outros dispositivos. Adicione-o aqui novamente em Servidores.';
+    return 'Ele fica em “$server” e nos seus outros dispositivos. Adicione-o aqui de novo em Servidores.';
   }
 
   @override
   String nbdRefuseUnsentServer(String server) {
-    return 'As suas últimas alterações ainda não estão em “$server”, por isso o bloco de notas não foi removido. Tente novamente quando estiver online.';
+    return 'Suas últimas alterações ainda não estão em “$server”, então o caderno não foi removido. Tente de novo quando estiver online.';
   }
 
   @override
   String get serverRoleAdmin => 'Administrador';
-
-  @override
-  String get serverRoleTeacher => 'Professor';
-
-  @override
-  String get serverRoleStudent => 'Aluno';
 
   @override
   String get serverRoleLead => 'Responsável';
@@ -8258,10 +8305,10 @@ class LPt extends L {
   String get serverRoleOwner => 'Proprietário';
 
   @override
-  String get serverRoleGuest => 'Partilhado consigo';
+  String get serverRoleGuest => 'Compartilhado com você';
 
   @override
-  String get serverYourDevices => 'Os seus dispositivos';
+  String get serverYourDevices => 'Seus dispositivos';
 
   @override
   String get serverThisDevice => 'Este dispositivo';
@@ -8272,16 +8319,11 @@ class LPt extends L {
   }
 
   @override
-  String get serverSignOut => 'Terminar sessão';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return 'Terminar a sessão de “$device”?';
-  }
+  String get serverSignOut => 'Sair';
 
   @override
   String get serverSignOutBody =>
-      'Deixa de sincronizar com este servidor até se juntar de novo com um código. Nada é eliminado no servidor.';
+      'Deixa de sincronizar com este servidor até você entrar de novo com um código. Nada é apagado no servidor.';
 
   @override
   String serverDevicesUsed(int used, int max) {
@@ -8295,30 +8337,30 @@ class LPt extends L {
 
   @override
   String get serverDevicesMaxTip =>
-      'Quantos dispositivos cada pessoa pode usar. Baixar o número não termina a sessão de ninguém.';
+      'Quantos dispositivos cada pessoa pode usar. Diminuir o número não desconecta ninguém.';
 
   @override
   String get serverPeopleTip => 'Quem está neste servidor e quem está à espera';
 
   @override
-  String get serverAskedStaff => 'Pediu para se juntar como pessoal';
+  String get serverAskedStaff => 'Pediu para entrar como funcionário';
 
   @override
-  String get serverAskedClass => 'Pediu para se juntar a uma turma ou equipa';
+  String get serverAskedTeam => 'Pediu para entrar numa equipe';
 
   @override
   String get serverStaffCode => 'Código para o pessoal';
 
   @override
   String get serverStaffCodeHint =>
-      'O pessoal que se junta com ele pergunta-lhe primeiro';
+      'Os funcionários que entram com ele pedem a você primeiro';
 
   @override
   String get serverStaffNoCode => 'Ainda sem código';
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Junte-se ao meu servidor Openote como pessoal: abra o Openote, escolha Adicionar bloco de notas, depois Juntar-se com um código, e escreva $address e $code.';
+    return 'Entre no meu servidor do Openote como funcionário: abra o Openote, escolha Adicionar caderno, depois Entrar com um código, e digite $address e $code.';
   }
 
   @override
@@ -8337,7 +8379,7 @@ class LPt extends L {
 
   @override
   String get serverUnmakeAdminBody =>
-      'Deixa de poder deixar entrar pessoas ou alterar o servidor. Os blocos de notas continuam a ser seus.';
+      'Essa pessoa não vai mais poder deixar gente entrar nem alterar o servidor. Os cadernos dela continuam sendo dela.';
 
   @override
   String get serverChangeRole => 'Alterar';
@@ -8358,7 +8400,7 @@ class LPt extends L {
 
   @override
   String get serverSuspendBody =>
-      'Não pode iniciar sessão nem sincronizar até a retomar. Nada seu é eliminado.';
+      'A pessoa não pode entrar nem sincronizar até você liberá-la. Nada dela é apagado.';
 
   @override
   String get serverYouOwn => 'É seu';
@@ -8380,35 +8422,35 @@ class LPt extends L {
 
   @override
   String get serverSetUpAgainTip =>
-      'Instala o servidor desta app com a mesma conta Cloudflare. Os blocos de notas e as pessoas ficam.';
+      'Instala o servidor deste app com a mesma conta da Cloudflare. Os cadernos e as pessoas ficam.';
 
   @override
   String get cfErrNewer =>
-      'Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente.';
+      'Este servidor já roda uma versão mais nova que a deste app, então nada foi alterado. Atualize o Openote e tente de novo.';
 
   @override
-  String get serverSignInGoogle => 'Iniciar sessão com Google';
+  String get serverSignInGoogle => 'Entrar com o Google';
 
   @override
-  String get serverSignInMicrosoft => 'Iniciar sessão com Microsoft';
+  String get serverSignInMicrosoft => 'Entrar com a Microsoft';
 
   @override
-  String get serverSignInTitle => 'A iniciar sessão';
+  String get serverSignInTitle => 'Entrando';
 
   @override
   String get serverSignInBody =>
-      'Conclua o início de sessão no navegador. Depois volte ao Openote.';
+      'Conclua a entrada no navegador. Depois volte ao Openote.';
 
   @override
   String get serverSignInAgain => 'Abrir o navegador de novo';
 
   @override
   String get serverSignInOffered =>
-      'Este servidor também permite iniciar sessão com uma conta.';
+      'Este servidor também permite entrar com uma conta.';
 
   @override
   String get serverErrSignInRequired =>
-      'Este servidor pede primeiro o início de sessão com Google ou Microsoft.';
+      'Este servidor pede que você entre primeiro com o Google ou a Microsoft.';
 
   @override
   String get serverSignInWrongDomain => 'Este servidor não aceita essa conta.';
@@ -8423,33 +8465,31 @@ class LPt extends L {
 
   @override
   String get serverSignInTaken =>
-      'Essa conta já está ligada a outra pessoa aqui.';
+      'Essa conta já está vinculada a outra pessoa aqui.';
 
   @override
-  String get serverSignInCancelled => 'O início de sessão foi cancelado.';
+  String get serverSignInCancelled => 'A entrada foi cancelada.';
 
   @override
-  String get serverSignInExpired =>
-      'O início de sessão demorou demasiado. Tente de novo.';
+  String get serverSignInExpired => 'A entrada demorou demais. Tente de novo.';
 
   @override
   String get serverSignInProviderError =>
       'O Google ou a Microsoft não respondeu bem. Tente de novo.';
 
   @override
-  String get serverSignInButton => 'Início de sessão com conta';
+  String get serverSignInButton => 'Entrar com uma conta';
 
   @override
   String get serverSignInButtonTip =>
-      'Iniciar sessão em novos dispositivos com Google ou Microsoft';
+      'Entrar em novos dispositivos com o Google ou a Microsoft';
 
   @override
-  String get serverSignInSettingsTitle =>
-      'Iniciar sessão com Google ou Microsoft';
+  String get serverSignInSettingsTitle => 'Entrar com o Google ou a Microsoft';
 
   @override
   String get serverSignInSettingsBody =>
-      'Num dispositivo novo, as pessoas iniciam sessão com a conta em vez de escrever um código. Cada dispositivo continua com a sua própria chave.';
+      'Num dispositivo novo, as pessoas entram com a conta em vez de digitar um código. Cada dispositivo continua com a própria chave.';
 
   @override
   String get serverSignInNotSetUp =>
@@ -8460,25 +8500,25 @@ class LPt extends L {
 
   @override
   String serverSignInLinked(String email) {
-    return 'Ligada: $email';
+    return 'Vinculada: $email';
   }
 
   @override
   String get serverSignInNotLinked =>
-      'Ainda não ligada. Ligue-a para iniciar sessão com ela noutros dispositivos.';
+      'Ainda não vinculada. Vincule-a para entrar com ela em outros dispositivos.';
 
   @override
-  String get serverSignInLink => 'Ligar a minha conta';
+  String get serverSignInLink => 'Vincular minha conta';
 
   @override
-  String get serverSignInUnlink => 'Desligar';
+  String get serverSignInUnlink => 'Desvincular';
 
   @override
   String get serverSignInTenant => 'Diretório Microsoft';
 
   @override
   String get serverSignInTenantHelp =>
-      'O ID do diretório ou o domínio da sua escola ou empresa';
+      'O ID do diretório ou o domínio da sua organização';
 
   @override
   String get serverSignInClientId => 'ID de cliente';
@@ -8487,18 +8527,17 @@ class LPt extends L {
   String get serverSignInSecret => 'Segredo do cliente';
 
   @override
-  String get serverSignInSecretSaved => 'Guardado. Deixe vazio para o manter.';
+  String get serverSignInSecretSaved => 'Salvo. Deixe vazio para mantê-lo.';
 
   @override
   String get serverSignInDomains => 'Domínios de email autorizados';
 
   @override
   String get serverSignInDomainsHelp =>
-      'Separe com vírgulas, por exemplo escola.example. Quem tiver um pode iniciar sessão e recebe uma conta.';
+      'Separe com vírgulas, por exemplo example.org. Quem tiver um deles pode entrar e recebe uma conta.';
 
   @override
-  String get serverSignInRequire =>
-      'As pessoas novas têm de iniciar sessão assim';
+  String get serverSignInRequire => 'Pessoas novas precisam entrar assim';
 
   @override
   String get serverSignInRequireHint =>
@@ -8509,14 +8548,14 @@ class LPt extends L {
       'Registe este endereço no Google ou na Microsoft';
 
   @override
-  String get serverSignInSave => 'Guardar';
+  String get serverSignInSave => 'Salvar';
 
   @override
   String get serverSignInTurnOff => 'Desativar';
 
   @override
   String get serverSignInTurnOffBody =>
-      'As pessoas deixam de poder iniciar sessão em novos dispositivos com Google ou Microsoft. As contas já ligadas continuam ligadas.';
+      'As pessoas não vão mais poder entrar em novos dispositivos com o Google ou a Microsoft. As contas já vinculadas continuam vinculadas.';
 
   @override
   String get hintCapitalsText =>
@@ -8530,7 +8569,7 @@ class LPt extends L {
 
   @override
   String get serverShareSpaceTip =>
-      'Quanto espaço cada pessoa com quem partilha pode usar. Baixar o valor não apaga nada.';
+      'Quanto espaço cada pessoa com quem você compartilha pode usar. Diminuir não apaga nada.';
 
   @override
   String serverSpaceEach(int gb) {
@@ -8545,20 +8584,20 @@ class LPt extends L {
   String get serverApprovalsHeading => 'Grandes alterações em espera';
 
   @override
-  String get serverApprovalNotebookDelete => 'Eliminar um caderno';
+  String get serverApprovalNotebookDelete => 'Apagar um caderno';
 
   @override
-  String get serverApprovalSpaceArchive => 'Arquivar uma turma';
+  String get serverApprovalSpaceArchive => 'Arquivar uma equipe';
 
   @override
-  String get serverApprovalBackupRestore => 'Restaurar uma cópia de segurança';
+  String get serverApprovalBackupRestore => 'Restaurar um backup';
 
   @override
   String get serverApprovalBackupKey => 'Alterar a chave das cópias';
 
   @override
   String get serverApprovalServerExport =>
-      'Guardar uma cópia de todo o servidor';
+      'Salvar uma cópia do servidor inteiro';
 
   @override
   String get serverApprovalServerUpdate => 'Atualizar o servidor';
@@ -8569,11 +8608,11 @@ class LPt extends L {
 
   @override
   String get serverApprovalSigninConfig =>
-      'Alterar quem pode iniciar sessão com Google ou Microsoft';
+      'Mudar quem pode entrar com o Google ou a Microsoft';
 
   @override
   String get serverApprovalSigninOff =>
-      'Desativar o início de sessão com Google ou Microsoft';
+      'Desativar a entrada com o Google ou a Microsoft';
 
   @override
   String get serverApprovalLimits => 'Baixar um limite';
@@ -8586,7 +8625,7 @@ class LPt extends L {
 
   @override
   String serverApprovalAgreeTrustTip(String name) {
-    return 'Concordar e deixar de perguntar por $name a partir de agora';
+    return 'Concordar e parar de perguntar por $name a partir de agora';
   }
 
   @override
@@ -8611,32 +8650,32 @@ class LPt extends L {
 
   @override
   String serverActivityIntact(String n) {
-    return 'O registo está completo. Verificado até à entrada $n.';
+    return 'O registro está completo. Verificado até a entrada $n.';
   }
 
   @override
   String get serverActivityCut =>
-      'O registo está mais curto ou diferente da última vez que este dispositivo o viu. Avise os outros administradores.';
+      'O registro está mais curto ou diferente da última vez que este dispositivo o viu. Avise os outros administradores.';
 
   @override
   String get serverActivityChanged =>
-      'Uma entrada do registo foi alterada. Avise os outros administradores.';
+      'Uma entrada do registro foi alterada. Avise os outros administradores.';
 
   @override
   String get serverActivitySignature =>
-      'O registo não está assinado com a chave deste servidor. Avise os outros administradores.';
+      'O registro não está assinado com a chave deste servidor. Avise os outros administradores.';
 
   @override
-  String get serverActivitySave => 'Guardar uma cópia do registo';
+  String get serverActivitySave => 'Salvar uma cópia do registro';
 
   @override
-  String get serverActivitySaved => 'Guardado.';
+  String get serverActivitySaved => 'Salvo.';
 
   @override
   String get serverActivityEmpty => 'Ainda nada.';
 
   @override
-  String get serverActivityChecking => 'A verificar o registo';
+  String get serverActivityChecking => 'Verificando o registro';
 
   @override
   String serverActNotebookCreate(String who, String name) {
@@ -8645,7 +8684,7 @@ class LPt extends L {
 
   @override
   String serverActNotebookDelete(String who, String name) {
-    return '$who eliminou o caderno $name';
+    return '$who apagou o caderno $name';
   }
 
   @override
@@ -8675,7 +8714,7 @@ class LPt extends L {
 
   @override
   String serverActDevice(String who) {
-    return '$who terminou a sessão de um dispositivo';
+    return '$who desconectou um dispositivo';
   }
 
   @override
@@ -8685,12 +8724,12 @@ class LPt extends L {
 
   @override
   String serverActBackup(String who) {
-    return '$who fez uma cópia de segurança do servidor';
+    return '$who fez um backup do servidor';
   }
 
   @override
   String serverActRestore(String who) {
-    return '$who restaurou uma cópia de segurança';
+    return '$who restaurou um backup';
   }
 
   @override
@@ -8705,7 +8744,7 @@ class LPt extends L {
 
   @override
   String serverActSignin(String who) {
-    return '$who alterou o início de sessão com Google ou Microsoft';
+    return '$who alterou a entrada com o Google ou a Microsoft';
   }
 
   @override
@@ -8735,7 +8774,7 @@ class LPt extends L {
 
   @override
   String serverActSignedOutAll(String who) {
-    return '$who terminou a sessão de todos';
+    return '$who desconectou todos';
   }
 
   @override
@@ -8789,7 +8828,7 @@ class LPt extends L {
 
   @override
   String get cfSameTokenNote =>
-      'Este token pode alterar todos os servidores desta conta, por isso quem gere um poderia alterar os outros. Se outras pessoas vão gerir o servidor novo, usa outro token.';
+      'Este token pode alterar todos os servidores desta conta, então quem cuida de um poderia alterar os outros. Se outras pessoas forem cuidar do servidor novo, use outro token.';
 
   @override
   String get cfDifferentToken => 'Usar outro token';
@@ -8798,7 +8837,60 @@ class LPt extends L {
   String get serverMoveChoose => 'Escolhe em que servidor o colocar.';
 
   @override
-  String get cfForgetToken => 'Esquecer o token guardado';
+  String get cfForgetToken => 'Esquecer o token salvo';
+
+  @override
+  String get cfSignIn => 'Entrar com a Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Entre na Cloudflare no navegador. O Openote configura o servidor por você e não guarda nada.';
+
+  @override
+  String get cfSignInOr => 'Ou use um token de API';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'A Cloudflare respondeu: $said';
+  }
+
+  @override
+  String get signInPageOpen => 'Abrir o Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '“$name” já é usado nesta conta. Nada foi alterado. Tente $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Todos os endereços parecidos já são usados nesta conta. Tente outro nome.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Esse servidor não está nesta conta da Cloudflare. Entre na conta em que ele foi configurado.';
+
+  @override
+  String get cfErrNoRightsSignIn =>
+      'Sua entrada na Cloudflare não inclui uma permissão de que o Openote precisa. Nada foi alterado.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Sua entrada na Cloudflare expirou. Entre de novo.';
+
+  @override
+  String get cfStepCheckSignIn => 'Entrada e conta verificadas';
+
+  @override
+  String get serverUpdatesSignIn =>
+      'Para atualizar este servidor, entre na Cloudflare. Nada fica guardado no servidor nem neste dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Atualizar com a Cloudflare';
+
+  @override
+  String get cfTokenForgotten =>
+      'O Openote já não guarda um token da Cloudflare. O que estava guardado neste dispositivo foi removido. Também pode apagá-lo na Cloudflare, em Meu perfil e Tokens de API.';
 
   @override
   String get navIconAndColour => 'Ícone e cor';
@@ -8898,17 +8990,17 @@ class LPt extends L {
 
   @override
   String get dkMissing =>
-      'O Docker executa o servidor. Instale-o e abra-o. Este ecrã continua sozinho.';
+      'O Docker roda o servidor. Instale-o e abra-o. Esta tela continua sozinha.';
 
   @override
-  String get dkLooking => 'A procurar o Docker.';
+  String get dkLooking => 'Procurando o Docker.';
 
   @override
   String get dkStarting =>
-      'O Openote está a abrir o Docker. O primeiro arranque pode demorar um minuto.';
+      'O Openote está abrindo o Docker. A primeira vez pode levar um minuto.';
 
   @override
-  String get dkLookingLine => 'A procurar o Docker';
+  String get dkLookingLine => 'Procurando o Docker';
 
   @override
   String get dkFoundLine => 'Docker encontrado';
@@ -8930,7 +9022,7 @@ class LPt extends L {
 
   @override
   String get dkNoZones =>
-      'Esta conta ainda não tem um endereço web. Adicione um no Cloudflare e cole o token outra vez.';
+      'Esta conta ainda não tem um endereço web. Adicione um na Cloudflare e cole o token de novo.';
 
   @override
   String get dkKeyNote => 'Usada uma vez. Não fica guardada neste dispositivo.';
@@ -8939,7 +9031,7 @@ class LPt extends L {
   String get dkStepDocker => 'Docker em execução';
 
   @override
-  String get dkStepDownload => 'Servidor transferido';
+  String get dkStepDownload => 'Servidor baixado';
 
   @override
   String get dkStepServer => 'Servidor iniciado';
@@ -8948,11 +9040,11 @@ class LPt extends L {
   String get dkStepTunnel => 'Endereço criado';
 
   @override
-  String get dkStepReady => 'Testado a partir do exterior';
+  String get dkStepReady => 'Testado de fora';
 
   @override
   String get dkErrPull =>
-      'O Docker não conseguiu transferir o servidor. Verifique se este dispositivo está online.';
+      'O Docker não conseguiu baixar o servidor. Verifique se este dispositivo está online.';
 
   @override
   String dkErrTaken(String name) {
@@ -8965,7 +9057,7 @@ class LPt extends L {
 
   @override
   String get dkErrFiles =>
-      'O Openote não conseguiu guardar o servidor neste dispositivo.';
+      'O Openote não conseguiu salvar o servidor neste dispositivo.';
 
   @override
   String get dkErrOff => 'O Docker parou. Abra-o e tente de novo.';
@@ -8978,7 +9070,7 @@ class LPt extends L {
 
   @override
   String get dkDeviceOn =>
-      'Os outros só o conseguem alcançar enquanto este dispositivo estiver ligado.';
+      'Os outros só conseguem acessá-lo enquanto este dispositivo estiver ligado.';
 
   @override
   String get dkErrNoRights =>
@@ -9082,7 +9174,7 @@ class LPt extends L {
 
   @override
   String get serverUnblockJoinTip =>
-      'Permite que quem digitou um código errado demasiadas vezes tente de novo';
+      'Permite que quem digitou códigos errados demais tente de novo';
 
   @override
   String get serverUnblockedJoin => 'Adesão desbloqueada';
@@ -9105,7 +9197,7 @@ class LPt extends L {
       other: '$minutes minutos',
       one: '1 minuto',
     );
-    return 'Foram tentados demasiados códigos errados. Poderá usar um código dentro de $_temp0.';
+    return 'Foram digitados códigos errados demais. Você poderá usar um código em $_temp0.';
   }
 
   @override
@@ -9115,7 +9207,7 @@ class LPt extends L {
 
   @override
   String serverBlockRecoveryTitle(String server) {
-    return 'Alguém tentou assumir o controlo de $server';
+    return 'Alguém tentou assumir o controle de $server';
   }
 
   @override
@@ -9150,7 +9242,7 @@ class LPt extends L {
 
   @override
   String serverBlockOpen(String names) {
-    return 'Aqui entra-se sem pedir. Verifique quem aderiu: $names';
+    return 'Aqui as pessoas entram sem pedir. Verifique quem entrou: $names';
   }
 
   @override
@@ -9158,11 +9250,11 @@ class LPt extends L {
 
   @override
   String get serverActBlocked =>
-      'A adesão foi bloqueada após demasiados códigos errados';
+      'A entrada com códigos foi bloqueada depois de códigos errados demais';
 
   @override
   String get serverActBlockedRecovery =>
-      'A recuperação foi bloqueada após demasiados códigos errados';
+      'A recuperação foi bloqueada depois de códigos errados demais';
 
   @override
   String serverActUnblocked(String who) {
@@ -9177,7 +9269,7 @@ class LPt extends L {
       other: '$hours horas',
       one: '1 hora',
     );
-    return 'Foram tentados demasiados códigos errados neste dispositivo. Poderá usar um código dentro de $_temp0.';
+    return 'Foram digitados códigos errados demais neste dispositivo. Você poderá usar um código em $_temp0.';
   }
 
   @override
@@ -9188,12 +9280,12 @@ class LPt extends L {
   @override
   String serverBlockDevice(
       int tries, String device, String network, String person) {
-    return 'Vieram $tries códigos errados de $device ($network), com a sessão de $person.';
+    return '$tries códigos errados vieram de $device ($network), conectado como $person.';
   }
 
   @override
   String serverBlockDeviceUnknown(int tries, String network) {
-    return 'Vieram $tries códigos errados de um dispositivo em $network. Não tem sessão aqui.';
+    return '$tries códigos errados vieram de um dispositivo em $network. Ele não está conectado aqui.';
   }
 
   @override
@@ -9208,7 +9300,7 @@ class LPt extends L {
 
   @override
   String get serverActBlockedDevice =>
-      'Um dispositivo foi bloqueado após demasiados códigos errados';
+      'Um dispositivo foi bloqueado depois de códigos errados demais';
 
   @override
   String serverActUnblockedDevice(String who) {
@@ -9235,26 +9327,26 @@ class LPt extends L {
 
   @override
   String get serverMailBody =>
-      'O servidor escreve-lhe a partir da sua própria caixa de correio quando bloqueia códigos errados, quando o código de recuperação é usado e quando alguém passa a administrador.';
+      'O servidor escreve para você da sua própria caixa de e-mail quando bloqueia códigos errados, quando o código de recuperação é usado e quando alguém vira administrador.';
 
   @override
   String get serverMailAddress => 'Enviar de';
 
   @override
-  String get serverMailServer => 'Servidor de correio';
+  String get serverMailServer => 'Servidor de e-mail';
 
   @override
-  String get serverMailUser => 'Nome de utilizador';
+  String get serverMailUser => 'Nome de usuário';
 
   @override
-  String get serverMailPassword => 'Palavra-passe';
+  String get serverMailPassword => 'Senha';
 
   @override
   String get serverMailPasswordHint =>
-      'Use uma palavra-passe de aplicação da sua conta de e-mail';
+      'Use uma senha de app da sua conta de e-mail';
 
   @override
-  String get serverMailPasswordKept => 'Deixe vazio para a manter';
+  String get serverMailPasswordKept => 'Deixe vazio para mantê-la';
 
   @override
   String get serverMailTo => 'Enviar para';
@@ -9271,31 +9363,30 @@ class LPt extends L {
 
   @override
   String serverMailFailed(String when) {
-    return 'Não foi possível enviar o e-mail de $when. Vai ser tentado de novo.';
+    return 'O e-mail de $when não pôde ser enviado. O servidor tenta de novo.';
   }
 
   @override
   String get serverMailOff => 'Desligar';
 
   @override
-  String get serverMailErrRefused =>
-      'O servidor de correio recusou essa palavra-passe.';
+  String get serverMailErrRefused => 'O servidor de e-mail recusou essa senha.';
 
   @override
   String get serverMailErrReach =>
-      'Não foi possível chegar ao servidor de correio.';
+      'Não foi possível acessar o servidor de e-mail.';
 
   @override
   String get serverMailErrInsecure =>
-      'Esse servidor de correio não tem ligação segura, por isso a palavra-passe não foi enviada.';
+      'Esse servidor de e-mail não tem conexão segura, então a senha não foi enviada.';
 
   @override
   String get serverMailErrTo =>
-      'O servidor de correio recusou um endereço em «Enviar para».';
+      'O servidor de e-mail recusou um endereço em “Enviar para”.';
 
   @override
   String get serverMailErrPort =>
-      'Use a porta 465, 587 ou 2525 para o servidor de correio.';
+      'Use a porta 465, 587 ou 2525 para o servidor de e-mail.';
 
   @override
   String get serverMailErrOld =>
@@ -9317,7 +9408,7 @@ class LPt extends L {
   String get diagramGroupComputing => 'Informática';
 
   @override
-  String get diagramGroupScience => 'Ciências';
+  String get diagramGroupScience => 'Ciências e matemática';
 
   @override
   String get diagramMindMap => 'Mapa mental';
@@ -9342,7 +9433,7 @@ class LPt extends L {
   String get diagramConceptMap => 'Mapa conceitual';
 
   @override
-  String get diagramConceptMapWords => 'ideias, relações, ligações';
+  String get diagramConceptMapWords => 'ideias, relações, conexões';
 
   @override
   String get diagramFamilyTree => 'Árvore genealógica';
@@ -9537,6 +9628,78 @@ class LPt extends L {
   String get diagramNotRead => 'Algo neste texto Mermaid não pode ser lido.';
 
   @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'O servidor só acede às cópias que lá coloca';
+
+  @override
+  String get serverOffsiteSignIn => 'Entrar';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Entrar de novo';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Digite este código em $site, em qualquer dispositivo.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Abrir página';
+
+  @override
+  String get serverOffsiteWaiting => 'Aguardando você entrar…';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'A entrada não foi concluída. Tente de novo.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'Já não há espaço lá para uma cópia. Liberte espaço e copie de novo.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'O servidor não está mais conectado lá. Nada está sendo copiado.';
+
+  @override
+  String get serverOffsiteTrying =>
+      'A cópia foi interrompida. Continua sozinha.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Voltando agora. Isso pode levar alguns minutos.';
+
+  @override
+  String get serverRollbackBack =>
+      'As pessoas e os dispositivos removidos desde então voltam a ter acesso. Verifique-os depois.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who voltou o servidor para um momento anterior';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'Não foi possível voltar a um momento anterior';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who alterou para onde o servidor é copiado';
+  }
+
+  @override
+  String get serverActOffsiteFailed =>
+      'Uma cópia para outro local não funcionou';
+
+  @override
+  String get serverApprovalOffsiteOff => 'Parar de copiar para outro local';
+
+  @override
   String get flowLineThick => 'Grossa';
 
   @override
@@ -9558,5 +9721,1458 @@ class LPt extends L {
   String get kmFlowBack => 'Retirar uma forma nova vazia';
 
   @override
-  String get kmFlowJoin => 'Ligar a uma forma existente';
+  String get kmFlowJoin => 'Conectar a uma forma existente';
+
+  @override
+  String get flowMakeCards => 'Criar cartões';
+
+  @override
+  String get flowNoCards => 'Remover cartões';
+
+  @override
+  String get diagramGroupPlans => 'Planos';
+
+  @override
+  String get diagramGroupComparing => 'Comparar';
+
+  @override
+  String get diagramProcess => 'Processo';
+
+  @override
+  String get diagramProcessWords => 'raias, quem faz o quê, negócio, BPMN';
+
+  @override
+  String get diagramTimeline => 'Linha do tempo';
+
+  @override
+  String get diagramTimelineWords =>
+      'história, eventos, datas, cronologia, anos';
+
+  @override
+  String get chartGantt => 'Gantt';
+
+  @override
+  String get chartGanttWords => 'plano de projeto, cronograma, tarefas, prazos';
+
+  @override
+  String get diagramCriticalPath => 'Caminho crítico';
+
+  @override
+  String get diagramCriticalPathWords =>
+      'CPM, PERT, rede do projeto, dependências, caminho mais longo';
+
+  @override
+  String get diagramJourney => 'Jornada';
+
+  @override
+  String get diagramJourneyWords =>
+      'jornada do cliente, experiência, humor, emoções';
+
+  @override
+  String get diagramVenn => 'Venn';
+
+  @override
+  String get diagramVennWords =>
+      'conjuntos, sobreposição, círculos, em comum, união, interseção';
+
+  @override
+  String get diagramQuadrant => 'Quadrantes';
+
+  @override
+  String get diagramQuadrantWords =>
+      'matriz, urgente importante, prioridades, esforço impacto';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords =>
+      'FOFA, forças, fraquezas, oportunidades, ameaças, análise';
+
+  @override
+  String get swotStrengths => 'Forças';
+
+  @override
+  String get swotWeaknesses => 'Fraquezas';
+
+  @override
+  String get swotOpportunities => 'Oportunidades';
+
+  @override
+  String get swotThreats => 'Ameaças';
+
+  @override
+  String get diagramFishbone => 'Espinha de peixe';
+
+  @override
+  String get diagramFishboneWords =>
+      'Ishikawa, causa e efeito, causa raiz, problema';
+
+  @override
+  String get diagramSequence => 'Sequência';
+
+  @override
+  String get diagramSequenceWords =>
+      'UML, mensagens, linha de vida, protocolo, chamadas';
+
+  @override
+  String get diagramSystem => 'Sistema';
+
+  @override
+  String get diagramSystemWords =>
+      'arquitetura, C4, componentes, serviços, nuvem';
+
+  @override
+  String get diagramLogicGates => 'Portas lógicas';
+
+  @override
+  String get diagramLogicGatesWords =>
+      'AND, OR, NOT, digital, booleano, eletrônica';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => 'ramos, commits, merge, controle de versão';
+
+  @override
+  String get diagramCircuit => 'Circuito';
+
+  @override
+  String get diagramCircuitWords =>
+      'eletricidade, resistor, pilha, lâmpada, interruptor, física';
+
+  @override
+  String get diagramForces => 'Forças';
+
+  @override
+  String get diagramForcesWords =>
+      'corpo livre, física, gravidade, atrito, vetores';
+
+  @override
+  String get diagramRays => 'Raios';
+
+  @override
+  String get diagramRaysWords => 'luz, lente, óptica, foco, imagem, física';
+
+  @override
+  String get diagramEnergyLevels => 'Níveis de energia';
+
+  @override
+  String get diagramEnergyLevelsWords =>
+      'elétrons, átomo, fóton, emissão, espectro, química';
+
+  @override
+  String get diagramPedigree => 'Heredograma';
+
+  @override
+  String get diagramPedigreeWords =>
+      'genética, herança, característica, biologia, gerações';
+
+  @override
+  String get diagramPunnett => 'Punnett';
+
+  @override
+  String get diagramPunnettWords =>
+      'quadro, genética, alelos, cruzamento, dominante, recessivo, biologia';
+
+  @override
+  String get diagramNumberLine => 'Reta numérica';
+
+  @override
+  String get diagramNumberLineWords =>
+      'matemática, desigualdade, intervalo, inteiros';
+
+  @override
+  String get flowRun => 'Executar';
+
+  @override
+  String get flowRunOn => 'Executar até o fim';
+
+  @override
+  String get flowCodeToPage => 'Adicionar à página';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name ainda não tem valor';
+  }
+
+  @override
+  String get flowCantWork => 'Não é possível calcular';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Ainda em andamento após $countString etapas';
+  }
+
+  @override
+  String get serverCodeOpenFile => 'Abrir um arquivo salvo';
+
+  @override
+  String get serverCodeFileNone => 'Não há nenhum código nesse arquivo.';
+
+  @override
+  String get serverBackupKeyFile => 'Chave de backup do Openote';
+
+  @override
+  String get deviceBrowser => 'Um navegador';
+
+  @override
+  String get barPenThinner => 'Mais fino';
+
+  @override
+  String get barPenThicker => 'Mais grosso';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Ou, depois de vincular a sua conta, escolha $signIn lá em vez de escrever o código.';
+  }
+
+  @override
+  String get deviceMineOther => 'Seu outro dispositivo';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Pedir para ver “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'Seu nome';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Perguntar a $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'o proprietário';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Aguardando $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'O proprietário foi avisado. Esta página abre o caderno sozinha assim que fores aceite.';
+
+  @override
+  String get viewerDeclined => 'Não foste aceite.';
+
+  @override
+  String get viewerClosed =>
+      'Este link não abre na web. Pergunte ao dono ou abra-o no Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.';
+
+  @override
+  String get viewerTryAgain => 'Tentar de novo';
+
+  @override
+  String get shareWebTitle => 'Abrir também no navegador';
+
+  @override
+  String get shareWebOn =>
+      'Quem entrar pode lê-lo no navegador, mas não alterá-lo.';
+
+  @override
+  String get shareWebOff => 'Desligado. Só o app do Openote abre.';
+
+  @override
+  String get viewerRemember => 'Lembrar este navegador';
+
+  @override
+  String get viewerRememberHint =>
+      'Deixe isto desligado num computador compartilhado.';
+
+  @override
+  String get viewerNothing =>
+      'Ainda não foi aberto nada na web para ti. Pergunta ao proprietário.';
+
+  @override
+  String get viewerSignInTitle => 'Entre para ler seus cadernos';
+
+  @override
+  String get serverDevicesSelfAdd =>
+      'Permitir que adicionem os próprios dispositivos';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Desligado, só um administrador pode conectar uma pessoa num novo dispositivo.';
+
+  @override
+  String get serverTogetherTitle => 'Como trabalham os membros em conjunto?';
+
+  @override
+  String get serverApart => 'Em separado';
+
+  @override
+  String get serverApartHint =>
+      'Cada membro vê o próprio trabalho. Os responsáveis veem o de todos';
+
+  @override
+  String get serverTogether => 'Em conjunto';
+
+  @override
+  String get serverTogetherHint =>
+      'Os membros veem o trabalho uns dos outros e podem compartilhar links';
+
+  @override
+  String get addrErrBad =>
+      'Use letras, números e hífenes, com um ponto entre as partes. No máximo quatro partes.';
+
+  @override
+  String get addrDeepTunnel =>
+      'O certificado gratuito da Cloudflare cobre uma parte antes do domínio, como notes.example.com. Mais partes precisam de um certificado pago da Cloudflare. Use uma parte ou configure primeiro esse certificado.';
+
+  @override
+  String get addrNoDomains =>
+      'Para usar seu próprio domínio, crie o token de novo com Abrir a Cloudflare, para que ele veja seus domínios.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Esse endereço já é usado por algo nesta conta. Nada foi alterado. Experimente $address.';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '$address já é um servidor Openote desta conta. Atualize-o ou volte e escolha outro endereço.';
+  }
+
+  @override
+  String get addDeviceHow =>
+      'No novo dispositivo, escolha Adicionar caderno, depois Entrar com um código, e digite isto.';
+
+  @override
+  String get addDeviceOnlyYours =>
+      'Só para um dispositivo seu. Nunca leia em voz alta nem envie para ninguém.';
+
+  @override
+  String get addDeviceWaiting => 'À espera do dispositivo';
+
+  @override
+  String get addDeviceGone =>
+      'Esse código deixou de funcionar. Expirou ou foi escrito errado três vezes.';
+
+  @override
+  String get addDeviceIsYours => 'Este dispositivo é seu?';
+
+  @override
+  String addDeviceActs(String server) {
+    return 'Ele vai agir como você em “$server”.';
+  }
+
+  @override
+  String addDeviceActsAdmin(String server) {
+    return 'Ele vai agir como você em “$server”, inclusive como administrador.';
+  }
+
+  @override
+  String get addDeviceAsked =>
+      'Alguém pediu o código a você? Escolha Não é meu.';
+
+  @override
+  String get addDeviceMine => 'É meu';
+
+  @override
+  String get addDeviceNotMine => 'Não é meu';
+
+  @override
+  String addDeviceDone(String device) {
+    return '“$device” é seu';
+  }
+
+  @override
+  String addDeviceDoneBody(String server) {
+    return 'Seus cadernos em “$server” estão a caminho dele.';
+  }
+
+  @override
+  String get addDeviceOthers => 'Adicione-o aos seus outros servidores';
+
+  @override
+  String get addDeviceOffered => 'Entra quando o Openote estiver aberto lá';
+
+  @override
+  String joinAreYou(String name) {
+    return 'Você é $name?';
+  }
+
+  @override
+  String joinPersonsDevice(String name) {
+    return 'Dispositivo de $name';
+  }
+
+  @override
+  String joinActsAs(String name, String server) {
+    return 'Este dispositivo vai agir como $name em “$server”, com todos os cadernos de $name que lá estão.';
+  }
+
+  @override
+  String get joinSomeoneElses =>
+      'Quer o caderno de outra pessoa? Peça que ela o compartilhe.';
+
+  @override
+  String joinIAm(String name) {
+    return 'Sou $name';
+  }
+
+  @override
+  String joinWaitTitle(String device) {
+    return 'À espera de “$device”';
+  }
+
+  @override
+  String joinWaitBody(String device) {
+    return 'Escolha É meu em “$device”.';
+  }
+
+  @override
+  String joinNotYours(String device) {
+    return '“$device” não aceitou. Obtenha lá um novo código e tente de novo.';
+  }
+
+  @override
+  String get serverErrWrongCode =>
+      'Esse código não funcionou. Verifique-o no seu outro dispositivo e tente de novo.';
+
+  @override
+  String get serverErrSignedIn =>
+      'Este dispositivo já está nesse servidor como outra pessoa.';
+
+  @override
+  String get serverErrDevicesOff =>
+      'Adicionar dispositivos está desativado neste servidor. Peça a um administrador.';
+
+  @override
+  String get serverCodeShort =>
+      'Falta um. Se o seu código for como ABCD-EFGH, digite o hífen também.';
+
+  @override
+  String get yourDevicesHint => 'Adicione um ou remova um que já não usa';
+
+  @override
+  String yourDevicesAddedBy(String device) {
+    return 'adicionado por $device';
+  }
+
+  @override
+  String get yourDevicesEmpty =>
+      'Seus dispositivos compartilham cadernos por um servidor. Configure um ou entre em um, e depois adicione seus outros dispositivos aqui.';
+
+  @override
+  String get yourDevicesAlso => 'Também nos seus outros dispositivos';
+
+  @override
+  String yourDevicesOn(String devices) {
+    return 'Em $devices';
+  }
+
+  @override
+  String yourDevicesAllow(String devices) {
+    return 'Abra o Openote em $devices e escolha Permitir';
+  }
+
+  @override
+  String get yourDevicesJoining => 'Entrando';
+
+  @override
+  String get yourDevicesRefused => 'Seu outro dispositivo escolheu Agora não';
+
+  @override
+  String get yourDevicesNotThere => 'Seu outro dispositivo não está mais nele';
+
+  @override
+  String get yourDevicesOff =>
+      'Adicionar dispositivos está desativado lá. Peça a um administrador';
+
+  @override
+  String get yourDevicesSignedOut =>
+      'Este dispositivo saiu. Adicione-o de novo com um código primeiro';
+
+  @override
+  String get yourDevicesFailed => 'Não foi possível entrar';
+
+  @override
+  String yourDevicesElse(String name) {
+    return 'Este dispositivo está nele como $name, não como você no seu outro dispositivo';
+  }
+
+  @override
+  String get yourDevicesRemove => 'Remover dispositivo';
+
+  @override
+  String yourDevicesAddTo(String server) {
+    return 'Adicionar a “$server”';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Sair de “$server”';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return 'Sair de “$server” em “$device”?';
+  }
+
+  @override
+  String yourDevicesMenu(String device) {
+    return 'Mais para “$device”';
+  }
+
+  @override
+  String yourDevicesRemoveTitle(String device) {
+    return 'Remover “$device”?';
+  }
+
+  @override
+  String yourDevicesRemoveBody(String servers) {
+    return 'Ele sai de $servers e não pode entrar em mais nada como você.';
+  }
+
+  @override
+  String get yourDevicesRemoveNotes =>
+      'As notas que já lá estão ficam lá. Se foi roubado, mude as palavras-passe que usou nele.';
+
+  @override
+  String yourDevicesRemoveAlso(String device) {
+    return 'Remover também “$device”, adicionado por ele';
+  }
+
+  @override
+  String yourDevicesRemoved(String device) {
+    return '“$device” foi removido';
+  }
+
+  @override
+  String get yourDevicesOut => 'Desconectado';
+
+  @override
+  String get yourDevicesAway =>
+      'Não foi possível acessar. O Openote continua tentando';
+
+  @override
+  String get yourDevicesNotHere =>
+      'Este dispositivo não está nele. Peça ao administrador que desconecte o outro';
+
+  @override
+  String get yourDevicesHide => 'Ocultar dos meus outros dispositivos';
+
+  @override
+  String get yourDevicesHideHint =>
+      'Ligado, eles não ficam sabendo que você está neste servidor.';
+
+  @override
+  String ownAskTitle(String device, String server) {
+    return 'Deixar “$device” entrar em “$server”?';
+  }
+
+  @override
+  String ownAskBody(String name) {
+    return 'Seu dispositivo. Ele entra como você, $name.';
+  }
+
+  @override
+  String ownAskReplaces(String device) {
+    return 'Você está no limite de dispositivos lá, então “$device” vai sair. Escolha Permitir de novo se estiver tudo bem.';
+  }
+
+  @override
+  String ownAskAway(String servers) {
+    return 'O Openote precisa verificar com $servers primeiro e não consegue acessar. Tente de novo mais tarde.';
+  }
+
+  @override
+  String get ownAllow => 'Permitir';
+
+  @override
+  String ownOfferTitle(String devices, String server) {
+    return '$devices também está em “$server”';
+  }
+
+  @override
+  String get ownOfferBody => 'Entrar também neste dispositivo?';
+
+  @override
+  String ownAddedTitle(String device) {
+    return '“$device” foi adicionado aos seus dispositivos';
+  }
+
+  @override
+  String get ownAddedBody => 'Se não foi você, escolha Não é meu.';
+
+  @override
+  String ownJoinedTitle(String server) {
+    return 'Este dispositivo entrou em “$server”';
+  }
+
+  @override
+  String deviceLineYours(String a, String b) {
+    return '“$a” e “$b” são seus';
+  }
+
+  @override
+  String deviceLineAsking(String a, String b) {
+    return '“$a” e “$b”, ainda não são os dois seus';
+  }
+
+  @override
+  String get yourDevice => 'Seu dispositivo';
+
+  @override
+  String get handoutSectionName => 'Material recebido';
+
+  @override
+  String get navMenuHandOut => 'Distribuir';
+
+  @override
+  String get handoutTitle => 'Distribuir esta página';
+
+  @override
+  String get handoutWho => 'Quem recebe uma cópia';
+
+  @override
+  String get handoutEveryone => 'Toda a equipa';
+
+  @override
+  String get handoutChosen => 'Membros escolhidos';
+
+  @override
+  String get handoutHandIn => 'Os membros podem entregá-lo';
+
+  @override
+  String get handoutLock => 'Bloquear uma cópia depois de entregue';
+
+  @override
+  String get handoutDone =>
+      'Distribuído. O dispositivo de cada membro recolhe a sua própria cópia.';
+
+  @override
+  String get navMenuHandIn => 'Entregar';
+
+  @override
+  String get handoutsHeading => 'Distribuições';
+
+  @override
+  String get handoutStateWaiting => 'A aguardar o dispositivo';
+
+  @override
+  String get handoutStateNotStarted => 'Não iniciado';
+
+  @override
+  String get handoutStateWorking => 'Em curso';
+
+  @override
+  String get handoutStateHandedIn => 'Entregue';
+
+  @override
+  String get handoutStateChanged => 'Alterado depois de entregue';
+
+  @override
+  String get handoutStateReturned => 'Devolvido';
+
+  @override
+  String get handoutReturn => 'Devolver';
+
+  @override
+  String get handoutUpdateCopies => 'Atualizar cópias';
+
+  @override
+  String get handoutStop => 'Parar de distribuir';
+
+  @override
+  String get handoutUpdateNote =>
+      'Só os membros que ainda não começaram recebem a nova versão.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done de $total entregues';
+  }
+
+  @override
+  String get serverSignInOrgs => 'Organizações que entram ao iniciar sessão';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Inicie sessão com a Microsoft para adicionar a sua própria organização, ou escreva IDs de diretório, um por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Guardar organizações';
+
+  @override
+  String get serverSignInOrgsAdd => 'Adicionar a minha organização';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Enviado aos outros administradores para aprovação.';
+
+  @override
+  String get viewerOpenApp => 'Abrir no Openote';
+
+  @override
+  String get viewerGetApp => 'Transferir o Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Este servidor ainda não consegue mostrar cadernos no navegador.';
+
+  @override
+  String get serverAddViewer => 'Adicionar visualizador web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Coloca o visualizador web neste servidor com a mesma conta Cloudflare. Os cadernos e as pessoas ficam.';
+
+  @override
+  String get handoutReview => 'Rever';
+
+  @override
+  String get handoutAfterHandIn => 'feito depois de entregar';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Esta cópia ainda não está neste dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nada foi adicionado ou alterado desde a entrega.';
+
+  @override
+  String get handoutAdded => 'Adicionado';
+
+  @override
+  String get handoutEdited => 'Alterado';
+
+  @override
+  String get handoutShowOnPage => 'Mostrar na página';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas esperam para entrar',
+      one: '1 pessoa espera para entrar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ver quem';
+
+  @override
+  String get handoutLateMark => 'Depois de entregar';
+
+  @override
+  String get handoutEditedLate => 'Editado depois de entregar';
+
+  @override
+  String get handoutWasLabel => 'Entregue';
+
+  @override
+  String get handoutNowLabel => 'Agora';
+
+  @override
+  String get handoutNowGone => 'Já não está na página';
+
+  @override
+  String get serverSignInOrganisation => 'Iniciar sessão com a sua organização';
+
+  @override
+  String get serverSignInCustomTitle => 'O início de sessão da sua organização';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Para Okta, Keycloak, uma universidade ou qualquer outro início de sessão OpenID Connect. Quem o gere regista lá o Openote como cliente público com PKCE e o endereço de redirecionamento http://localhost (qualquer porta). As pessoas dos domínios abaixo entram como membros assim que iniciam sessão.';
+
+  @override
+  String get serverSignInIssuer => 'Endereço de início de sessão';
+
+  @override
+  String get serverSignInCustomSave =>
+      'Guardar o início de sessão da organização';
+
+  @override
+  String get serverSignInCustomClient =>
+      'ID de cliente registado para o Openote';
+
+  @override
+  String get serverSignInCustomDomains => 'Domínios de email que podem entrar';
+
+  @override
+  String get shareCopyCode => 'Copiar código';
+
+  @override
+  String get shareCopyLink => 'Copiar ligação';
+
+  @override
+  String get shareCopyInvite => 'Copiar convite';
+
+  @override
+  String get shareMoreTip => 'Mais formas de partilhar';
+
+  @override
+  String get shareCodeCopied => 'Código copiado';
+
+  @override
+  String get shareInviteCopied => 'Convite copiado';
+
+  @override
+  String get shareWebOnOpen =>
+      'Qualquer pessoa com a ligação pode lê-lo no navegador. Não pode alterá-lo.';
+
+  @override
+  String get partBox => 'Caixa';
+
+  @override
+  String get partRounded => 'Caixa arredondada';
+
+  @override
+  String get partCircle => 'Círculo';
+
+  @override
+  String get partDiamond => 'Losango';
+
+  @override
+  String get partCell => 'Pilha';
+
+  @override
+  String get partBattery => 'Bateria';
+
+  @override
+  String get partAc => 'Fonte de corrente alternada';
+
+  @override
+  String get partSwitchOpen => 'Interruptor aberto';
+
+  @override
+  String get partSwitchClosed => 'Interruptor fechado';
+
+  @override
+  String get partResistor => 'Resistor';
+
+  @override
+  String get partResistorZigzag => 'Resistor (zigue-zague)';
+
+  @override
+  String get partVariableResistor => 'Resistor variável';
+
+  @override
+  String get partThermistor => 'Termistor';
+
+  @override
+  String get partLdr => 'Fotorresistor';
+
+  @override
+  String get partLamp => 'Lâmpada';
+
+  @override
+  String get partDiode => 'Díodo';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Condensador';
+
+  @override
+  String get partInductor => 'Indutor';
+
+  @override
+  String get partFuse => 'Fusível';
+
+  @override
+  String get partMotor => 'Motor';
+
+  @override
+  String get partAmmeter => 'Amperímetro';
+
+  @override
+  String get partVoltmeter => 'Voltímetro';
+
+  @override
+  String get partGround => 'Terra';
+
+  @override
+  String get partJunction => 'Nó';
+
+  @override
+  String get partAnd => 'E';
+
+  @override
+  String get partOr => 'OU';
+
+  @override
+  String get partNot => 'NÃO';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Lente convexa';
+
+  @override
+  String get partConcaveLens => 'Lente côncava';
+
+  @override
+  String get partConcaveMirror => 'Espelho côncavo';
+
+  @override
+  String get partConvexMirror => 'Espelho convexo';
+
+  @override
+  String get partPlaneMirror => 'Espelho plano';
+
+  @override
+  String get partMale => 'Homem';
+
+  @override
+  String get partMaleCarrier => 'Homem, portador';
+
+  @override
+  String get partMaleHas => 'Homem, afetado';
+
+  @override
+  String get partFemale => 'Mulher';
+
+  @override
+  String get partFemaleCarrier => 'Mulher, portadora';
+
+  @override
+  String get partFemaleHas => 'Mulher, afetada';
+
+  @override
+  String get partPointIn => 'Incluído';
+
+  @override
+  String get partPointOut => 'Não incluído';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Início';
+
+  @override
+  String get partStateEnd => 'Fim';
+
+  @override
+  String get partPerson => 'Pessoa';
+
+  @override
+  String get partComputer => 'Computador de secretária';
+
+  @override
+  String get partLaptop => 'Portátil';
+
+  @override
+  String get partPhone => 'Telemóvel';
+
+  @override
+  String get partPrinter => 'Impressora';
+
+  @override
+  String get partServer => 'Servidor';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Nuvem';
+
+  @override
+  String get flowTurn => 'Rodar';
+
+  @override
+  String get flowMoveAll => 'Mover todo o diagrama';
+
+  @override
+  String get logicTable => 'Tabela de verdade';
+
+  @override
+  String get chartAxisUp => 'Eixo vertical';
+
+  @override
+  String get chartAxisAcross => 'Eixo horizontal';
+
+  @override
+  String get serverRecoverUse => 'Usar um código de recuperação';
+
+  @override
+  String get serverRecoverBody =>
+      'Volte a entrar num servidor quando nenhum dos seus dispositivos consegue. O Openote inicia sessão neste dispositivo e o servidor dá-lhe um novo código de recuperação. O antigo deixa de funcionar.';
+
+  @override
+  String get serverRecoverGo => 'Voltar a entrar';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Este novo código de recuperação substitui o antigo. O antigo deixou de funcionar. Guarde-o num local seguro e longe deste dispositivo.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Esse código de recuperação não está certo. Verifique cada carácter.';
+
+  @override
+  String get serverNotFinished => 'Por terminar';
+
+  @override
+  String get serverContinue => 'Continuar';
+
+  @override
+  String get serverNotFinishedRemove => 'Remover';
+
+  @override
+  String get serverNotFinishedRemoveTitle => 'Remover este servidor da lista?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'O que já foi criado na sua conta de alojamento fica lá. O Openote só se esquece de que começou este.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+
+  @override
+  String get markingTitle => 'Avaliação';
+
+  @override
+  String get markingFull => 'Tudo';
+
+  @override
+  String get markingHalf => 'Metade';
+
+  @override
+  String get markingNone => 'Nada';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Enviar';
+
+  @override
+  String get markingSent => 'Enviado';
+
+  @override
+  String get markingDraft => 'Rascunho';
+
+  @override
+  String get markingEmpty => 'Nenhuma caixa desta página tem valor ainda.';
+
+  @override
+  String get markingQuestion => 'Pergunta';
+
+  @override
+  String get markingOutOf => 'de';
+
+  @override
+  String get markingMarks => 'Pontos';
+
+  @override
+  String get markingWorth => 'Valor';
+
+  @override
+  String get markingWorthRemove => 'Remover valor';
+
+  @override
+  String get markingSendAll => 'Enviar tudo';
+
+  @override
+  String get markingBack => 'Suas notas e comentários chegaram';
+
+  @override
+  String get markingNotSent => 'Ainda não enviado';
+
+  @override
+  String get markingShow => 'Mostrar';
+
+  @override
+  String get feedbackTitle => 'Comentários';
+
+  @override
+  String get feedbackEmpty => 'Esta página ainda não tem comentários.';
+
+  @override
+  String get feedbackNote => 'Nota';
+
+  @override
+  String get feedbackAdd => 'Adicionar';
+
+  @override
+  String get feedbackWords => 'Palavras';
+
+  @override
+  String get feedbackInstead => 'Usar no lugar';
+
+  @override
+  String get feedbackUse => 'Usar isto';
+
+  @override
+  String get feedbackUsed => 'Usado';
+
+  @override
+  String get feedbackOpen => 'Aberto';
+
+  @override
+  String get feedbackResubmit => 'Reenviar';
+
+  @override
+  String get decisionPending => 'Pendente';
+
+  @override
+  String get decisionApproved => 'Aprovado';
+
+  @override
+  String get decisionChanges => 'Mudanças necessárias';
+
+  @override
+  String get decisionRejected => 'Rejeitado';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Mostrada como foi entregue. Não pode ser alterada aqui.';
+
+  @override
+  String get markingNext => 'Próximo';
+
+  @override
+  String get markingOf => 'de';
+
+  @override
+  String get feedbackDone => 'Feito';
+
+  @override
+  String get markingWaiting => 'Aguardando envio';
+
+  @override
+  String get viewerMissingTitle => 'Não foi possível obter o visualizador web';
+
+  @override
+  String get viewerMissingBody =>
+      'Sem ele, as ligações de partilha não abrem no navegador. Podes adicioná-lo mais tarde em Servidor. Continuar sem ele?';
+
+  @override
+  String get viewerMissingGoOn => 'Continuar sem ele';
+
+  @override
+  String get cfSignOut => 'Terminar sessão';
+
+  @override
+  String get cfErrNoBrowser =>
+      'O Openote não conseguiu abrir um navegador neste dispositivo. Configure e atualize os servidores a partir de um computador.';
+
+  @override
+  String get serverErrBroken =>
+      'O servidor teve um problema e não respondeu bem. Tente de novo mais tarde.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Detalhes: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'O servidor não conseguiu procurar uma versão mais recente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Este servidor ainda não tem o visualizador web, então estes links só abrem no Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Abrir “$what”';
+  }
+
+  @override
+  String get viewerOpen => 'Abrir';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas abriram no navegador',
+      one: '1 pessoa abriu no navegador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNoLink => 'Ainda não há link';
+
+  @override
+  String get shareMakeLink => 'Criar link';
+
+  @override
+  String get shareAnyoneWithLink => 'Qualquer pessoa com o link pode';
+
+  @override
+  String get shareMoreOptions => 'Mais opções';
+
+  @override
+  String get shareFewerOptions => 'Menos opções';
+
+  @override
+  String get shareReadOut => 'Código para ler em voz alta';
+
+  @override
+  String get shareAddPeople => 'Adicionar pessoas por nome ou e-mail';
+
+  @override
+  String get shareFindNone =>
+      'Ninguém neste servidor corresponde. Podem entrar com o link.';
+
+  @override
+  String get shareAdd => 'Adicionar';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name adicionado(a)';
+  }
+
+  @override
+  String get serverNewShared => 'Novo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Compartilhado por $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Este servidor precisa de uma atualização para encontrar pessoas. Atualize-o em Servidores.';
+
+  @override
+  String get shareAddAs => 'Adicionar como';
+
+  @override
+  String get arrowManyToMany => 'Muitos para muitos';
+
+  @override
+  String get arrowExactlyOne => 'Exatamente um';
+
+  @override
+  String get arrowZeroOrOne => 'Zero ou um';
+
+  @override
+  String get arrowOneOrMany => 'Um ou muitos';
+
+  @override
+  String get arrowZeroOrMany => 'Zero ou muitos';
+
+  @override
+  String get arrowStart => 'Início';
+
+  @override
+  String get arrowEnd => 'Fim';
+
+  @override
+  String get arrowSwap => 'Trocar as pontas';
+
+  @override
+  String get arrowInheritance => 'Herança';
+
+  @override
+  String get arrowRealisation => 'Realização';
+
+  @override
+  String get arrowAssociation => 'Associação';
+
+  @override
+  String get arrowDirected => 'Associação dirigida';
+
+  @override
+  String get arrowDependency => 'Dependência';
+
+  @override
+  String get arrowAggregation => 'Agregação';
+
+  @override
+  String get arrowComposition => 'Composição';
+
+  @override
+  String get arrowCall => 'Chamada';
+
+  @override
+  String get arrowSignal => 'Sinal';
+
+  @override
+  String get arrowReply => 'Resposta';
+
+  @override
+  String get arrowLost => 'Mensagem perdida';
+
+  @override
+  String get arrowMessage => 'Mensagem';
+
+  @override
+  String get arrowDot => 'Ponto';
+
+  @override
+  String get partPointOn => 'Continua sem fim';
+
+  @override
+  String get numberLineStep => 'Passo';
+
+  @override
+  String get layoutStartWith => 'Começar com';
+
+  @override
+  String get layoutBlank => 'Em branco';
+
+  @override
+  String get layoutBlankLine => 'Uma seção vazia';
+
+  @override
+  String get layoutClass => 'Turma';
+
+  @override
+  String get layoutProject => 'Projeto';
+
+  @override
+  String get layoutSecLessons => 'Aulas';
+
+  @override
+  String get layoutSecHomework => 'Tarefas de casa';
+
+  @override
+  String get layoutSecRevision => 'Revisão';
+
+  @override
+  String get layoutSecNotes => 'Notas';
+
+  @override
+  String get layoutSecTasks => 'Tarefas';
+
+  @override
+  String get layoutSecDecisions => 'Decisões';
+
+  @override
+  String get layoutClassTeamLine =>
+      'Cada membro tem o seu próprio «O meu trabalho»';
+
+  @override
+  String get layoutProjectTeamLine => 'Todos trabalham juntos';
+
+  @override
+  String get layoutBlankTeamLine => 'Como este servidor costuma fazer';
+
+  @override
+  String get classFoundTitle => 'Caderno de turma';
+
+  @override
+  String get classFoundParts =>
+      'Encontrado: biblioteca de conteúdo · espaço de colaboração · só professores';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pastas de alunos',
+      one: '1 pasta de aluno',
+      zero: 'Nenhuma pasta de aluno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Chega como um só caderno. As pastas dos alunos ficam como grupos.';
+
+  @override
+  String get teamLeadsOnly => 'Só responsáveis';
+
+  @override
+  String get sendClassTitle => 'Enviar para uma equipe';
+
+  @override
+  String get sendClassTeam => 'Equipe';
+
+  @override
+  String get sendClassNotJoined => 'Ainda não entrou';
+
+  @override
+  String get sendClassSend => 'Enviar';
+
+  @override
+  String get sendClassWorking => 'Enviando';
+
+  @override
+  String get sendClassDone => 'Enviado';
+
+  @override
+  String get sendClassStopped => 'Parou. Envie de novo para continuar.';
+
+  @override
+  String get sendClassNote =>
+      'Só esse aluno e os responsáveis veem o trabalho dele.';
+
+  @override
+  String get layoutSaveTitle => 'Salvar como modelo';
+
+  @override
+  String get layoutForEveryone => 'Para todos';
+
+  @override
+  String get layoutNameHint => 'Nome do modelo';
+
+  @override
+  String get layoutSaveButton => 'Salvar';
+
+  @override
+  String get rayMeasures => 'Medidas';
+
+  @override
+  String get rayReal => 'Real';
+
+  @override
+  String get rayVirtual => 'Virtual';
+
+  @override
+  String get panelMove => 'Mover';
+
+  @override
+  String get panelEdgeLeft => 'Esquerda';
+
+  @override
+  String get panelEdgeRight => 'Direita';
+
+  @override
+  String get panelEdgeBottom => 'Em baixo';
+
+  @override
+  String get viewerZoomIn => 'Ampliar';
+
+  @override
+  String get viewerZoomOut => 'Reduzir';
+
+  @override
+  String get viewerPrevious => 'Anterior';
 }

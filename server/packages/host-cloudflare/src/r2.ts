@@ -1,6 +1,7 @@
 // The Blobs port on R2 (the "R2" file store, build plan 12 §7).
 import type { BlobBody, BlobHead, Blobs } from '@openote/core';
 
+/** Files kept in R2. */
 export class R2Blobs implements Blobs {
   constructor(private readonly bucket: R2Bucket) {}
   async put(key: string, body: Uint8Array | ReadableStream<Uint8Array>, size: number): Promise<BlobHead> {

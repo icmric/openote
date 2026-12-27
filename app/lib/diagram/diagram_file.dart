@@ -9,6 +9,7 @@ import 'dart:ui';
 
 import 'package:crypto/crypto.dart';
 
+import '../core/emf.dart' show pngSum;
 import '../model/diagram_plan.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -17,7 +18,9 @@ import '../state/flowchart_ops.dart';
 import '../store/repository.dart' show Repository;
 import 'drawio.dart';
 import 'excalidraw.dart';
+import 'json_canvas.dart';
 import 'mermaid.dart';
+import 'visio.dart';
 
 /// What was in a file: a plan, a chart, or Openote's own boxes.
 sealed class DiagramRead {
@@ -43,7 +46,9 @@ class BoxesRead extends DiagramRead {
 }
 
 /// The files that only ever hold a diagram.
-const kDiagramFiles = {'drawio', 'dio', 'excalidraw', 'mmd', 'mermaid'};
+const kDiagramFiles = {
+  'drawio', 'dio', 'excalidraw', 'canvas', 'mmd', 'mermaid', 'vsdx', 'vsdm' //
+};
 
 /// The diagram in the file [bytes] called [name], or null when there is none
 /// Openote can read. A PNG or an SVG has one when the app that saved it put
@@ -53,10 +58,12 @@ DiagramRead? readDiagram(Uint8List bytes, String name) {
   final ext = name.split('.').last.toLowerCase();
   try {
     if (_isPng(bytes)) return _inPng(bytes);
+    if (ext == 'vsdx' || ext == 'vsdm') return _plan(readVisio(bytes));
     if (!kDiagramFiles.contains(ext) && !const {'svg', 'xml'}.contains(ext)) {
       return null;
     }
     final text = utf8.decode(bytes, allowMalformed: true).replaceFirst('\ufeff', '');
+    if (ext == 'canvas') return _plan(readJsonCanvas(text));
     if (ext == 'svg' || ext == 'xml' && text.contains('<svg')) {
       return _inSvg(text);
     }
@@ -278,7 +285,7 @@ DiagramRead? _inPng(Uint8List png) {
 Uint8List pngCarrying(Uint8List png, String word) {
   if (!_isPng(png)) return png;
   final data = [...latin1.encode('tEXt$_ownName'), 0, ...latin1.encode(word)];
-  final sum = ByteData(4)..setUint32(0, _crc(data));
+  final sum = ByteData(4)..setUint32(0, pngSum(data));
   final size = ByteData(4)..setUint32(0, data.length - 4);
   // Straight after the first piece, which says how big the picture is.
   final at = 8 + 12 + ByteData.sublistView(png).getUint32(8);
@@ -289,15 +296,4 @@ Uint8List pngCarrying(Uint8List png, String word) {
     ...sum.buffer.asUint8List(),
     ...png.skip(at),
   ]);
-}
-
-int _crc(List<int> data) {
-  var c = 0xffffffff;
-  for (final b in data) {
-    c ^= b;
-    for (var i = 0; i < 8; i++) {
-      c = c.isOdd ? 0xedb88320 ^ (c >> 1) : c >> 1;
-    }
-  }
-  return c ^ 0xffffffff;
 }

@@ -49,6 +49,21 @@ describe('opening (spec §6.2)', () => {
     expect(await (await kim.live(kimPart, { origin: 'https://evil.example' })).closedWith()).toMatchObject({ code: 4403 });
   });
 
+  it('ends a connection that sends more than any message can be, and takes the largest that can', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const { c } = await joined(sam, part);
+    const most = new TextEncoder().encode('{"op":"' + 'x'.repeat(1024 * 1024 - 10) + '"}\n');
+    await push(c, sam, most, 1);
+    expect((await c.until('ack')).at(-1)).toMatchObject({ ref: 1 });
+    c.json({ t: 'here', page: 'x'.repeat(5_000_000) });
+    expect(await c.closedWith()).toMatchObject({ code: 1009 });
+    const { c: d } = await joined(sam, part, 1);
+    await push(d, sam, new Uint8Array(1_100_000).fill(97), 2);
+    expect(await d.closedWith()).toMatchObject({ code: 1009 });
+  });
+
   it('keeps a device to a few live connections: a new one closes the oldest', async () => {
     const { student } = await aClass();
     const sam = await student('Sam Lee');

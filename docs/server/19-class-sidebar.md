@@ -1,4 +1,6 @@
-# 19. Classes in the sidebar
+# 19. Teams in the sidebar
+
+*(Written when the app said class, teacher and student. It now says team, team lead and member.)*
 
 The design round that 01 §4 and 07 §2 (A6) left open: how a class (a *space*: a class, or a team on a
 business server) shows in the app's notebooks column, for a student and a teacher. **Agreed by the owner, 5 December; built 5 December** (see §10). Drawn in [mockups/class-sidebar.html](mockups/class-sidebar.html), pictures in

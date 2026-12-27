@@ -263,6 +263,7 @@ void main() {
         },
         'create_diagram': {'pageId': diary.id, 'mermaid': 'graph TD\n a --> b'},
         'tidy_diagram': {'pageId': diary.id, 'blockId': blockId},
+        'diagram_image': {'pageId': diary.id, 'blockId': blockId},
         'rename_page': {'pageId': diary.id, 'title': 'Not a diary'},
         'move_page': {'pageId': diary.id, 'sectionId': biology.id},
         'delete_page': {'pageId': diary.id},

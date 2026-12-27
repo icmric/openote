@@ -1,9 +1,10 @@
 # Openote Server: design
 
-**Status:** design draft, 4 December 2026. **Nothing is built and nothing here is code.** This folder
-turns the feature plan ([server-plan.md](../planning/server-plan.md), which says *what* the server does
-for schools and businesses) into a design detailed enough to build from: the stored data, the messages
-between app and server, how a server is set up, run and managed, and every screen a person meets.
+**Status:** built, on Cloudflare and Docker. Documents 01 to 12 are the design from before the build, and
+13 onwards are the plans and notes for each piece as it was added. For what the server does today, read
+the [protocol spec](../specs/15-server-protocol.md), then the later documents. The words changed on
+24 December 2026: older documents say *Just me*, *class*, *teacher* and *student* where the app now says
+*Personal*, *Team*, *Team lead* and *Member* ([style guide](../05-style-guide.md) §11.2).
 
 Where this folder and the plan disagree, this folder is newer; each such change is listed in
 [§ Changes to the plan](#changes-to-the-plan) so it can be agreed or reversed. Questions still open
@@ -24,7 +25,22 @@ for the owner are in [08-open-questions.md](08-open-questions.md).
 | Implementation | Generic hosting, efficiency budgets, code layout, phases and what "done" means | [09-implementation-plan.md](09-implementation-plan.md) | Plan |
 | Security | Threats, controls, checks per phase, what is left over | [10-security-plan.md](10-security-plan.md) | Plan |
 | End-to-end encryption | How big a job it is, and when | [11-end-to-end-encryption.md](11-end-to-end-encryption.md) | Later (after first release) |
-| Build plan | The order of the next pieces, Cloudflare first, and how work goes on while the owner is away | [12-build-plan.md](12-build-plan.md) | Building |
+| Build plan | The order the pieces were built in | [12-build-plan.md](12-build-plan.md) | Built |
+| App sync | How the app sends and receives through a server | [13-app-sync-plan.md](13-app-sync-plan.md) | Built |
+| Sharing | Personal servers, and sharing one notebook with a code | [14-sharing-plan.md](14-sharing-plan.md) | Built |
+| Polish | Bringing the screens up to the designs | [15-polish-plan.md](15-polish-plan.md) | Built |
+| Cloudflare from the app | Setting up a server from a pasted token | [16-cloudflare-from-the-app-plan.md](16-cloudflare-from-the-app-plan.md) | Built |
+| Website guides | The help pages for servers and sharing | [17-website-guides-plan.md](17-website-guides-plan.md) | Written, not published |
+| Docker | The host that runs on a person's own machine | [18-docker-plan.md](18-docker-plan.md) | Built |
+| Teams in the sidebar | How a team shows in the notebooks column | [19-class-sidebar.md](19-class-sidebar.md) | Built |
+| Updates | How a server moves to a newer version by itself | [20-updates.md](20-updates.md) | Built |
+| Setup, joining and admin | The simpler flows of 20 December, with user stories | [21-setup-joining-admin-plan.md](21-setup-joining-admin-plan.md) | Built |
+| Google and Microsoft | Signing in with an account instead of a code | [22-sign-in-with-google-and-microsoft.md](22-sign-in-with-google-and-microsoft.md) | Built |
+| New admins and the log | What a new admin has to ask for, and the log nobody can change | [23-new-admin-probation.md](23-new-admin-probation.md) | Built |
+| Docker from the app | Setting up a Docker server without a terminal | [24-docker-from-the-app.md](24-docker-from-the-app.md) | Built |
+| Email alerts | Emails to admins through their own mailbox | [25-email-alerts.md](25-email-alerts.md) | Built |
+| Web sharing links | Reading a shared notebook in a browser | [27-web-sharing-links.md](27-web-sharing-links.md) | Built |
+| Your devices | How a person's devices know each other | [28-your-devices.md](28-your-devices.md) | Built; other servers off in releases |
 
 **Out of scope here, on purpose:** the class features (To do, hand-in, marking, groups, follow me,
 scaffolds, writing history) and share links. Their data and messages are reserved in 02 and 03 so

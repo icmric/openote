@@ -1,0 +1,56 @@
+# Checks tools/dev.ps1 (the one command a developer runs to build the web viewer and start Openote) from a clean
+# checkout on Windows: it builds the viewer, a second run builds nothing, and the folder has the files a server needs.
+# Runs when the script or this file changes, and by hand.
+name: dev viewer script
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/dev.ps1', 'app/windows/**', 'app/pubspec.yaml', 'tools/build_viewer.sh', 'tools/viewer-fonts.txt', '.github/workflows/dev-viewer-script.yml']
+permissions:
+  contents: read
+jobs:
+  script:
+    name: dev.ps1 on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - name: First run builds the viewer
+        shell: pwsh
+        run: .\tools\dev.ps1 -BuildOnly
+      - name: Second run builds nothing
+        shell: pwsh
+        run: |
+          $o = (.\tools\dev.ps1 -BuildOnly *>&1) | Out-String
+          Write-Host $o
+          if ($o -notmatch 'up to date') { throw 'the viewer was built again though nothing changed' }
+      - name: The folder is what a server carries
+        shell: pwsh
+        run: |
+          $d = 'app\build\dev-viewer'
+          foreach ($f in 'index.html', 'boot.js', 'main.dart.js', 'flutter_bootstrap.js') { if (-not (Test-Path "$d\$f")) { throw "missing $f" } }
+          $n = (Get-ChildItem $d -Recurse -File).Count
+          Write-Host "$n files"
+          if ($n -lt 300) { throw 'too few files' }
+          if (-not (Select-String -Path "$d\flutter_bootstrap.js" -Pattern 'fontFallbackBaseUrl' -Quiet)) { throw 'fonts not pointed at the server' }
+      # What the script then runs: a full debug build of the app with the viewer's folder given to it.
+      - name: Debug build of the app, as the script runs it
+        shell: pwsh
+        working-directory: app
+        run: flutter build windows --debug "--dart-define=OPENOTE_DEV_VIEWER=$PWD\build\dev-viewer"
+      - name: The built app starts
+        shell: pwsh
+        working-directory: app
+        run: |
+          $exe = 'build\windows\x64\runner\Debug\openote.exe'
+          if (-not (Test-Path $exe)) { throw 'no openote.exe' }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { throw "openote.exe stopped with code $($p.ExitCode)" }
+          Write-Host 'running'
+          Stop-Process -Id $p.Id

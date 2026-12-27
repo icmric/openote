@@ -1,3 +1,10 @@
+/// Starts Openote: opens the window, reads the settings, opens the last notebook,
+/// and then shows the shell (`ui/app_shell.dart`).
+///
+/// When the notebooks folder can't be opened, the person gets a screen that says
+/// what is wrong and what they can do, never an empty app.
+library;
+
 import 'dart:async' show unawaited;
 import 'core/opened_links.dart';
 import 'core/pen_buttons.dart';
@@ -29,6 +36,7 @@ import 'ui/app_shell.dart';
 import 'ui/first_close_note.dart';
 import 'ui/toast.dart' show toastRoutes;
 import 'ui/ui_scale_host.dart';
+import 'theme/tokens.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -316,7 +324,7 @@ class _WorkspaceBlocked {
 
 /// **"Openote cannot save here"**, and one button that fixes it.
 ///
-/// This screen exists because of what the old one said instead. A student
+/// This screen exists because of what the old one said instead. A person
 /// whose Documents folder is guarded by Windows Defender got a SQLite
 /// exception and a stack trace about a notebook that could not be read — which
 /// names neither the cause (an antivirus setting), the place (one folder), nor
@@ -326,7 +334,7 @@ class _WorkspaceBlocked {
 /// So: say what is blocking, say where, and offer to move the notebooks
 /// somewhere it does not apply. The manual route is spelled out underneath for
 /// anyone who would rather keep their notes in Documents and allow Openote —
-/// both are legitimate and the student picks.
+/// both are legitimate and the person picks.
 class _BlockedWorkspace extends StatefulWidget {
   const _BlockedWorkspace({required this.blocked, required this.onMove});
 
@@ -370,8 +378,7 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l.startBlockedTitle,
-                        style: TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w600)),
+                        style: OnoteType.display),
                     const SizedBox(height: 10),
                     Text(writeProblemIn(l, b.problem)),
                     if (b.problem.kind == WriteProblemKind.failed)
@@ -380,7 +387,7 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
                     // Named plainly, because the next paragraph asks them to
                     // approve moving what is in it.
                     Text('${l.startNotebooksIn}\n${b.dir.path}',
-                        style: const TextStyle(fontSize: 12)),
+                        style: OnoteType.small),
                     const SizedBox(height: 10),
                     Text(l.startNotesSafe),
                     const SizedBox(height: 18),
@@ -408,7 +415,7 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.drive_file_move_outlined,
-                                size: 18),
+                                size: OnoteIcon.md),
                         label: Text(
                             _moving ? l.startCopying : l.startCopyNotebooks),
                       ),
@@ -418,20 +425,20 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
                       // also the only one available — removing anything from a
                       // guarded folder is itself blocked.
                       Text(l.startCopiesTo(b.safer!.path),
-                          style: const TextStyle(fontSize: 12)),
+                          style: OnoteType.small),
                     ],
                     if (_failed != null) ...[
                       const SizedBox(height: 12),
                       Text(l.startCopyFailed,
-                          style: const TextStyle(fontSize: 12)),
+                          style: OnoteType.small),
                       AdvancedDetails(_failed!),
                     ],
                     const SizedBox(height: 22),
                     Text(l.startAllowHere,
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     Text(l.startAllowSteps,
-                        style: const TextStyle(fontSize: 13)),
+                        style: OnoteType.ui),
                   ],
                 ),
               ),
@@ -469,16 +476,13 @@ class _StartupError extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l.startFailedTitle,
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w600)),
+                        style: OnoteType.display),
                     const SizedBox(height: 8),
                     Text(l.startFailedBody),
                     const SizedBox(height: 16),
                     SelectableText('$error\n\n$stack',
-                        style: const TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            fontFamilyFallback: onoteFontFallback,
-                            fontSize: 12)),
+                        style: OnoteType.mono.copyWith(
+                                fontFamilyFallback: onoteFontFallback)),
                   ],
                 ),
               ),
@@ -542,11 +546,11 @@ class _OpenoteAppState extends State<OpenoteApp> {
           // exact match, then language, then script — so Openote installed on
           // a Chinese machine opens in Chinese with nothing to set up, and
           // falls back to English only when it has nothing closer. A locale
-          // is set here only when the student has picked one in Settings.
+          // is set here only when the person has picked one in Settings.
           locale: widget.app.uiLocale,
           debugShowCheckedModeBanner: false,
           // The catalogue: the light slot and the dark slot each hold the
-          // appearance the student chose for it. The mode picks between them.
+          // appearance the person chose for it. The mode picks between them.
           theme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).light,
           darkTheme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).dark,
           themeMode: widget.app.themeMode, // Settings: Auto / Light / Dark

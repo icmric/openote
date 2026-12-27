@@ -33,7 +33,6 @@ import '../sync/github_api.dart';
 import '../sync/mirrors.dart';
 import '../sync/saf_folder.dart' show SafFolder, safAvailable;
 import '../model/models.dart' show NotebookRef;
-import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import 'compact_choice.dart';
 import 'device_class.dart' show isTouchPlatform;
@@ -41,7 +40,7 @@ import 'export_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../sync/server_sharing.dart' show NotebookSharing;
-import 'server_window.dart' show showServerWindow;
+import 'server_window.dart' show ServerWindowPage, showServerWindow;
 import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
@@ -147,19 +146,18 @@ class _Disclosure extends StatelessWidget {
         InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
           onTap: onTap,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
             child: Row(children: [
-              Icon(icon, size: 16, color: s.textSecondary),
+              Icon(icon, size: OnoteIcon.sm, color: s.textSecondary),
               const SizedBox(width: 8),
               Flexible(
                 flex: 3,
                 child: Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: OnoteType.uiStrong),
               ),
               const SizedBox(width: 8),
               // Flexible, because a remote address and a folder name are both
@@ -167,14 +165,14 @@ class _Disclosure extends StatelessWidget {
               Flexible(
                 flex: 2,
                 child: Text(subtitle,
-                    style: TextStyle(fontSize: 12, color: s.textSecondary),
+                    style: OnoteType.small.copyWith(color: s.textSecondary),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                     textAlign: TextAlign.right),
               ),
               const SizedBox(width: 4),
               Icon(open ? Icons.expand_less : Icons.expand_more,
-                  size: 18, color: s.textSecondary),
+                  size: OnoteIcon.md, color: s.textSecondary),
             ]),
           ),
         ),
@@ -352,7 +350,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             Text(l.syncMovedBody(folderName)),
             const SizedBox(height: 12),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.cloud_off_outlined, size: 18),
+              const Icon(Icons.cloud_off_outlined, size: OnoteIcon.md),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(caveat,
@@ -360,8 +358,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             ]),
             const SizedBox(height: 10),
             SelectableText(path,
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ],
         ),
         actions: [
@@ -377,7 +374,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           ),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l.syncGotIt)),
+              child: Text(l.commonOk)),
         ],
       ),
     );
@@ -482,7 +479,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2.2)),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+          Expanded(child: Text(text, style: OnoteType.ui)),
         ]);
 
     if (!linked) {
@@ -490,13 +487,13 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.primary.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: OnoteRadius.xlAll,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Icon(Icons.cloud_upload_outlined, size: 18),
+              const Icon(Icons.cloud_upload_outlined, size: OnoteIcon.md),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(l.syncDriveKeepTitle, style: OnoteType.uiStrong)),
@@ -504,7 +501,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             const SizedBox(height: 6),
             Text(
               l.syncDriveKeepBody,
-              style: const TextStyle(fontSize: 13, height: 1.45),
+              style: OnoteType.ui.copyWith(height: 1.45),
             ),
             const SizedBox(height: 10),
             if (_busyButton == _driveButton)
@@ -512,7 +509,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             else
               FilledButton.icon(
                 onPressed: _busy ? null : _putInDrive,
-                icon: const Icon(Icons.folder_open_outlined, size: 18),
+                icon: const Icon(Icons.folder_open_outlined, size: OnoteIcon.md),
                 label: Text(l.openFolderChoose),
               ),
           ],
@@ -526,17 +523,17 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: (failed ? OnoteColors.danger : OnoteColors.success)
+        color: (failed ? context.surfaces.danger : context.surfaces.success)
             .withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: OnoteRadius.xlAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
             Icon(failed ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
-                size: 18,
-                color: failed ? OnoteColors.danger : OnoteColors.success),
+                size: OnoteIcon.md,
+                color: failed ? context.surfaces.danger : context.surfaces.success),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(failed ? l.syncNotOnDriveYet : l.syncInGoogleDrive,
@@ -545,7 +542,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           if (name != null) ...[
             const SizedBox(height: 2),
             Text(name,
-                style: TextStyle(fontSize: 12, color: s.textSecondary),
+                style: OnoteType.small.copyWith(color: s.textSecondary),
                 overflow: TextOverflow.ellipsis),
           ],
           const SizedBox(height: 6),
@@ -555,14 +552,14 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                 : checked == null
                     ? l.syncCheckingDrive
                     : l.syncDriveAllIn(timeAgo(l, checked)),
-            style: const TextStyle(fontSize: 13, height: 1.4),
+            style: OnoteType.ui,
           ),
           const SizedBox(height: 4),
           Text(
             status.hasOtherDevices
                 ? l.syncDevicesEdited(status.devices)
                 : l.syncDriveOpenOnComputer,
-            style: TextStyle(fontSize: 12, height: 1.35, color: s.textSecondary),
+            style: OnoteType.small.copyWith(color: s.textSecondary),
           ),
           const SizedBox(height: 10),
           if (_busyButton == _nowButton)
@@ -570,7 +567,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           else
             OutlinedButton.icon(
               onPressed: _busy ? null : _sendNow,
-              icon: const Icon(Icons.sync, size: 18),
+              icon: const Icon(Icons.sync, size: OnoteIcon.md),
               label: Text(l.syncCheckDriveNow),
             ),
         ],
@@ -638,14 +635,13 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Text(l.syncMoveElsewhere,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
+                      style: OnoteType.uiStrong),
                 ),
               if (_folders.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(l.syncNoCloudFolders,
-                      style: const TextStyle(fontSize: 12, height: 1.4)),
+                      style: OnoteType.small),
                 )
               else
                 ..._folders.map(_folderTile),
@@ -654,7 +650,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                 OutlinedButton.icon(
                   key: chooseFolderKey,
                   onPressed: _busy ? null : _chooseFolder,
-                  icon: const Icon(Icons.dns_outlined, size: 16),
+                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
                   label: _spinning(_busyButton == _chooserButton,
                       Text(l.nbdDifferentFolder)),
                 ),
@@ -669,8 +665,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             if (_error != null) ...[
               const SizedBox(height: 10),
               Text(_error!,
-                  style:
-                      const TextStyle(fontSize: 12, color: OnoteColors.danger)),
+                  style: OnoteType.small.danger(context)),
             ],
             const SizedBox(height: 10),
             Divider(height: 1, color: context.surfaces.border),
@@ -697,6 +692,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     actions: [
                       if (!drive && !server)
                         detailsAction(
+              context,
                           icon: Icons.drive_file_move_outline,
                           label: l.nbdMoveFolder,
                           onPressed: _busy
@@ -732,9 +728,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(l.nbdGitOpenFirst,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color: context.surfaces.textSecondary)),
+                            style: OnoteType.small.quiet(context)),
                       ),
                     const SizedBox(height: 14),
                     detailsHeading(context, l.nbdServerHeading),
@@ -745,10 +739,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(l.nbdOwnServer,
-                          style: TextStyle(
-                              fontSize: 12,
-                              height: 1.4,
-                              color: context.surfaces.textSecondary)),
+                          style: OnoteType.small.quiet(context)),
                     ),
                     const SizedBox(height: 14),
                   ],
@@ -767,7 +758,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               final others = [
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _duplicate,
-                  icon: const Icon(Icons.copy_all_outlined, size: 16),
+                  icon: const Icon(Icons.copy_all_outlined, size: OnoteIcon.sm),
                   label: Text(l.nbDuplicate),
                 ),
                 // The whole notebook, in the one export dialog, for any
@@ -778,7 +769,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   onPressed: _busy
                       ? null
                       : () => showExportDialogForNotebook(context, app, nb),
-                  icon: const Icon(Icons.ios_share_outlined, size: 16),
+                  icon: const Icon(Icons.ios_share_outlined, size: OnoteIcon.sm),
                   label: Text(l.navMenuExport),
                 ),
                 // Into another notebook, as one group (owner, 1 Dec). Only
@@ -789,21 +780,21 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     onPressed: _busy
                         ? null
                         : () => showMergeDialog(context, app, from: nb),
-                    icon: const Icon(Icons.merge_type, size: 16),
+                    icon: const Icon(Icons.merge_type, size: OnoteIcon.sm),
                     label: Text(l.mergeButton),
                   ),
                 if (shared || app.isServerNotebook(nb))
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _askRemove,
-                    icon: const Icon(Icons.cloud_off_outlined, size: 16),
+                    icon: const Icon(Icons.cloud_off_outlined, size: OnoteIcon.sm),
                     label: Text(l.nbRemoveFromComputer),
                   ),
               ];
               final bin = OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                    foregroundColor: OnoteColors.danger),
+                    foregroundColor: context.surfaces.danger),
                 onPressed: _busy ? null : _askBin,
-                icon: const Icon(Icons.delete_outline, size: 16),
+                icon: const Icon(Icons.delete_outline, size: OnoteIcon.sm),
                 label: Text(l.nbMoveToBin),
               );
               // Narrow: the bin takes a line of its own, still on the right,
@@ -844,17 +835,17 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   Widget _serverCard() {
     final l = L.of(context);
     final s = context.surfaces;
-    // Only the notebook's owner, on a "Just me" server, shares it (§7k).
+    // Only the notebook's owner, on a personal server, shares it (§7k).
     final sharing = app.sharingFor(nb);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: s.chrome2,
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.dns_outlined, size: 18, color: s.textSecondary),
+        Icon(Icons.dns_outlined, size: OnoteIcon.md, color: s.textSecondary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -871,8 +862,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   child: Text(
                       l.serverOn(app.serverOrgName(nb) ?? l.serverHeading),
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
+                      style: OnoteType.uiStrong),
                 ),
                 if (app.serverAccountOf(nb) case final account?
                     when account.isAdmin)
@@ -886,8 +876,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   app.serverLinkState(nb) != ServerLinkState.idle) ...[
                 const SizedBox(height: 4),
                 Text(serverTooltip(app, nb, l),
-                    style: TextStyle(
-                        fontSize: 12, height: 1.35, color: s.textPrimary)),
+                    style: OnoteType.small.copyWith(color: s.textPrimary)),
               ],
               const SizedBox(height: 2),
               // What this device may do: the owner is told so in three
@@ -904,13 +893,19 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                       'manage' => l.serverYouManage,
                       _ => l.serverCanEdit,
                     },
-                    style: TextStyle(
-                        fontSize: 12, height: 1.35, color: s.textSecondary)),
+                    style: OnoteType.small.copyWith(color: s.textSecondary)),
               ),
               if (sharing != null) ...[
                 const SizedBox(height: 8),
                 FilledButton.tonalIcon(
-                  onPressed: () => showShareDialog(context, sharing, _title),
+                  onPressed: () => showShareDialog(context, sharing, _title,
+                      // An admin of a server with no web viewer is taken to
+                      // where it is added.
+                      onAddViewer: sharing.account.isAdmin
+                          ? () => showServerWindow(
+                              context, app, sharing.account,
+                              page: ServerWindowPage.server)
+                          : null),
                   icon: const Icon(Icons.person_add_alt, size: OnoteIcon.sm),
                   label: Text(l.shareButton),
                 ),
@@ -945,23 +940,21 @@ class _NotebookDetailsState extends State<NotebookDetails> {
       decoration: BoxDecoration(
         color: s.chrome2,
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.computer_outlined, size: 18, color: s.textSecondary),
+        Icon(Icons.computer_outlined, size: OnoteIcon.md, color: s.textSecondary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l.nbmThisComputerOnly,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: OnoteType.uiStrong),
               const SizedBox(height: 2),
               Text(l.nbdOnlyHereHint,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.35, color: s.textSecondary)),
-              // A "Just me" server here: the notebook can sync through it (§7k).
+                  style: OnoteType.small.copyWith(color: s.textSecondary)),
+              // A personal server here: the notebook can sync through it (§7k).
               if (_moveToServerButton() case final move?) ...[
                 const SizedBox(height: 8),
                 move,
@@ -1057,7 +1050,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   /// **Nothing here happens on its own.** The file is in the user's Drive, and
   /// Openote does not move or delete things in someone's cloud folder without
   /// being asked. So this is an offer, in plain words, with the reason a year
-  /// 10 student can act on ("a sync app can damage it") and every technical
+  /// 10 person can act on ("a sync app can damage it") and every technical
   /// word — WAL, SQLite, container, torn database — behind Advanced, matching
   /// `open_notice_dialog.dart` and `save_problem_dialog.dart`.
   Widget _containerInCloudCard() {
@@ -1069,15 +1062,15 @@ class _NotebookDetailsState extends State<NotebookDetails> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
-        color: OnoteColors.danger.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(12),
+        color: context.surfaces.danger.withValues(alpha: .10),
+        borderRadius: OnoteRadius.xlAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.warning_amber_rounded,
-                size: 16, color: OnoteColors.danger),
+            Icon(Icons.warning_amber_rounded,
+                size: OnoteIcon.sm, color: context.surfaces.danger),
             const SizedBox(width: 8),
             Expanded(
               child: Text(l.syncWorkingFileTitle(folder.name),
@@ -1087,13 +1080,13 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           const SizedBox(height: 6),
           Text(
             l.syncWorkingFileBody,
-            style: const TextStyle(fontSize: 12.5, height: 1.45),
+            style: OnoteType.small.copyWith(height: 1.45),
           ),
           const SizedBox(height: 8),
           Row(children: [
             FilledButton.icon(
               onPressed: _busy ? null : _moveContainerOut,
-              icon: const Icon(Icons.drive_file_move_outline, size: 18),
+              icon: const Icon(Icons.drive_file_move_outline, size: OnoteIcon.md),
               label: Text(l.syncMoveWorkingFileOut),
             ),
           ]),
@@ -1127,7 +1120,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     }
   }
 
-  /// **Move to my server**, when there is a "Just me" server here and the
+  /// **Move to my server**, when there is a personal server here and the
   /// notebook can go to it: kept on this device, or in a cloud folder (§7k).
   Widget? _moveToServerButton() {
     if (app.moveTargets().isEmpty || !app.canMoveToServer(nb)) return null;
@@ -1158,39 +1151,35 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: OnoteColors.success.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(12),
+        color: context.surfaces.success.withValues(alpha: .10),
+        borderRadius: OnoteRadius.xlAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(_iconFor(folder.kind), size: 16, color: OnoteColors.success),
+            Icon(_iconFor(folder.kind), size: OnoteIcon.sm, color: context.surfaces.success),
             const SizedBox(width: 8),
             Expanded(
               child: Text(l.syncInYourFolder(folder.name),
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: OnoteType.uiStrong),
             ),
           ]),
           const SizedBox(height: 4),
           if (path != null)
             SelectableText(path,
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           const SizedBox(height: 2),
           Text(
             status.hasOtherDevices
                 ? l.syncDevicesEdited(status.devices)
                 : l.syncNoOtherDevice,
-            style:
-                const TextStyle(fontSize: 12, height: 1.35),
+            style: OnoteType.small,
           ),
           if (cloudCaveat(l, folder.kind) case final caveat?) ...[
             const SizedBox(height: 6),
             Text(caveat,
-                style: TextStyle(
-                    fontSize: 11, height: 1.35, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ],
           const SizedBox(height: 6),
           Row(children: [
@@ -1208,15 +1197,15 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   messenger.showToast(
                       SnackBar(content: Text(l.syncCouldNotOpen(path))));
                 },
-                icon: const Icon(Icons.folder_open, size: 16),
+                icon: const Icon(Icons.folder_open, size: OnoteIcon.sm),
                 label: Text(l.syncOpenFolder,
-                    style: const TextStyle(fontSize: 12)),
+                    style: OnoteType.small),
               ),
             TextButton.icon(
               onPressed: _busy ? null : () => setState(() => _changing = true),
-              icon: const Icon(Icons.drive_file_move_outline, size: 16),
+              icon: const Icon(Icons.drive_file_move_outline, size: OnoteIcon.sm),
               label: Text(l.syncMoveElsewhere,
-                  style: const TextStyle(fontSize: 12)),
+                  style: OnoteType.small),
             ),
           ]),
           if (_moveToServerButton() case final move?) ...[
@@ -1248,12 +1237,6 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         // directly above and already says "Extra copies", in the same size and
         // the same weight.
         const SizedBox(height: 4),
-        Text(
-          l.nbdBackupsIntro,
-          style: TextStyle(
-              fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
-        ),
-        const SizedBox(height: 6),
         // **The backup on this device: one switch.** Off until turned on
         // (owner, 1 Dec 2026: "most people wont want them, although they
         // should be super easy to turn on and off"). Off keeps the copies
@@ -1262,9 +1245,9 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.history, size: 18),
+            secondary: const Icon(Icons.history, size: OnoteIcon.md),
             title: Text(l.backupOnThisDevice,
-                style: const TextStyle(fontSize: 13)),
+                style: OnoteType.ui),
             value: own != null,
             onChanged: (on) => app.setBackupOnThisDevice(nb, on),
           ),
@@ -1284,8 +1267,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               padding: const EdgeInsetsDirectional.only(start: 40),
               child: Text(
                 l.syncMirrorUnreachable(why),
-                style: TextStyle(
-                    fontSize: 11, color: Theme.of(context).colorScheme.error),
+                style: OnoteType.caption.danger(context),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1298,18 +1280,18 @@ class _NotebookDetailsState extends State<NotebookDetails> {
             contentPadding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
             leading: Icon(t.isBackup ? Icons.history : Icons.copy_all_outlined,
-                size: 18),
+                size: OnoteIcon.md),
             // The one every notebook gets is named for where it is, not for
             // a folder nobody chose.
             title: Text(t.isDefault ? l.backupOnThisDevice : p.basename(t.path),
-                style: const TextStyle(fontSize: 13)),
+                style: OnoteType.ui),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   '${t.isBackup ? l.syncBackup : l.syncMirror} · ${t.path}',
-                  style: const TextStyle(fontSize: 11),
+                  style: OnoteType.caption,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1337,15 +1319,14 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                 if (app.mirrorTroubleFor(nb)[t.path] case final why?)
                   Text(
                     l.syncMirrorUnreachable(why),
-                    style: TextStyle(
-                        fontSize: 11, color: Theme.of(context).colorScheme.error),
+                    style: OnoteType.caption.danger(context),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),
             trailing: IconButton(
-              icon: const Icon(Icons.close, size: 16),
+              icon: const Icon(Icons.close, size: OnoteIcon.sm),
               tooltip: l.syncRemoveCopy,
               visualDensity: VisualDensity.compact,
               onPressed: () {
@@ -1357,12 +1338,14 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 6, children: [
           detailsAction(
+              context,
             icon: Icons.copy_all_outlined,
             label: l.syncAddMirror,
             tooltip: l.syncAddMirrorTip,
             onPressed: _busy ? null : () => _addMirror(backup: false),
           ),
           detailsAction(
+              context,
             icon: Icons.history,
             label: l.syncAddBackup,
             tooltip: l.syncAddBackupTip,
@@ -1370,6 +1353,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           ),
           if (targets.isNotEmpty)
             detailsAction(
+              context,
               icon: Icons.sync,
               label: l.syncRunNow,
               onPressed: _busy
@@ -1377,7 +1361,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   : () async {
                       // **It says what happened.** It used to give no
                       // feedback of any kind, in either direction, so a
-                      // student could not tell a copy that worked from one
+                      // person could not tell a copy that worked from one
                       // that silently failed.
                       setState(() => _busy = true);
                       await app.runMirrors(nb, force: true);
@@ -1439,10 +1423,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           children: [
             Opacity(opacity: 0, child: label),
             // 13 at stroke 2, the size every other spinner in this file uses.
-            const SizedBox(
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(strokeWidth: 2)),
+            const WorkingRing(size: 14),
           ],
         )
       : label;
@@ -1452,18 +1433,18 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
-      leading: Icon(_iconFor(f.kind), size: 20),
-      title: Text(f.label, style: const TextStyle(fontSize: 13)),
+      leading: Icon(_iconFor(f.kind), size: OnoteIcon.lg),
+      title: Text(f.label, style: OnoteType.ui),
       subtitle: Text(
         caveat ?? f.path,
-        style: const TextStyle(fontSize: 11, height: 1.3),
+        style: OnoteType.caption,
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
       ),
       trailing: TextButton(
         onPressed: _busy ? null : () => _moveTo(f.path, subfolder: 'Openote'),
         child: _spinning(_busyButton == f.path,
-            Text(L.of(context).syncUse, style: const TextStyle(fontSize: 12))),
+            Text(L.of(context).syncUse, style: OnoteType.small)),
       ),
     );
   }
@@ -1528,7 +1509,7 @@ class _StorageSectionState extends State<_StorageSection> {
             final st = snap.data;
             if (st == null) {
               return Text(l.syncMeasuring,
-                  style: TextStyle(fontSize: 12, color: s.textSecondary));
+                  style: OnoteType.small.copyWith(color: s.textSecondary));
             }
             // Every part is a colour, and none is grey: a grey stretch reads as
             // free space, and the pages are usually the biggest part (owner,
@@ -1559,21 +1540,19 @@ class _StorageSectionState extends State<_StorageSection> {
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.warning_amber_rounded,
-                              size: 16, color: OnoteColors.danger),
+                          Icon(Icons.warning_amber_rounded,
+                              size: OnoteIcon.sm, color: context.surfaces.danger),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                                 l.nbdHalfSynced(st.containerCloud!.name),
-                                style: const TextStyle(
-                                    fontSize: 12, height: 1.35)),
+                                style: OnoteType.small),
                           ),
                         ]),
                   ),
                 Text(l.nbdSpaceTotal(_bytes(total)),
                     key: const ValueKey('nbd-space-total'),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: OnoteType.uiStrong),
                 const SizedBox(height: 6),
                 if (total > 0)
                   ClipRRect(
@@ -1614,21 +1593,21 @@ class _StorageSectionState extends State<_StorageSection> {
                       Expanded(
                         child: Text(x.$1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12)),
+                            style: OnoteType.small),
                       ),
                       const SizedBox(width: 8),
                       Text(_bytes(x.$2),
-                          style: TextStyle(
-                              fontSize: 12, color: s.textSecondary)),
+                          style:
+                              OnoteType.small.copyWith(color: s.textSecondary)),
                     ]),
                   )),
                 const SizedBox(height: 4),
                 Text(l.nbdSpaceKeep,
-                    style: TextStyle(
-                        fontSize: 11, height: 1.35, color: s.textSecondary)),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   detailsAction(
+              context,
                     icon: Icons.folder_open_outlined,
                     label: l.syncOpenFolder,
                     onPressed: () => _openFolder(st.logPath),
@@ -1650,6 +1629,7 @@ class _StorageSectionState extends State<_StorageSection> {
         // for afterwards and listed below, each with its own delete.
         Wrap(spacing: 6, runSpacing: 6, children: [
           detailsAction(
+              context,
             key: const ValueKey('nbd-free-up'),
             icon: Icons.compress,
             label: _freeing ? l.nbdFreeingUp : l.nbdFreeUp,
@@ -1681,8 +1661,7 @@ class _StorageSectionState extends State<_StorageSection> {
             final st = snap.data;
             if (st == null) {
               return Text(l.syncMeasuring,
-                  style: TextStyle(
-                      fontSize: 12, color: context.surfaces.textSecondary));
+                  style: OnoteType.small.quiet(context));
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1714,10 +1693,10 @@ class _StorageSectionState extends State<_StorageSection> {
   Widget _result(String text, {bool bad = false}) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(text,
-            style: TextStyle(
-                fontSize: 11,
-                height: 1.35,
-                color: bad ? OnoteColors.danger : context.surfaces.textSecondary)),
+            style: OnoteType.caption.copyWith(
+                    color: bad
+                        ? context.surfaces.danger
+                        : context.surfaces.textSecondary)),
       );
 
   Widget _details(String details) => AdvancedDetails(details);
@@ -1731,7 +1710,7 @@ class _StorageSectionState extends State<_StorageSection> {
   /// **Opt-in, and it stays opt-in.** Nothing runs this on open. Decision 4 of
   /// the plan ships macOS with no human pass, so a one-way v1 → v2 migration
   /// will run for the first time on a platform nobody has driven by hand; the
-  /// answer is that the student picks the moment, the app runs indefinitely
+  /// answer is that the person picks the moment, the app runs indefinitely
   /// without it, and if a problem is ever reported the advice can be "don't
   /// press it yet" rather than "we already did".
   ///
@@ -1747,6 +1726,7 @@ class _StorageSectionState extends State<_StorageSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           detailsAction(
+              context,
             icon: done ? Icons.undo : Icons.upgrade,
             busy: _upgrading,
             onPressed: done ? _confirmUndoUpgrade : _confirmUpgrade,
@@ -1787,7 +1767,7 @@ class _StorageSectionState extends State<_StorageSection> {
             children: [
               Text(
                 l.syncUpdateBody,
-                style: const TextStyle(fontSize: 13, height: 1.45),
+                style: OnoteType.ui.copyWith(height: 1.45),
               ),
             ],
           ),
@@ -1824,7 +1804,7 @@ class _StorageSectionState extends State<_StorageSection> {
         title: Text(l.syncUndoTitle),
         content: Text(
           l.syncUndoBody,
-          style: const TextStyle(fontSize: 13, height: 1.45),
+          style: OnoteType.ui.copyWith(height: 1.45),
         ),
         actions: [
           TextButton(
@@ -1940,10 +1920,9 @@ class _StorageSectionState extends State<_StorageSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label,
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600)),
+                style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
             SelectableText(path,
-                style: const TextStyle(fontSize: 11, height: 1.3)),
+                style: OnoteType.caption),
             Row(children: [
               Icon(
                   missing
@@ -1951,24 +1930,23 @@ class _StorageSectionState extends State<_StorageSection> {
                       : cloud != null
                           ? Icons.cloud_done_outlined
                           : Icons.computer_outlined,
-                  size: 16,
+                  size: OnoteIcon.sm,
                   color: cloud != null
-                      ? OnoteColors.success
+                      ? context.surfaces.success
                       : context.surfaces.textSecondary),
               const SizedBox(width: 4),
               Text(
                 missing
                     ? l.syncNotCreatedYet
                     : '${cloud?.name ?? l.syncThisComputer} · ${_bytes(bytes)}',
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary),
+                style: OnoteType.caption.quiet(context),
               ),
             ]),
           ],
         ),
       ),
       IconButton(
-        icon: const Icon(Icons.folder_open, size: 16),
+        icon: const Icon(Icons.folder_open, size: OnoteIcon.sm),
         visualDensity: VisualDensity.compact,
         tooltip: l.syncOpenFolder,
         // Both branches were broken, for one reason: `PlatformOpen.file`
@@ -1994,24 +1972,20 @@ class _StorageSectionState extends State<_StorageSection> {
           final s = snap.data;
           if (s == null) {
             return Text(l.syncLookingThroughNotes,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textSecondary));
+                style: OnoteType.small.quiet(context));
           }
           if (s.refusal != null) {
             return Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(s.refusal!,
-                  style: const TextStyle(fontSize: 12, height: 1.35)),
+                  style: OnoteType.small),
             );
           }
           if (s.unused.isEmpty) {
             return Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(l.syncVideosAllUsed,
-                  style: TextStyle(
-                      fontSize: 12,
-                      height: 1.35,
-                      color: context.surfaces.textSecondary)),
+                  style: OnoteType.small.quiet(context)),
             );
           }
           return Column(
@@ -2021,33 +1995,30 @@ class _StorageSectionState extends State<_StorageSection> {
               Text(
                   '${l.syncVideosUnused(s.unused.length)}  ·  '
                   '${_bytes(s.freeableBytes)}',
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               for (final v in s.unused.take(8))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Row(children: [
                     Icon(Icons.movie_outlined,
-                        size: 16, color: context.surfaces.textSecondary),
+                        size: OnoteIcon.sm, color: context.surfaces.textSecondary),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text('${v.name}  ·  ${_bytes(v.bytes)}',
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11)),
+                          style: OnoteType.caption),
                     ),
                   ]),
                 ),
               const SizedBox(height: 4),
               Text(
                 l.syncVideosCaveat,
-                style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: context.surfaces.textSecondary),
+                style: OnoteType.caption.quiet(context),
               ),
               const SizedBox(height: 6),
               detailsAction(
+              context,
                 danger: true,
                 icon: Icons.delete_outline,
                 busy: _busy,
@@ -2078,13 +2049,11 @@ class _StorageSectionState extends State<_StorageSection> {
           final list = snap.data;
           if (list == null) {
             return Text(l.syncLooking,
-                style:
-                    TextStyle(fontSize: 12, color: context.surfaces.textSecondary));
+                style: OnoteType.small.quiet(context));
           }
           if (list.isEmpty) {
             return Text(l.syncNoLeftovers,
-                style:
-                    TextStyle(fontSize: 12, color: context.surfaces.textSecondary));
+                style: OnoteType.small.quiet(context));
           }
           final safe = list.where((o) => o.safeToDelete).toList();
           return Column(
@@ -2093,21 +2062,20 @@ class _StorageSectionState extends State<_StorageSection> {
               Text(
                   '${l.syncLeftovers(list.length)}  ·  '
                   '${_bytes(list.fold<int>(0, (a, o) => a + o.bytes))}',
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               for (final o in list.take(8))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Row(children: [
                     Icon(o.isLog ? Icons.history : Icons.description_outlined,
-                        size: 16, color: context.surfaces.textSecondary),
+                        size: OnoteIcon.sm, color: context.surfaces.textSecondary),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text('${p.basename(o.path)}  ·  ${_bytes(o.bytes)}'
                           '${o.safeToDelete ? '' : '  ·  ${l.syncSharedFolder}'}',
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11)),
+                          style: OnoteType.caption),
                     ),
                   ]),
                 ),
@@ -2118,12 +2086,12 @@ class _StorageSectionState extends State<_StorageSection> {
               // device never owned.
               Text(
                 l.syncLeftoversCaveat,
-                style: TextStyle(
-                    fontSize: 11, height: 1.35, color: context.surfaces.textSecondary),
+                style: OnoteType.caption.quiet(context),
               ),
               if (safe.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 detailsAction(
+              context,
                   danger: true,
                   icon: Icons.delete_outline,
                   busy: _busy,
@@ -2153,7 +2121,8 @@ class _StorageSectionState extends State<_StorageSection> {
 /// styling there was mixed). Outlined, an icon and words; a spinner in place
 /// of the icon while [busy], and pressing does nothing then. [danger] for the
 /// ones that delete.
-Widget detailsAction({
+Widget detailsAction(
+  BuildContext context, {
   Key? key,
   required IconData icon,
   required String label,
@@ -2165,15 +2134,12 @@ Widget detailsAction({
   final button = OutlinedButton.icon(
       key: key,
       style: danger
-          ? OutlinedButton.styleFrom(foregroundColor: OnoteColors.danger)
+          ? OutlinedButton.styleFrom(foregroundColor: context.surfaces.danger)
           : null,
       onPressed: busy ? null : onPressed,
       icon: busy
-          ? const SizedBox(
-              width: 13,
-              height: 13,
-              child: CircularProgressIndicator(strokeWidth: 2))
-          : Icon(icon, size: 16),
+          ? const WorkingRing(size: 14)
+          : Icon(icon, size: OnoteIcon.sm),
       label: Text(label),
     );
   return tooltip == null ? button : Tooltip(message: tooltip, child: button);
@@ -2183,11 +2149,7 @@ Widget detailsAction({
 /// notebook's details.
 Widget detailsHeading(BuildContext context, String text) => Text(
     text.toUpperCase(),
-    style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: .4,
-        color: context.surfaces.textSecondary));
+    style: OnoteType.overline.quiet(context));
 
 IconData _iconFor(CloudKind k) => switch (k) {
       CloudKind.googleDrive => Icons.add_to_drive,
@@ -2371,22 +2333,20 @@ class _GitSectionState extends State<_GitSection> {
         const SizedBox(height: 4),
         Text(
           available == false ? l.syncGitMissing : l.syncGitIntro,
-          style: TextStyle(
-              fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
+          style: OnoteType.small.quiet(context),
         ),
         const SizedBox(height: 8),
         SwitchListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          title: Text(l.syncGitSwitch, style: const TextStyle(fontSize: 13)),
+          title: Text(l.syncGitSwitch, style: OnoteType.ui),
           subtitle: app.gitStatus == null
               ? null
               : Text(app.gitStatus!,
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: app.gitFailed
-                          ? OnoteColors.danger
-                          : context.surfaces.textSecondary)),
+                  style: OnoteType.caption.copyWith(
+                          color: app.gitFailed
+                              ? context.surfaces.danger
+                              : context.surfaces.textSecondary)),
           value: app.gitEnabled,
           onChanged: available == false || app.gitBusy
               ? null
@@ -2413,8 +2373,7 @@ class _GitSectionState extends State<_GitSection> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(l.syncGitOrExisting,
-                    style: TextStyle(
-                        fontSize: 11, color: context.surfaces.textSecondary)),
+                    style: OnoteType.caption.quiet(context)),
               ),
               Expanded(child: Divider(color: context.surfaces.border)),
             ]),
@@ -2422,7 +2381,7 @@ class _GitSectionState extends State<_GitSection> {
           const SizedBox(height: 4),
           TextField(
             controller: _remote,
-            style: const TextStyle(fontSize: 12),
+            style: OnoteType.small,
             decoration: InputDecoration(
               isDense: true,
               labelText: l.syncGitRemoteLabel,
@@ -2447,18 +2406,19 @@ class _GitSectionState extends State<_GitSection> {
             const SizedBox(height: 10),
             Row(children: [
               Icon(Icons.key_outlined,
-                  size: 15, color: context.surfaces.textSecondary),
+                  size: OnoteIcon.sm, color: context.surfaces.textSecondary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   app.gitSshKey == null
                       ? l.syncGitUsualKey
                       : p.basename(app.gitSshKey!),
-                  style: const TextStyle(fontSize: 12),
+                  style: OnoteType.small,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               detailsAction(
+              context,
                 icon: Icons.file_open_outlined,
                 onPressed: _pickSshKey,
                 label: app.gitSshKey == null
@@ -2467,7 +2427,7 @@ class _GitSectionState extends State<_GitSection> {
               ),
               if (app.gitSshKey != null)
                 IconButton(
-                  icon: const Icon(Icons.close, size: 15),
+                  icon: const Icon(Icons.close, size: OnoteIcon.sm),
                   visualDensity: VisualDensity.compact,
                   tooltip: l.syncGitUsualKeyBack,
                   onPressed: () {
@@ -2478,14 +2438,12 @@ class _GitSectionState extends State<_GitSection> {
             ]),
             Text(
               l.syncGitKeyNote,
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: context.surfaces.textSecondary),
+              style: OnoteType.caption.quiet(context),
             ),
           ],
           const SizedBox(height: 8),
           detailsAction(
+              context,
             icon: Icons.sync,
             busy: app.gitBusy,
             label: app.gitBusy ? l.syncGitSyncing : l.syncGitSyncNow,
@@ -2498,10 +2456,7 @@ class _GitSectionState extends State<_GitSection> {
             const SizedBox(height: 4),
             Text(
               l.syncGitNoPassword,
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: context.surfaces.textSecondary),
+              style: OnoteType.caption.quiet(context),
             ),
           ],
         ],
@@ -2556,7 +2511,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
   final TextEditingController _token = TextEditingController();
 
   /// Private unless the user says otherwise. These are somebody's notes, and a
-  /// public repository of a student's coursework created by a default nobody
+  /// public repository of a person's coursework created by a default nobody
   /// read is not a mistake to make on their behalf.
   bool _private = true;
   bool _busy = false;
@@ -2600,7 +2555,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
     final l = L.of(context);
     // **Only move on if the browser actually opened.** The result was
     // discarded, so a machine with no registered browser flipped straight to
-    // "paste your token here" — asking for something the student had never
+    // "paste your token here" — asking for something the person had never
     // been shown how to get.
     final messenger = ScaffoldMessenger.maybeOf(context);
     final opened = await PlatformOpen.url(GitHubApi.tokenPage);
@@ -2643,43 +2598,35 @@ class _GitHubPublishState extends State<_GitHubPublish> {
       children: [
         if (publish) ...[
           Row(children: [
-            const Icon(Icons.cloud_upload_outlined, size: 16),
+            const Icon(Icons.cloud_upload_outlined, size: OnoteIcon.sm),
             const SizedBox(width: 6),
             Expanded(
               child: Text(l.syncGhTitle,
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
             ),
             if (connected)
               Text(app.githubLogin!,
-                  style: TextStyle(
-                      fontSize: 11, color: context.surfaces.textSecondary)),
+                  style: OnoteType.caption.quiet(context)),
           ]),
           const SizedBox(height: 8),
         ],
         if (publish && !connected && !_pasting)
           Text(
             l.syncGhIntro,
-            style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
         if (publish && !connected && !_pasting) ...[
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _openTokenPage,
-            icon: const Icon(Icons.open_in_new, size: 15),
-            label: Text(l.syncGhConnect, style: const TextStyle(fontSize: 12)),
+            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+            label: Text(l.syncGhConnect, style: OnoteType.small),
           ),
         ],
         if (!publish && connected && !_pasting) ...[
           Text(
             l.syncGitSignedIn(app.githubLogin ?? ''),
-            style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
           const SizedBox(height: 4),
         ],
@@ -2689,6 +2636,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             // the old one.
             if (!connected || app.githubRejected)
               detailsAction(
+              context,
                 icon: Icons.open_in_new,
                 label: l.syncGhConnect,
                 onPressed: _openTokenPage,
@@ -2702,10 +2650,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
         if (_pasting) ...[
           Text(
             l.syncGhPasteSteps,
-            style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -2714,7 +2659,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             // Obscured because a token is a password in every way that
             // matters, and this dialog gets opened while screen sharing.
             obscureText: true,
-            style: const TextStyle(fontSize: 12),
+            style: OnoteType.small,
             decoration: InputDecoration(
               isDense: true,
               labelText: l.syncGhPasteLabel,
@@ -2727,18 +2672,18 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             FilledButton(
               onPressed: _busy ? null : _connect,
               child: Text(_busy ? l.syncGhChecking : l.syncGhConnectButton,
-                  style: const TextStyle(fontSize: 12)),
+                  style: OnoteType.small),
             ),
             TextButton(
               onPressed: _busy ? null : () => setState(() => _pasting = false),
-              child: Text(l.commonCancel, style: const TextStyle(fontSize: 12)),
+              child: Text(l.commonCancel, style: OnoteType.small),
             ),
           ]),
         ],
         if (publish && connected && !_pasting) ...[
           TextField(
             controller: _name,
-            style: const TextStyle(fontSize: 12),
+            style: OnoteType.small,
             decoration: InputDecoration(
               isDense: true,
               labelText: l.syncGhRepoName,
@@ -2751,40 +2696,35 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _private,
             onChanged: _busy ? null : (v) => setState(() => _private = v ?? true),
-            title: Text(l.syncGhPrivate, style: const TextStyle(fontSize: 12)),
+            title: Text(l.syncGhPrivate, style: OnoteType.small),
             subtitle: Text(
               _private ? l.syncGhPrivateYes : l.syncGhPublicWarn,
-              style: TextStyle(
-                  fontSize: 11,
-                  color: _private
-                      ? context.surfaces.textSecondary
-                      : OnoteColors.danger),
+              style: OnoteType.caption.copyWith(
+                      color: _private
+                          ? context.surfaces.textSecondary
+                          : context.surfaces.danger),
             ),
           ),
           Row(children: [
             FilledButton.icon(
               onPressed: _busy || app.gitBusy ? null : _create,
               icon: _busy || app.gitBusy
-                  ? const SizedBox(
-                      width: 13,
-                      height: 13,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.add, size: 15),
+                  ? const WorkingRing(size: 14)
+                  : const Icon(Icons.add, size: OnoteIcon.sm),
               label: Text(_busy || app.gitBusy ? l.syncWorking : l.syncGhCreate,
-                  style: const TextStyle(fontSize: 12)),
+                  style: OnoteType.small),
             ),
             const Spacer(),
             TextButton(
               onPressed: _busy ? null : _signOut,
-              child: Text(l.syncGhSignOut, style: const TextStyle(fontSize: 12)),
+              child: Text(l.syncGhSignOut, style: OnoteType.small),
             ),
           ]),
         ],
         if (_error != null) ...[
           const SizedBox(height: 6),
           Text(_error!,
-              style: const TextStyle(
-                  fontSize: 11, height: 1.4, color: OnoteColors.danger)),
+              style: OnoteType.caption.danger(context)),
         ],
       ],
     );
@@ -2793,7 +2733,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: context.surfaces.chrome2,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: OnoteRadius.mdAll,
         border: Border.all(color: context.surfaces.border),
       ),
       child: body,
@@ -2855,7 +2795,7 @@ class _ComputerNameFieldState extends State<ComputerNameField> {
         children: [
           TextField(
             controller: _c,
-            style: const TextStyle(fontSize: 13),
+            style: OnoteType.ui,
             decoration: InputDecoration(
               isDense: true,
               labelText: L.of(context).syncNameLabel,
@@ -2866,14 +2806,12 @@ class _ComputerNameFieldState extends State<ComputerNameField> {
           const SizedBox(height: 4),
           Text(
             L.of(context).syncNameNote,
-            style: TextStyle(
-                fontSize: 11, height: 1.35, color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
           if (_problem != null) ...[
             const SizedBox(height: 4),
             Text(_problem!,
-                style:
-                    const TextStyle(fontSize: 11, color: OnoteColors.danger)),
+                style: OnoteType.caption.danger(context)),
           ],
         ],
       );
@@ -2924,7 +2862,7 @@ class _NameHeadingState extends State<_NameHeading> {
     final app = widget.app;
     final id = widget.notebook.id;
     final hidden = app.isNotebookHidden(id);
-    const style = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
+    const style = OnoteType.headline;
     return Row(children: [
       Expanded(
         child: _editing
@@ -2959,7 +2897,7 @@ class _NameHeadingState extends State<_NameHeading> {
         tooltip: hidden ? l.nbdShow : l.nbdHide,
         isSelected: hidden,
         icon: Icon(hidden ? Icons.visibility_off_outlined
-            : Icons.visibility_outlined, size: 18),
+            : Icons.visibility_outlined, size: OnoteIcon.md),
         onPressed: () => app.setNotebookHidden(id, !hidden),
       ),
     ]);
@@ -2984,7 +2922,7 @@ class _ColourSwatches extends StatelessWidget {
         IconTap(
           icon: h.token == current ? Icons.check_circle : Icons.circle,
           label: l.nbdColour(colourName(l, h.token)),
-          size: 22,
+          size: OnoteIcon.touch,
           width: 32,
           height: 32,
           color: sectionColorIn(context, h.token),
@@ -3033,7 +2971,7 @@ class PullChangesSetting extends StatelessWidget {
                   // awaits `setAutoSync` itself.
                   onChanged: (v) => unawaited(app.setAutoSync(v)),
                   title:
-                      Text(l.syncAutoPull, style: const TextStyle(fontSize: 13)),
+                      Text(l.syncAutoPull, style: OnoteType.ui),
                 ),
               ),
               // **Say whether it is actually working.** Reported twice: a
@@ -3044,10 +2982,10 @@ class PullChangesSetting extends StatelessWidget {
                     app.watchingForChanges
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
-                    size: 14,
+                    size: OnoteIcon.sm,
                     color: app.watchingForChanges
-                        ? OnoteColors.success
-                        : OnoteColors.danger),
+                        ? context.surfaces.success
+                        : context.surfaces.danger),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -3057,10 +2995,7 @@ class PullChangesSetting extends StatelessWidget {
                             ? l.syncNoChanges
                             : l.syncLastChangeSeen(
                                 timeAgo(l, app.lastForeignSignalAt!)),
-                    style: TextStyle(
-                        fontSize: 11,
-                        height: 1.35,
-                        color: context.surfaces.textSecondary),
+                    style: OnoteType.caption.quiet(context),
                   ),
                 ),
               ]),

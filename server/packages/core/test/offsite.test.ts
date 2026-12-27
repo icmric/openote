@@ -6,62 +6,14 @@ import { TestServer, TEST_SECRETS } from '@openote/testkit';
 import { showRecoveryCode } from '../src/index.js';
 import { signV4 } from '../src/offsite/sigv4.js';
 import { addressProblem } from '../src/offsite/target.js';
+import { Place } from './places.js';
 import { j } from './fixtures.js';
 
 const DAY = 86_400_000;
 
-/** A place that keeps what it is given, like S3 (path style, SigV4 header required) or WebDAV (basic auth). */
-class Place {
-  readonly files = new Map<string, Uint8Array>();
-  readonly dirs = new Set<string>(['']);
-  calls: string[] = [];
-  down = false;
-  /** Set to answer every call this way instead. */
-  always: (() => Promise<Response>) | null = null;
-  constructor(readonly kind: 's3' | 'webdav', readonly user = 'AKIA', readonly secret = 'shh') {}
-  fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
-    if (this.down) throw new Error('down');
-    if (this.always) return this.always();
-    const u = new URL(url);
-    const method = init.method ?? 'GET';
-    const h = new Headers(init.headers);
-    this.calls.push(`${method} ${u.pathname}${u.search}`);
-    if (this.kind === 's3') {
-      if (!/^AWS4-HMAC-SHA256 Credential=AKIA\//.test(h.get('authorization') ?? '')) return new Response('no', { status: 403 });
-      if (h.get('authorization')!.includes(this.secret)) throw new Error('the secret key is never sent');
-    } else if (h.get('authorization') !== `Basic ${btoa(`${this.user}:${this.secret}`)}`) return new Response('no', { status: 401 });
-    const path = decodeURIComponent(u.pathname).replace(/^\/+/, '');
-    if (method === 'PUT') {
-      this.files.set(path, new Uint8Array(await new Response(init.body as BodyInit).arrayBuffer()));
-      return new Response(null, { status: 201 });
-    }
-    if (method === 'DELETE') {
-      for (const k of [...this.files.keys()]) if (k === path || k.startsWith(`${path}/`)) this.files.delete(k);
-      return new Response(null, { status: 204 });
-    }
-    if (method === 'MKCOL') {
-      this.dirs.add(path);
-      return new Response(null, { status: this.dirs.has(path) ? 201 : 405 });
-    }
-    if (method === 'GET' && u.searchParams.get('list-type') === '2') {
-      const prefix = u.searchParams.get('prefix') ?? '';
-      const bucket = path;
-      const keys = [...this.files.keys()].filter((k) => k.startsWith(`${bucket}/`)).map((k) => k.slice(bucket.length + 1)).filter((k) => k.startsWith(prefix));
-      return new Response(`<ListBucketResult>${keys.map((k) => `<Contents><Key>${k}</Key></Contents>`).join('')}</ListBucketResult>`, { status: 200 });
-    }
-    if (method === 'PROPFIND') {
-      const dir = path.replace(/\/$/, '');
-      const kids = new Set<string>();
-      for (const k of this.files.keys()) if (k.startsWith(`${dir}/`)) kids.add(k.slice(dir.length + 1).split('/')[0]! + (k.slice(dir.length + 1).includes('/') ? '/' : ''));
-      const hrefs = [`/${dir}/`, ...[...kids].map((k) => `/${dir}/${k}`)];
-      return new Response(`<d:multistatus xmlns:d="DAV:">${hrefs.map((x) => `<d:response><d:href>${x}</d:href></d:response>`).join('')}</d:multistatus>`, { status: 207 });
-    }
-    return new Response('?', { status: 400 });
-  };
-}
-
-async function server(place: Place) {
+async function server(place: Place, more: Partial<TestServer> = {}) {
   const s = new TestServer();
+  Object.assign(s, more);
   s.offsiteFetch = place.fetch;
   const { admin, recoveryCode } = await s.setUp('Eric', 'Eric notebooks', 'personal');
   const nb = crypto.randomUUID();
@@ -72,13 +24,14 @@ async function server(place: Place) {
 const s3 = { kind: 's3', url: 'https://s3.example.com', bucket: 'backups', region: 'us-east-1', path: 'openote', user: 'AKIA', secret: 'shh', confirm: 'Eric notebooks' };
 const dav = { kind: 'webdav', url: 'https://dav.example.com/remote.php/dav/files/eric', path: 'openote', user: 'AKIA', secret: 'shh', confirm: 'Eric notebooks' };
 
-async function runAll(s: TestServer, admin: Awaited<ReturnType<typeof server>>['admin']) {
-  for (let i = 0; i < 60; i++) {
-    s.clock.advance(3000);
+/** Runs a copy to its end, tidying and all; `step` of the clock is long enough for a try after a failure. */
+async function runAll(s: TestServer, admin: Awaited<ReturnType<typeof server>>['admin'], step = 3000) {
+  for (let i = 0; i < 400; i++) {
+    s.clock.advance(step);
     await s.runAlarms();
     await admin.signIn();
     const st = (await j(await admin.req('GET', '/api/v1/org/offsite'))).body;
-    if (!st.running) return st;
+    if (!st.running && !s.sqlOf('org', 'org').one<{ tidy: number }>('SELECT tidy FROM copy_place')?.tidy) return st;
   }
   throw new Error('never finished');
 }
@@ -167,7 +120,7 @@ describe.each([['s3', s3], ['webdav', dav]] as const)('a copy on %s', (kind, cfg
       await admin.req('POST', '/api/v1/org/offsite/now');
       await runAll(s, admin);
     }
-    const sets = new Set([...place.files.keys()].map((k) => /openote-archive-\d{8}-\d{6}/.exec(k)?.[0]).filter(Boolean));
+    const sets = new Set([...place.files.keys()].map((k) => /openote-archive-\d{8}-\d{6}-[0-9a-f]{6}/.exec(k)?.[0]).filter(Boolean));
     expect(sets.size).toBe(2);
     expect([...place.files.keys()].some((k) => k.endsWith('keep-me.jpg'))).toBe(true);
     expect([...place.files.keys()].some((k) => k.endsWith('readme.txt'))).toBe(true);
@@ -178,14 +131,238 @@ describe.each([['s3', s3], ['webdav', dav]] as const)('a copy on %s', (kind, cfg
     const { s, admin } = await server(place);
     expect((await admin.req('PUT', '/api/v1/org/offsite', cfg)).status).toBe(201);
     place.down = true;
-    const st = await runAll(s, admin);
-    expect(st.last).toMatchObject({ ok: false, error: 'unreachable' });
-    place.down = false;
-    await runAll(s, admin);
-    s.clock.advance(3 * 3_600_000);
+    s.clock.advance(3000);
     await s.runAlarms();
     await admin.signIn();
-    expect((await j(await admin.req('GET', '/api/v1/org/offsite'))).body.last).toMatchObject({ ok: true });
+    expect((await j(await admin.req('GET', '/api/v1/org/offsite'))).body).toMatchObject({ running: true, waiting: true });
+    const st = await runAll(s, admin, 10 * 60_000);
+    expect(st.last).toMatchObject({ ok: false, error: 'unreachable' });
+    place.down = false;
+    s.clock.advance(3 * 3_600_000);
+    expect((await runAll(s, admin)).last).toMatchObject({ ok: true });
+  });
+});
+
+describe.each([['s3', s3], ['webdav', dav]] as const)('trouble on the way, on %s', (kind, cfg) => {
+  const sets = (place: Place) => [...new Set([...place.files.keys()].map((k) => /openote-archive-[^/]+/.exec(k)?.[0]).filter((x): x is string => !!x))].sort();
+
+  it('a break in the middle picks up where it was, and the copy is whole', async () => {
+    const place = new Place(kind);
+    const { s, admin, nb } = await server(place, { outgoing: { calls: 40, pages: 2 } });
+    for (let i = 2; i < 6; i++) await admin.push(nb, new TextEncoder().encode(`${JSON.stringify({ i, pad: 'x'.repeat(400_000) })}\n`), { firstSeq: i });
+    await admin.req('PUT', '/api/v1/org/offsite', cfg);
+    // Every third file is refused once, and once the answer is lost though the file got there.
+    let n = 0;
+    place.before = (method) => {
+      if (method !== 'PUT') return null;
+      n++;
+      return n % 3 === 0 ? 'fail' : n % 5 === 0 ? 'lose' : null;
+    };
+    const st = await runAll(s, admin, 20 * 60_000);
+    expect(st.last.ok).toBe(true);
+    const files = place.names().filter((k) => k.endsWith('.jsonl'));
+    expect(files).toHaveLength(st.last.pages);
+    expect(sets(place)).toHaveLength(1);
+    const fresh = new TestServer();
+    const key = s.sqlOf('org', 'org').one<{ archive_key: string }>('SELECT archive_key FROM copy_place')!.archive_key;
+    for (const p of files) {
+      const r = await fresh.fetch('/api/v1/org/archive/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: TEST_SECRETS.SETUP_TOKEN, key, line: JSON.parse(new TextDecoder().decode(place.read(p)!)) }) });
+      expect(r.status).toBe(200);
+    }
+    expect(fresh.sqlOf('notebook', nb).one<{ n: number }>('SELECT COUNT(*) AS n FROM batch')!.n).toBe(5);
+  });
+
+  it('stays inside what the host may call out, however many old copies there are', async () => {
+    const place = new Place(kind);
+    const { s, admin, nb } = await server(place, { outgoing: { calls: 40, pages: 4 } });
+    for (let i = 2; i < 30; i++) await admin.push(nb, new TextEncoder().encode(`${JSON.stringify({ i, pad: 'x'.repeat(300_000) })}\n`), { firstSeq: i });
+    await admin.req('PUT', '/api/v1/org/offsite', { ...cfg, keep: 1 });
+    let most = 0;
+    const alarm = s.runAlarms.bind(s);
+    s.runAlarms = async () => {
+      const before = place.calls.length;
+      await alarm();
+      most = Math.max(most, place.calls.length - before);
+    };
+    for (let i = 0; i < 3; i++) {
+      expect((await runAll(s, admin)).last.ok).toBe(true);
+      s.clock.advance(DAY);
+    }
+    await runAll(s, admin);
+    expect(most).toBeLessThanOrEqual(40);
+    expect(sets(place)).toHaveLength(1);
+  }, 60_000);
+
+  it('trouble tidying never spoils a good copy, and nothing finished goes before its replacement is there', async () => {
+    const place = new Place(kind);
+    const { s, admin } = await server(place);
+    await admin.req('PUT', '/api/v1/org/offsite', { ...cfg, keep: 1 });
+    await runAll(s, admin);
+    const [first] = sets(place);
+    s.clock.advance(DAY);
+    place.before = (method) => (method === 'DELETE' ? 'fail' : null);
+    expect((await runAll(s, admin, 70 * 60_000)).last.ok).toBe(true);
+    expect(sets(place)).toHaveLength(2);
+    // A copy that never gets finished takes nothing away.
+    s.clock.advance(DAY);
+    place.before = (method, path) => (method === 'PUT' && path.endsWith('/DONE') ? 'fail' : null);
+    expect((await runAll(s, admin, 70 * 60_000)).last.ok).toBe(false);
+    const left = sets(place).filter((x) => [...place.files.keys()].some((k) => k.endsWith(`${x}/DONE`)));
+    expect(left).toHaveLength(1);
+    expect(left[0]).not.toBe(first);
+    expect(sets(place)).toHaveLength(1); // the half-made one is gone too
+  });
+
+  it('two servers can share one place', async () => {
+    const place = new Place(kind);
+    const one = await server(place);
+    const two = await server(place);
+    await one.admin.req('PUT', '/api/v1/org/offsite', { ...cfg, keep: 1 });
+    await two.admin.req('PUT', '/api/v1/org/offsite', { ...cfg, keep: 1 });
+    for (let i = 0; i < 2; i++) {
+      await runAll(one.s, one.admin);
+      await runAll(two.s, two.admin);
+      one.s.clock.advance(DAY);
+      two.s.clock.advance(DAY);
+    }
+    expect(sets(place)).toHaveLength(2);
+  });
+
+  it('a change of place while a copy is running leaves the new one alone', async () => {
+    const place = new Place(kind);
+    const { s, admin } = await server(place, { outgoing: { calls: 40, pages: 1 } });
+    await admin.req('PUT', '/api/v1/org/offsite', cfg);
+    s.clock.advance(3000);
+    await s.runAlarms();
+    s.clock.advance(1000);
+    await admin.signIn();
+    expect((await admin.req('PUT', '/api/v1/org/offsite', { ...cfg, path: 'elsewhere' })).status).toBe(201);
+    expect((await runAll(s, admin)).last.ok).toBe(true);
+    const files = place.names().filter((k) => k.includes('elsewhere/') && k.endsWith('.jsonl')).map((k) => k.slice(-12));
+    expect(files[0]).toBe('000001.jsonl');
+  });
+});
+
+describe('Google Drive and OneDrive', () => {
+  const apps = { google: { id: 'gid', secret: 'gsecret' }, microsoft: { id: 'mid' } };
+  const start = async (kind: 'google' | 'microsoft', keep = 7) => {
+    const place = new Place(kind);
+    const x = await server(place, { driveApps: apps, outgoing: { calls: 40, pages: 4 } });
+    const begun = await j(await x.admin.req('POST', '/api/v1/org/offsite/sign-in', { kind, keep, key: 'ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2', confirm: 'Eric notebooks' }));
+    expect(begun, JSON.stringify(begun)).toMatchObject({ status: 201, body: { state: 'waiting', code: 'WXYZ-1234' } });
+    const look = async () => {
+      x.s.clock.advance(6000);
+      return (await j(await x.admin.req('GET', '/api/v1/org/offsite/sign-in'))).body;
+    };
+    return { ...x, place, look };
+  };
+
+  it('are offered only where the server is registered', async () => {
+    const place = new Place('google');
+    const { admin } = await server(place);
+    expect((await j(await admin.req('GET', '/api/v1/org/offsite'))).body.kinds).toEqual(['s3', 'webdav']);
+    expect((await admin.req('POST', '/api/v1/org/offsite/sign-in', { kind: 'google', confirm: 'Eric notebooks' })).status).toBe(400);
+  });
+
+  it.each(['google', 'microsoft'] as const)('%s: sign in by code, copy daily, keep the newest, and restore from it', async (kind) => {
+    const { s, admin, place, look } = await start(kind, 2);
+    expect((await look()).state).toBe('waiting');
+    place.approved = true;
+    expect(await look()).toEqual({ state: 'done' });
+    expect(place.names()).toEqual([]); // the test file is gone
+    for (let i = 0; i < 4; i++) {
+      const st = await runAll(s, admin);
+      expect(st).toMatchObject({ kind, last: { ok: true } });
+      expect(JSON.stringify(st)).not.toMatch(/refresh|access-|ABCD/);
+      s.clock.advance(DAY);
+    }
+    const names = place.names();
+    const sets = [...new Set(names.map((n) => n.split('/').at(-2)))];
+    expect(sets).toHaveLength(2);
+    const files = names.filter((n) => n.includes(sets[1]!) && n.endsWith('.jsonl'));
+    const fresh = new TestServer();
+    for (const p of files) {
+      const r = await fresh.fetch('/api/v1/org/archive/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: TEST_SECRETS.SETUP_TOKEN, key: 'ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2', line: JSON.parse(new TextDecoder().decode(place.read(p)!)) }) });
+      expect(r.status).toBe(200);
+    }
+    expect((await j(await fresh.fetch('/.well-known/openote'))).body.state).toBe('active');
+  });
+
+  it.each(['google', 'microsoft'] as const)('%s: a lost answer leaves one of each file', async (kind) => {
+    const { s, admin, place, look } = await start(kind);
+    place.approved = true;
+    await look();
+    let n = 0;
+    place.before = (method, path) => ((method === 'PUT' || path.startsWith('upload/')) && ++n % 2 === 0 ? 'lose' : null);
+    const st = await runAll(s, admin, 20 * 60_000);
+    expect(st.last.ok).toBe(true);
+    const names = place.names();
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toHaveLength(st.last.pages + 1);
+  });
+
+  it.each(['google', 'microsoft'] as const)('%s: taken back, full, declined and expired are each told', async (kind) => {
+    const { s, admin, place, look } = await start(kind);
+    place.approved = true;
+    await look();
+    place.full = true;
+    expect((await runAll(s, admin, 20 * 60_000)).last).toMatchObject({ ok: false, error: 'full' });
+    place.full = false;
+    place.revoked = true;
+    s.clock.advance(DAY);
+    expect((await runAll(s, admin)).last).toMatchObject({ ok: false, error: 'signin' });
+    place.revoked = false;
+    place.approved = false;
+    s.clock.advance(1);
+    const again = { kind, confirm: 'Eric notebooks' };
+    await admin.signIn();
+    expect((await admin.req('POST', '/api/v1/org/offsite/sign-in', again)).status).toBe(201);
+    place.declined = true;
+    expect((await look()).state).toBe('declined');
+    place.declined = false;
+    s.clock.advance(1);
+    expect((await admin.req('POST', '/api/v1/org/offsite/sign-in', again)).status).toBe(201);
+    s.clock.advance(3_600_000);
+    await admin.signIn();
+    expect((await look()).state).toBe('expired');
+    // The place set up before is still there.
+    expect((await j(await admin.req('GET', '/api/v1/org/offsite'))).body.configured).toBe(true);
+  });
+
+  it('Google: a person who unticks the permission has not signed in', async () => {
+    const { place, look } = await start('google');
+    place.approved = true;
+    place.unticked = true;
+    expect((await look()).state).toBe('declined');
+  });
+
+  it('the folder put in the bin is made again', async () => {
+    const { s, admin, place, look } = await start('google');
+    place.approved = true;
+    await look();
+    await runAll(s, admin);
+    place.binAll();
+    s.clock.advance(DAY);
+    expect((await runAll(s, admin)).last.ok).toBe(true);
+    expect(place.names().some((n) => n.endsWith('DONE'))).toBe(true);
+  });
+
+  it('a new admin asks first, and can then sign in', async () => {
+    const place = new Place('google');
+    const { s, admin } = await server(place, { driveApps: apps });
+    const sql = s.sqlOf('org', 'org');
+    const me = sql.one<{ id: string }>("SELECT id FROM person WHERE role = 'admin'")!.id;
+    const code = await j(await admin.req('POST', `/api/v1/org/people/${me}/sign-in-code`, {}));
+    void code;
+    sql.run("INSERT INTO person (id, name, status, role, created_at, updated_at) SELECT 'p2', 'Old', 'active', 'admin', created_at, updated_at FROM person WHERE id = ?", me);
+    sql.run('UPDATE person SET admin_since = ?, trusted = 0 WHERE id = ?', s.clock.now(), me);
+    const ask = () => (s.clock.advance(1), admin.req('POST', '/api/v1/org/offsite/sign-in', { kind: 'google', confirm: 'Eric notebooks' }).then(j));
+    const asked = await ask();
+    expect(asked).toMatchObject({ status: 202, body: { state: 'open' } });
+    expect(place.calls).toEqual([]);
+    expect(await j(await admin.req('PUT', '/api/v1/org/offsite', s3))).toMatchObject({ status: 202, body: { state: 'open' } });
+    sql.run("UPDATE admin_request SET state = 'done', decided_at = ? WHERE id = ?", s.clock.now(), asked.body.request);
+    expect(await ask()).toMatchObject({ status: 201, body: { state: 'waiting' } });
   });
 });
 

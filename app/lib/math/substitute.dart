@@ -6,7 +6,7 @@
 /// about what counted as one equation, right down to the error messages —
 /// and one fatal consequence, which is that a `GraphSource` is a CURVE. A
 /// curve is a function of one variable by definition, so everything a
-/// student actually wants to substitute into was refused:
+/// person actually wants to substitute into was refused:
 ///
 /// ```
 /// F=m*a            -> unknown "m"
@@ -139,7 +139,7 @@ class SubstituteAnswer {
   final String? resultName;
 }
 
-/// **What a substitute block's `content` says the student typed.**
+/// **What a substitute block's `content` says the person typed.**
 ///
 /// Reads both spellings. `values` is a map keyed by variable name, written
 /// from v1.0.2; `value` was a single string, because a substitute block could
@@ -148,7 +148,7 @@ class SubstituteAnswer {
 /// have been.
 ///
 /// Read-only, on purpose: nothing rewrites `value` into `values` behind the
-/// student's back. Opening a notebook is not editing it, and leaving the old
+/// person's back. Opening a notebook is not editing it, and leaving the old
 /// key alone means a v1.0.1 build opening the same notebook still shows the
 /// number — the same two-spelling rule the `.blob` migration follows. The map
 /// is written the moment a field is touched, which is also the moment the old
@@ -200,7 +200,7 @@ Map<String, String> storedValues(
   );
 }
 
-/// Work [source] out from what the student has typed so far.
+/// Work [source] out from what the person has typed so far.
 ///
 /// [typed] is keyed by variable name, and each value is run through
 /// [evaluateLinear] rather than `double.parse` — so `2+3`, `pi` and `1/2`
@@ -223,7 +223,7 @@ SubstituteAnswer answerFor(SubstituteSource source, Map<String, String> typed) {
     final v = evaluateLinear(text);
     if (!v.isOk) {
       // The bad field is named, because with several of them "not a number"
-      // on its own leaves the student hunting for which one.
+      // on its own leaves the person hunting for which one.
       return SubstituteAnswer(
           missing: const [],
           resultName: source.resultName,

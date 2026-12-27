@@ -123,7 +123,7 @@ void main() {
       );
     });
     expect(
-        find.text('Finish bringing it in from OneNote first'), findsOneWidget);
+        find.text('Finish importing it from OneNote first'), findsOneWidget);
     final row = tester
         .widget<CheckboxListTile>(find.byKey(ValueKey('merge-from-$chem')));
     expect(row.onChanged, isNull);

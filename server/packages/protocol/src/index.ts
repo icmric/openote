@@ -15,6 +15,7 @@ export function validate(schema: SchemaFile, def: string, value: unknown): strin
   return (fn.errors ?? []).map((e) => `${e.instancePath || '/'} ${e.message ?? 'invalid'}`);
 }
 
+/** Whether a value fits a definition in the schemas. */
 export function isValid(schema: SchemaFile, def: string, value: unknown): boolean {
   return validate(schema, def, value).length === 0;
 }

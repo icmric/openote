@@ -11,8 +11,10 @@ import 'dart:math' as math;
 
 import '../core/pen_buttons.dart';
 import '../ink/ink_storage.dart';
+import '../ink/sketch.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import 'ink_shapes.dart';
 
 /// **Which pen buttons mean "erase".**
 ///
@@ -77,7 +79,7 @@ bool penGestureErases({
 ///
 /// Separated from what it MEANS because the two answers have different
 /// owners: this one is about the hardware and the platform, and the meaning
-/// is the student's setting. It also matters that it is one function rather
+/// is the person's setting. It also matters that it is one function rather
 /// than two: on Linux the barrel arrives through here (GTK reports a pen as
 /// `GDK_SOURCE_PEN` and passes the real button number through), while on
 /// Windows it arrives through `PenButtons` from the runner — and both have to
@@ -160,6 +162,27 @@ Stroke strokeRun(Stroke s, int from, int to) => Stroke(
       t: _cut(s.t, from, to),
       strokeStart: s.strokeStart,
     );
+
+/// [drawn] as the neat [shape], with the pen it was drawn with: its colour,
+/// size and strength, and the weight the hand gave it, evened out.
+Stroke strokeInShape(Stroke drawn, SketchShape shape) {
+  final at = densify(shape.outline);
+  final press = drawn.p.isEmpty
+      ? .5
+      : drawn.p.reduce((a, b) => a + b) / drawn.p.length;
+  return Stroke(
+    tool: drawn.tool,
+    colorHex: drawn.colorHex,
+    size: drawn.size,
+    opacity: drawn.opacity,
+    x: [for (final o in at) o.dx],
+    y: [for (final o in at) o.dy],
+    p: List.filled(at.length, press),
+    t: List.filled(at.length, 0),
+    strokeStart: drawn.strokeStart,
+    fields: drawn.fields,
+  );
+}
 
 List<T> _cut<T>(List<T> channel, int from, int to) =>
     to <= channel.length ? channel.sublist(from, to) : <T>[];

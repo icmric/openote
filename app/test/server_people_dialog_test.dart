@@ -36,7 +36,7 @@ void main() {
         },
       '/api/v1/org/requests' => {
           'items': [
-            {'id': 'r1', 'scope': 'staff', 'name': 'Lou'},
+            {'id': 'r1', 'scope': 'staff', 'name': 'Lou', 'platform': 'windows'},
             {'id': 'r2', 'scope': 'notebook', 'name': 'Not here'},
           ]
         },
@@ -116,7 +116,7 @@ void main() {
     final l = await open(t);
     expect(find.text('Lou'), findsOneWidget);
     expect(find.text('Not here'), findsNothing);
-    expect(find.text(l.serverAskedStaff), findsOneWidget);
+    expect(find.text('${l.serverAskedStaff} · ${l.deviceWindows}'), findsOneWidget);
     expect(find.text('Sam'), findsOneWidget);
     // Your own role is shown, not offered.
     expect(find.byType(DropdownButton<String>), findsNWidgets(2));

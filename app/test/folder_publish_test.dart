@@ -8,7 +8,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +15,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
-import 'package:openote/store/notebook_writer.dart' show sha256Hex;
+import 'package:openote/core/bytes.dart' show sha256Hex;
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/folder_publish.dart';
 

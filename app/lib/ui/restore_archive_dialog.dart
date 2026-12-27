@@ -12,12 +12,13 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../store/fs.dart' as fsx;
 import '../l10n/l10n.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show ServerSetup;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'code_from_file.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 
@@ -45,17 +46,32 @@ class RestoreArchiveDialog extends StatefulWidget {
 
 class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   final _key = TextEditingController();
+
   /// One archive file, or the numbered page files an off-server copy leaves
-  /// (docs/server/05 §8c), taken in the order of their names.
+  /// (docs/server/05 §8c).
   List<XFile> _files = const [];
   bool _busy = false;
   String? _error;
+  double? _progress;
   String? _done;
 
   @override
   void dispose() {
     _key.dispose();
     super.dispose();
+  }
+
+  Future<void> _openKey() async {
+    final code = await openCodeFile();
+    if (code == null || !mounted) return;
+    setState(() {
+      if (code.isEmpty) {
+        _error = L.of(context).serverCodeFileNone;
+      } else {
+        _error = null;
+        _key.text = code;
+      }
+    });
   }
 
   Future<void> _choose() async {
@@ -81,10 +97,18 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _progress = null;
     });
     try {
+      final pages = await archivePages([for (final f in _files) fsx.File(f.path)]);
+      if (pages.isEmpty) throw ServerProblem('bad_request');
       final name = await restoreArchive(
-          files: [for (final f in _files) File(f.path)],
+          files: pages,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+          nameNow: () async =>
+              '${(await widget.setup.client.discover())['name'] ?? ''}',
           send: (line) => widget.setup.client
               .archiveImport(code: widget.code, key: key, line: line));
       if (mounted) setState(() => _done = name);
@@ -101,56 +125,60 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final done = _done;
     return AlertDialog(
       title: Text(l.serverRestoreTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: done != null
-              ? [Text(l.serverRestoreDone(done), style: prose)]
-              : [
-                  Text(l.serverRestoreBody, style: prose),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    OutlinedButton(
-                        onPressed: _busy ? null : _choose,
-                        child: Text(l.serverRestoreChoose)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(_files.map((f) => f.name).join(', '),
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13)),
-                    ),
-                  ]),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _key,
-                    enabled: !_busy,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    style: OnoteType.mono.copyWith(fontSize: 13),
-                    decoration: InputDecoration(
-                        isDense: true, labelText: l.serverRestoreKey),
-                    onChanged: (_) => setState(() {}),
+        error: _error,
+        children: done != null
+            ? [Text(l.serverRestoreDone(done), style: prose)]
+            : [
+                Text(l.serverRestoreBody, style: prose),
+                const SizedBox(height: 16),
+                Row(children: [
+                  OutlinedButton(
+                      onPressed: _busy ? null : _choose,
+                      child: Text(l.serverRestoreChoose)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(_files.map((f) => f.name).join(', '),
+                        overflow: TextOverflow.ellipsis,
+                        style: OnoteType.ui),
                   ),
-                  if (_busy) ...[
-                    const SizedBox(height: 12),
-                    Text(l.serverRestoreWorking, style: prose),
-                  ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: OnoteColors.danger)),
-                  ],
+                ]),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _key,
+                  enabled: !_busy,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  style: OnoteType.mono.copyWith(fontSize: 13),
+                  decoration: InputDecoration(
+                      isDense: true, labelText: l.serverRestoreKey),
+                  onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                      onPressed: _busy ? null : _openKey,
+                      child: Text(l.serverCodeOpenFile)),
+                ),
+                if (_busy) ...[
+                  const SizedBox(height: 12),
+                  Text(l.serverRestoreWorking, style: prose),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: OnoteRadius.smAll,
+                    child: LinearProgressIndicator(
+                        value: _progress,
+                        minHeight: 4,
+                        backgroundColor: s.border,
+                        color: Theme.of(context).colorScheme.primary),
+                  ),
                 ],
-        ),
+              ],
       ),
       actions: done != null
           ? [

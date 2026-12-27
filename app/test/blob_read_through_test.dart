@@ -34,7 +34,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:openote/ink/ink_codec.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
-import 'package:openote/store/notebook_writer.dart' show sha256Hex;
+import 'package:openote/core/bytes.dart' show sha256Hex;
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/op_log.dart';
 

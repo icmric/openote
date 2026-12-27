@@ -21,6 +21,7 @@ interface Compiled<C, W> extends Route<C, W> {
   names: string[];
 }
 
+/** Finds the route for a method and a path; `:name` in a path matches one part. */
 export class Router<C, W = unknown> {
   private readonly routes: Compiled<C, W>[];
   constructor(

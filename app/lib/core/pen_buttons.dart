@@ -93,7 +93,7 @@ abstract final class PenButton {
   /// `PEN_FLAG_INVERTED` while the pen hovers. Windows models "eraser" as the
   /// pen being turned round, because that is what an eraser is on a pencil.
   /// So this bit is not a curiosity — it is the system telling us what the
-  /// student chose, in the only vocabulary Windows has.
+  /// person chose, in the only vocabulary Windows has.
   static const int inverted = 2;
 
   /// The tail, which the digitiser reports as an eraser in its own right.
@@ -182,7 +182,7 @@ abstract final class PenButtons {
   ///
   /// **Only the barrel asks this.** A button the driver calls the eraser
   /// arrives as [PenButton.inverted] and erases, full stop: that is the
-  /// system-level meaning the student chose and there is nothing for a
+  /// system-level meaning the person chose and there is nothing for a
   /// setting to add to it. The owner: *"Id ideally like them to be what they
   /// are defined at a system level to be."*
   ///
@@ -203,7 +203,7 @@ abstract final class PenButtons {
   /// With Windows Ink off, a vendor driver synthesises the mouse itself and a
   /// barrel press arrives as a real right-click — so the runner reports the
   /// button AND Flutter delivers a context-menu gesture at the same place. One
-  /// of the two has to give, and it is the menu, because the student has said
+  /// of the two has to give, and it is the menu, because the person has said
   /// what that button is for.
   ///
   /// Unless they said "nothing", in which case the menu is the most useful
@@ -221,7 +221,7 @@ abstract final class PenButtons {
 /// What a press of the pen's side button does.
 ///
 /// Settable because the OS mapping is not readable: Windows hands over "a
-/// barrel button is down" and nothing about what the student told their pen
+/// barrel button is down" and nothing about what the person told their pen
 /// driver it was for. The default is the eraser, which is what the button did
 /// before this was a choice and what OneNote does with it.
 enum PenButtonAction {

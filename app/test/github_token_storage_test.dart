@@ -155,7 +155,8 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final home = app.notebookId!;
     // A workspace exactly as a pre-0.8 build left it: token in the file.
-    repo.setSetting('github', {'token': 'ghp_legacy_secret_9', 'login': 'icmric'});
+    repo.setSetting(
+        'github', {'token': 'ghp_legacy_secret_9', 'login': 'icmric'});
     await repo.flushWorkspace();
     expect(registryText(), contains('ghp_legacy_secret_9'),
         reason: 'the legacy shape really is on disk before the load');
@@ -206,21 +207,45 @@ void main() {
     });
   });
 
+  group('the real macOS keychain', () {
+    // The macOS half was never run. A CI machine's keychain may refuse
+    // without anyone to answer a prompt, so a refusal is reported and the
+    // test passes: what it must never do is throw, hang, or keep a copy
+    // anywhere else. When the keychain does answer, the round trip is exact.
+    test('round-trips when the keychain answers, and never throws', () async {
+      if (!Platform.isMacOS) return markTestSkipped('macOS only');
+      const key = 'selftest';
+      addTearDown(() => SecretStore.debugPlatformDelete(key));
+      final wrote = await SecretStore.debugPlatformWrite(key, 'first ✓ utf8')
+          .timeout(const Duration(seconds: 30), onTimeout: () => false);
+      if (!wrote) {
+        expect(SecretStore.debugPlatformRead(key), isNull);
+        printOnFailure('the keychain refused on this machine');
+        return;
+      }
+      expect(SecretStore.debugPlatformRead(key), 'first ✓ utf8');
+      expect(await SecretStore.debugPlatformWrite(key, 'second'), isTrue);
+      expect(SecretStore.debugPlatformRead(key), 'second');
+      expect(SecretStore.debugPlatformDelete(key), isTrue);
+      expect(SecretStore.debugPlatformRead(key), isNull);
+    });
+  });
+
   group('the real Linux secret store', () {
     // The Linux half carried the same honesty note as the macOS one — "not
     // verified by running it" — and it is the half most likely to meet the
     // case it promises to handle, because `secret-tool` (libsecret-tools) is
     // NOT installed by default on a minimal desktop. Both branches are
     // asserted; which one runs depends on the machine, and each says which.
-    test('round-trips where libsecret is installed, and refuses where it is not',
+    test(
+        'round-trips where libsecret is installed, and refuses where it is not',
         () async {
       if (!Platform.isLinux) return markTestSkipped('Linux only');
       const key = 'selftest';
       addTearDown(() => SecretStore.debugPlatformDelete(key));
 
-      final haveTool = Process.runSync('sh', ['-c', 'command -v secret-tool'])
-              .exitCode ==
-          0;
+      final haveTool =
+          Process.runSync('sh', ['-c', 'command -v secret-tool']).exitCode == 0;
       if (!haveTool) {
         // The promise this file's doc comment makes: no plaintext fallback of
         // any kind, no exception, and a plain `false` so `connectGitHub` can
@@ -241,7 +266,8 @@ void main() {
       expect(await SecretStore.debugPlatformWrite(key, 'first ✓ utf8'), isTrue);
       expect(SecretStore.debugPlatformRead(key), 'first ✓ utf8');
       expect(await SecretStore.debugPlatformWrite(key, 'second'), isTrue,
-          reason: 'secret-tool store replaces a value with the same attributes');
+          reason:
+              'secret-tool store replaces a value with the same attributes');
       expect(SecretStore.debugPlatformRead(key), 'second');
       expect(SecretStore.debugPlatformDelete(key), isTrue);
       expect(SecretStore.debugPlatformRead(key), isNull);

@@ -57,6 +57,7 @@ MUST NOT send more.
 | JSON request body | 256 KiB |
 | Frame header (§6.1) | 16 KiB |
 | Frame body (one batch) | 1 MiB |
+| Live message (binary; one frame) / text | the frame limits above / 256 KiB; more closes with 1009 |
 | Ops in one batch | 10,000 |
 | A batch's bytes after decompression (checked by clients) | 64 MiB |
 | Any string field not otherwise limited | 1,024 characters |

@@ -42,19 +42,19 @@ class LZh extends L {
   String get barClickIntoTextBox => '请先点进文本框';
 
   @override
-  String get barDueDateChange => '修改截止日期';
+  String get barDueDateChange => '修改到期日';
 
   @override
-  String get barDueDateClear => '清除截止日期';
+  String get barDueDateClear => '清除到期日';
 
   @override
   String get barDueDatePickerConfirm => '设定';
 
   @override
-  String get barDueDatePickerTitle => '截止日期';
+  String get barDueDatePickerTitle => '到期日';
 
   @override
-  String get barDueDateSet => '截止日期';
+  String get barDueDateSet => '到期日';
 
   @override
   String get barEquationBadge => '公式';
@@ -138,14 +138,6 @@ class LZh extends L {
   String get barPageOverview => '页面总览';
 
   @override
-  String barPenSize(String size) {
-    return '笔迹粗细 $size';
-  }
-
-  @override
-  String get barPenSizeExact => '精确大小';
-
-  @override
   String get barPlanner => '日程';
 
   @override
@@ -188,7 +180,7 @@ class LZh extends L {
   String get barStrikethrough => '删除线';
 
   @override
-  String get barStudy => '复习';
+  String get barStudy => '回顾';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -204,8 +196,8 @@ class LZh extends L {
   String get barStudyEmpty => '把一行标记为“问题”或“定义”即可制作记忆卡';
 
   @override
-  String barStudyExamCountdown(String when) {
-    return ' · 考试 $when';
+  String barStudyDeadlineCountdown(String when) {
+    return ' · 截止 $when';
   }
 
   @override
@@ -454,7 +446,7 @@ class LZh extends L {
   String get insertFlashcardItem => '记忆卡';
 
   @override
-  String get insertGroupBringIn => '引入';
+  String get insertGroupImport => '导入';
 
   @override
   String get insertGroupLinkUp => '链接';
@@ -486,7 +478,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已导入 $count 张幻灯片',
+      other: '已导入 $count 页',
     );
     return '$_temp0$where。可以用笔在上面书写，也可以搜索其中的文字。';
   }
@@ -495,7 +487,7 @@ class LZh extends L {
   String get insertPdfOntoThisPage => '到本页';
 
   @override
-  String get insertPdfPerSlide => '每张幻灯片一页';
+  String get insertPdfPerPage => '每页单独一页';
 
   @override
   String get insertPdfPrintout => '作为讲义放在本页';
@@ -531,7 +523,7 @@ class LZh extends L {
   String get insertVideo => '视频';
 
   @override
-  String get insertVideoTip => '课堂录像，或任意网页链接';
+  String get insertVideoTip => '录像，或任意网页链接';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -665,7 +657,7 @@ class LZh extends L {
   String get reviewNotInDictionary => '不在词典中';
 
   @override
-  String get reviewRemove => '删除';
+  String get reviewRemove => '移除';
 
   @override
   String get reviewAllClear => '没有需要检查的内容。';
@@ -715,7 +707,7 @@ class LZh extends L {
   String get navMenuCopyLink => '复制链接';
 
   @override
-  String get navMenuDuplicate => '复制';
+  String get navMenuDuplicate => '制作副本';
 
   @override
   String get navMenuMakeSubpage => '设为子页面';
@@ -742,7 +734,7 @@ class LZh extends L {
   String get navMenuPrintSection => '打印分区';
 
   @override
-  String get navMenuRemoveExam => '移除考试日期';
+  String get navMenuRemoveDeadline => '移除截止日期';
 
   @override
   String get navMenuRemoveFavourite => '取消收藏';
@@ -754,7 +746,7 @@ class LZh extends L {
   String get navMenuRename => '重命名';
 
   @override
-  String get navMenuSetExam => '设置考试日期';
+  String get navMenuSetDeadline => '设置截止日期';
 
   @override
   String get navMenuSortAZ => '按名称排序';
@@ -858,7 +850,7 @@ class LZh extends L {
 
   @override
   String nbDeleteEverywhereTitle(String title) {
-    return '到处删除“$title”？';
+    return '在所有位置删除“$title”？';
   }
 
   @override
@@ -870,14 +862,10 @@ class LZh extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'OneNote 导入需要 Rust 内核 — 请编译 onote_core.dll（见 rust/onote_core/INTEGRATION.md）。';
-
-  @override
   String get nbCreate => '创建';
 
   @override
-  String get nbDuplicate => '复制';
+  String get nbDuplicate => '制作副本';
 
   @override
   String nbDuplicateGroup(int copies, String title, String size) {
@@ -1163,7 +1151,7 @@ class LZh extends L {
   String get oneNoteCloudSigningIn => '正在等待浏览器…';
 
   @override
-  String get oneNoteCloudTitle => '从 OneNote 导入笔记本';
+  String get oneNoteCloudTitle => '从 OneNote 导入';
 
   @override
   String get oneNoteFileBody => '无需登录。请先在 Windows 版 OneNote 中导出笔记本或分区。';
@@ -1447,7 +1435,7 @@ class LZh extends L {
   }
 
   @override
-  String get shellTagsHint => '标记一行，方便再次找到、复习或设置截止日期。';
+  String get shellTagsHint => '标记一行，方便再次找到、复习或设置到期日。';
 
   @override
   String get shellUnlock => '解锁';
@@ -1858,7 +1846,7 @@ class LZh extends L {
   String get alertsIntro => 'Openote 可以在事件开始前提醒你。选择要提醒的类型。它会根据事件名称判断类型。';
 
   @override
-  String get alertsPreset => '上课前 10 分钟提醒我';
+  String get alertsPreset => '日程开始前 10 分钟提醒我';
 
   @override
   String get alertsAllOff => '全部关闭';
@@ -2228,13 +2216,13 @@ class LZh extends L {
   String get studyExportAnki => '导出到 Anki';
 
   @override
-  String get studySetExam => '设置考试日期';
+  String get studySetDeadline => '设置截止日期';
 
   @override
-  String get studyChangeExam => '修改考试日期';
+  String get studyChangeDeadline => '修改截止日期';
 
   @override
-  String get studyRemoveExam => '移除考试日期';
+  String get studyRemoveDeadline => '移除截止日期';
 
   @override
   String get studyForgetSchedule => '重置复习计划';
@@ -2263,7 +2251,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyReview => '复习';
+  String get studyReview => '回顾';
 
   @override
   String get studyAllCaughtUp => '全部完成。';
@@ -2280,21 +2268,21 @@ class LZh extends L {
   String get studyPracticeNote => '练习不会改变你的复习计划。';
 
   @override
-  String get studyThisSection => '学习这个分区';
+  String get studyThisSection => '回顾这个分区';
 
   @override
-  String studyExamWhen(String when) {
-    return '考试 $when';
+  String studyDeadlineWhen(String when) {
+    return '截止 $when';
   }
 
   @override
   String get studyKeepSchedule => '这些记忆卡保持原有的复习计划。';
 
   @override
-  String get studyExamGoodLuck => '所有记忆卡都看过了。祝你好运。';
+  String get studyDeadlineGoodLuck => '所有记忆卡都看过了。祝你好运。';
 
   @override
-  String studyExamUnseenToday(int count) {
+  String studyDeadlineUnseenToday(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -2305,7 +2293,7 @@ class LZh extends L {
 
   @override
   String studyAllSeen(String count) {
-    return '$count 张都看过了。继续复习。';
+    return '$count 张都看过了。继续加油。';
   }
 
   @override
@@ -2314,7 +2302,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyExamToday => '今天考试';
+  String get studyDeadlineToday => '今天截止';
 
   @override
   String get studySeen => '已看过';
@@ -2325,7 +2313,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyAddExam => '添加考试日期';
+  String get studyAddDeadline => '添加截止日期';
 
   @override
   String studyReviewedToday(int count) {
@@ -2342,7 +2330,7 @@ class LZh extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return '连续 $days 天。今天复习就能保持。';
+    return '连续 $days 天。今天回顾就能保持。';
   }
 
   @override
@@ -2352,7 +2340,7 @@ class LZh extends L {
 
   @override
   String studyActivityTip(String days) {
-    return '最近 $days 天复习的记忆卡';
+    return '最近 $days 天回顾的记忆卡';
   }
 
   @override
@@ -2378,7 +2366,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '复习了 $count 张记忆卡。',
+      other: '回顾了 $count 张记忆卡。',
     );
     return '$_temp0';
   }
@@ -2407,16 +2395,16 @@ class LZh extends L {
   }
 
   @override
-  String get studyExamTodayDot => '今天考试。';
+  String get studyDeadlineTodayDot => '今天截止。';
 
   @override
-  String studyUntilExam(String countdown) {
-    return '距离考试：$countdown。';
+  String studyUntilDeadline(String countdown) {
+    return '距离截止：$countdown。';
   }
 
   @override
-  String studyUntilExamUnseen(String countdown, String count) {
-    return '距离考试：$countdown · 还有 $count 张没看过。';
+  String studyUntilDeadlineUnseen(String countdown, String count) {
+    return '距离截止：$countdown · 还有 $count 张没看过。';
   }
 
   @override
@@ -2424,7 +2412,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '再复习这些',
+      other: '再回顾这些',
     );
     return '$_temp0';
   }
@@ -2472,21 +2460,21 @@ class LZh extends L {
   String get studyFillBlank => '填空';
 
   @override
-  String studyExamMenu(String when, String countdown) {
-    return '考试 $when · $countdown';
+  String studyDeadlineMenu(String when, String countdown) {
+    return '截止 $when · $countdown';
   }
 
   @override
-  String get examDateTitle => '考试日期';
+  String get deadlineTitle => '截止日期';
 
   @override
-  String examTitleFor(String section) {
-    return '考试：$section';
+  String deadlineTitleFor(String section) {
+    return '截止：$section';
   }
 
   @override
-  String examRemoved(String date) {
-    return '已移除考试日期（$date）。';
+  String deadlineRemoved(String date) {
+    return '已移除截止日期（$date）。';
   }
 
   @override
@@ -2618,7 +2606,7 @@ class LZh extends L {
   String get planEmptyHeadline => '还没有带日期的内容。';
 
   @override
-  String get planEmptyBody => '考试日期、截止日期、提醒和日历事件都显示在这里。';
+  String get planEmptyBody => '截止日期、提醒和日历事件都显示在这里。';
 
   @override
   String get planAddReminder => '添加提醒';
@@ -2633,10 +2621,10 @@ class LZh extends L {
   String get planMenuReminder => '提醒';
 
   @override
-  String get planMenuExam => '考试日期';
+  String get planMenuDeadline => '截止日期';
 
   @override
-  String get planMenuTask => '本页的截止日期';
+  String get planMenuTask => '本页的到期日';
 
   @override
   String get planSettings => '计划设置';
@@ -2690,13 +2678,13 @@ class LZh extends L {
   String get planTagFirst => '请先标记本页的一行。';
 
   @override
-  String get planWhichLine => '哪一行设置截止日期？';
+  String get planWhichLine => '哪一行设置到期日？';
 
   @override
   String get planEmptyLine => '空行';
 
   @override
-  String get planDueDate => '截止日期';
+  String get planDueDate => '到期日';
 
   @override
   String planReminderSet(String time, String when) {
@@ -2730,7 +2718,7 @@ class LZh extends L {
   String get planSnoozeHour => '1 小时';
 
   @override
-  String get planSnoozeEvening => '3 小时';
+  String get planSnooze3Hours => '3 小时';
 
   @override
   String get planSnoozeTomorrow => '明天';
@@ -2758,7 +2746,7 @@ class LZh extends L {
 
   @override
   String get planSubscribeBody =>
-      '粘贴你日历的私密地址，可来自课表、Google 日历、Outlook 或 Apple 日历。通常以 .ics 结尾。无需登录。';
+      '粘贴你日历的私密地址，可来自 Google 日历、Outlook、Apple 日历或其他日历。通常以 .ics 结尾。无需登录。';
 
   @override
   String get planReadOnlyNote => 'Openote 只读取你的日历，从不更改它。';
@@ -2927,9 +2915,6 @@ class LZh extends L {
 
   @override
   String get syncOpenFolder => '打开文件夹';
-
-  @override
-  String get syncGotIt => '知道了';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -3554,7 +3539,7 @@ class LZh extends L {
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return '无法复制笔记本。$reason';
+    return '无法制作笔记本的副本。$reason';
   }
 
   @override
@@ -3663,9 +3648,6 @@ class LZh extends L {
   String get nbmNewEmpty => '新建笔记本';
 
   @override
-  String get nbmImportFrom => '导入自';
-
-  @override
   String get nbmKeepLargest => '最大';
 
   @override
@@ -3744,9 +3726,6 @@ class LZh extends L {
 
   @override
   String get nbdTidyUp => '整理';
-
-  @override
-  String get nbdBackupsIntro => 'Openote 从不读取这些副本。';
 
   @override
   String get nbdServerHeading => '你自己的服务器';
@@ -4473,9 +4452,6 @@ class LZh extends L {
   String get colourHighlightTitle => '高亮颜色';
 
   @override
-  String get commonApply => '应用';
-
-  @override
   String get fontSearch => '搜索字体';
 
   @override
@@ -4736,7 +4712,7 @@ class LZh extends L {
 
   @override
   String canvasDuplicate(String keys) {
-    return '复制 ($keys)';
+    return '制作副本 ($keys)';
   }
 
   @override
@@ -5356,7 +5332,7 @@ class LZh extends L {
   String get kmCopyBoxes => '复制 / 剪切 / 粘贴框';
 
   @override
-  String get kmDuplicateBox => '复制此框';
+  String get kmDuplicateBox => '制作此框的副本';
 
   @override
   String get kmGroup => '组合 / 取消组合';
@@ -5682,7 +5658,7 @@ class LZh extends L {
   String get mediaLinkTitle => '添加视频或链接';
 
   @override
-  String get mediaLinkBody => '链接会在浏览器中打开。适用于 Panopto 或 YouTube 上的课程。';
+  String get mediaLinkBody => '链接会在浏览器中打开。适用于 YouTube 或其他网站上的视频。';
 
   @override
   String get mediaLinkNeedsHttp => '请使用以 http 或 https 开头的网址。';
@@ -6191,6 +6167,21 @@ class LZh extends L {
   String get drawShapes => '形状';
 
   @override
+  String get drawAutoShapes => '自动形状';
+
+  @override
+  String get drawAutoShapesTip => '绘制时自动把形状变规整。关闭时，在形状末尾停住即可。';
+
+  @override
+  String get menuMakeShapes => '转换为形状';
+
+  @override
+  String get settingsHoldForShape => '停住以变成规整形状';
+
+  @override
+  String get settingsHoldForShapeHint => '画一条线、一个方框或圆，并在末尾停住。';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
@@ -6387,7 +6378,7 @@ class LZh extends L {
   String get mergeTitle => '合并笔记本';
 
   @override
-  String get mergeBringIn => '要并入的';
+  String get mergeAction => '合并';
 
   @override
   String get mergeInto => '并入';
@@ -6725,10 +6716,10 @@ class LZh extends L {
   String get serverYourName => '你的名字';
 
   @override
-  String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加我的设备”。';
+  String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加设备”。';
 
   @override
-  String get serverStudentId => '学号';
+  String get serverMemberId => '成员编号';
 
   @override
   String get serverEmail => '电子邮箱';
@@ -6804,10 +6795,10 @@ class LZh extends L {
   String get serverErrClosed => '这个代码现在无法使用。请索取新的代码。';
 
   @override
-  String get serverErrMemberId => '这个学号看起来不对。请检查后重试。';
+  String get serverErrMemberId => '这个成员编号看起来不对。请检查后重试。';
 
   @override
-  String get serverErrTaken => '已有人用这个学号加入。请询问你的老师。';
+  String get serverErrTaken => '已有人用这个成员编号加入。请询问你团队的负责人。';
 
   @override
   String get serverErrAlready => '此设备已经加入。笔记本在侧边栏中。';
@@ -6935,9 +6926,6 @@ class LZh extends L {
   String get shareAskEach => '由你逐一放行';
 
   @override
-  String get shareOpen => '有代码的人都能进入';
-
-  @override
   String get shareMakeCode => '生成代码';
 
   @override
@@ -6948,9 +6936,6 @@ class LZh extends L {
 
   @override
   String get shareNewCodeTip => '生成新代码。旧代码将失效';
-
-  @override
-  String get shareMore => '更多';
 
   @override
   String shareCopyLinkText(String name, String link, String code) {
@@ -7050,22 +7035,16 @@ class LZh extends L {
   String get serverSetupAbout => '关于你的服务器';
 
   @override
-  String get serverKindJustMe => '仅我自己';
+  String get serverKindPersonal => '个人';
 
   @override
-  String get serverKindJustMeHint => '你自己的笔记本（在所有设备上），以及你与之共享的人';
+  String get serverKindPersonalHint => '你自己的笔记本（在所有设备上），以及你与之共享的人';
 
   @override
-  String get serverKindSchool => '学校';
+  String get serverKindOrganisation => '组织';
 
   @override
-  String get serverKindSchoolHint => '班级，以及其中的老师和学生';
-
-  @override
-  String get serverKindBusiness => '企业';
-
-  @override
-  String get serverKindBusinessHint => '团队及其成员';
+  String get serverKindOrganisationHint => '团队，以及其中的成员。学校、企业或社团';
 
   @override
   String get serverSetupAutoUpdate => '自动更新服务器';
@@ -7112,7 +7091,7 @@ class LZh extends L {
   }
 
   @override
-  String get serversAddDevice => '添加我的设备';
+  String get serversAddDevice => '添加设备';
 
   @override
   String get serversForget => '忘记';
@@ -7136,7 +7115,7 @@ class LZh extends L {
 
   @override
   String get addDeviceBody =>
-      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。';
+      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
 
   @override
   String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
@@ -7256,51 +7235,51 @@ class LZh extends L {
   String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
 
   @override
-  String get classMaterial => '课堂资料';
+  String get teamMaterial => '团队资料';
 
   @override
-  String get classMyWork => '我的作业';
+  String get teamMyWork => '我的作业';
 
   @override
-  String get classShared => '共享';
+  String get teamShared => '共享';
 
   @override
-  String get classStudents => '学生';
+  String get teamMembers => '成员';
 
   @override
-  String get classGroups => '小组';
+  String get teamGroups => '小组';
 
   @override
-  String get classFind => '查找';
+  String get teamFind => '查找';
 
   @override
-  String classWaitingFor(String name) {
+  String teamWaitingFor(String name) {
     return '等待$name';
   }
 
   @override
-  String get classWaiting => '等待加入';
+  String get teamWaiting => '等待加入';
 
   @override
-  String get classEnded => '已结束。你仍可以阅读。';
+  String get teamEnded => '已结束。你仍可以阅读。';
 
   @override
-  String get classViewOnly => '你可以查看，只有老师可以修改。';
+  String get teamViewOnly => '你可以查看，只有负责人可以修改。';
 
   @override
-  String get classMenu => '班级菜单';
+  String get teamMenu => '团队菜单';
 
   @override
-  String get classFoldAll => '全部折叠';
+  String get teamFoldAll => '全部折叠';
 
   @override
-  String get classPrevStudent => '上一位学生，同一页';
+  String get teamPrevMember => '上一位成员，同一页';
 
   @override
-  String get classNextStudent => '下一位学生，同一页';
+  String get teamNextMember => '下一位成员，同一页';
 
   @override
-  String classStudentOf(int n, int total) {
+  String teamMemberOf(int n, int total) {
     return '第$n位，共$total位';
   }
 
@@ -7368,6 +7347,12 @@ class LZh extends L {
 
   @override
   String get serverBackupsHeading => '备份';
+
+  @override
+  String get serverBackupsTitle => '服务器备份';
+
+  @override
+  String get serverBackupsTip => '保留服务器的副本，或恢复到某个副本';
 
   @override
   String serverBackupNightly(String time) {
@@ -7519,6 +7504,18 @@ class LZh extends L {
 
   @override
   String get serverBackupRestoreErrKey => '此备份密钥无法打开该备份。';
+
+  @override
+  String get serverBackupRunning => '正在备份…';
+
+  @override
+  String get serverBackupOpening => '正在打开要恢复的备份。准备好后服务器会重新启动…';
+
+  @override
+  String get serverBackupRestoreFailed => '上次恢复没有成功。服务器上没有任何改动。';
+
+  @override
+  String get serverBackupBad => '已损坏';
 
   @override
   String get serverBackupLocked => '已加密';
@@ -7758,6 +7755,65 @@ class LZh extends L {
   String get serverNoNotebooks => '还没有。';
 
   @override
+  String get serverRailAdmins => '管理员专用';
+
+  @override
+  String get serverPageSignIn => '登录';
+
+  @override
+  String get serverPageAccount => '账户';
+
+  @override
+  String get serverSearchNotebooks => '搜索笔记本';
+
+  @override
+  String get serverSearchNone => '没有匹配的笔记本。';
+
+  @override
+  String get serverAddMenu => '添加';
+
+  @override
+  String get serverAdvancedLead => '大多数服务器从不更改的设置。';
+
+  @override
+  String get serverDevicesMaxTitle => '每人可用的设备数';
+
+  @override
+  String get serverNewTeam => '新建团队';
+
+  @override
+  String get serverTeamNameHint => '团队名称';
+
+  @override
+  String serverTeamMade(String name) {
+    return '已创建“$name”';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint => '成员用它来申请加入';
+
+  @override
+  String get serverNewCollection => '新建合集';
+
+  @override
+  String get serverCollectionNameHint => '合集名称';
+
+  @override
+  String get serverMoveTo => '移到';
+
+  @override
+  String get serverNoCollection => '不在合集中';
+
+  @override
+  String get serverCollectionDelete => '删除合集';
+
+  @override
+  String get shareFoundBy => '可被发现于';
+
+  @override
+  String get shareFoundByAll => '所有人';
+
+  @override
   String get serverOnThisDevice => '在此设备上';
 
   @override
@@ -7793,12 +7849,6 @@ class LZh extends L {
   String get shareDiscoverableHint => '此服务器上的所有人都能看到并加入';
 
   @override
-  String get shareDiscoverOpen => '此服务器上的任何人都能进入';
-
-  @override
-  String get shareDiscoverTip => '更改加入方式';
-
-  @override
   String get serverSetupUpdatedTitle => '你的服务器已更新';
 
   @override
@@ -7821,12 +7871,6 @@ class LZh extends L {
 
   @override
   String get serverRoleAdmin => '管理员';
-
-  @override
-  String get serverRoleTeacher => '教师';
-
-  @override
-  String get serverRoleStudent => '学生';
 
   @override
   String get serverRoleLead => '负责人';
@@ -7855,11 +7899,6 @@ class LZh extends L {
   String get serverSignOut => '退出登录';
 
   @override
-  String serverSignOutTitle(String device) {
-    return '让“$device”退出登录？';
-  }
-
-  @override
   String get serverSignOutBody => '它将停止与此服务器同步，直到再次用代码加入。服务器上的内容不会被删除。';
 
   @override
@@ -7882,7 +7921,7 @@ class LZh extends L {
   String get serverAskedStaff => '申请以员工身份加入';
 
   @override
-  String get serverAskedClass => '申请加入班级或团队';
+  String get serverAskedTeam => '申请加入团队';
 
   @override
   String get serverStaffCode => '员工加入代码';
@@ -8036,7 +8075,7 @@ class LZh extends L {
   String get serverSignInTenant => 'Microsoft 目录';
 
   @override
-  String get serverSignInTenantHelp => '你的学校或企业的目录 ID 或域名';
+  String get serverSignInTenantHelp => '你的组织的目录 ID 或域名';
 
   @override
   String get serverSignInClientId => '客户端 ID';
@@ -8052,7 +8091,7 @@ class LZh extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      '用逗号分隔，例如 school.example。拥有其中之一的人可以登录并获得账户。';
+      '用逗号分隔，例如 example.org。拥有其中之一的人可以登录并获得账户。';
 
   @override
   String get serverSignInRequire => '新成员必须用此方式登录';
@@ -8100,7 +8139,7 @@ class LZh extends L {
   String get serverApprovalNotebookDelete => '删除笔记本';
 
   @override
-  String get serverApprovalSpaceArchive => '归档班级';
+  String get serverApprovalSpaceArchive => '归档团队';
 
   @override
   String get serverApprovalBackupRestore => '恢复备份';
@@ -8341,6 +8380,53 @@ class LZh extends L {
 
   @override
   String get cfForgetToken => '忘记已保存的令牌';
+
+  @override
+  String get cfSignIn => '使用 Cloudflare 登录';
+
+  @override
+  String get cfSignInBody => '在浏览器中登录 Cloudflare。Openote 会为你设置服务器，不会保存任何内容。';
+
+  @override
+  String get cfSignInOr => '或者改用 API 令牌';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare 的回复：$said';
+  }
+
+  @override
+  String get signInPageOpen => '打开 Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '此账户已在使用“$name”。未做任何更改。请试试 $suggestion。';
+  }
+
+  @override
+  String get addrTakenNoneFree => '此账户已在使用所有相近的地址。请换一个名称。';
+
+  @override
+  String get cfErrNotFoundHere => '该服务器不在此 Cloudflare 账户中。请登录设置它时使用的账户。';
+
+  @override
+  String get cfErrNoRightsSignIn => '你的 Cloudflare 登录不包含 Openote 需要的权限。未做任何更改。';
+
+  @override
+  String get cfErrSignInEnded => '你的 Cloudflare 登录已过期。请重新登录。';
+
+  @override
+  String get cfStepCheckSignIn => '已检查登录和账户';
+
+  @override
+  String get serverUpdatesSignIn => '要更新此服务器，请登录 Cloudflare。服务器和此设备上都不会保存任何内容。';
+
+  @override
+  String get serverUpdateSignInButton => '使用 Cloudflare 更新';
+
+  @override
+  String get cfTokenForgotten =>
+      'Openote 不再保存 Cloudflare 令牌。此设备上保存的令牌已被删除。你也可以在 Cloudflare 的“我的个人资料”和“API 令牌”中删除它。';
 
   @override
   String get navIconAndColour => '图标和颜色';
@@ -8819,13 +8905,13 @@ class LZh extends L {
   String get serverMailErrOld => '请先更新服务器。此版本无法发送邮件。';
 
   @override
-  String get insertDiagram => '图表';
+  String get insertDiagram => '图示';
 
   @override
-  String get diagramSearch => '搜索图表';
+  String get diagramSearch => '搜索图示';
 
   @override
-  String get diagramNoMatch => '没有匹配的图表。';
+  String get diagramNoMatch => '没有匹配的图示。';
 
   @override
   String get diagramGroupShapes => '形状和箭头';
@@ -8834,7 +8920,7 @@ class LZh extends L {
   String get diagramGroupComputing => '计算机';
 
   @override
-  String get diagramGroupScience => '科学';
+  String get diagramGroupScience => '科学与数学';
 
   @override
   String get diagramMindMap => '思维导图';
@@ -9048,6 +9134,69 @@ class LZh extends L {
   String get diagramNotRead => '此 Mermaid 文本中有无法读取的内容。';
 
   @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint => '服务器只能访问它自己放在那里的副本';
+
+  @override
+  String get serverOffsiteSignIn => '登录';
+
+  @override
+  String get serverOffsiteSignInAgain => '重新登录';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return '在任意设备上打开 $site，输入此代码。';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => '打开页面';
+
+  @override
+  String get serverOffsiteWaiting => '正在等待登录…';
+
+  @override
+  String get serverOffsiteErrDeclined => '登录没有完成，请重试。';
+
+  @override
+  String get serverOffsiteErrFull => '那里没有空间存放副本了。请腾出空间后再复制。';
+
+  @override
+  String get serverOffsiteErrSignIn => '服务器在那里的登录已失效，没有在复制。';
+
+  @override
+  String get serverOffsiteTrying => '复制中断了，会自动继续。';
+
+  @override
+  String get serverRollbackRunning => '正在恢复，可能需要几分钟。';
+
+  @override
+  String get serverRollbackBack => '此后移除的成员和设备会重新获得访问权限，请在恢复后检查。';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who 将服务器恢复到了较早的时间';
+  }
+
+  @override
+  String get serverActRollbackFailed => '恢复到较早的时间没有成功';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who 更改了服务器的复制位置';
+  }
+
+  @override
+  String get serverActOffsiteFailed => '一次复制到别处没有成功';
+
+  @override
+  String get serverApprovalOffsiteOff => '停止复制到别处';
+
+  @override
   String get flowLineThick => '粗线';
 
   @override
@@ -9070,4 +9219,1389 @@ class LZh extends L {
 
   @override
   String get kmFlowJoin => '与已有形状连接';
+
+  @override
+  String get flowMakeCards => '制作记忆卡';
+
+  @override
+  String get flowNoCards => '移除记忆卡';
+
+  @override
+  String get diagramGroupPlans => '计划';
+
+  @override
+  String get diagramGroupComparing => '比较';
+
+  @override
+  String get diagramProcess => '流程泳道';
+
+  @override
+  String get diagramProcessWords => '泳道图, 业务流程, 分工, BPMN';
+
+  @override
+  String get diagramTimeline => '时间线';
+
+  @override
+  String get diagramTimelineWords => '历史, 事件, 日期, 年表';
+
+  @override
+  String get chartGantt => '甘特图';
+
+  @override
+  String get chartGanttWords => '项目计划, 进度, 任务, 截止日期';
+
+  @override
+  String get diagramCriticalPath => '关键路径';
+
+  @override
+  String get diagramCriticalPathWords => 'CPM, PERT, 网络计划, 依赖, 最长路径';
+
+  @override
+  String get diagramJourney => '旅程图';
+
+  @override
+  String get diagramJourneyWords => '用户旅程, 客户体验, 心情, 感受';
+
+  @override
+  String get diagramVenn => '韦恩图';
+
+  @override
+  String get diagramVennWords => '集合, 重叠, 圆, 共同点, 并集, 交集';
+
+  @override
+  String get diagramQuadrant => '四象限';
+
+  @override
+  String get diagramQuadrantWords => '矩阵, 紧急重要, 优先级, 投入产出';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords => '优势, 劣势, 机会, 威胁, 分析';
+
+  @override
+  String get swotStrengths => '优势';
+
+  @override
+  String get swotWeaknesses => '劣势';
+
+  @override
+  String get swotOpportunities => '机会';
+
+  @override
+  String get swotThreats => '威胁';
+
+  @override
+  String get diagramFishbone => '鱼骨图';
+
+  @override
+  String get diagramFishboneWords => '石川图, 因果图, 根本原因, 问题';
+
+  @override
+  String get diagramSequence => '时序图';
+
+  @override
+  String get diagramSequenceWords => 'UML, 消息, 生命线, 协议, 调用';
+
+  @override
+  String get diagramSystem => '系统';
+
+  @override
+  String get diagramSystemWords => '架构图, C4, 组件, 服务, 云';
+
+  @override
+  String get diagramLogicGates => '逻辑门';
+
+  @override
+  String get diagramLogicGatesWords => '与门, 或门, 非门, 数字电路, 布尔';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => '分支, 提交, 合并, 版本控制';
+
+  @override
+  String get diagramCircuit => '电路';
+
+  @override
+  String get diagramCircuitWords => '电阻, 电池, 灯泡, 开关, 物理';
+
+  @override
+  String get diagramForces => '受力图';
+
+  @override
+  String get diagramForcesWords => '隔离体图, 物理, 重力, 摩擦, 矢量';
+
+  @override
+  String get diagramRays => '光路图';
+
+  @override
+  String get diagramRaysWords => '光, 透镜, 光学, 焦点, 成像, 物理';
+
+  @override
+  String get diagramEnergyLevels => '能级图';
+
+  @override
+  String get diagramEnergyLevelsWords => '电子, 原子, 光子, 发射, 光谱, 化学';
+
+  @override
+  String get diagramPedigree => '系谱图';
+
+  @override
+  String get diagramPedigreeWords => '遗传, 性状, 生物, 世代';
+
+  @override
+  String get diagramPunnett => '庞氏表';
+
+  @override
+  String get diagramPunnettWords => '棋盘法, 等位基因, 杂交, 显性, 隐性, 生物';
+
+  @override
+  String get diagramNumberLine => '数轴';
+
+  @override
+  String get diagramNumberLineWords => '数学, 不等式, 区间, 整数';
+
+  @override
+  String get flowRun => '运行';
+
+  @override
+  String get flowRunOn => '运行到最后';
+
+  @override
+  String get flowCodeToPage => '添加到页面';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name 还没有值';
+  }
+
+  @override
+  String get flowCantWork => '无法计算';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 步后仍在运行';
+  }
+
+  @override
+  String get serverCodeOpenFile => '打开已保存的文件';
+
+  @override
+  String get serverCodeFileNone => '该文件中没有代码。';
+
+  @override
+  String get serverBackupKeyFile => 'Openote 备份密钥';
+
+  @override
+  String get deviceBrowser => '浏览器';
+
+  @override
+  String get barPenThinner => '更细';
+
+  @override
+  String get barPenThicker => '更粗';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return '或者，在你的账户关联后，在那里选择“$signIn”，不必输入代码。';
+  }
+
+  @override
+  String get deviceMineOther => '你的另一台设备';
+
+  @override
+  String viewerAskTitle(String what) {
+    return '申请查看“$what”';
+  }
+
+  @override
+  String get viewerYourName => '你的名字';
+
+  @override
+  String viewerAsk(String owner) {
+    return '询问 $owner';
+  }
+
+  @override
+  String get viewerAskOwner => '所有者';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return '正在等待 $owner';
+  }
+
+  @override
+  String get viewerWaitingBody => '已通知所有者。获准后，此页面会自动打开笔记本。';
+
+  @override
+  String get viewerDeclined => '你没有获准进入。';
+
+  @override
+  String get viewerClosed => '此链接无法在网页上打开。请询问所有者，或在 Openote 中打开。';
+
+  @override
+  String get viewerOffline => '无法连接到服务器。请检查网络后重试。';
+
+  @override
+  String get viewerTryAgain => '重试';
+
+  @override
+  String get shareWebTitle => '也可在网页浏览器中打开';
+
+  @override
+  String get shareWebOn => '获准的人可以在浏览器中阅读，但不能修改。';
+
+  @override
+  String get shareWebOff => '已关闭。只有 Openote 应用能打开。';
+
+  @override
+  String get viewerRemember => '记住此浏览器';
+
+  @override
+  String get viewerRememberHint => '在共用的电脑上请不要勾选。';
+
+  @override
+  String get viewerNothing => '目前没有为你在网页上开放任何内容。请询问所有者。';
+
+  @override
+  String get viewerSignInTitle => '登录以阅读你的笔记本';
+
+  @override
+  String get serverDevicesSelfAdd => '允许成员添加自己的设备';
+
+  @override
+  String get serverDevicesSelfAddHint => '关闭后，只有管理员能让某人在新设备上登录。';
+
+  @override
+  String get serverTogetherTitle => '成员如何协作？';
+
+  @override
+  String get serverApart => '各自独立';
+
+  @override
+  String get serverApartHint => '成员只看到自己的作品，负责人可看到所有人的';
+
+  @override
+  String get serverTogether => '共同协作';
+
+  @override
+  String get serverTogetherHint => '成员可以看到彼此的作品，并可分享链接';
+
+  @override
+  String get addrErrBad => '请使用字母、数字和连字符，各部分之间用点分隔。最多四个部分。';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare 的免费证书只覆盖域名前的一个部分，例如 notes.example.com。更多部分需要 Cloudflare 的付费证书。请只用一个部分，或先设置该证书。';
+
+  @override
+  String get addrNoDomains => '要使用你自己的域名，请用“打开 Cloudflare”重新创建令牌，让它能看到你的域名。';
+
+  @override
+  String addrTakenTry(String address) {
+    return '此账户中已有内容使用该地址。没有更改任何内容。请试试 $address。';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '此账户中的 $address 已经是一个 Openote 服务器。可以更新它，或返回选择其他地址。';
+  }
+
+  @override
+  String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。';
+
+  @override
+  String get addDeviceOnlyYours => '仅用于你自己的设备。切勿念给或发给任何人。';
+
+  @override
+  String get addDeviceWaiting => '正在等待设备';
+
+  @override
+  String get addDeviceGone => '该代码已失效。它已过期，或被输错三次。';
+
+  @override
+  String get addDeviceIsYours => '这是你的设备吗？';
+
+  @override
+  String addDeviceActs(String server) {
+    return '它将在“$server”上以你的身份操作。';
+  }
+
+  @override
+  String addDeviceActsAdmin(String server) {
+    return '它将在“$server”上以你的身份操作，包括管理员权限。';
+  }
+
+  @override
+  String get addDeviceAsked => '有人向你要过代码吗？请选择“不是我的”。';
+
+  @override
+  String get addDeviceMine => '是我的';
+
+  @override
+  String get addDeviceNotMine => '不是我的';
+
+  @override
+  String addDeviceDone(String device) {
+    return '“$device”已是你的设备';
+  }
+
+  @override
+  String addDeviceDoneBody(String server) {
+    return '你在“$server”上的笔记本正在传到该设备。';
+  }
+
+  @override
+  String get addDeviceOthers => '将它添加到你的其他服务器';
+
+  @override
+  String get addDeviceOffered => '在该设备上打开 Openote 后即会加入';
+
+  @override
+  String joinAreYou(String name) {
+    return '你是 $name 吗？';
+  }
+
+  @override
+  String joinPersonsDevice(String name) {
+    return '$name 的设备';
+  }
+
+  @override
+  String joinActsAs(String name, String server) {
+    return '此设备将在“$server”上以 $name 的身份操作，并拥有 $name 在那里的所有笔记本。';
+  }
+
+  @override
+  String get joinSomeoneElses => '想要别人的笔记本？请对方共享给你。';
+
+  @override
+  String joinIAm(String name) {
+    return '我是 $name';
+  }
+
+  @override
+  String joinWaitTitle(String device) {
+    return '等待“$device”';
+  }
+
+  @override
+  String joinWaitBody(String device) {
+    return '请在“$device”上选择“是我的”。';
+  }
+
+  @override
+  String joinNotYours(String device) {
+    return '“$device”没有同意。请在那里获取新代码后重试。';
+  }
+
+  @override
+  String get serverErrWrongCode => '该代码无效。请在你的另一台设备上核对后重试。';
+
+  @override
+  String get serverErrSignedIn => '此设备已以其他人的身份加入该服务器。';
+
+  @override
+  String get serverErrDevicesOff => '此服务器已关闭添加设备。请联系管理员。';
+
+  @override
+  String get serverCodeShort => '还差一个字符。如果代码形如 ABCD-EFGH，请连同短横一起输入。';
+
+  @override
+  String get yourDevicesHint => '添加设备，或移除不再使用的设备';
+
+  @override
+  String yourDevicesAddedBy(String device) {
+    return '由 $device 添加';
+  }
+
+  @override
+  String get yourDevicesEmpty => '你的设备通过服务器共享笔记本。先设置或加入一个服务器，然后在这里添加其他设备。';
+
+  @override
+  String get yourDevicesAlso => '你的其他设备还在';
+
+  @override
+  String yourDevicesOn(String devices) {
+    return '在 $devices 上';
+  }
+
+  @override
+  String yourDevicesAllow(String devices) {
+    return '在 $devices 上打开 Openote 并选择“允许”';
+  }
+
+  @override
+  String get yourDevicesJoining => '正在加入';
+
+  @override
+  String get yourDevicesRefused => '你的另一台设备选择了“暂不”';
+
+  @override
+  String get yourDevicesNotThere => '你的另一台设备已不在该服务器上';
+
+  @override
+  String get yourDevicesOff => '那里已关闭添加设备。请联系管理员';
+
+  @override
+  String get yourDevicesSignedOut => '此设备已被退出。请先用代码重新添加';
+
+  @override
+  String get yourDevicesFailed => '无法加入';
+
+  @override
+  String yourDevicesElse(String name) {
+    return '此设备在该服务器上的身份是 $name，与你的另一台设备不同';
+  }
+
+  @override
+  String get yourDevicesRemove => '移除设备';
+
+  @override
+  String yourDevicesAddTo(String server) {
+    return '添加到“$server”';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return '退出“$server”';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return '让“$device”退出“$server”？';
+  }
+
+  @override
+  String yourDevicesMenu(String device) {
+    return '“$device”的更多选项';
+  }
+
+  @override
+  String yourDevicesRemoveTitle(String device) {
+    return '移除“$device”？';
+  }
+
+  @override
+  String yourDevicesRemoveBody(String servers) {
+    return '它将从 $servers 退出，并且不能再以你的身份加入其他服务器。';
+  }
+
+  @override
+  String get yourDevicesRemoveNotes => '已在该设备上的笔记会留在上面。如果设备被盗，请更改你在上面用过的密码。';
+
+  @override
+  String yourDevicesRemoveAlso(String device) {
+    return '同时移除由它添加的“$device”';
+  }
+
+  @override
+  String yourDevicesRemoved(String device) {
+    return '已移除“$device”';
+  }
+
+  @override
+  String get yourDevicesOut => '已退出';
+
+  @override
+  String get yourDevicesAway => '无法连接。Openote 会继续尝试';
+
+  @override
+  String get yourDevicesNotHere => '此设备不在该服务器上。请让其管理员退出另一台设备';
+
+  @override
+  String get yourDevicesHide => '对我的其他设备隐藏';
+
+  @override
+  String get yourDevicesHideHint => '打开后，它们不会得知你在此服务器上。';
+
+  @override
+  String ownAskTitle(String device, String server) {
+    return '允许“$device”加入“$server”？';
+  }
+
+  @override
+  String ownAskBody(String name) {
+    return '你的设备。它将以你的身份（$name）加入。';
+  }
+
+  @override
+  String ownAskReplaces(String device) {
+    return '你在那里的设备数量已达上限，“$device”将被退出。如果可以，请再次选择“允许”。';
+  }
+
+  @override
+  String ownAskAway(String servers) {
+    return 'Openote 需要先向 $servers 确认，但现在无法连接。请稍后再试。';
+  }
+
+  @override
+  String get ownAllow => '允许';
+
+  @override
+  String ownOfferTitle(String devices, String server) {
+    return '$devices 也在“$server”上';
+  }
+
+  @override
+  String get ownOfferBody => '也在此设备上加入吗？';
+
+  @override
+  String ownAddedTitle(String device) {
+    return '“$device”已添加到你的设备';
+  }
+
+  @override
+  String get ownAddedBody => '如果不是你操作的，请选择“不是我的”。';
+
+  @override
+  String ownJoinedTitle(String server) {
+    return '此设备已加入“$server”';
+  }
+
+  @override
+  String deviceLineYours(String a, String b) {
+    return '“$a”和“$b”都是你的';
+  }
+
+  @override
+  String deviceLineAsking(String a, String b) {
+    return '“$a”和“$b”，尚未都属于你';
+  }
+
+  @override
+  String get yourDevice => '你的设备';
+
+  @override
+  String get handoutSectionName => '收到的资料';
+
+  @override
+  String get navMenuHandOut => '分发';
+
+  @override
+  String get handoutTitle => '分发此页面';
+
+  @override
+  String get handoutWho => '谁会收到副本';
+
+  @override
+  String get handoutEveryone => '团队所有成员';
+
+  @override
+  String get handoutChosen => '选定的成员';
+
+  @override
+  String get handoutHandIn => '成员可以提交';
+
+  @override
+  String get handoutLock => '提交后锁定副本';
+
+  @override
+  String get handoutDone => '已分发。每位成员的设备会收取自己的副本。';
+
+  @override
+  String get navMenuHandIn => '提交';
+
+  @override
+  String get handoutsHeading => '已分发';
+
+  @override
+  String get handoutStateWaiting => '等待其设备';
+
+  @override
+  String get handoutStateNotStarted => '未开始';
+
+  @override
+  String get handoutStateWorking => '进行中';
+
+  @override
+  String get handoutStateHandedIn => '已提交';
+
+  @override
+  String get handoutStateChanged => '提交后已修改';
+
+  @override
+  String get handoutStateReturned => '已退回';
+
+  @override
+  String get handoutReturn => '退回';
+
+  @override
+  String get handoutUpdateCopies => '更新副本';
+
+  @override
+  String get handoutStop => '停止分发';
+
+  @override
+  String get handoutUpdateNote => '只有尚未开始的成员会收到新版本。';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$total 人中 $done 人已提交';
+  }
+
+  @override
+  String get serverSignInOrgs => '通过登录加入的组织';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      '使用 Microsoft 登录即可添加你自己的组织，也可以输入目录 ID，每行一个，可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。';
+
+  @override
+  String get serverSignInOrgsSave => '保存组织';
+
+  @override
+  String get serverSignInOrgsAdd => '添加我的组织';
+
+  @override
+  String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
+
+  @override
+  String get viewerOpenApp => '在 Openote 中打开';
+
+  @override
+  String get viewerGetApp => '下载 Openote';
+
+  @override
+  String get serverNoViewer => '此服务器暂时还不能在浏览器中显示笔记本。';
+
+  @override
+  String get serverAddViewer => '添加网页查看器';
+
+  @override
+  String get serverAddViewerTip =>
+      '使用同一个 Cloudflare 账户把网页查看器放到此服务器上。笔记本和人员都会保留。';
+
+  @override
+  String get handoutReview => '查看';
+
+  @override
+  String get handoutAfterHandIn => '提交后所做';
+
+  @override
+  String get handoutNotOnDevice => '此副本尚未在本设备上。';
+
+  @override
+  String get handoutNothingLater => '提交后没有新增或修改任何内容。';
+
+  @override
+  String get handoutAdded => '新增';
+
+  @override
+  String get handoutEdited => '已改';
+
+  @override
+  String get handoutShowOnPage => '在页面上显示';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 人等待加入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => '查看';
+
+  @override
+  String get handoutLateMark => '提交后';
+
+  @override
+  String get handoutEditedLate => '提交后已编辑';
+
+  @override
+  String get handoutWasLabel => '已提交';
+
+  @override
+  String get handoutNowLabel => '现在';
+
+  @override
+  String get handoutNowGone => '页面上已没有';
+
+  @override
+  String get serverSignInOrganisation => '使用你的组织登录';
+
+  @override
+  String get serverSignInCustomTitle => '你的组织自己的登录';
+
+  @override
+  String get serverSignInCustomHelp =>
+      '适用于 Okta、Keycloak、大学或任何其他 OpenID Connect 登录。负责人需在那里将 Openote 注册为使用 PKCE 的公共客户端，重定向地址为 http://localhost（任意端口）。下列域名的人登录后会立即以成员身份加入。';
+
+  @override
+  String get serverSignInIssuer => '登录地址';
+
+  @override
+  String get serverSignInCustomSave => '保存组织登录';
+
+  @override
+  String get serverSignInCustomClient => '为 Openote 注册的客户端 ID';
+
+  @override
+  String get serverSignInCustomDomains => '可加入的邮箱域名';
+
+  @override
+  String get shareCopyCode => '复制代码';
+
+  @override
+  String get shareCopyLink => '复制链接';
+
+  @override
+  String get shareCopyInvite => '复制邀请';
+
+  @override
+  String get shareMoreTip => '更多分享方式';
+
+  @override
+  String get shareCodeCopied => '已复制代码';
+
+  @override
+  String get shareInviteCopied => '已复制邀请';
+
+  @override
+  String get shareWebOnOpen => '任何拥有链接的人都可以在浏览器中阅读，但不能修改。';
+
+  @override
+  String get partBox => '方框';
+
+  @override
+  String get partRounded => '圆角方框';
+
+  @override
+  String get partCircle => '圆';
+
+  @override
+  String get partDiamond => '菱形';
+
+  @override
+  String get partCell => '电池';
+
+  @override
+  String get partBattery => '电池组';
+
+  @override
+  String get partAc => '交流电源';
+
+  @override
+  String get partSwitchOpen => '断开的开关';
+
+  @override
+  String get partSwitchClosed => '闭合的开关';
+
+  @override
+  String get partResistor => '电阻';
+
+  @override
+  String get partResistorZigzag => '电阻（折线）';
+
+  @override
+  String get partVariableResistor => '可变电阻';
+
+  @override
+  String get partThermistor => '热敏电阻';
+
+  @override
+  String get partLdr => '光敏电阻';
+
+  @override
+  String get partLamp => '灯泡';
+
+  @override
+  String get partDiode => '二极管';
+
+  @override
+  String get partLed => '发光二极管';
+
+  @override
+  String get partCapacitor => '电容';
+
+  @override
+  String get partInductor => '电感';
+
+  @override
+  String get partFuse => '保险丝';
+
+  @override
+  String get partMotor => '电动机';
+
+  @override
+  String get partAmmeter => '电流表';
+
+  @override
+  String get partVoltmeter => '电压表';
+
+  @override
+  String get partGround => '接地';
+
+  @override
+  String get partJunction => '连接点';
+
+  @override
+  String get partAnd => '与门';
+
+  @override
+  String get partOr => '或门';
+
+  @override
+  String get partNot => '非门';
+
+  @override
+  String get partNand => '与非门';
+
+  @override
+  String get partNor => '或非门';
+
+  @override
+  String get partXor => '异或门';
+
+  @override
+  String get partXnor => '同或门';
+
+  @override
+  String get partConvexLens => '凸透镜';
+
+  @override
+  String get partConcaveLens => '凹透镜';
+
+  @override
+  String get partConcaveMirror => '凹面镜';
+
+  @override
+  String get partConvexMirror => '凸面镜';
+
+  @override
+  String get partPlaneMirror => '平面镜';
+
+  @override
+  String get partMale => '男性';
+
+  @override
+  String get partMaleCarrier => '男性，携带者';
+
+  @override
+  String get partMaleHas => '男性，患者';
+
+  @override
+  String get partFemale => '女性';
+
+  @override
+  String get partFemaleCarrier => '女性，携带者';
+
+  @override
+  String get partFemaleHas => '女性，患者';
+
+  @override
+  String get partPointIn => '包含';
+
+  @override
+  String get partPointOut => '不包含';
+
+  @override
+  String get partCommit => '提交';
+
+  @override
+  String get partMerge => '合并';
+
+  @override
+  String get partStateStart => '开始';
+
+  @override
+  String get partStateEnd => '结束';
+
+  @override
+  String get partPerson => '人';
+
+  @override
+  String get partComputer => '台式机';
+
+  @override
+  String get partLaptop => '笔记本电脑';
+
+  @override
+  String get partPhone => '手机';
+
+  @override
+  String get partPrinter => '打印机';
+
+  @override
+  String get partServer => '服务器';
+
+  @override
+  String get partRouter => '路由器';
+
+  @override
+  String get partSwitch => '交换机';
+
+  @override
+  String get partFirewall => '防火墙';
+
+  @override
+  String get partCloud => '云';
+
+  @override
+  String get flowTurn => '旋转';
+
+  @override
+  String get flowMoveAll => '移动整个图表';
+
+  @override
+  String get logicTable => '真值表';
+
+  @override
+  String get chartAxisUp => '纵轴';
+
+  @override
+  String get chartAxisAcross => '横轴';
+
+  @override
+  String get serverRecoverUse => '使用恢复码';
+
+  @override
+  String get serverRecoverBody =>
+      '当你的所有设备都无法进入服务器时，用它重新进入。Openote 会让这台设备登录，服务器会给你一个新的恢复码，旧的随即失效。';
+
+  @override
+  String get serverRecoverGo => '重新进入';
+
+  @override
+  String get serverRecoveryNewBody =>
+      '这个新的恢复码取代了旧的。旧的已不能使用。请把它放在安全的地方，不要放在这台设备上。';
+
+  @override
+  String get serverErrRecoveryCode => '这个恢复码不对。请检查每个字符。';
+
+  @override
+  String get serverNotFinished => '未完成';
+
+  @override
+  String get serverContinue => '继续';
+
+  @override
+  String get serverNotFinishedRemove => '移除';
+
+  @override
+  String get serverNotFinishedRemoveTitle => '从列表中移除这个服务器？';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      '托管账户里已经创建的内容会保留。Openote 只是不再记得它开始过这个服务器。';
+
+  @override
+  String get serverNotFinishedLost =>
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+
+  @override
+  String get markingTitle => '评分';
+
+  @override
+  String get markingFull => '满分';
+
+  @override
+  String get markingHalf => '一半';
+
+  @override
+  String get markingNone => '零分';
+
+  @override
+  String get markingTotal => '总分';
+
+  @override
+  String get markingSend => '发送';
+
+  @override
+  String get markingSent => '已发送';
+
+  @override
+  String get markingDraft => '草稿';
+
+  @override
+  String get markingEmpty => '这一页还没有设置分值的框。';
+
+  @override
+  String get markingQuestion => '题目';
+
+  @override
+  String get markingOutOf => '满分';
+
+  @override
+  String get markingMarks => '分数';
+
+  @override
+  String get markingWorth => '分值';
+
+  @override
+  String get markingWorthRemove => '移除分值';
+
+  @override
+  String get markingSendAll => '全部发送';
+
+  @override
+  String get markingBack => '你的分数和反馈已送达';
+
+  @override
+  String get markingNotSent => '尚未发送';
+
+  @override
+  String get markingShow => '查看';
+
+  @override
+  String get feedbackTitle => '反馈';
+
+  @override
+  String get feedbackEmpty => '这一页还没有反馈。';
+
+  @override
+  String get feedbackNote => '备注';
+
+  @override
+  String get feedbackAdd => '添加';
+
+  @override
+  String get feedbackWords => '文字';
+
+  @override
+  String get feedbackInstead => '改为';
+
+  @override
+  String get feedbackUse => '采用';
+
+  @override
+  String get feedbackUsed => '已采用';
+
+  @override
+  String get feedbackOpen => '待处理';
+
+  @override
+  String get feedbackResubmit => '重新提交';
+
+  @override
+  String get decisionPending => '待审';
+
+  @override
+  String get decisionApproved => '已批准';
+
+  @override
+  String get decisionChanges => '需要修改';
+
+  @override
+  String get decisionRejected => '已拒绝';
+
+  @override
+  String get handoutShownAsHandedIn => '按提交时的样子显示，不能在这里修改。';
+
+  @override
+  String get markingNext => '下一个';
+
+  @override
+  String get markingOf => '/';
+
+  @override
+  String get feedbackDone => '完成';
+
+  @override
+  String get markingWaiting => '等待发送';
+
+  @override
+  String get viewerMissingTitle => '无法获取网页查看器';
+
+  @override
+  String get viewerMissingBody => '没有它，分享链接无法在浏览器中打开。你可以稍后在“服务器”中添加。要不带它继续吗？';
+
+  @override
+  String get viewerMissingGoOn => '不带它继续';
+
+  @override
+  String get cfSignOut => '退出登录';
+
+  @override
+  String get cfErrNoBrowser => 'Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。';
+
+  @override
+  String get serverErrBroken => '服务器出了问题，没有正常回应。请稍后再试。';
+
+  @override
+  String serverErrDetails(String said) {
+    return '详情：$said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed => '服务器无法检查是否有更新版本。';
+
+  @override
+  String get shareWebNoViewer => '此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return '打开“$what”';
+  }
+
+  @override
+  String get viewerOpen => '打开';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 人在浏览器中打开过',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNoLink => '还没有链接';
+
+  @override
+  String get shareMakeLink => '创建链接';
+
+  @override
+  String get shareAnyoneWithLink => '拿到链接的人可以';
+
+  @override
+  String get shareMoreOptions => '更多选项';
+
+  @override
+  String get shareFewerOptions => '更少选项';
+
+  @override
+  String get shareReadOut => '可朗读的代码';
+
+  @override
+  String get shareAddPeople => '按姓名或邮箱添加人员';
+
+  @override
+  String get shareFindNone => '此服务器上没有匹配的人。他们可以通过链接加入。';
+
+  @override
+  String get shareAdd => '添加';
+
+  @override
+  String shareAddedToast(String name) {
+    return '已添加$name';
+  }
+
+  @override
+  String get serverNewShared => '新';
+
+  @override
+  String serverSharedBy(String name) {
+    return '由$name分享';
+  }
+
+  @override
+  String get shareFindOld => '此服务器需要先更新才能查找人员。请在“服务器”中更新。';
+
+  @override
+  String get shareAddAs => '添加为';
+
+  @override
+  String get arrowManyToMany => '多对多';
+
+  @override
+  String get arrowExactlyOne => '恰好一个';
+
+  @override
+  String get arrowZeroOrOne => '零或一个';
+
+  @override
+  String get arrowOneOrMany => '一个或多个';
+
+  @override
+  String get arrowZeroOrMany => '零个或多个';
+
+  @override
+  String get arrowStart => '起点';
+
+  @override
+  String get arrowEnd => '终点';
+
+  @override
+  String get arrowSwap => '交换两端';
+
+  @override
+  String get arrowInheritance => '继承';
+
+  @override
+  String get arrowRealisation => '实现';
+
+  @override
+  String get arrowAssociation => '关联';
+
+  @override
+  String get arrowDirected => '单向关联';
+
+  @override
+  String get arrowDependency => '依赖';
+
+  @override
+  String get arrowAggregation => '聚合';
+
+  @override
+  String get arrowComposition => '组合';
+
+  @override
+  String get arrowCall => '调用';
+
+  @override
+  String get arrowSignal => '信号';
+
+  @override
+  String get arrowReply => '返回';
+
+  @override
+  String get arrowLost => '丢失的消息';
+
+  @override
+  String get arrowMessage => '消息';
+
+  @override
+  String get arrowDot => '圆点';
+
+  @override
+  String get partPointOn => '无限延伸';
+
+  @override
+  String get numberLineStep => '间隔';
+
+  @override
+  String get layoutStartWith => '从这里开始';
+
+  @override
+  String get layoutBlank => '空白';
+
+  @override
+  String get layoutBlankLine => '一个空白分区';
+
+  @override
+  String get layoutClass => '班级';
+
+  @override
+  String get layoutProject => '项目';
+
+  @override
+  String get layoutSecLessons => '课程';
+
+  @override
+  String get layoutSecHomework => '作业';
+
+  @override
+  String get layoutSecRevision => '复习';
+
+  @override
+  String get layoutSecNotes => '笔记';
+
+  @override
+  String get layoutSecTasks => '任务';
+
+  @override
+  String get layoutSecDecisions => '决定';
+
+  @override
+  String get layoutClassTeamLine => '每位成员都有自己的“我的作业”';
+
+  @override
+  String get layoutProjectTeamLine => '大家一起协作';
+
+  @override
+  String get layoutBlankTeamLine => '按此服务器的默认方式';
+
+  @override
+  String get classFoundTitle => '班级笔记本';
+
+  @override
+  String get classFoundParts => '已找到：内容库 · 协作空间 · 仅教师';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个学生文件夹',
+      one: '1 个学生文件夹',
+      zero: '没有学生文件夹',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote => '它会作为一个笔记本导入。学生文件夹保留为分组。';
+
+  @override
+  String get teamLeadsOnly => '仅负责人';
+
+  @override
+  String get sendClassTitle => '发送到团队';
+
+  @override
+  String get sendClassTeam => '团队';
+
+  @override
+  String get sendClassNotJoined => '尚未加入';
+
+  @override
+  String get sendClassSend => '发送';
+
+  @override
+  String get sendClassWorking => '正在发送';
+
+  @override
+  String get sendClassDone => '已发送';
+
+  @override
+  String get sendClassStopped => '已停止。再次发送即可继续。';
+
+  @override
+  String get sendClassNote => '只有该学生和负责人能看到其作业。';
+
+  @override
+  String get layoutSaveTitle => '保存为模板';
+
+  @override
+  String get layoutForEveryone => '对所有人';
+
+  @override
+  String get layoutNameHint => '模板名称';
+
+  @override
+  String get layoutSaveButton => '保存';
+
+  @override
+  String get rayMeasures => '测量';
+
+  @override
+  String get rayReal => '实像';
+
+  @override
+  String get rayVirtual => '虚像';
+
+  @override
+  String get panelMove => '移动';
+
+  @override
+  String get panelEdgeLeft => '左侧';
+
+  @override
+  String get panelEdgeRight => '右侧';
+
+  @override
+  String get panelEdgeBottom => '底部';
+
+  @override
+  String get viewerZoomIn => '放大';
+
+  @override
+  String get viewerZoomOut => '缩小';
+
+  @override
+  String get viewerPrevious => '上一个';
 }

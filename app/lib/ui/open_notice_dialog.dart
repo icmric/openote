@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'advanced_details.dart';
@@ -56,7 +55,7 @@ class _OpenNotebookNotice extends StatelessWidget {
     return AlertDialog(
       icon: Icon(
           _isFailure ? Icons.error_outline : Icons.library_add_check_outlined,
-          color: _isFailure ? OnoteColors.danger : null),
+          color: _isFailure ? context.surfaces.danger : null),
       title: Text(_title(l)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -69,8 +68,8 @@ class _OpenNotebookNotice extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 l.openNoticeUntouched,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textDisabled),
+                style: OnoteType.small.copyWith(
+                        color: context.surfaces.textDisabled),
               ),
             ],
             if (details != null) ...[

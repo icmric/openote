@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../viewer/viewer_mode.dart';
 import 'toast.dart';
 
 /// Shows [text] with a button [action] that runs [onAction]. Does nothing when
@@ -18,7 +19,7 @@ void showHint(
   required String action,
   required VoidCallback onAction,
 }) {
-  if (!context.mounted) return;
+  if (!context.mounted || inWebViewer) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   messenger.hideCurrentSnackBar();

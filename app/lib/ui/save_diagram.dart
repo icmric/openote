@@ -1,4 +1,4 @@
-/// Save as, for a diagram: a picture, or a file another diagram app opens.
+/// Save as, for a diagram, a chart or a graph: a picture, or a file another diagram app opens.
 library;
 
 import 'dart:convert';
@@ -9,13 +9,16 @@ import 'package:flutter/material.dart';
 import '../diagram/diagram_file.dart';
 import '../diagram/drawio.dart';
 import '../diagram/excalidraw.dart';
+import '../diagram/json_canvas.dart';
 import '../diagram/mermaid.dart';
 import '../export/diagram_drawing.dart';
 import '../export/drawing_svg.dart';
+import '../export/pdf_vector_export.dart' show buildDrawingPdf;
 import '../l10n/l10n.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/diagram_blocks.dart' show addFrames, isPlaced;
 import '../state/flowchart_ops.dart';
 import 'save_picture.dart';
 
@@ -24,9 +27,11 @@ import 'save_picture.dart';
 enum DiagramFormat {
   png('PNG', 'png'),
   svg('SVG', 'svg'),
+  pdf('PDF', 'pdf'),
   drawio('draw.io', 'drawio'),
   excalidraw( // stays-english: names of apps
       'Excalidraw', 'excalidraw'),
+  canvas('Obsidian', 'canvas'), // stays-english
   mermaid( // stays-english
       'Mermaid', 'mmd');
 
@@ -42,31 +47,12 @@ List<Block> diagramOf(AppState app) {
     for (final b in app.wholeDiagram(app.flowSelection)) b.id,
     for (final b in app.blocks)
       if (chosen.contains(b.id) &&
-          (b.type.isFlow || b.type == BlockType.chart || b.type == BlockType.ink))
+          (b.type.isFlow ||
+              const {BlockType.chart, BlockType.graph, BlockType.ink}
+                  .contains(b.type)))
         b.id,
   };
-  final in_ = [for (final b in app.blocks) if (ids.contains(b.id)) b];
-  for (final f in app.blocks) {
-    if (f.type != BlockType.shape || FlowShape.ofBlock(f) != FlowShape.frame) {
-      continue;
-    }
-    final has = inFrame(f, app.blocks);
-    if (ids.contains(f.id) || inFrame(f, in_).isNotEmpty) {
-      ids
-        ..add(f.id)
-        ..addAll([
-          for (final b in has)
-            if (b.type.isFlow || b.type == BlockType.chart) b.id
-        ]);
-    }
-  }
-  for (final c in app.blocks) {
-    if (c.type == BlockType.connector &&
-        ids.contains(flowFrom(c).id) &&
-        ids.contains(flowTo(c).id)) {
-      ids.add(c.id);
-    }
-  }
+  addFrames(app.blocks, ids);
   return [
     for (final b in app.blocks)
       if (ids.contains(b.id)) app.standaloneCopy(b)
@@ -76,14 +62,25 @@ List<Block> diagramOf(AppState app) {
 /// The formats [of] can be saved as.
 List<DiagramFormat> formatsFor(List<Block> of) => [
       for (final f in DiagramFormat.values)
-        if (f != DiagramFormat.mermaid || _mermaid(of) != null) f
+        if (switch (f) {
+          DiagramFormat.png || DiagramFormat.svg || DiagramFormat.pdf => true,
+          // Other diagram apps have no graph of an equation.
+          _ when of.any((b) => b.type == BlockType.graph) => false,
+          DiagramFormat.mermaid => _mermaid(of) != null,
+          DiagramFormat.canvas => canvasHolds(of),
+          _ => true,
+        })
+          f
     ];
 
 String? _mermaid(List<Block> of) => of.length == 1 && of.single.type == BlockType.chart
     ? chartToMermaid(of.single)
     : of.any((b) => b.type == BlockType.chart)
         ? null
-        : flowToMermaid(of);
+        // Where a thing is means something there, which a flowchart would lose.
+        : of.any(isPlaced)
+            ? sequenceToMermaid(of)
+            : flowToMermaid(of);
 
 /// [of] as a [format] file. Null when there is nothing to draw.
 Future<Uint8List?> diagramAs(
@@ -103,10 +100,13 @@ Future<Uint8List?> diagramAs(
       if (png == null) return null;
       final bytes = Uint8List.fromList(png);
       return carried == null ? bytes : pngCarrying(bytes, carried);
+    case DiagramFormat.pdf:
+      final d = await diagramDrawing(app, of, l);
+      return d == null ? null : buildDrawingPdf(d, title: l.insertDiagram);
     case DiagramFormat.mermaid:
       final t = _mermaid(of);
       return t == null ? null : text(t);
-    case DiagramFormat.drawio || DiagramFormat.excalidraw:
+    case DiagramFormat.drawio || DiagramFormat.excalidraw || DiagramFormat.canvas:
       final pictures = <String, Uint8List>{};
       for (final b in of) {
         // What the other app has nothing like is a picture there.
@@ -119,9 +119,11 @@ Future<Uint8List?> diagramAs(
         final png = d == null ? null : await drawingToPng(d);
         if (png != null) pictures[b.id] = Uint8List.fromList(png);
       }
-      return text(format == DiagramFormat.drawio
-          ? writeDrawio(of, pictures: pictures)
-          : writeExcalidraw(of, pictures: pictures));
+      return text(switch (format) {
+        DiagramFormat.drawio => writeDrawio(of, pictures: pictures),
+        DiagramFormat.canvas => writeJsonCanvas(of, pictures: pictures),
+        _ => writeExcalidraw(of, pictures: pictures),
+      });
   }
 }
 

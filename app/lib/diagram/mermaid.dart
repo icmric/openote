@@ -6,18 +6,25 @@
 /// the words.
 library;
 
-import 'dart:ui' show Size;
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Path, PathOperation, Rect, Size;
 
+import '../model/block_metrics.dart'
+    show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
 import '../model/chart.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/diagram_starters.dart'
+    show kLifelineLayout, kLineLayout, kPlacedColours, kPlacedLayout, lineWithTip;
 import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/outline.dart';
 import '../model/page_stats.dart' show plainTextOf;
-import 'loose.dart' show alphaOf, hexOf;
+import 'loose.dart' show alphaOf, calledAfter, hexOf, rgbOf;
+
+part 'mermaid_placed.dart';
 
 /// A chart as another app wrote it.
 typedef PlanChart = ({
@@ -32,7 +39,9 @@ const int _kMost = 1500;
 final _heading = RegExp(
     r'^(graph|flowchart(?:-elk)?|mindmap|stateDiagram(?:-v2)?|erDiagram'
     r'|classDiagram(?:-v2)?|pie|xychart(?:-beta)?|sankey(?:-beta)?'
-    r'|radar(?:-beta)?)\b[ \t]*(.*)$');
+    r'|radar(?:-beta)?|sequenceDiagram|gantt|gitGraph|timeline|journey'
+    r'|quadrantChart|architecture(?:-beta)?|C4(?:Context|Container|Component|Dynamic|Deployment)'
+    r'|block(?:-beta)?)\b[ \t]*(.*)$');
 
 /// Whether [text] says it is a diagram [readMermaid] knows. Quick: only its
 /// first line that says anything is looked at.
@@ -49,7 +58,8 @@ bool looksLikeMermaid(String text) {
           text.trim().contains(RegExp(r'[\n;]')),
     'pie' => RegExp(r'^(showData|title\b.*)?\s*$').hasMatch(rest) &&
         text.contains(RegExp(r'["\x27]\s*:\s*\d')),
-    _ => const {'', 'horizontal', 'vertical'}.contains(rest) &&
+    'gitGraph' => RegExp(r'^(LR|TB|BT)?\s*:?$').hasMatch(rest) && text.trim().contains('\n'),
+    _ => const {'', 'horizontal', 'vertical', 'TD', 'LR'}.contains(rest) &&
         text.trim().contains('\n'),
   };
 }
@@ -124,6 +134,15 @@ Object? readMermaid(String text) {
       'pie' => _pie(rest, lines),
       'sankey' || 'sankey-beta' => _sankey(lines),
       'radar' || 'radar-beta' => _radar(lines),
+      'sequenceDiagram' => _Sequence().read([rest, ...lines]),
+      'gantt' => _gantt(lines),
+      'gitGraph' => _git(rest, lines),
+      'timeline' => _timeline(lines),
+      'journey' => _journey(lines),
+      'quadrantChart' => _quadrant(lines),
+      'architecture' || 'architecture-beta' => _architecture(lines),
+      'block' || 'block-beta' => _blocks(lines),
+      final k when k.startsWith('C4') => _c4(lines),
       _ => _xy(lines),
     };
     return read is DiagramPlan && title.isNotEmpty ? read.titled(title) : read;
@@ -136,6 +155,9 @@ class _NotRead implements Exception {
   const _NotRead();
 }
 
+/// An icon in a label, by its name in Font Awesome.
+final _icon = RegExp(r'\bfa[a-z]?:fa-([\w-]+)');
+
 /// What a label says: its quotes, tags and `#quot;`s undone.
 String _said(String s) {
   var t = s.trim();
@@ -145,6 +167,12 @@ String _said(String s) {
   if (t.length > 1 && t.startsWith('`') && t.endsWith('`')) {
     t = t.substring(1, t.length - 1).trim();
   }
+  // An icon from a font there is not here: left out beside words, and what it
+  // is called where it is all there is.
+  final bare = t.replaceAll(_icon, '').trim();
+  t = bare.isNotEmpty
+      ? bare
+      : t.replaceAllMapped(_icon, (m) => calledAfter(m[1]!) ?? m[1]!);
   return t
       .replaceAll(RegExp(r'<br\s*/?>|\\n', caseSensitive: false), '\n')
       .replaceAll(RegExp(r'</?[a-zA-Z][^<>]*>'), '')
@@ -236,6 +264,11 @@ class _Made {
   final extras = <int, Map<String, dynamic>>{};
   final sizes = <int, Size>{};
   final circles = <int>{};
+
+  /// Where each stands, for a kind that says so, and which are picked up as
+  /// one.
+  final boxes = <int, Rect>{};
+  final together = <int, int>{};
 
   /// The way that is written in a frame.
   final ways = <int, DiagramLayout>{};
@@ -342,6 +375,9 @@ class _Made {
             color: colours[i],
             within: within[i],
             size: sizes[i],
+            box: boxes[i],
+            asIs: boxes.isNotEmpty,
+            group: together[i],
             round: circles.contains(i),
             inner: inner[i],
             extra: extras[i])
@@ -353,7 +389,7 @@ class _Made {
           a.dressed(a.color ?? (tintLight(f) > .3 ? '211F1B' : 'FFFFFF'), const {}) // stays-english: a colour
         else
           a
-    ], layout: layout, keep: keep);
+    ], layout: layout, keep: keep && boxes.isEmpty);
   }
 
   /// The colour chosen for the frame both ends of [a] are in.
@@ -570,6 +606,10 @@ class _Flow {
             RegExp('$k\\s*:\\s*("[^"]*"|[^,}]+)').firstMatch(of)?.group(1);
         kind = _named[key('shape')?.trim()] ?? kind ?? FlowShape.step;
         if (key('label') case final l?) said = _said(l);
+        if (said == null) {
+          final of = _said(key('icon') ?? key('img') ?? '');
+          if (of.isNotEmpty) said = calledAfter(of);
+        }
         at = end + 1;
       }
       if (s.startsWith(':::', at)) {
@@ -853,7 +893,7 @@ extension<T> on T {
 
 DiagramPlan _entities(List<String> lines) {
   final made = _Made();
-  final name = r'("[^"]+"|[^\s\[\]{}:|"]+)';
+  const name = r'("[^"]+"|[^\s\[\]{}:|"]+)';
   var way = '';
   int? open;
   int entity(String id, [String? alias]) => made.shape(_said(id),
@@ -959,7 +999,7 @@ DiagramPlan _classes(List<String> lines) {
         : by == null
             ? s
             : s.substring(0, s.length - 1).trim());
-    if (by != null) t = by == '*' ? '*$t*' : '<u>$t</u>';
+    if (by != null) t = by == '*' ? '*$t*' : '++$t++';
     if (s.contains('(')) {
       (methods[i] ??= []).add(t);
     } else {
@@ -1114,13 +1154,17 @@ PlanChart _sankey(List<String> lines) {
 }
 
 PlanChart _xy(List<String> lines) {
-  var title = '', across = '';
+  var title = '', across = '', up = '';
   List<String>? labels;
   (double, double)? range;
   final series = <(String, String, List<String>)>[];
   for (final raw in lines) {
     final s = raw.trim();
-    if (s.isEmpty || RegExp(r'^(y-axis|acc(Title|Descr))\b').hasMatch(s)) continue;
+    if (s.isEmpty || RegExp(r'^acc(Title|Descr)\b').hasMatch(s)) continue;
+    if (RegExp(r'^y-axis\b\s*("[^"]*"|[^\d\s-]\S*)?').firstMatch(s) case final m?) {
+      up = _said(m.group(1) ?? '');
+      continue;
+    }
     if (RegExp(r'^title\s+(.*)$').firstMatch(s) case final m?) {
       title = _said(m.group(1)!);
       continue;
@@ -1155,7 +1199,7 @@ PlanChart _xy(List<String> lines) {
       [
         across,
         for (final (i, s) in series.indexed)
-          s.$2.isNotEmpty ? s.$2 : series.length == 1 ? title : '${i + 1}.'
+          s.$2.isNotEmpty ? s.$2 : series.length == 1 ? (up.isEmpty ? title : up) : '${i + 1}.'
       ],
       for (var i = 0; i < n; i++)
         [label(i), for (final s in series) i < s.$3.length ? s.$3[i] : ''],
@@ -1218,6 +1262,9 @@ String? chartToMermaid(Block chart) {
     for (final r in chart.content['cells'] as List? ?? const [])
       [for (final c in r as List) plainTextOf('$c').trim()]
   ];
+  if (kind == ChartKind.gantt) {
+    return _planToMermaid(cells, '${chart.content['title'] ?? ''}'.trim());
+  }
   final data = ChartData.of(cells);
   if (data.isEmpty) return null;
   String q(String s) => '"${s.replaceAll('"', "'").replaceAll('\n', ' ')}"';
@@ -1238,10 +1285,12 @@ String? chartToMermaid(Block chart) {
     case ChartKind.bar || ChartKind.line || ChartKind.area:
       // A gap has no way to be written, and is not a zero.
       if (data.series.any((s) => s.values.contains(null))) return null;
+      final (:across, :up) = axisTitles(chart.content, data);
       return [
         'xychart-beta',
         if (title.isNotEmpty) '  title ${q(title)}',
-        '  x-axis [${data.labels.map(q).join(', ')}]',
+        '  x-axis ${across.isEmpty ? '' : '${q(across)} '}[${data.labels.map(q).join(', ')}]',
+        if (up.isNotEmpty) '  y-axis ${q(up)}',
         for (final s in data.series)
           '  ${kind == ChartKind.bar ? 'bar' : 'line'} '
               '[${s.values.map((v) => n(v!)).join(', ')}]',

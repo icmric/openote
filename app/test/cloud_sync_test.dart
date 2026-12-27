@@ -23,7 +23,6 @@ import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
 import 'package:openote/l10n/l10n.dart';
-import 'package:openote/l10n/gen/app_localizations.dart' show lookupL;
 import 'package:openote/ui/notebook_details.dart'
     show cloudCaveat, findExistingNotebooks;
 
@@ -1552,7 +1551,10 @@ void _autoSyncIsAwaitable(bool Function() haveSqlite) {
   // where it breaks. Three claims, each one a line somebody could delete
   // without noticing:
   test('an auto-pull the watcher started can be waited on', () {
-    final src = File('lib/state/app_state.dart').readAsStringSync();
+    final src = [
+      for (final f in ['app_state', 'app_state/synced_folder'])
+        File('lib/state/$f.dart').readAsStringSync(),
+    ].join('\n');
 
     /// The source from [from] to the next [close] — enough to tell "inside
     /// this member" from "anywhere in an 8,900-line file", which is the whole

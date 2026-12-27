@@ -8,7 +8,7 @@ library;
 import '../study/flashcards.dart' show Grade;
 import 'l10n.dart';
 
-/// A duration as a student would say it: `10m`, `3d`, `2mo` in English.
+/// A duration as a person would say it: `10m`, `3d`, `2mo` in English.
 String delayIn(L l, int ms) {
   if (ms <= 0) return l.timeNow;
   final mins = ms ~/ 60000;
@@ -23,7 +23,7 @@ String delayIn(L l, int ms) {
       years < 10 ? years.toStringAsFixed(1) : '${years.round()}');
 }
 
-/// The exam countdown as a student would say it out loud.
+/// The exam countdown as a person would say it out loud.
 String countdownIn(L l, int daysLeft) {
   if (daysLeft < 0) {
     final ago = -daysLeft;

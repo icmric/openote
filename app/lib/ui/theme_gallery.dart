@@ -72,8 +72,7 @@ class ThemeGallery extends StatelessWidget {
             night
                 ? l.settingsThemeFollowingDark(showing.name(l))
                 : l.settingsThemeFollowingLight(showing.name(l)),
-            style: TextStyle(
-                fontSize: 11, color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
         ],
       ),
@@ -91,10 +90,8 @@ class _Caption extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(
           text,
-          style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: context.surfaces.textSecondary),
+          style: OnoteType.caption.copyWith(
+                  fontWeight: FontWeight.w600).quiet(context),
         ),
       );
 }
@@ -166,7 +163,7 @@ class LookCard extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         mouseCursor: SystemMouseCursors.click,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         child: SizedBox(
           width: width,
           child: Column(
@@ -175,14 +172,14 @@ class LookCard extends StatelessWidget {
               Container(
                 height: previewHeight,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: OnoteRadius.lgAll,
                   border: Border.all(
                     color: selected ? scheme.primary : appearance.surfaces.border,
                     width: selected ? 2 : 1,
                   ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: OnoteRadius.mdAll,
                   child: _Preview(appearance: appearance),
                 ),
               ),
@@ -190,7 +187,7 @@ class LookCard extends StatelessWidget {
               Row(
                 children: [
                   if (selected) ...[
-                    Icon(Icons.check, size: 12, color: scheme.primary),
+                    Icon(Icons.check, size: OnoteIcon.mark, color: scheme.primary),
                     const SizedBox(width: 4),
                   ],
                   Expanded(
@@ -198,13 +195,12 @@ class LookCard extends StatelessWidget {
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 14 / 11,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color: context.surfaces.textPrimary,
-                      ),
+                      style: OnoteType.caption.copyWith(
+                              height: 14 / 11,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: context.surfaces.textPrimary),
                     ),
                   ),
                 ],

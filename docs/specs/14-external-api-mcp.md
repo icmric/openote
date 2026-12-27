@@ -137,8 +137,9 @@ Content nouns are page JSON (§2). Ids are the stable UUIDs of OPEN-12.
 | `rename_page` | `pageId`, `title` | `{pageId, title}` | also takes a section id |
 | `move_page` | `pageId`, `sectionId?`, `afterPageId?`, `level?` | `{pageId, sectionId, level}` | carries its subpages; same notebook only |
 | `delete_page` | `pageId` | `{deleted}` | soft delete — the recycle bin, undoable on the open notebook |
-| `create_diagram` | `pageId`, `mermaid?` or `shapes: [{id, text, shape?, color?, in?}]` and `arrows: [{from, to, text?, heads?, dashed?}]`, `layout?`, `x?`, `y?` | `{added, blocks}` | the caller says what joins what and Openote places it (`state/diagram_blocks.dart`), with frames round what is `in` them. Ordinary `shape` and `connector` boxes, or a `chart` from Mermaid's numbers |
-| `tidy_diagram` | `pageId`, `blockId` (any shape or arrow in it) | `{blocks}` | the same as Tidy: lines a diagram up after a change, and leaves pinned shapes |
+| `create_diagram` | `pageId`, `mermaid?` or `shapes: [{id, text, shape?, color?, in?}]` and `arrows: [{from, to, text?, heads?, dashed?}]`, `layout?`, `x?`, `y?`, `image?` | `{added, blocks}` and a picture | the caller says what joins what and Openote places it (`state/diagram_blocks.dart`), with frames round what is `in` them. Ordinary `shape` and `connector` boxes, or a `chart` from Mermaid's numbers. A sequence, timeline, Git graph and the other kinds with places come from `mermaid` |
+| `tidy_diagram` | `pageId`, `blockId` (any shape or arrow in it), `image?` | `{blocks}` and a picture | the same as Tidy: lines a diagram up after a change, and leaves pinned shapes |
+| `diagram_image` | `pageId`, `blockId?` (any shape, arrow or chart in it) | a picture | one diagram or chart as it looks on the page, or all of them. A PNG as MCP image content after the text, drawn by the same code as Save as (`api/diagram_image.dart`): at most 1500 dots a side and 700 KB, because some clients refuse an answer over 1 MB. `image: false` on the two above leaves theirs out. One that can't be drawn never fails the write |
 | `create_flashcards` | `pageId`, `cards: [{front, back}]` | `{added}` | writes `?[front](back)` lines — the study system's own on-page form, so decks/scheduling pick them up with no new machinery |
 
 Errors are JSON-RPC tool errors with human-readable messages (unknown ids
@@ -230,7 +231,9 @@ code clients.
   `create_pages` at **50 pages**. Big imports belong in the app's importers.
 - `read_page` of a page holding binary-backed blocks (images, ink refs,
   PDFs) returns the REFERENCES (hashes), not bytes — blob transfer is a
-  future, deliberate addition (it changes the size profile entirely).
+  future, deliberate addition (it changes the size profile entirely). A
+  diagram's picture (§5, `diagram_image`) is the one exception: it is drawn
+  for the answer, small, and shows only what is in the diagram.
 - Tools never execute anything: a code cell arrives and leaves as text.
   (An AI asking to RUN a cell would be a new verb — designed, not slipped
   in, because §4.6 of the local-code plan applies doubly to remote

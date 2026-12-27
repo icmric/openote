@@ -1,0 +1,167 @@
+// The PDF viewer is a window over the page: moved by its title bar, resized
+// from its edges, snapped to the right or the bottom, and dragged back out.
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/state/viewer_session.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/ui/app_shell.dart';
+import 'package:openote/ui/dock_layout.dart';
+import 'package:openote/ui/pdf_viewer_pane.dart';
+
+import 'support/pdfium.dart';
+import 'support/sqlite.dart';
+
+void main() {
+  var haveSqlite = false;
+  late Uint8List pdf;
+
+  setUpAll(() async {
+    haveSqlite = initSqliteForTests();
+    await initPdfiumForTests();
+    final doc = pw.Document();
+    doc.addPage(pw.Page(build: (_) => pw.Text('alpha slide')));
+    pdf = Uint8List.fromList(await doc.save());
+  });
+
+  late Directory tmp;
+  late Repository repo;
+  late AppState app;
+  late String hash;
+
+  Future<void> start(WidgetTester t) async {
+    AppState.syncLogEnabled = false;
+    await t.runAsync(() async {
+      tmp = Directory.systemTemp.createTempSync('onote_viewer_');
+      repo = await Repository.openAt(tmp);
+      final nb = await repo.createNotebook('Viewer');
+      hash = repo.putBlob(nb.id, pdf, 'application/pdf');
+      app = AppState(repo)
+        ..notebookId = nb.id
+        ..spellCheckEnabled = false;
+      app.reloadNodes();
+      final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+      await app.selectPage(page.id);
+    });
+    addTearDown(() {
+      AppState.syncLogEnabled = true;
+      app.cancelPendingSave();
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    app.markOnboardingSeen();
+    t.view.physicalSize = const Size(1800, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      localizationsDelegates: kOnoteLocalizations,
+      supportedLocales: kOnoteLocales,
+      theme: onoteTheme(Brightness.light),
+      home: AppShell(app: app),
+    ));
+    await t.pump(const Duration(milliseconds: 900));
+    await t.pumpAndSettle();
+  }
+
+  Future<void> done(WidgetTester t) async {
+    app.cancelPendingSave();
+    await t.pumpWidget(const SizedBox());
+  }
+
+  final title = find.byKey(const ValueKey('viewer-title'));
+
+  testWidgets('opens floating, moves, resizes, snaps right and floats out',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    expect(app.viewerFloating, isTrue);
+    expect(title, findsOneWidget);
+
+    // Move by the title bar.
+    final before = t.getTopLeft(title);
+    await t.drag(title, const Offset(-120, 40));
+    await t.pumpAndSettle();
+    final after = t.getTopLeft(title);
+    expect(after.dx, lessThan(before.dx));
+    expect(after.dy, greaterThan(before.dy));
+
+    // Resize from the bottom-right corner.
+    final r0 = app.viewerRect!;
+    final grip = t.getTopRight(title) + Offset(-3, r0.height - 3);
+    final g0 = await t.startGesture(grip);
+    // The first move only gets past the drag slop; the rest is the resize.
+    await g0.moveBy(const Offset(-60, -80));
+    await g0.moveBy(const Offset(-40, -40));
+    await g0.up();
+    await t.pumpAndSettle();
+    final r1 = app.viewerRect!;
+    expect(r1.width, closeTo(r0.width - 40, 1));
+    expect(r1.height, closeTo(r0.height - 40, 1));
+    expect(r1.topLeft, r0.topLeft);
+
+    // Drag the title to the right edge: it docks there.
+    final kept = app.viewer!.controls;
+    expect(kept, isA<ViewerControls>());
+    (kept as ViewerControls).searching = true;
+    final g = await t.startGesture(t.getCenter(title));
+    await g.moveTo(const Offset(1600, 300));
+    await g.moveTo(const Offset(1790, 300));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.dock.edgeOf(SidePanelKind.viewer), DockEdge.right);
+    expect(app.viewerFloating, isFalse);
+    expect(title, findsNothing);
+    expect(identical(app.viewer!.controls, kept), isTrue,
+        reason: 'the same document, zoom and find come with it');
+    expect(kept.searching, isTrue);
+
+    // Drag its icon out into the middle: it floats again.
+    final handle = find.byKey(const ValueKey('panel-move'));
+    final h = await t.startGesture(t.getCenter(handle));
+    await h.moveTo(const Offset(1200, 400));
+    await h.moveTo(const Offset(900, 400));
+    await t.pump();
+    await h.up();
+    await t.pumpAndSettle();
+    expect(app.viewerFloating, isTrue);
+    expect(title, findsOneWidget);
+
+    app.closeViewer();
+    await t.pumpAndSettle();
+    expect(title, findsNothing);
+    expect(app.viewer, isNull);
+    await done(t);
+  });
+
+  testWidgets('snaps to the bottom beside other bottom panels',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.movePanel(SidePanelKind.planner, DockEdge.bottom);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final g = await t.startGesture(t.getCenter(title));
+    await g.moveTo(const Offset(900, 700));
+    await g.moveTo(const Offset(900, 880));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.dock.edgeOf(SidePanelKind.viewer), DockEdge.bottom);
+    expect(app.dock.items(DockEdge.bottom),
+        [SidePanelKind.planner, SidePanelKind.viewer]);
+    await done(t);
+  });
+}

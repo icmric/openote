@@ -2,7 +2,7 @@
 ///
 /// The renderer is a KaTeX *subset*, and the gaps are not exotic corners — an
 /// empirical sweep of 85 constructs (parse + real widget layout) found these
-/// failing outright, all of them things a maths student writes every week:
+/// failing outright, all of them things a maths person writes every week:
 ///
 ///   * `\begin{align}` / `align*` / `split` / `eqnarray` — "No such environment"
 ///   * `\begin{gather}` / `gathered` / `multline` / `flalign` / `alignat*` — same
@@ -444,7 +444,7 @@ int _skipSpace(String s, int i) {
 bool _isLetter(int c) =>
     (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A);
 
-/// What to tell a student when an equation still can't be drawn.
+/// What to tell a person when an equation still can't be drawn.
 ///
 /// Never the raw exception: "Parser Error: Undefined control sequence:
 /// \sideset" tells a 15-year-old nothing except that something is broken. The

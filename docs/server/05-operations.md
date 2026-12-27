@@ -84,6 +84,7 @@ services:
 | `OPENOTE_PROCESSES` | the number of cores | Processes to run, one per core (09 §2.2) |
 | `OPENOTE_MAX_OPEN_NOTEBOOKS` | from the memory it has | Notebooks held open at once; sized from the machine unless set (09 §2) |
 | `OPENOTE_TRUST_PROXY` | `true` | Read the client address from the proxy, for rate limits |
+| `OPENOTE_CLASS_FEATURES` | `1` | Turns on class features (hand-outs, marking, feedback, new class teams). Off by default: parked for launch. On Cloudflare it is a Worker variable of the same name. Existing class data is never touched either way |
 
 ### 3.1 The setup page
 
@@ -148,7 +149,8 @@ not hold a separate copy.
 
 From the Archive part of the updates window an admin can have the app save a locked archive of the server
 into a folder, about once a day while the app is open, keeping the newest seven and touching nothing else in
-the folder. The folder can be one Google Drive, OneDrive or SharePoint syncs, which takes the copies off the
+the folder. The file name ends in a tag of the archive key, so two devices or servers sharing a folder never
+drop each other's copies. The folder can be one Google Drive, OneDrive or SharePoint syncs, which takes the copies off the
 device with no sign-in on the server. The archive key is made in the app and shown once; the app keeps it too
 only so the next copy can be made. The window says when the last copy was saved, or that the last try failed
 (the folder gone, the server away). Switching it off leaves the files. It runs only while the app is open and
@@ -168,8 +170,30 @@ left alone. Restoring: choose all the pages of one copy when setting up a new se
 name). Credentials and the key are never sent back to anyone. The address must be https and not a private
 network (a rogue admin cannot aim the server at its own network), judged by where the name really points: Docker
 checks as it connects (`guarded-fetch.ts`), Cloudflare's own `fetch` refuses them. Redirects are never followed; a Docker server on a private network sets
-`OPENOTE_OFFSITE_PRIVATE=1` to allow http and private addresses. Google Drive and OneDrive need a sign-in per
-provider and are not built yet: until then, the device folder (§8b) reaches them through their sync folders.
+`OPENOTE_OFFSITE_PRIVATE=1` to allow http and private addresses.
+
+**Google Drive and OneDrive.** (Google is parked, 25 Dec 2026: its client has a secret, which cannot be public, and
+registering is too much to ask of server owners. It is offered only where the host sets its own registration; everyone
+else uses a folder Google Drive syncs, §8b.) The admin picks one, the window shows a short code and a button that opens the
+provider's page, and the admin types the code there (the sign-in for devices with no browser, so the server
+needs no address the provider knows about). The server keeps the sign-in it is given and nobody can read it
+back. It reaches only what Openote made: Google's `drive.file`, Microsoft's app folder (`Apps/<name>`). A
+sign-in that was withdrawn shows as a failed copy, and the admin signs in again.
+
+Each provider has to know the program. The registrations are in `core/src/offsite/apps.ts` (`BUILT_IN`; never Google's, whose secret may not go in public code), one for
+every Openote server; a provider with none is not offered. A server owner can use their own instead:
+
+| | Docker | Cloudflare | Value |
+|---|---|---|---|
+| Google | `OPENOTE_GOOGLE_DRIVE_APP` | `GOOGLE_DRIVE_APP` | the client id, a space, the client secret |
+| Microsoft | `OPENOTE_ONEDRIVE_APP` | `ONEDRIVE_APP` | the application (client) id |
+
+- **Google** (console.cloud.google.com): a project; turn on the Google Drive API; the consent screen for
+  External users with the scope `drive.file`, then **publish it** ("In production": while it is "Testing" every
+  sign-in ends after 7 days); a client of the type *TVs and Limited Input devices*.
+- **Microsoft** (entra.microsoft.com, App registrations): a registration for *any organisation and personal
+  Microsoft accounts*, no redirect address; Authentication: *Allow public client flows* on; the Graph
+  permissions `Files.ReadWrite.AppFolder` and `offline_access`. No secret.
 
 ### 5a. Going back to an earlier time (Cloudflare, 23 Dec 2026)
 
@@ -192,8 +216,23 @@ The audit trail survives: what it held after the chosen time is carried across (
 "server.rollback" says who went back, to when, and until when the earlier state is kept. Going back
 again from a copy keeps its own copy, so it can be flipped back once more.
 
-Not yet: asking another admin to agree first when there are two or more (the admin-approval design), and
-proving the restore on a real Cloudflare account (the local runtime has the calls but does not keep history).
+A new admin asks an established one first (23).
+
+**How exact the time is.** Cloudflare writes a change into its history about two minutes late, and a time gives
+what had been written by then, so the state can be up to that much earlier than the time chosen. So
+(`core/src/util/history.ts`):
+
+- a notebook made just before the time, not in its own history yet, goes to its first moment that is; one only
+  minutes old stays as it is. A notebook whose history should be there and is not stops the whole thing, with
+  nothing moved;
+- the server's first ten minutes, from its setup or from a restored archive, cannot be chosen;
+- an organisation found empty afterwards goes forward again by itself (`server.rollback-failed` in the log), and
+  a notebook found empty goes back to where it was.
+
+**Tried on Cloudflare itself** (24 Dec 2026, a throwaway server made for it, `server/tools/cloudflare-check`):
+notebooks, a picture, a second person, a notebook deleted afterwards and one made afterwards; an archive of it
+into another Worker; going back, writing and removing someone there; and the owner's undo. The local runtime
+has the calls but keeps no history, so a change to this is tried that way again.
 
 **Docker backups are the organisation's** (plan §2). The server helps:
 
@@ -243,7 +282,13 @@ backup key of a locked one and the server's name typed, and says what is replace
 database first (a wrong key or a damaged file refuses with nothing touched), writes
 `backups/restore-pending.json`, and a supervised server restarts; the swap is done at start-up, before
 anything opens the data, and the data it replaces is kept in `backups/replaced-<time>`. An unsupervised
-server says to restart it by hand. **Check.** Each finished backup is opened straight away (every database
+server says to restart it by hand. The swap can be cut off at any step (a power cut) and the next start
+finishes it, or puts everything back if it cannot; then the window says the restore failed.
+
+**Backing up and opening run in a process of their own**, so the server keeps answering however big it is. One
+at a time: `backups/busy.json` names the process, and one left by a process that is gone is ignored. A request that takes
+longer than 20 seconds is answered with `running`, and the window follows it through `GET /api/v1/org/backups`
+(`running`: `backup` or `restore`, `restoreFailed`). A backup that cannot be read is marked damaged in the list. **Check.** Each finished backup is opened straight away (every database
 passes SQLite's check, the secrets read, every new file's locks verify) and the window says so; the
 person's own backup key is the one thing it cannot test.
 
@@ -269,7 +314,11 @@ So a restore loses nothing that any device still holds. What only the lost part 
 ## 6. New devices, and lost ones
 
 Each person can use 2 devices at once on a school or business server, 10 on a Just me server
-(`devices.max`, 02 §2; an admin can change it, 1 to 20, in the server window), with no new approval:
+(`devices.max`, 02 §2; an admin can change it, 1 to 20, in the server window), with no new approval.
+An admin can also turn off `devices.selfAdd` (owner, 25 Dec 2026): people then cannot make an Add a
+device code, and only an admin can make them a sign-in code (admins can always add their own). A new
+device brings every notebook its person is on in that server, and the notebooks they make later
+appear on all their devices; hiding one on a device stays on that device (`mine` in the session answer):
 
 | Situation | What they do |
 |---|---|
@@ -290,6 +339,12 @@ For the one case the app cannot handle: every admin's device lost (plan §4).
 - **On the server's page** `/recover`: enter the recovery code. The page gives a one-time admin join
   code (and its link), valid 1 hour. Joining with it makes a new admin. The recovery code
   is then replaced, and the new one shown once.
+- **From the app** (Servers, and Join: *Use a recovery code*) the same call is made as data, and the
+  app brings the new recovery code itself (`newRecoveryCode`), kept on the device before it is sent.
+  That makes the call safe to repeat when its answer was lost: the same old code with the same new
+  code, while that new code is still the one in force and for at most a day, is answered again with
+  a fresh sign-in code and changes nothing else. The old code alone, or with any other new code,
+  gets nothing. Without `newRecoveryCode` the server makes the new code, as the page does.
 - **On a Just me server** the code it gives brings back the owner instead: the device that joins with
   it signs in as the owner, with all their notebooks, and no second person is made (owner, 19 Dec
   2026: multi-device admin on personal servers).
@@ -354,8 +409,8 @@ step, **Restore**).
 
 - **What is in it.** Every table of the Org actor and of each Notebook actor (rows as JSON, bytes as
   base64url), and every file and sealed segment, in pages of about half a megabyte. Left out: the
-  server's own secrets, sessions, replay memory, rate counters and update history; the new server makes
-  its own. Devices keep their keys, so people sign in again as they were (same address), or an admin
+  server's own secrets, sessions, replay memory, rate counters, update history and the host's own tables
+  (names starting with `_`); the new server makes its own. Devices keep their keys, so people sign in again as they were (same address), or an admin
   signs in with their **recovery code** (its hash is in the archive) and everyone joins again with a
   new code (new address; request signatures name the address).
 - **Locked.** The app makes a 24-character archive key, shows it once (tick to carry on) and sends it
@@ -366,11 +421,12 @@ step, **Restore**).
   writes `line` as one line of the file. `POST /api/v1/org/archive/import` (setup code only, and only
   while the server is not set up) takes `{code, key, line}`; pages go in order (a repeated page is
   harmless), the server becomes the organisation only when the last is in, and every notebook gets a
-  new epoch. An archive from a newer format or a newer database is refused with the version to update to.
+  new epoch. The app sends a page again after a dropped connection, on both sides, except the first. An
+  import that is given up leaves nothing behind: setting the server up as new clears it first. An archive from a newer format or a newer database is refused with the version to update to.
 - **What it is not.** It is a copy at one moment, taken while people work, so edits during it may
   or may not be in it; devices fill the rest back in from their own copies (§5). It only helps if it
   was made before the server was lost: the app says so beside the button. Cloudflare also keeps
-  durable-object data for 30 days, but Openote has no button for that.
+  durable-object data for 30 days (§5a).
 
 **Carrying on at a new address (built).** The organisation's id is public (anyone can read it at
 `/.well-known/openote`), so a fake server could repeat it. The proof is therefore a **signing key**: the

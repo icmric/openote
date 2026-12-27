@@ -67,10 +67,12 @@ which is audited and shown to the other leads.
 
 | Kind | Fixed rule |
 |---|---|
-| `part` | Its owner always has `write`; the space's leads always have `manage`; nobody else may be granted anything |
+| `part` | Its owner always has `write`; the space's leads have `read`, and `write` only while the admin has given leads the permission *Edit members' pages* (`permissions.lead.editMemberPages`, off by default; never `manage`); nobody else may be granted anything. A lead's feedback and marks go in a notebook of their own, not here |
 | `group` | Only the group's members and the space's leads |
 | `material` | The space's members have at most `read` |
 | `personal` | The owner always has `manage` and is the only one who can give or take it (*Can manage*, 20 Dec 2026: a teacher or a second device of someone else); sharing with others needs `personal.membersMayShare` for members |
+
+**Feedback notebooks** (25 Dec 2026). A lead's notes, marks and decisions go in notebooks of kind `group` told apart by `purpose`, never in a member's own pages: a member's *Feedback* notebook (the team's leads `manage`, that member `read`) and a team's *Drafts* notebook (leads only), where feedback waits until it is sent. Both are made when a lead first gives feedback to that member (`POST /spaces/:id/feedback/:person`, safe to repeat).
 
 A `paused` notebook answers every push from a non-manager with `forbidden` until resumed. A `deleted`
 notebook refuses everything but restore.

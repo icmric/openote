@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/core/bytes.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart';

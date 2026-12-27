@@ -41,6 +41,7 @@ export interface BackupKeyFile {
   wrapped: Wrapped;
 }
 
+/** The key given does not open this backup. */
 export class WrongKey extends Error {}
 
 /** A new backup key, as shown: `K7QM-2XHP-RT9D-WNB4-C6VY-3JFA`. */
@@ -130,59 +131,46 @@ export function encryptFile(src: string, dst: string, dk: Buffer): void {
   }
 }
 
-/** Writes the opened `src` to `dst`. Throws {@link WrongKey} for a file that was changed or cut short. */
-export function decryptFile(src: string, dst: string, dk: Buffer): void {
-  const inFd = fs.openSync(src, 'r');
-  const outFd = fs.openSync(dst, 'w', 0o600);
+/** What is in a locked file, chunk by chunk, each checked before it is handed on. Throws {@link WrongKey} when one does not open. */
+function* opened(src: string, dk: Buffer): Generator<Buffer> {
+  const fd = fs.openSync(src, 'r');
   try {
-    const size = fs.fstatSync(inFd).size;
+    const size = fs.fstatSync(fd).size;
     const head = Buffer.alloc(MAGIC.length + 16);
-    if (size < head.length + TAG || fs.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey('A backup file is not one of ours, or was cut short.');
+    if (size < head.length + TAG || fs.readSync(fd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey('A backup file is not one of ours, or was cut short.');
     const key = subKey(dk, head.subarray(4));
     const buf = Buffer.alloc(CHUNK + TAG);
     let at = head.length;
     let index = 0;
     while (at < size) {
-      const n = fs.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
+      const n = fs.readSync(fd, buf, 0, Math.min(buf.length, size - at), at);
       at += n;
       const d = crypto.createDecipheriv('aes-256-gcm', key, ivFor(index++, at >= size));
-      d.setAuthTag(buf.subarray(n - TAG, n));
+      let plain: Buffer;
       try {
-        fs.writeSync(outFd, Buffer.concat([d.update(buf.subarray(0, n - TAG)), d.final()]));
+        d.setAuthTag(buf.subarray(n - TAG, n));
+        plain = Buffer.concat([d.update(buf.subarray(0, n - TAG)), d.final()]);
       } catch {
         throw new WrongKey('A backup file was changed or cut short.');
       }
+      yield plain;
     }
   } finally {
-    fs.closeSync(inFd);
-    fs.closeSync(outFd);
+    fs.closeSync(fd);
+  }
+}
+
+/** Writes the opened `src` to `dst`. Throws {@link WrongKey} for a file that was changed or cut short. */
+export function decryptFile(src: string, dst: string, dk: Buffer): void {
+  const out = fs.openSync(dst, 'w', 0o600);
+  try {
+    for (const chunk of opened(src, dk)) fs.writeSync(out, chunk);
+  } finally {
+    fs.closeSync(out);
   }
 }
 
 /** Reads a locked file through, checking every chunk, without writing it anywhere. Throws {@link WrongKey} when it does not open. */
 export function verifyFile(src: string, dk: Buffer): void {
-  const inFd = fs.openSync(src, 'r');
-  try {
-    const size = fs.fstatSync(inFd).size;
-    const head = Buffer.alloc(MAGIC.length + 16);
-    if (size < head.length + TAG || fs.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey('A backup file is not one of ours, or was cut short.');
-    const key = subKey(dk, head.subarray(4));
-    const buf = Buffer.alloc(CHUNK + TAG);
-    let at = head.length;
-    let index = 0;
-    while (at < size) {
-      const n = fs.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
-      at += n;
-      const d = crypto.createDecipheriv('aes-256-gcm', key, ivFor(index++, at >= size));
-      d.setAuthTag(buf.subarray(n - TAG, n));
-      try {
-        d.update(buf.subarray(0, n - TAG));
-        d.final();
-      } catch {
-        throw new WrongKey('A backup file was changed or cut short.');
-      }
-    }
-  } finally {
-    fs.closeSync(inFd);
-  }
+  for (const _ of opened(src, dk));
 }

@@ -28,8 +28,10 @@ class PageSnapshot {
       );
 
   /// The same, from the JSON the log and the replay hold.
-  factory PageSnapshot.ofJson(String pageId,
-          Map<String, Map<String, dynamic>> blocks, Map<String, dynamic>? props) =>
+  factory PageSnapshot.ofJson(
+          String pageId,
+          Map<String, Map<String, dynamic>> blocks,
+          Map<String, dynamic>? props) =>
       PageSnapshot._(
         pageId,
         {for (final e in blocks.entries) e.key: canonicalJson(e.value)},

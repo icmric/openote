@@ -27,6 +27,7 @@ interface Issued {
   issuer: string;
 }
 
+/** Stands in for Google and Microsoft. */
 export class StandInProvider {
   readonly host = 'https://idp.test.example';
   /** The client the provider knows, as an admin would register it. */
@@ -69,7 +70,9 @@ export class StandInProvider {
     if (u.origin !== this.host) return new Response('no', { status: 404 });
     if (u.pathname.endsWith('/.well-known/openid-configuration')) {
       const prefix = u.pathname.slice(0, -'/.well-known/openid-configuration'.length);
-      return this.json({ issuer: `${this.host}${prefix}`, authorization_endpoint: `${this.host}/authorize`, token_endpoint: `${this.host}/token`, jwks_uri: `${this.host}/jwks` });
+      // Microsoft's shared address for any work or school directory names its issuer as a template.
+      const issuer = prefix === '/organizations/v2.0' ? `${this.host}/{tenantid}/v2.0` : `${this.host}${prefix}`;
+      return this.json({ issuer, authorization_endpoint: `${this.host}/authorize`, token_endpoint: `${this.host}/token`, jwks_uri: `${this.host}/jwks` });
     }
     if (u.pathname === '/jwks') return this.json({ keys: [{ ...this.jwk, kid: 'k1', use: 'sig', alg: 'RS256' }] });
     if (u.pathname === '/token' && init?.method === 'POST') return this.token(new URLSearchParams(String(init.body)));
@@ -108,6 +111,19 @@ export class StandInProvider {
     if (f.get('client_id') !== this.client.id || f.get('client_secret') !== this.client.secret) return this.json({ error: 'invalid_client' }, 401);
     if (f.get('redirect_uri') !== it.redirect) return this.json({ error: 'invalid_grant' }, 400);
     if (b64url(await sha256(f.get('code_verifier') ?? '')) !== it.challenge) return this.json({ error: 'invalid_grant', error_description: 'PKCE' }, 400);
+    return this.mint(it);
+  }
+
+  /**
+   * What the app itself gets from the provider after its own sign-in (PKCE, no secret): the signed token for
+   * `nonce`, as the person agreed to it.
+   */
+  async idTokenFor(who: Consent, p: { nonce: string; clientId: string; issuer?: string }): Promise<string> {
+    const res = await this.mint({ consent: who, nonce: p.nonce, challenge: '', clientId: p.clientId, redirect: '', issuer: p.issuer ?? `${this.host}/{tenantid}/v2.0` });
+    return ((await res.json()) as { id_token: string }).id_token;
+  }
+
+  private async mint(it: Issued): Promise<Response> {
     const c = it.consent;
     const nowS = Math.floor(this.now() / 1000);
     const claims: Record<string, unknown> = {

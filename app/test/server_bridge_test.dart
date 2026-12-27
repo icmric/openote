@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as c;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/core/bytes.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/server_bridge.dart';
 import 'package:openote/sync/server_client.dart';

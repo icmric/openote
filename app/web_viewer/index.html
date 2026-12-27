@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- The web viewer's page (docs/server/27), served by each Openote Server under /web/. It replaces the
+     demo's index.html in the viewer build (tools/build_viewer.sh). No inline script: the server's
+     Content-Security-Policy allows only its own files. The code in the link is after the #, which a
+     browser never sends anywhere. -->
+<html lang="en">
+<head>
+  <base href="/web/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Openote</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #faf9f7; }
+    @media (prefers-color-scheme: dark) { html, body { background: #1c1b1a; } }
+    #boot {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: 500 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #6b6a68;
+    }
+    @media (prefers-color-scheme: dark) { #boot { color: #8a8886; } }
+  </style>
+</head>
+<body>
+  <div id="boot">Openote</div>
+  <script src="boot.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

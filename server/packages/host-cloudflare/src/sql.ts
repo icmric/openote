@@ -7,6 +7,7 @@ const fromRow = (r: Record<string, unknown>): Row => {
   return r as Row;
 };
 
+/** The core's database, on a Durable Object's storage. */
 export class DurableSql implements Sql {
   constructor(private readonly storage: DurableObjectStorage) {}
   all<T extends Row = Row>(q: string, ...p: SqlValue[]): T[] {

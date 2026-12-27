@@ -19,7 +19,7 @@
 /// half, and `pictureIn` in `context_menus.dart` for the block half.
 library;
 
-import '../export/save_where.dart';
+import '../export/save_where.dart' as save;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -28,7 +28,6 @@ import '../l10n/l10n.dart';
 
 import '../store/repository.dart';
 import 'toast.dart';
-import '../store/atomic_write.dart';
 
 /// The extension for [mime], defaulting to `png`.
 ///
@@ -88,17 +87,9 @@ Future<void> saveBytesAs(
   void say(String msg) => ScaffoldMessenger.of(context)
       .showToast(SnackBar(content: Text(msg)));
 
-  final loc = await chooseSaveLocation(suggestedName: name);
-  if (loc == null) return;
-  try {
-    await atomicWriteBytes(loc.path, bytes);
-  } catch (e) {
-    if (context.mounted) say(L.of(context).barSaveFailed('$e'));
-    return;
-  }
   String? where;
   try {
-    where = await finishSave(loc.path);
+    where = await save.saveBytesAs(suggestedName: name, bytes: bytes);
   } catch (e) {
     if (context.mounted) say(L.of(context).barSaveFailed('$e'));
     return;

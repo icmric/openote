@@ -23,7 +23,9 @@ const double kFlowLine = 1.6;
 const kFlowColourKeys = {
   'fill', 'fillAlpha', 'textColor', 'bandFill', 'lineWidth', //
 };
-const kFlowShapeKeys = {'path', 'radius', 'band', 'turn', 'pad', 'align', 'valign'};
+const kFlowShapeKeys = {
+  'path', 'radius', 'band', 'turn', 'pad', 'align', 'valign', 'symbol', 'quarter', //
+};
 
 final _hex = RegExp(r'^[0-9a-fA-F]{6}$');
 
@@ -140,11 +142,26 @@ class FlowLook {
     return out.isEmpty ? null : out;
   }();
 
-  bool get hasOwnPath => _paths != null;
+  bool get hasOwnPath => _paths != null || stem != null;
+
+  /// How tall its outline is, where a line hangs from the middle of that down
+  /// the rest of it: somebody in a sequence diagram, and their line.
+  late final double? stem = _number(_c['stem'], 1, 400);
 
   /// The points of an outline of its own in [r], and whether each run of them
   /// comes round to where it began. Null for a kind's own outline.
   List<({List<Offset> points, bool closed})>? runsIn(Rect r) {
+    if (stem case final s? when s < r.height) {
+      final top = Rect.fromLTWH(r.left, r.top, r.width, s);
+      return [
+        ..._runs(top) ?? tracedPath(_plain(top)),
+        (points: [top.bottomCenter, r.bottomCenter], closed: false),
+      ];
+    }
+    return _runs(r);
+  }
+
+  List<({List<Offset> points, bool closed})>? _runs(Rect r) {
     final paths = _paths;
     if (paths == null) return null;
     Offset at(Offset o) =>
@@ -167,6 +184,11 @@ class FlowLook {
       }
       return p;
     }
+    return _plain(r);
+  }
+
+  /// The outline of its kind.
+  Path _plain(Rect r) {
     final round = _number(_c['radius'], 0, 1000);
     if (round != null && _boxy) {
       return Path()
@@ -183,7 +205,7 @@ class FlowLook {
 
   /// Lines inside the outline, stroked only.
   Path? inner(Rect r) {
-    if (_paths != null) return null;
+    if (hasOwnPath) return null;
     final b = band;
     if (b == null || !(kind == FlowShape.frame || kind == FlowShape.entity)) {
       return flowInnerLines(kind, r);
@@ -248,6 +270,9 @@ class FlowLook {
 
   /// The part of a shape as big as [box] that its words are in.
   Rect _room(Size box) {
+    if (stem case final s?) {
+      return Rect.fromLTWH(0, 0, box.width, math.min(s, box.height));
+    }
     final b = kind == FlowShape.frame ? band : null;
     if (b == null) return Offset.zero & box;
     return turned
@@ -278,7 +303,7 @@ class FlowLook {
     // Nothing written in it needs no room, so an icon can be a small one.
     if ('${_c['text'] ?? ''}'.trim().isEmpty) return 0;
     if (_isPicture) return textH;
-    if (turned || kind == FlowShape.frame && band != null) return 0;
+    if (turned || stem != null || kind == FlowShape.frame && band != null) return 0;
     if (pad case final p?) return textH + p.dy * (valign == 0 ? 2 : 1);
     return hasOwnPath ? textH : flowHeightFor(kind, textH);
   }
@@ -506,34 +531,24 @@ enum FlowLine {
   }
 }
 
-/// A line and its ends together: what Shift with left and right goes through.
-/// [forData] ones are only for tables and classes: how many there are at the
-/// far end.
+/// A line and its ends together: what Shift with left and right goes through
+/// in a flowchart. Other kinds have their own (`arrow_sorts.dart`).
 enum ArrowStyle {
   solid(FlowLine.solid),
   thick(FlowLine.thick),
   dashed(FlowLine.dashed),
   dotted(FlowLine.dotted),
   plain(FlowLine.solid, heads: 'none', ends: FlowTips(FlowTip.none, FlowTip.none)),
-  both(FlowLine.solid, heads: 'both', ends: FlowTips(FlowTip.arrow, FlowTip.arrow)),
-  one(FlowLine.solid, tips: ['none', 'one'], forData: true,
-      ends: FlowTips(FlowTip.none, FlowTip.one)),
-  many(FlowLine.solid, heads: 'many', forData: true,
-      ends: FlowTips(FlowTip.none, FlowTip.many));
+  both(FlowLine.solid, heads: 'both', ends: FlowTips(FlowTip.arrow, FlowTip.arrow));
 
   const ArrowStyle(this.line,
-      {this.heads,
-      this.tips,
-      this.ends = const FlowTips(FlowTip.none, FlowTip.arrow),
-      this.forData = false});
+      {this.heads, this.ends = const FlowTips(FlowTip.none, FlowTip.arrow)});
   final FlowLine line;
   final String? heads;
-  final List<String>? tips;
   final FlowTips ends;
-  final bool forData;
 
   Map<String, Object?> get content =>
-      {...line.content, 'heads': heads, 'tips': tips, 'tipSize': null};
+      {...line.content, 'heads': heads, 'tips': null, 'tipSize': null};
 
   /// The one [a] has, or null for none of them.
   static ArrowStyle? of(ArrowLook a) {

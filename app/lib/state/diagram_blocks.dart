@@ -11,9 +11,12 @@ import '../core/ids.dart' show newId;
 import '../editor/onote_text_editor.dart' show kCentredInset;
 import '../model/block_metrics.dart' 
     show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
+import '../model/diagram_kinds.dart' show DiagramKind;
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/diagram_starters.dart' show kPlacedLayouts;
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
@@ -28,6 +31,9 @@ Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     {String Function(PlanShape) said = _words}) {
   final groups = <int, String>{};
+  // One with parts that nothing joins still is one diagram.
+  final whole = plan.placed && plan.shapes.length > 1 ? newId() : null;
+  final kind = plan.kind == DiagramKind.flowchart ? null : plan.kind?.name;
   final made = [
     for (final s in plan.shapes)
       (s.asIs ? _asIs : _fitted)(s, flowShapeBlock(s.kind, s.box ?? Offset.zero & (s.size ??
@@ -37,6 +43,8 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
           if (s.color != null) 'color': s.color,
           // What Tidy lines it up as, and what is added to it is part of.
           if (plan.keep && !plan.placed) 'layout': plan.layout.name,
+          if (kind != null) 'diagram': kind,
+          if (whole != null) 'whole': whole,
           ...?s.extra,
         }))
         ..groupId = s.group == null ? null : groups[s.group!] ??= newId()
@@ -117,7 +125,7 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
   for (final j in plan.arrows) {
     final a = j.from == null ? null : made[j.from!];
     final b = j.to == null ? null : made[j.to!];
-    final (out, into) = plan.placed || a == null || b == null
+    final (out, into) = plan.placed || a == null || b == null || j.route == 'straight'
         ? (j.leaves, j.arrives)
         : _sidesFor(wayOf(j), a, _rect(a), _rect(b));
     // A shape can have come out another size than it was drawn.
@@ -144,11 +152,20 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
       if (j.heads != null) 'heads': j.heads,
       if (j.color != null) 'color': j.color,
       if (j.dashed) 'dash': true,
+      if (whole != null) 'whole': whole,
       ...?j.extra,
     }));
   }
   added.addAll(arrows);
-  if (!plan.placed) _toldApart(added, arrows);
+  if (!plan.placed) {
+    // Words can reach further out than any shape.
+    final off = _toldApart(added, arrows);
+    if (off < 0) {
+      for (final b in made) {
+        b.x -= off;
+      }
+    }
+  }
   return added;
 }
 
@@ -175,8 +192,9 @@ Size _labelSize(String words) {
 
 /// Arrows that would lie on one another set side by side, and words that would
 /// be over a shape or other words moved along the arrow they are on, among
-/// [all] the boxes of a diagram that has just been lined up.
-void _toldApart(List<Block> all, List<Block> arrows) {
+/// [all] the boxes of a diagram that has just been lined up. How far off the
+/// page some words are still, or nought.
+double _toldApart(List<Block> all, List<Block> arrows) {
   final same = <Object, List<Block>>{};
   for (final c in arrows) {
     final a = flowFrom(c), b = flowTo(c);
@@ -256,7 +274,7 @@ void _toldApart(List<Block> all, List<Block> arrows) {
   final worded = [
     for (final c in arrows) if ('${c.content['text'] ?? ''}'.trim().isNotEmpty) c
   ];
-  if (worded.isEmpty || worded.length > 400) return;
+  if (worded.isEmpty || worded.length > 400) return 0;
   final scene = flowSceneOf(all);
   final taken = [
     for (final b in shapes.values) if (!isFrame(b)) _rect(b)
@@ -281,6 +299,31 @@ void _toldApart(List<Block> all, List<Block> arrows) {
     taken.add(Rect.fromCenter(
         center: path.along(best), width: size.width, height: size.height));
     if (best != .5) c.content['label'] = [best, 0, 0];
+  }
+  return taken.fold(0.0, (m, r) => math.min(m, r.left - 4));
+}
+
+/// To the boxes named in [ids], add the frames of [page] round any of them, all
+/// that is in those frames, and the arrows between.
+void addFrames(List<Block> page, Set<String> ids) {
+  final some = [for (final b in page) if (ids.contains(b.id)) b];
+  for (final f in page) {
+    if (!isFrame(f)) continue;
+    if (ids.contains(f.id) || inFrame(f, some).isNotEmpty) {
+      ids
+        ..add(f.id)
+        ..addAll([
+          for (final b in inFrame(f, page))
+            if (b.type.isFlow || b.type == BlockType.chart) b.id
+        ]);
+    }
+  }
+  for (final c in page) {
+    if (c.type == BlockType.connector &&
+        ids.contains(flowFrom(c).id) &&
+        ids.contains(flowTo(c).id)) {
+      ids.add(c.id);
+    }
   }
 }
 
@@ -321,16 +364,47 @@ List<Block> wholeDiagramIn(List<Block> page, Iterable<Block> from) {
   ];
 }
 
+/// Everything that is moved with [from] when its whole diagram is: what is
+/// joined to it, what was put on the page with it, and what is in a frame or a
+/// group with any of that.
+Set<String> wholeIds(List<Block> page, Iterable<Block> from) {
+  final ids = {for (final b in from) b.id};
+  for (var n = -1; n != ids.length;) {
+    n = ids.length;
+    final some = [for (final b in page) if (ids.contains(b.id)) b];
+    final wholes = {for (final b in some) b.content['whole']}..remove(null);
+    final groups = {for (final b in some) b.groupId}..remove(null);
+    for (final b in page) {
+      if (wholes.contains(b.content['whole']) || groups.contains(b.groupId)) {
+        ids.add(b.id);
+      }
+      if (b.type != BlockType.connector) continue;
+      final a = flowFrom(b).id, z = flowTo(b).id;
+      if (ids.contains(b.id) || ids.contains(a) || ids.contains(z)) {
+        ids.addAll([b.id, if (a != null) a, if (z != null) z]);
+      }
+    }
+    addFrames(page, ids);
+  }
+  return ids.intersection({for (final b in page) b.id});
+}
+
+/// Where [b] is means something: a day along a line, a wire in a circuit.
+bool isPlaced(Block b) => kPlacedLayouts.contains(b.content['layout']);
+
 /// Whether the diagram [all] has anything in it that Tidy could move.
 bool canTidyBlocks(List<Block> all) {
+  if (all.any(isPlaced)) return false;
   final shapes = all.where((b) => b.type == BlockType.shape);
   return shapes.length > 1 && !shapes.every((b) => b.locked);
 }
 
 /// Line up [all], a whole diagram on [page], and return what changed. An
 /// arrow's box is left to the caller, as in [blocksOfPlan].
+/// It goes [as] a layout, or the way it goes already.
 List<Block> tidyBlocks(List<Block> page, List<Block> all,
-    {required Rect Function(Block) rectOf,
+    {DiagramLayout? as,
+    required Rect Function(Block) rectOf,
     required Offset Function(List<Rect>, Offset) place,
     required void Function(Block, double, double) move,
     required void Function(Block) settle}) {
@@ -369,7 +443,7 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   final joins = [
     for (final c in arrows) (flowFrom(c).id!, flowTo(c).id!)
   ];
-  final how = _layoutOf(shapes, rects, joins);
+  final how = as ?? _layoutOf(shapes, rects, joins);
   final tidy = layOutFramed({
     for (final b in shapes)
       b.id: pinned.isEmpty && isFrame(b)
@@ -430,7 +504,9 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   for (final c in arrows) {
     // Which side an arrow leaves by was right for where things were.
     final a = now[flowFrom(c).id]!, b = now[flowTo(c).id]!;
-    final (out, into) = _sidesFor(how, a, rectOf(a), rectOf(b));
+    final (out, into) = c.content['route'] == 'straight'
+        ? (null, null)
+        : _sidesFor(how, a, rectOf(a), rectOf(b));
     c.content = {
       ...c.content,
       'from': FlowEnd(id: a.id, side: out, at: Offset.zero).toJson(),
@@ -443,6 +519,14 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   _toldApart(page.where((b) => b.type == BlockType.shape).toList(), arrows);
   return changed;
 }
+
+/// A new [part] in [r], [turn] quarters round.
+Block flowPartBlock(FlowPart part, Rect r, [int turn = 0]) =>
+    flowShapeBlock(part.kind, r)
+      ..content.addAll({
+        if (part.isSymbol) 'color': part.color,
+        ...part.look(part.color, turn),
+      });
 
 Block flowShapeBlock(FlowShape kind, Rect r) => Block(
     type: BlockType.shape,
@@ -570,6 +654,8 @@ Block _fitted(PlanShape s, Block b) {
   final mono = b.content['font'] == 'mono';
   final high = (b.content['lineHeight'] as num?)?.toDouble();
   var font = (b.content['fontSize'] as num?)?.toDouble() ?? kFlowFontPx;
+  // As small as it is made. Smaller than this cannot be read, unless it was.
+  final least = math.min(6.0, font);
   var text = _written(words, font, high, mono)..layout();
   if (s.picture != null) {
     // Its name goes under it.
@@ -581,9 +667,47 @@ Block _fitted(PlanShape s, Block b) {
     text.dispose();
     return b;
   }
+  if (s.wraps && s.extra?['turn'] == null) {
+    final wide = Size(box.width + 100, box.height);
+    final look = FlowLook.of(b), inset = wide.width - look.textRoom(wide);
+    // A little over, so that what fits here is sure to fit there.
+    const over = 6.5;
+    text.layout(maxWidth: box.width);
+    // A line more than there was is letters that are wider than theirs.
+    while (text.height > box.height + 2 && font > least) {
+      font = math.max(least, font - .5);
+      text.dispose();
+      text = _written(words, font, high, mono)..layout(maxWidth: box.width);
+    }
+    final w = box.width + inset + over;
+    // What is kept clear at the edge they are against.
+    final edge = (look.pad?.dx ?? 10) - kFlowLineEnds;
+    b
+      ..content['fontSize'] = font
+      ..x = switch (s.align) {
+        -1 => box.left - edge,
+        1 => box.right - w + edge,
+        _ => box.center.dx - w / 2,
+      }
+      ..w = w
+      ..h = look.heightFor(text.height)
+      ..y = box.top;
+    text.dispose();
+    return b;
+  }
   if (s.kind == FlowShape.words && s.extra?['turn'] == null) {
+    final most = math.max(box.width * 1.35, box.width + 16);
+    // There was only room for the lines they have, so none of them ran on
+    // there: one that would here is in a font a lot wider than the one we lack.
+    final lines = words.split('\n').length;
+    if (text.width > most && box.height < text.height * (lines + .6) / lines) {
+      font = math.max(least, (font * most / text.width * 10).floor() / 10);
+      b.content['fontSize'] = font;
+      text.dispose();
+      text = _written(words, font, high, mono)..layout();
+    }
     final w = text.width + 22 + kCentredInset.horizontal;
-    if (text.width <= math.max(box.width * 1.35, box.width + 16)) {
+    if (text.width <= most) {
       b
         ..x = switch (s.align) {
           -1 => box.left - 10,
@@ -611,7 +735,7 @@ Block _fitted(PlanShape s, Block b) {
     final fits = need <= (look.turned ? box.width : box.height) + 1 &&
         word * font <= room &&
         (!whole || text.computeLineMetrics().length <= words.split('\n').length);
-    if (fits || font <= 6) {
+    if (fits || font <= least) {
       if (!fits && !look.turned && need > box.height) {
         b
           ..y = box.center.dy - need / 2
@@ -620,7 +744,7 @@ Block _fitted(PlanShape s, Block b) {
       break;
     }
     text.dispose();
-    font = math.max(6, font - .5);
+    font = math.max(least, font - .5);
     text = _written(words, font, high, mono);
   }
   text.dispose();
@@ -687,6 +811,15 @@ Rect _clearOf(List<Rect> taken, Rect r) {
   }
   return r;
 }
+
+/// Which way [all] is lined up when nobody says.
+DiagramLayout layoutOf(List<Block> all, Rect Function(Block) rectOf) => _layoutOf(
+    [for (final b in all) if (b.type == BlockType.shape) b],
+    {for (final b in all) if (b.type == BlockType.shape) b.id: rectOf(b)},
+    [
+      for (final c in all)
+        if (c.type == BlockType.connector) (flowFrom(c).id!, flowTo(c).id!)
+    ]);
 
 /// What a diagram is lined up as: what it was made as, or else the way most
 /// of its arrows already go.

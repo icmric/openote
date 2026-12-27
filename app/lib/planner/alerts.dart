@@ -56,7 +56,7 @@ class PlannerAlert {
 
   /// For a reminder, when it was set for. For an event, **when the event
   /// starts** — not when the alert fired. That is what makes "in 10 minutes"
-  /// renderable, and it is the number the student is actually asking about.
+  /// renderable, and it is the number the person is actually asking about.
   final DateTime at;
 
   /// Room, time range, page name — whatever gives the headline context.

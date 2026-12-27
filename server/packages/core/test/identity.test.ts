@@ -33,9 +33,9 @@ describe('setup (05 §3.1)', () => {
     expect(form.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     const html = await form.text();
     expect(html).toContain('Recovery code');
-    // Just me is first and ticked (Eric's first deploy made a School server by default).
+    // Personal is first and ticked (Eric's first deploy made a School server by default).
     expect(html).toMatch(/name="kind" value="personal" checked/);
-    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="school"'));
+    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="organisation"'));
     // No time zone is guessed: empty unless the host knows the visitor's.
     expect(html).toContain('name="timeZone" value=""');
     // The recovery code can be saved as a file without any script: the same code as the form sends.
@@ -729,7 +729,7 @@ describe('recovery (05 §7)', () => {
     expect((await j(await d.signIn())).body.person).toMatchObject({ name: 'Jo Smith', role: 'admin' });
   });
 
-  it('on a "Just me" server it brings back the owner, with their notebooks (owner, 19 Dec 2026)', async () => {
+  it('on a personal server it brings back the owner, with their notebooks (owner, 19 Dec 2026)', async () => {
     const s = new TestServer();
     const { admin, recoveryCode } = await s.setUp('Eric', "Eric's notebooks", 'personal');
     const nb = crypto.randomUUID();
@@ -746,6 +746,88 @@ describe('recovery (05 §7)', () => {
     const session = await j(await d.signIn());
     expect(session.body.person).toMatchObject({ id: admin.person!.id, name: 'Eric', role: 'admin' });
     expect(session.body.notebooks.map((n: { id: string }) => n.id)).toContain(nb);
+    // The session says which notebooks are this person's own, so another device of theirs can bring them in by itself.
+    expect(session.body.notebooks.find((n: { id: string }) => n.id === nb)).toMatchObject({ mine: true });
+  });
+
+  it('the server\'s own page hands over to the app, with copy buttons, once the new recovery code is ticked as saved', async () => {
+    const s = new TestServer();
+    const { recoveryCode } = await s.setUp();
+    const res = await s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recoveryCode }) });
+    expect(res.status).toBe(201);
+    const html = await res.text();
+    expect(html).toMatch(/href="openote:\/\/join\?server=[^"]+&amp;code=[A-Z0-9]+"/);
+    expect(html).toContain('data-copy=');
+    expect(html).toContain('id="saved"');
+    expect(html).toContain('class="stack gated"');
+    // One small script, allowed by this response's own nonce and nothing else.
+    const csp = res.headers.get('Content-Security-Policy')!;
+    const nonce = /script-src 'nonce-([^']+)'/.exec(csp)![1];
+    expect(html).toContain(`<script nonce="${nonce}">`);
+    expect(html.match(/<script/g)).toHaveLength(1);
+    expect(/script-src [^;]*unsafe-inline/.test(csp)).toBe(false);
+  });
+
+  describe('a recovery whose answer was lost can be asked again (the app brings the new code)', () => {
+    const post = (s: TestServer, body: Record<string, string>, ip?: string) =>
+      s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), ip });
+
+    it('answers a repeat of the same call again, and the new code stands', async () => {
+      const s = new TestServer();
+      const { recoveryCode } = await s.setUp();
+      const fresh = 'QRST-UVWX-2345-6789-ABCD-EFGH';
+      const first = await j(await post(s, { recoveryCode, newRecoveryCode: fresh }));
+      expect(first.status).toBe(201);
+      expect(first.body.recoveryCode).toBe(fresh);
+      // The answer never arrived: the same call again.
+      const again = await j(await post(s, { recoveryCode, newRecoveryCode: fresh }));
+      expect(again.status).toBe(201);
+      expect(again.body.recoveryCode).toBe(fresh);
+      expect(again.body.code).not.toBe(first.body.code);
+      // The old code alone is dead; the new one is the one in force.
+      expect((await post(s, { recoveryCode })).status).toBe(403);
+      const used = await j(await post(s, { recoveryCode: fresh }));
+      expect(used.status).toBe(201);
+      expect(used.body.recoveryCode).not.toBe(fresh);
+    });
+
+    it('does not let the old code alone, or with another new code, get anywhere', async () => {
+      const s = new TestServer();
+      const { recoveryCode } = await s.setUp();
+      const fresh = 'QRST-UVWX-2345-6789-ABCD-EFGH';
+      expect((await post(s, { recoveryCode, newRecoveryCode: fresh })).status).toBe(201);
+      // Someone who stole the old code and brings a code of their own.
+      expect((await post(s, { recoveryCode, newRecoveryCode: 'WWWW-UVWX-2345-6789-ABCD-EFGH' })).status).toBe(403);
+      expect((await post(s, { recoveryCode })).status).toBe(403);
+      // The real owner's new code is untouched by those tries.
+      expect((await post(s, { recoveryCode: fresh })).status).toBe(201);
+    });
+
+    it('stops answering the repeat once the new code has been used, or a day has passed', async () => {
+      const s = new TestServer();
+      const { recoveryCode } = await s.setUp();
+      const fresh = 'QRST-UVWX-2345-6789-ABCD-EFGH';
+      expect((await post(s, { recoveryCode, newRecoveryCode: fresh })).status).toBe(201);
+      s.clock.advance(25 * 3_600_000);
+      expect((await post(s, { recoveryCode, newRecoveryCode: fresh })).status).toBe(403);
+      const s2 = new TestServer();
+      const r2 = (await s2.setUp()).recoveryCode;
+      expect((await post(s2, { recoveryCode: r2, newRecoveryCode: fresh })).status).toBe(201);
+      expect((await post(s2, { recoveryCode: fresh })).status).toBe(201); // the new code used: it changes again
+      expect((await post(s2, { recoveryCode: r2, newRecoveryCode: fresh })).status).toBe(403);
+    });
+
+    it('refuses a new code that is not one, or is the old one, and counts wrong tries', async () => {
+      const s = new TestServer();
+      const { recoveryCode } = await s.setUp();
+      expect((await post(s, { recoveryCode, newRecoveryCode: 'nope' })).status).toBe(400);
+      expect((await post(s, { recoveryCode, newRecoveryCode: recoveryCode })).status).toBe(400);
+      expect((await post(s, { recoveryCode })).status).toBe(201); // still works the old way
+      for (let i = 0; i < 10; i++) {
+        expect((await post(s, { recoveryCode: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', newRecoveryCode: 'QRST-UVWX-2345-6789-ABCD-EFGH' }, '198.51.100.7')).status).toBe(403);
+      }
+      expect((await post(s, { recoveryCode: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', newRecoveryCode: 'QRST-UVWX-2345-6789-ABCD-EFGH' }, '198.51.100.7')).status).toBe(429);
+    });
   });
 
   it('recovery tries are limited: 10 an hour per address', async () => {
@@ -770,5 +852,22 @@ describe('daily clean-up', () => {
     expect(list.status).toBe(401);
     await admin.signIn();
     expect((await j(await admin.req('GET', '/api/v1/org/requests'))).body.items).toHaveLength(0);
+  });
+});
+
+describe('adding your own device can be turned off (owner, 25 Dec 2026)', () => {
+  it('stops people making an Add a device code, but not an admin', async () => {
+    const { aClass, j: jj } = await import('./fixtures.js');
+    const c = await aClass();
+    const sam = await c.student('Sam');
+    expect((await sam.req('POST', '/api/v1/me/devices', {})).status).toBe(201);
+    expect((await c.admin.req('PATCH', '/api/v1/org/settings', { 'devices.selfAdd': false })).status).toBe(200);
+    c.s.clock.advance(1);
+    const refused = await jj(await sam.req('POST', '/api/v1/me/devices', {}));
+    expect(refused.status).toBe(403);
+    expect(refused.body.reason).toBe('devices_off');
+    expect((await jj(await sam.req('GET', '/api/v1/me/devices'))).body.selfAdd).toBe(false);
+    c.s.clock.advance(1);
+    expect((await c.admin.req('POST', '/api/v1/me/devices', {})).status).toBe(201);
   });
 });

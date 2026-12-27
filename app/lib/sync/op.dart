@@ -141,7 +141,10 @@ bool _isLow(int u) => u >= 0xDC00 && u <= 0xDFFF;
 
 /// Would cutting [s] at [i] land between the halves of one character?
 bool _splitsPair(String s, int i) =>
-    i > 0 && i < s.length && _isLow(s.codeUnitAt(i)) && _isHigh(s.codeUnitAt(i - 1));
+    i > 0 &&
+    i < s.length &&
+    _isLow(s.codeUnitAt(i)) &&
+    _isHigh(s.codeUnitAt(i - 1));
 
 /// **The one splice that turns [old] into [now]**, from their common prefix
 /// and suffix. Null when they are already equal.
@@ -318,8 +321,7 @@ class Op {
   /// specified so that any reader (another Dart version, a server in
   /// TypeScript) orders two ops under one stamp alike. Worked out only when
   /// two different ops share a stamp, which almost never happens.
-  List<int> get digest =>
-      _digest ??= sha256.convert(utf8.encode(line)).bytes;
+  List<int> get digest => _digest ??= sha256.convert(utf8.encode(line)).bytes;
   List<int>? _digest;
 
   /// **Can this build read this op at all?** Its envelope is one this build
@@ -403,9 +405,7 @@ class Op {
         data: j['d'],
         rawTag: kind == OpKind.unknown ? tag : null,
         // The line as a line splitter gives it, whichever reader read it.
-        line: line.endsWith('\r')
-            ? line.substring(0, line.length - 1)
-            : line,
+        line: line.endsWith('\r') ? line.substring(0, line.length - 1) : line,
       );
     } catch (_) {
       return null;
@@ -502,7 +502,8 @@ String mergeText(String base, String mine, String theirs) {
 
     final hasMine = group.any((g) => g.$2), hasTheirs = group.any((g) => !g.$2);
     if (hasMine && hasTheirs) {
-      out.write(_mergeOneSplice(b.sublist(lo, hi).join(), side(true), side(false)));
+      out.write(
+          _mergeOneSplice(b.sublist(lo, hi).join(), side(true), side(false)));
     } else {
       out.write(side(hasMine));
     }

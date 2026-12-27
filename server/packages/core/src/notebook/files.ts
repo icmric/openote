@@ -102,6 +102,7 @@ export async function letGo(a: NotebookActor, req: Request, c: Caller): Promise<
     for (const id of new Set(ids)) {
       const f = ready(a, id);
       if (!f || f.state !== 'ready' || (f.created_at as number) > now - LET_GO_MS || unseen.has(id)) continue;
+      if (a.env.sql.one(Q.filePinned, id)) continue; // handed in: kept (feedback design)
       if (f.uploaded_by !== c.person && c.level !== 'manage') continue;
       a.env.sql.run(Q.letGoPut, id, f.kind!, f.mime!, f.size!, f.uploaded_by!, f.created_at!, now);
       a.env.sql.run(Q.fileDelete, id);
@@ -426,4 +427,12 @@ export async function pruneLetGo(a: NotebookActor): Promise<void> {
   }
   const next = sql.one<{ at: number | null }>(Q.letGoNext);
   if (next?.at != null) await wantAlarm(a, next.at + LET_GO_MS);
+}
+
+/** Org only: keeps a file for a hand-in, and says what it is. Not found unless the file is stored and ready. */
+export function pinFile(a: NotebookActor, id: string, reason: string): { size: number; mime: string } | null {
+  const f = ready(a, id);
+  if (!f || f.state !== 'ready') return null;
+  a.env.sql.run(Q.filePin, id, reason, a.env.clock.now());
+  return { size: f.size as number, mime: f.mime as string };
 }

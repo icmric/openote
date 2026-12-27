@@ -84,7 +84,7 @@ class MRow {
 /// The operators that carry their limits ON the sign rather than beside it.
 ///
 /// A script whose base is exactly one of these is an N-ARY: the base is the
-/// operator itself, not something the student wrote, so it is not a box they
+/// operator itself, not something the person wrote, so it is not a box they
 /// should ever be able to walk into. See [MScript.fixedBase].
 const Set<String> kBigOperators = {
   r'\sum', r'\prod', r'\coprod', r'\int', r'\iint', r'\iiint', r'\oint',
@@ -113,7 +113,7 @@ sealed class MNode {
   /// sign away either.
   List<MRow> get contentSlots => slots;
 
-  /// True when every slot the student can reach is empty, so removing the node
+  /// True when every slot the person can reach is empty, so removing the node
   /// loses nothing they wrote. This is what lets Backspace delete a structure
   /// already emptied while refusing to delete one that still holds work.
   bool get isBlank => slots.every((s) => s.isEmpty);
@@ -131,9 +131,9 @@ class MSym extends MNode {
   final String tex;
   final MClass cls;
 
-  /// The characters the student actually typed, when autocorrect replaced
+  /// The characters the person actually typed, when autocorrect replaced
   /// them (`alpha` → `\alpha`). Kept so Backspace can give them back rather
-  /// than deleting a symbol the student never chose to insert as one unit.
+  /// than deleting a symbol the person never chose to insert as one unit.
   final String? typed;
 
   @override
@@ -149,7 +149,7 @@ class MSym extends MNode {
 }
 
 /// Upright words inside maths: `\text{if }`. Imported OneNote equations are
-/// full of these, and students need them for "if x > 0".
+/// full of these, and people need them for "if x > 0".
 class MText extends MNode {
   MText(this.text);
   String text;
@@ -212,10 +212,10 @@ class MScript extends MNode {
 
   /// What Backspace should hand back, once, instead of stepping inside this
   /// structure from its right edge — the structure-level counterpart to
-  /// [MSym.typed]. Null for every script the student BUILT by hand (`^`,
+  /// [MSym.typed]. Null for every script the person BUILT by hand (`^`,
   /// the palette); set only where autocorrect assembled the whole thing in
   /// one keystroke, so undoing it is a single, reversible step rather than
-  /// character-by-character surgery on a box the student never asked to
+  /// character-by-character surgery on a box the person never asked to
   /// open. See `MathEditor._buildInverseTrig` for the one place that sets
   /// it today, and `backspace()` for where it is read.
   List<MNode>? autocorrectedFrom;
@@ -229,7 +229,7 @@ class MScript extends MNode {
   MRow ensureSub() => sub ??= _own(MRow(), 'sub');
   MRow ensureSup() => sup ??= _own(MRow(), 'sup');
 
-  /// Is the base the operator ITSELF rather than something the student wrote?
+  /// Is the base the operator ITSELF rather than something the person wrote?
   ///
   /// Computed, never stored, so the parser, the palette and the build-up rules
   /// cannot disagree about it. Everything that went wrong around a summation
@@ -476,7 +476,7 @@ class MBinom extends MNode {
 
 /// Grids: matrices, determinants, and piecewise `cases` — all the same shape
 /// with a different environment name and a different pair of edges.
-/// An answer the APP worked out, not something the student typed.
+/// An answer the APP worked out, not something the person typed.
 ///
 /// The owner asked for two things at once and they turn out to be the same
 /// object: *"id like for the auto calculated results to have a subtle box
@@ -530,7 +530,7 @@ class MAnswer extends MNode {
       // caret code carries a note about.
       '\\boxed{${rowToTex(content, c)}}';
 
-  /// How many significant figures the student asked for, or null for "as many
+  /// How many significant figures the person asked for, or null for "as many
   /// as the number needs".
   ///
   /// **Not serialised, and deliberately.** The digits themselves carry the
@@ -695,7 +695,7 @@ class MathTexCtx {
   ///
   /// `\fcolorbox`, not `\colorbox`: flutter_math_fork 0.7.4 draws `\colorbox`'s
   /// contents and never paints its fill, so this box has been INVISIBLE since
-  /// it shipped — the student saw the same grey placeholder whether the caret
+  /// it shipped — the person saw the same grey placeholder whether the caret
   /// was in it or not. `\fcolorbox` paints; the same colour for border and
   /// fill keeps the shape it was meant to have.
   String get activeSlotTex =>
@@ -811,11 +811,11 @@ List<MRow> allRows(MRow root) {
 /// straight through, and every one of them broke it:
 ///
 /// * `{ } $ # &` made the equation undrawable — a grey box of source where the
-///   student's maths had been.
+///   person's maths had been.
 /// * `%` was worse than an error: it is TeX's COMMENT character, so `20%` drew
 ///   as `20` and `30%+2` drew as `30`. The rest vanished with nothing to say
 ///   it had gone.
-/// * A balanced pair of braces — `{1,2,3}`, which is how a student writes a
+/// * A balanced pair of braces — `{1,2,3}`, which is how a person writes a
 ///   set — became invisible grouping, so the braces simply were not there.
 ///
 /// `^` has no escape that works in both modes (`\^{}` falls back), so it goes
@@ -865,7 +865,7 @@ String _emit(String tex) {
 
 /// Words inside maths. Every reserved character is ESCAPED rather than
 /// swapped: the old version turned a typed `{` into `(` and a backslash into a
-/// space, so a words box quietly said something the student had not written —
+/// space, so a words box quietly said something the person had not written —
 /// and left `% $ # & _ ^` alone, any one of which killed the render outright.
 String _escapeText(String s) {
   final b = StringBuffer();

@@ -101,6 +101,9 @@ jobs:
         working-directory: server
       - run: server/tools/upgrade-check.sh node
       - run: server/tools/upgrade-check.sh cloudflare
+      - name: A server moves between Docker and Cloudflare, both ways
+        run: npm run moves
+        working-directory: server
 
   docker:
     # The Docker image builds, starts with a read-only file system as a user that is not root, says

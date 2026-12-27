@@ -17,6 +17,7 @@ import 'mcp_dialog.dart';
 import 'onboarding.dart';
 import 'onote_dialog.dart';
 import 'servers_dialog.dart';
+import 'your_devices_dialog.dart' show showYourDevicesDialog;
 import 'pen_test_dialog.dart';
 import 'shortcut_overlay.dart';
 import 'notebook_details.dart' show ComputerNameField, PullChangesSetting;
@@ -127,14 +128,13 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 13)),
+                Text(label, style: OnoteType.ui),
                 if (hint != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2, right: 8),
                     child: Text(hint,
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: context.surfaces.textDisabled)),
+                        style: OnoteType.caption.copyWith(
+                                color: context.surfaces.textDisabled)),
                   ),
               ],
             ),
@@ -160,7 +160,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         showSelectedIcon: false,
         style: const ButtonStyle(
             visualDensity: VisualDensity.compact,
-            textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11))),
+            textStyle: WidgetStatePropertyAll(OnoteType.caption)),
         segments: [
           ButtonSegment(value: false, label: Text(L.of(context).commonOff)),
           ButtonSegment(value: true, label: Text(L.of(context).commonOn)),
@@ -196,21 +196,20 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           child: Row(children: [
-            Icon(icon, size: 16, color: context.surfaces.textSecondary),
+            Icon(icon, size: OnoteIcon.sm, color: context.surfaces.textSecondary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: const TextStyle(fontSize: 13)),
+                    Text(label, style: OnoteType.ui),
                     Text(hint,
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: context.surfaces.textDisabled)),
+                        style: OnoteType.caption.copyWith(
+                                color: context.surfaces.textDisabled)),
                   ]),
             ),
             Icon(Icons.chevron_right,
-                size: 18, color: context.surfaces.textSecondary),
+                size: OnoteIcon.md, color: context.surfaces.textSecondary),
           ]),
         ),
       );
@@ -220,7 +219,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: () => PlatformOpen.url(url),
-          child: Text(label, style: const TextStyle(fontSize: 12)),
+          child: Text(label, style: OnoteType.small),
         ),
       );
 
@@ -267,7 +266,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               mainAxisSize: strip ? MainAxisSize.min : MainAxisSize.max,
               children: [
                 Icon(_icon(g),
-                    size: 16,
+                    size: OnoteIcon.sm,
                     color:
                         on ? scheme.primary : context.surfaces.textSecondary),
                 const SizedBox(width: 8),
@@ -276,11 +275,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     Text(
                       _label(g, l),
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                        color: on ? scheme.primary : null,
-                      ),
+                      style: OnoteType.small.copyWith(
+                              fontWeight: on
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: on ? scheme.primary : null),
                     )),
               ]),
         ),
@@ -344,15 +343,14 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 child: DropdownButton<double>(
                   value: app.uiScale,
                   isDense: true,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurface),
+                  style: OnoteType.small.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface),
                   items: [
                     for (final v in kUiScales)
                       DropdownMenuItem(
                           value: v,
                           child: Text(uiScalePercent(v),
-                              style: const TextStyle(fontSize: 12))),
+                              style: OnoteType.small)),
                   ],
                   onChanged: (v) => v == null ? null : app.setUiScale(v),
                 ),
@@ -372,17 +370,17 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 child: DropdownButton<String>(
                   value: app.uiLocale?.toLanguageTag() ?? '',
                   isDense: true,
-                  style: const TextStyle(fontSize: 12),
+                  style: OnoteType.small,
                   items: [
                     DropdownMenuItem(
                         value: '',
                         child: Text(l.settingsLanguageAuto,
-                            style: const TextStyle(fontSize: 12))),
+                            style: OnoteType.small)),
                     for (final loc in kOnoteLocalesInOrder)
                       DropdownMenuItem(
                           value: loc.toLanguageTag(),
                           child: Text(languageNameOf(loc),
-                              style: const TextStyle(fontSize: 12))),
+                              style: OnoteType.small)),
                   ],
                   onChanged: (v) => app
                       .setUiLocale(v == null || v.isEmpty ? null : Locale(v)),
@@ -399,7 +397,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 _toggle(app.spellCheckEnabled, app.setSpellCheck)),
             // **Four independent switches and a language, in plain words.**
             // Grammar, small-typo fixing and capitals each have their own
-            // because people differ on which they want (a student who dislikes
+            // because people differ on which they want (a person who dislikes
             // being corrected mid-sentence still wants the red underline). On
             // by default; all of them do nothing outside English, and the line
             // under them says so rather than leaving a German reader to wonder.
@@ -424,9 +422,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     value: app.spellLanguage,
                     isDense: true,
                     isExpanded: true,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurface),
+                    style: OnoteType.small.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface),
                     items: [
                       for (final v in kSpellLanguages)
                         DropdownMenuItem(
@@ -470,6 +467,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             _row(l.settingsHoldToErase,
                 _toggle(app.holdToErase, app.setHoldToErase),
                 hint: l.settingsHoldToEraseHint),
+            _row(l.settingsHoldForShape,
+                _toggle(app.holdForShape, app.setHoldForShape),
+                hint: l.settingsHoldForShapeHint),
             _row(l.settingsScribbleToErase,
                 _toggle(app.scribbleToErase, app.setScribbleToErase),
                 hint: l.settingsScribbleToEraseHint),
@@ -499,6 +499,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     showNotebookManager(context, app, focusId: app.notebookId)),
             _door(Icons.dns_outlined, l.settingsServers, l.settingsServersHint,
                 () => showServersDialog(context, app)),
+            _door(
+                Icons.devices_outlined,
+                l.serverYourDevices,
+                l.yourDevicesHint,
+                () => showYourDevicesDialog(context, app)),
             // Two things that cover every notebook rather than one, so they
             // moved here from the old Sync dialog (owner, 25 Nov).
             Padding(
@@ -548,20 +553,17 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             _row(
               l.settingsVersion(kAppVersion),
               _checking
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const WorkingRing(size: 14)
                   : TextButton(
                       onPressed: _checkNow,
                       child: Text(l.settingsCheckUpdates,
-                          style: const TextStyle(fontSize: 12)),
+                          style: OnoteType.small),
                     ),
             ),
             if (_updateNote != null)
               Text(_updateNote!,
-                  style: TextStyle(
-                      fontSize: 11.5, color: context.surfaces.textDisabled)),
+                  style: OnoteType.caption.copyWith(
+                          color: context.surfaces.textDisabled)),
             _link(l.settingsWhatsNew,
                 'https://github.com/icmric/openote/releases'),
           ],
@@ -654,9 +656,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             ),
           ),
           actions: [
-            TextButton(
+            FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(l.commonClose)),
+                child: Text(l.commonDone)),
           ],
           actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
         );
@@ -678,12 +680,9 @@ class _Subhead extends StatelessWidget {
         padding: const EdgeInsets.only(top: 16, bottom: 2),
         child: Text(
           text,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: .4,
-            color: context.surfaces.textSecondary,
-          ),
+          style: OnoteType.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .4).quiet(context),
         ),
       );
 }

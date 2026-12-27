@@ -147,7 +147,7 @@ void main() {
     await tester.pumpWidget(host(app));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Study'));
+    await tester.tap(find.text('Recap'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CardFlip), findsOneWidget,
@@ -193,7 +193,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Offered, not demanded, while there is no date.
-    expect(find.text('Add exam date'), findsOneWidget);
+    expect(find.text('Add deadline'), findsOneWidget);
 
     final today = DateTime.now();
     app.study.setExamDate(
@@ -204,7 +204,7 @@ void main() {
     // Six unseen cards over three days, rounded up so the plan finishes.
     expect(find.textContaining('6 to learn'), findsOneWidget);
     expect(find.textContaining('2 a day'), findsOneWidget);
-    expect(find.text('Add exam date'), findsNothing);
+    expect(find.text('Add deadline'), findsNothing);
   });
 
   testWidgets('an exam that has passed stays visible and removable',
@@ -221,12 +221,12 @@ void main() {
 
     // Vanishing silently would read as a bug; only the student knows whether
     // the date was wrong or the exam is simply over.
-    expect(find.text('Exam 2 days ago'), findsOneWidget);
+    expect(find.text('Deadline 2 days ago'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Remove exam date'));
+    await tester.tap(find.byTooltip('Remove deadline'));
     await settle(tester);
     expect(app.study.examDate(section), isNull);
-    expect(find.text('Add exam date'), findsOneWidget);
+    expect(find.text('Add deadline'), findsOneWidget);
   });
 
   // The failure mode this rules out is the one that shipped twice in the

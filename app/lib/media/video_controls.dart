@@ -187,10 +187,9 @@ class _VideoControlsState extends State<VideoControls> {
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: Text(
                             '${_time(at, total)} / ${_time(total, total)}',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.white,
-                                fontFeatures: [FontFeature.tabularFigures()]),
+                            style: OnoteType.small.copyWith(
+                                    color: Colors.white,
+                                    fontFeatures: [FontFeature.tabularFigures()]),
                           ),
                         ),
                         Expanded(child: _place(l, fraction, total)),

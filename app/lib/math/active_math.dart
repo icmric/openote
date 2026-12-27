@@ -42,7 +42,7 @@ class ActiveMathEditor {
   final bool latexMode;
 
   /// False when this equation cannot be shown visually at all, so the toggle
-  /// would bounce the student straight back.
+  /// would bounce the person straight back.
   final bool latexAvailable;
 
   final VoidCallback toggleLatex;
@@ -77,6 +77,6 @@ class ActiveMathEditor {
   // answer in. The owner: *"rather than having it appear up the top though
   // since that isnt intuitive, maybe we make it so that … when the person
   // puts an = sign and presses space afterwards it inserts the solution?"*
-  // So the answer arrives where the student is typing — `MathEditor
+  // So the answer arrives where the person is typing — `MathEditor
   // .answerAfterEquals` — and the toolbar carries nothing about it.
 }

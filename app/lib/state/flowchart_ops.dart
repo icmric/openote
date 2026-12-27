@@ -3,18 +3,27 @@
 /// come through here.
 library;
 
+import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
+import '../model/arrow_sorts.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/diagram_starters.dart';
 import '../model/diagram_walk.dart';
+import '../model/flow_code.dart';
+import '../model/answers.dart';
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
+import '../model/logic_run.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../store/repository.dart' show Repository;
+import '../study/flashcards.dart' show shapeAnswer;
 import 'app_state.dart';
+import 'number_line_ops.dart';
 import 'diagram_blocks.dart';
 
 /// Between a shape and the next one made from it.
@@ -23,16 +32,50 @@ const double kFlowGap = 56;
 /// And with a word on the arrow, so that some of the line still shows.
 const double _kFlowSaidGap = 92;
 
+/// What a shape was before it was gone through the others from, so that coming
+/// back round to that is coming back to exactly it.
+final _changed = Expando<
+    ({
+      FlowPart? was,
+      Map<String, dynamic> content,
+      Rect rect,
+      Offset put,
+      FlowPart? part,
+
+      /// The ends that were on it, by their arrow.
+      Map<String, (Object?, Object?)> ends,
+    })>();
+
 extension FlowchartOps on AppState {
   /// A new diagram with its top-left at [at], its first shape ready to type
   /// in. One step of undo.
-  Block insertDiagram(DiagramKind kind, Offset at) => insertPlan(
-      DiagramPlan.starter(kind, yes: strings.flowYes, no: strings.flowNo), at);
+  Block insertDiagram(DiagramKind kind, Offset at) {
+    final l = strings;
+    if (!kind.isPlaced) {
+      return insertPlan(
+          DiagramPlan.starter(kind, yes: l.flowYes, no: l.flowNo), at);
+    }
+    final first = insertPlan(
+        placedStarter(kind, swot: [
+          l.swotStrengths, l.swotWeaknesses, l.swotOpportunities, l.swotThreats, //
+        ]),
+        at);
+    // Its first box is to be written in, where that is what it starts with.
+    if (const {
+      DiagramKind.process, DiagramKind.timeline, DiagramKind.criticalPath, //
+      DiagramKind.journey, DiagramKind.venn, DiagramKind.fishbone,
+      DiagramKind.sequence, DiagramKind.system, DiagramKind.forces,
+    }.contains(kind)) {
+      writeOver(first);
+    }
+    return first;
+  }
 
   /// Put [plan] on the page with its top-left at [at]. One step of undo.
   Block insertPlan(DiagramPlan plan, Offset at) {
     pushUndo();
     final put = blocksOfPlan(plan, (all) => _wholeOnPage(all, at), said: _saidIn);
+    diagramsHeld = true;
     final added = [
       for (final b in put)
         addBlock(
@@ -42,6 +85,8 @@ extension FlowchartOps on AppState {
             recordUndo: false,
             exact: put.length > 1)
     ];
+    diagramsHeld = false;
+    markDirty();
     final first = added.firstWhere((b) => b.type == BlockType.shape,
         orElse: () => added.first);
     if (plan.shapes.firstOrNull?.words.isEmpty ?? false) {
@@ -84,6 +129,7 @@ extension FlowchartOps on AppState {
   /// Whether [chosen] are part of something there is a way to line up.
   bool canTidy(List<Block> chosen) =>
       chosen.isNotEmpty &&
+      !chosen.any(isPlaced) &&
       wholeDiagram(chosen)
               .where((b) => b.type == BlockType.shape)
               .take(2)
@@ -92,28 +138,117 @@ extension FlowchartOps on AppState {
 
   /// Go through the diagram [chosen] is in from its start, or from [from].
   /// Nothing happens where there is no arrow to follow.
+  /// One with sums in it is run, and that is always from its start: a sum half
+  /// way down needs the ones before it.
   void walkDiagram(List<Block> chosen, {Block? from}) {
     final pageId = this.pageId;
-    final start = walkStart(wholeDiagram(chosen));
-    if (start == null || pageId == null) return;
+    final all = wholeDiagram(chosen), start = walkStart(all);
+    if (pageId == null) return;
+    if (LogicRun.of(all) case final gates?) {
+      select(null);
+      logicPlay.value = LogicPlay(pageId, gates.inputs.first, const {}, gates.solve(const {}));
+      return;
+    }
+    if (start == null) return;
     select(null);
-    diagramWalk.value = DiagramWalk.from(pageId, (from ?? start).id);
+    final run = FlowProgram.of(all, start.id);
+    diagramWalk.value = DiagramWalk.from(
+        pageId, (run == null ? from ?? start : start).id, run);
   }
 
-  bool canWalk(List<Block> chosen) =>
-      chosen.isNotEmpty && walkStart(wholeDiagram(chosen)) != null;
+  /// Whether going through the diagram [chosen] is in works something out.
+  bool canRun(List<Block> chosen) {
+    final all = wholeDiagram(chosen), start = walkStart(all);
+    if (LogicRun.of(all) != null) return true;
+    return start != null && FlowProgram.of(all, start.id) != null;
+  }
+
+  /// Put [code] on the page beside the diagram the shape [id] is in.
+  void addFlowCode(String id, String code) {
+    final shape = blockById(id);
+    if (shape == null) return;
+    var r = blockRect(shape);
+    for (final b in wholeDiagram([shape])) {
+      if (b.type == BlockType.shape) r = r.expandToInclude(blockRect(b));
+    }
+    var at = Offset(r.right + 48, r.top);
+    final size = Size(400, 40 + 19.0 * code.split('\n').length);
+    if (blocks.any((b) =>
+        b.type != BlockType.connector && blockRect(b).overlaps(at & size))) {
+      at = Offset(r.left,
+          blocks.fold(r.bottom, (m, b) => math.max(m, blockRect(b).bottom)) + 32);
+    }
+    diagramWalk.value = null;
+    final b = addBlock(Block(
+        type: BlockType.code,
+        x: at.dx,
+        y: at.dy,
+        w: size.width,
+        content: {'language': 'python', 'source': code}));
+    select(b.id);
+  }
+
+  /// The shapes that flashcards are made from when [chosen] is: those there are
+  /// several of, or else every one in the diagram that says something.
+  List<Block> cardShapes(List<Block> chosen) {
+    List<Block> saying(Iterable<Block> of) =>
+        [for (final b in of) if (shapeAnswer(b).isNotEmpty) b];
+    final some = saying(chosen);
+    return some.length > 1 ? some : saying(wholeDiagram(chosen));
+  }
+
+  /// Study the words of [shapes] as flashcards, or no longer.
+  void setShapeCards(List<Block> shapes, bool on) {
+    pushUndo();
+    for (final b in shapes) {
+      final c = {...b.content};
+      on ? c['card'] = true : c.remove('card');
+      b.content = c;
+      updateBlock(b);
+    }
+  }
+
+  bool canWalk(List<Block> chosen) {
+    if (chosen.isEmpty) return false;
+    final all = wholeDiagram(chosen);
+    return LogicRun.of(all) != null || walkStart(all) != null;
+  }
 
   /// Line up the whole of the diagram [chosen] is in, about where it is now.
-  /// A pinned shape stays where it is and the rest go round it.
+  /// A pinned shape stays where it is and the rest go round it. One that is
+  /// lined up already is turned to go the other way: across, or down again.
   void tidyDiagram(Iterable<Block> chosen) {
     final all = wholeDiagram(chosen);
     if (!canTidyBlocks(all)) return;
     pushUndo();
-    for (final b in tidyBlocks(blocks, all,
+    final shapes = [for (final b in all) if (b.type == BlockType.shape) b];
+    final was = [for (final b in shapes) blockRect(b).topLeft];
+    List<Block> tidy([DiagramLayout? as]) => tidyBlocks(blocks, all,
+        as: as,
         rectOf: blockRect,
         place: _wholeOnPage,
         move: moveBy,
-        settle: clampBlockToPage)) {
+        settle: clampBlockToPage);
+    var changed = tidy();
+    final still = [
+      for (final (i, b) in shapes.indexed) (blockRect(b).topLeft - was[i]).distance
+    ].every((d) => d < 1);
+    final now = layoutOf(all, blockRect);
+    final mind = shapes.any((b) => diagramKindOf(b) == DiagramKind.mindMap);
+    final next = switch (now) {
+      DiagramLayout.ring => null,
+      DiagramLayout.down || DiagramLayout.up =>
+        mind ? DiagramLayout.mind : DiagramLayout.right,
+      DiagramLayout.right || DiagramLayout.left => DiagramLayout.down,
+      DiagramLayout.mind => DiagramLayout.down,
+    };
+    if (still && next != null) {
+      for (final b in shapes) {
+        if (b.content['layout'] != null) b.content = {...b.content, 'layout': next.name};
+      }
+      changed = {...changed, ...tidy(next)}.toList();
+    }
+    for (final b in changed) {
       if (b.type == BlockType.connector) framedArrow(b, flow.pathOf(b));
       updateBlock(b);
     }
@@ -123,15 +258,20 @@ extension FlowchartOps on AppState {
   /// [beside] puts it next to a shape already joined to [from], that shape's
   /// [along] side, and makes it one more of the same.
   Block? addFlowShape(Block from, FlowSide side,
-      {FlowShape? kind, Offset? centre, Block? beside, FlowSide? along}) {
+      {FlowPart? part, Offset? centre, Block? beside, FlowSide? along}) {
     if (from.type != BlockType.shape) return null;
+    if (isPlaced(from) && centre == null && part == null) {
+      return _onePlaced(from, side);
+    }
     pushUndo();
     // In a mind map or a database the next one is one more of the same: like
     // the last thing out of this one, or else like this one. In a flowchart
     // it is a step.
     final layout = from.content['layout'];
     Block? like = beside;
-    if (kind == null && like == null && layout != null) {
+    if (part == null && like == null && isPlaced(from)) {
+      like = from;
+    } else if (part == null && like == null && layout != null) {
       final last = blocks
           .where((c) =>
               c.type == BlockType.connector && flowFrom(c).id == from.id)
@@ -141,24 +281,239 @@ extension FlowchartOps on AppState {
               .firstOrNull ??
           (FlowShape.ofBlock(from) == FlowShape.decision ? null : from);
     }
-    kind ??= like == null ? FlowShape.step : FlowShape.ofBlock(like);
+    part ??= like == null ? FlowPart.step : FlowPart.of(like) ?? FlowPart.step;
+    final turn = part.wired ? FlowPart.turnOf(from) : 0, size = part.sizeAt(turn);
     final at = beside != null
-        ? _roomBeside(kind, blockRect(beside), along!)
+        ? _roomBeside(size, blockRect(beside), along!)
         : centre == null
-        ? _roomFor(kind, blockRect(from), side,
+        ? _roomFor(size, blockRect(from), side,
             gap: side.out.dx != 0 && _answerOf(from).isNotEmpty
                 ? _kFlowSaidGap
                 : kFlowGap)
-        : _onPage(kind, Rect.fromCenter(
-            center: centre, width: kind.size.width, height: kind.size.height));
-    final next = flowShapeBlock(kind, at);
+        : _onPage(
+            Rect.fromCenter(center: centre, width: size.width, height: size.height));
+    final next = flowPartBlock(part, at, turn);
     // Part of the same diagram, so lined up as it is.
-    if (layout != null) next.content['layout'] = layout;
-    if (like?.content['color'] case final c?) next.content['color'] = c;
+    for (final k in const ['layout', 'diagram', 'whole']) {
+      if (from.content[k] case final v?) next.content[k] = v;
+    }
+    if (like != null && _plainOf(like.content)['color'] != null) {
+      next.content['color'] = _plainOf(like.content)['color'];
+    }
     addBlock(next, recordUndo: false, exact: true);
     _join(from, side, next);
     writeOver(next);
     return next;
+  }
+
+  /// One more in a diagram whose places mean something: made just as [from]
+  /// is, where the next of its kind goes.
+  Block? _onePlaced(Block from, FlowSide side) {
+    if (numberLineOf(from) != null) return addToNumberLine(from, side);
+    final across = side.out.dx != 0;
+    if (from.content['layout'] == kLifelineLayout) {
+      final all = _lifelinesWith(from), i = all.indexOf(from);
+      if (!across) {
+        if (side != FlowSide.bottom || all.length < 2) return null;
+        final c = _say(from, all[i + 1 < all.length ? i + 1 : i - 1]);
+        select(c.id, edit: true);
+        return c;
+      }
+      pushUndo();
+      final last = all.last;
+      final step = all.length > 1 ? last.x - all[all.length - 2].x : last.w + 70;
+      return _alike(last, Offset(math.max(step, last.w + 20), 0), all.length);
+    }
+    if (from.content['layout'] == kLineLayout && across) {
+      if (_oneAlong(from) case final next?) return next;
+    }
+    final r = blockRect(from);
+    pushUndo();
+    // Straight out, or else a row over: never on top of anything.
+    final taken = [
+      for (final b in blocks)
+        if (b.type == BlockType.shape && !isFrame(b)) blockRect(b)
+    ];
+    final aside = across ? Offset(0, r.height + 24) : Offset(r.width + 24, 0);
+    final out = Offset(side.out.dx * (r.width + kFlowGap),
+        side.out.dy * (r.height + kFlowGap));
+    var by = out;
+    for (var i = 0; i < 12; i++) {
+      by = out + aside * i.toDouble();
+      final to = r.shift(by);
+      if (to.left >= 0 && to.top >= 0 && !taken.any(to.inflate(4).overlaps)) break;
+    }
+    final next = _alike(from, by, null);
+    addBlock(
+        _arrow(from, side, next, {
+          for (final e in _plainOf(_arrowLike(from.id)?.content).entries)
+            if (const {'route', 'heads', 'color', 'lineWidth', 'tips', 'radius'}
+                .contains(e.key))
+              e.key: e.value,
+        }),
+        recordUndo: false,
+        exact: true);
+    return next;
+  }
+
+  /// What a new shape or arrow takes from one that is [c]: how it looks, but not
+  /// what only that one is.
+  Map<String, dynamic> _plainOf(Map<String, dynamic>? c) {
+    final long = c?['critical'] == true;
+    return {
+      for (final e in (c ?? const <String, dynamic>{}).entries)
+        if (!const {
+              'card', 'ray', 'optics', 'critical', 'plain', 'byHand', 'auto', //
+              'line', 'scale', 'tick', 'said',
+            }.contains(e.key) &&
+            !(long && const {'color', 'lineWidth'}.contains(e.key)))
+          e.key: e.value,
+      if (long && c?['plain'] != null) 'color': c!['plain'],
+    };
+  }
+
+  /// Another [b], [by] from it and with nothing written in it. The [nth] of a
+  /// row has the colour that is next.
+  Block _alike(Block b, Offset by, int? nth) {
+    final r = blockRect(b).shift(by);
+    final next = flowShapeBlock(FlowShape.ofBlock(b), r)
+      ..content = {
+        ..._plainOf(b.content),
+        'text': '',
+        if (nth != null) 'color': kPlacedColours[nth % kPlacedColours.length],
+      };
+    addBlock(next, recordUndo: false, exact: true);
+    writeOver(next);
+    return next;
+  }
+
+  /// One more along the line [from] is joined to: after the last there is, on
+  /// the other side of it, and the line made longer when it runs out.
+  Block? _oneAlong(Block from) {
+    bool onLine(Block c) =>
+        c.type == BlockType.connector &&
+        flowTo(c).on != null &&
+        flowFrom(c).id != null;
+    final mine = blocks.where((c) => onLine(c) && flowFrom(c).id == from.id).firstOrNull;
+    final line = mine == null ? null : blockById(flowTo(mine).id ?? '');
+    if (line == null || !FlowLook.of(line).hasOwnPath) return null;
+    final along = [
+      for (final c in blocks)
+        if (onLine(c) && flowTo(c).id == line.id)
+          if (blockById(flowFrom(c).id!) case final b?) (box: b, arrow: c)
+    ]..sort((a, b) => a.box.x.compareTo(b.box.x));
+    final l = blockRect(line), last = along.last, at = blockRect(last.box);
+    bool over(Block b) => blockRect(b).center.dy < l.center.dy;
+    final xs = {for (final a in along) a.box.x.round()}.toList()..sort();
+    final step = xs.length > 1
+        ? (xs.last - xs[xs.length - 2]).toDouble()
+        : at.width + 12;
+    // Two to a place, as a fish has bones, or one after another.
+    final paired = along.length > xs.length;
+    final here = along.where((a) => a.box.x.round() == xs.last).length;
+    final fill = paired && here == 1;
+    final dx = fill ? 0.0 : step;
+    final top = paired && !fill || !over(last.box);
+    final beside = along.where((a) => over(a.box) == top).lastOrNull;
+    final y = beside != null
+        ? blockRect(beside.box).top
+        : 2 * l.center.dy - at.bottom;
+    pushUndo();
+    final met = l.left + flowTo(last.arrow).on!.dx * l.width;
+    final more = met + dx + math.min(l.right - met, step) - l.right;
+    if (more > 0) {
+      for (final c in blocks) {
+        if (c.type != BlockType.connector || flowFrom(c).id != line.id) continue;
+        final end = blockById(flowTo(c).id ?? '');
+        if (end == null || (flowFrom(c).on?.dx ?? 0) < .99) continue;
+        moveBy(end, more, 0);
+        updateBlock(end);
+      }
+      _stretch(line, more, 0);
+    }
+    final next = _alike(last.box, Offset(dx, y - at.top), along.length);
+    final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
+      ..._plainOf(last.arrow.content),
+      'text': '',
+      if (last.arrow.content['color'] == last.box.content['color'])
+        'color': next.content['color'],
+      'from': FlowEnd(
+              id: next.id, at: Offset.zero, on: Offset(flowFrom(last.arrow).on?.dx ?? .5, top ? 1 : 0))
+          .toJson(),
+      'to': FlowEnd(
+              id: line.id,
+              at: Offset.zero,
+              on: Offset((met + dx - line.x) / line.w, .5))
+          .toJson(),
+    });
+    addBlock(framedArrow(c, flow.pathOf(c)), recordUndo: false, exact: true);
+    return next;
+  }
+
+  /// Make [b] larger by [w] and [h], with every arrow on it still where it is.
+  /// One at its very end stays at the end.
+  void _stretch(Block b, double w, double h) {
+    final r = blockRect(b);
+    b
+      ..w = r.width + w
+      ..h = r.height + h;
+    updateBlock(b);
+    double at(double v, double was, double now) => v > .99 ? v : v * was / now;
+    for (final c in blocks) {
+      if (c.type != BlockType.connector || !flowTouches(c, b.id)) continue;
+      c.content = {
+        ...c.content,
+        for (final (k, e) in [('from', flowFrom(c)), ('to', flowTo(c))])
+          if (e.id == b.id && e.on != null)
+            k: FlowEnd(
+                    id: e.id,
+                    side: e.side,
+                    at: e.at,
+                    on: Offset(at(e.on!.dx, r.width, b.w), at(e.on!.dy, r.height, b.h!)))
+                .toJson(),
+      };
+      framedArrow(c, flow.pathOf(c));
+      updateBlock(c);
+    }
+  }
+
+  /// Everybody in the sequence diagram [one] is in, from the left: those whose
+  /// lines start where its line does.
+  List<Block> _lifelinesWith(Block one) => [
+        for (final b in blocks)
+          if (b.type == BlockType.shape &&
+              b.content['layout'] == kLifelineLayout &&
+              (blockRect(b).top - blockRect(one).top).abs() < 60)
+            b
+      ]..sort((a, b) => a.x.compareTo(b.x));
+
+  /// The next thing [a] says to [b], under all that was said before.
+  Block _say(Block a, Block b) {
+    const apart = 45.0;
+    pushUndo();
+    final all = _lifelinesWith(a), ids = {for (final x in all) x.id};
+    var last = blockRect(a).top + (FlowLook.of(a).stem ?? 0);
+    for (final c in blocks) {
+      if (c.type != BlockType.connector || !ids.contains(flowFrom(c).id)) continue;
+      last = math.max(last, flow.pathOf(c).start.dy);
+    }
+    final y = last + apart;
+    for (final x in all) {
+      final more = y + apart - blockRect(x).bottom;
+      if (more > 0) _stretch(x, 0, more);
+    }
+    FlowEnd on(Block x) => FlowEnd(
+        id: x.id,
+        at: Offset.zero,
+        on: Offset(.5, (y - blockRect(x).top) / blockRect(x).height));
+    final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
+      'from': on(a).toJson(),
+      'to': on(b).toJson(),
+      'text': '',
+      'route': 'straight',
+      ...ArrowSort.call.fresh,
+    });
+    return addBlock(framedArrow(c, flow.pathOf(c)), recordUndo: false, exact: true);
   }
 
   /// Write in [b] while the arrow keys still draw ([flowThroughId]).
@@ -348,11 +703,17 @@ extension FlowchartOps on AppState {
   /// Join two shapes. Asked for an arrow that is already there, it picks that
   /// one up rather than drawing a second on top of it.
   /// With no [side] it leaves by whichever is nearest.
-  Block? connectFlow(Block from, FlowSide? side, Block to) {
+  Block? connectFlow(Block from, FlowSide? side, Block to, {FlowEnd? on}) {
     if (from.id == to.id ||
         from.type != BlockType.shape ||
         to.type != BlockType.shape) {
       return null;
+    }
+    if (from.content['layout'] == kLifelineLayout &&
+        to.content['layout'] == kLifelineLayout) {
+      final c = _say(from, to);
+      select(c.id);
+      return c;
     }
     for (final c in blocks) {
       if (c.type == BlockType.connector &&
@@ -364,32 +725,106 @@ extension FlowchartOps on AppState {
     }
     pushUndo();
     final c = _join(from, side, to);
+    if (on != null) {
+      c.content = {...c.content, 'to': on.toJson()};
+      framedArrow(c, flow.pathOf(c));
+      updateBlock(c);
+    }
     select(c.id);
     return c;
   }
 
   Block _join(Block from, FlowSide? side, Block to) {
-    final like = _arrowLike(from.id)?.content;
-    return addBlock(
-        _arrow(from, side, to, {
-          'text': _answerOf(from),
-          if (like?['route'] case final r?) 'route': r,
-          if (like?['heads'] case final h?) 'heads': h,
-        }),
-        recordUndo: false,
-        exact: true);
+    final near = _arrowLike(from.id);
+    final like = _plainOf(near?.content), says = _answerOf(from);
+    final c = _arrow(from, side, to, {
+      'text': says,
+      if (says.isNotEmpty) 'auto': says,
+      if (from.content['whole'] case final w?) 'whole': w,
+      if (like['radius'] case final r?) 'radius': r,
+      if (like['route'] case final r?) 'route': r,
+    });
+    c.content = {...c.content, ..._endsLike(near, c)};
+    return addBlock(framedArrow(c, flow.pathOf(c)),
+        recordUndo: false, exact: true);
+  }
+
+  /// What a new arrow [c] says at its ends: what the one beside it says, and in
+  /// a kind of diagram with arrows of its own never another's.
+  Map<String, dynamic> _endsLike(Block? near, Block c) {
+    final nearKind = near == null ? null : arrowKind(near, blockById);
+    final kind = near != null && flowTouches(near, flowFrom(c).id!)
+        ? nearKind
+        : arrowKind(c, blockById);
+    final sorts = arrowSortsFor(kind);
+    // Of what is said in turn, the next is said and not answered.
+    if (near == null || nearKind != kind || kind == DiagramKind.sequence) {
+      return sorts.first.fresh;
+    }
+    return {
+      for (final k in [
+        'heads', 'tips', 'tipSize', //
+        if (sorts.first.dash != null) ...['dash', 'dashes'],
+      ])
+        if (near.content[k] case final v?) k: v
+    };
   }
 
   Block _arrow(
       Block from, FlowSide? side, Block to, Map<String, dynamic> content,
       {FlowSide? into}) {
     final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
-      'from': FlowEnd(id: from.id, side: side, at: Offset.zero).toJson(),
-      'to': FlowEnd(id: to.id, side: into, at: Offset.zero).toJson(),
+      'from': _endOn(from, side).toJson(),
+      'to': _endOn(to, into, arriving: true).toJson(),
       'text': '',
       ...content,
     });
     return framedArrow(c, flow.pathOf(c));
+  }
+
+  /// The end of a new arrow on [b]'s [side]. A symbol has only so many places
+  /// for one, and those nothing is on go first.
+  FlowEnd _endOn(Block b, FlowSide? side, {bool arriving = false}) {
+    final part = FlowPart.of(b), ports = part?.ports(FlowPart.turnOf(b));
+    if (ports == null) return FlowEnd(id: b.id, side: side, at: Offset.zero);
+    final taken = {
+      for (final c in blocks)
+        if (c.type == BlockType.connector)
+          for (final e in [flowFrom(c), flowTo(c)])
+            if (e.id == b.id && e.on != null) e.on!
+    };
+    bool free(Offset p) => !taken.any((t) => (t - p).distance < .05);
+    // A gate's way out is its last.
+    final gate = !part!.wired && ports.length > 1;
+    final can = [
+      for (final p in ports)
+        if (side == null || FlowSide.nearest(p) == side)
+          if (side != null || !gate || (p == ports.last) != arriving) p
+    ];
+    final of = can.isEmpty ? ports : can;
+    return FlowEnd(
+        id: b.id, at: Offset.zero, on: of.firstWhere(free, orElse: () => of.first));
+  }
+
+  /// The sides of [b] that something can be added on.
+  Set<FlowSide> sidesOf(Block b) {
+    if (b.content['ray'] != null) return const {};
+    if (numberLineOf(b) != null) {
+      return switch (lineRole(b)) {
+        'axis' => const {FlowSide.left, FlowSide.top, FlowSide.right},
+        'point' => const {FlowSide.left, FlowSide.right},
+        _ => const {},
+      };
+    }
+    final ports = FlowPart.of(b)?.ports(FlowPart.turnOf(b));
+    // What holds a drawing together, such as the line of a timeline, has
+    // nothing out of it.
+    if (isPlaced(b) && (FlowPart.of(b) == null || kOptics.contains(FlowPart.of(b)))) {
+      return const {};
+    }
+    return ports == null || ports.length == 1
+        ? FlowSide.values.toSet()
+        : {for (final p in ports) FlowSide.nearest(p)};
   }
 
   /// What the next arrow out of a decision says: Yes, then No. Nothing once
@@ -400,13 +835,12 @@ extension FlowchartOps on AppState {
     final said = {
       for (final c in blocks)
         if (c.type == BlockType.connector && flowFrom(c).id == from.id)
-          '${c.content['text'] ?? ''}'.trim().toLowerCase()
+          '${c.content['text'] ?? ''}'.trim()
     };
-    final yes = strings.flowYes, no = strings.flowNo;
+    final yes = strings.flowYes;
     if (said.isEmpty) return yes;
     if (said.length > 1) return '';
-    if (said.single == yes.toLowerCase()) return no;
-    return said.single == no.toLowerCase() ? yes : '';
+    return oppositeOf(said.single, yes: yes) ?? '';
   }
 
   /// The newest arrow, one on [shapeId] if there is one: somebody who made that
@@ -418,42 +852,42 @@ extension FlowchartOps on AppState {
   }
 
   /// [r] kept on the page, by the rule every box is kept there by.
-  Rect _onPage(FlowShape kind, Rect r) {
-    final b = flowShapeBlock(kind, r);
+  Rect _onPage(Rect r) {
+    final b = flowShapeBlock(FlowShape.step, r);
     clampBlockToPage(b);
     return Rect.fromLTWH(b.x, b.y, b.w, b.h!);
   }
 
   /// Straight out from [side] if there is room, else the nearest place beside
   /// that. A chart grows without anybody clearing space for it first.
-  Rect _roomFor(FlowShape kind, Rect from, FlowSide side,
+  Rect _roomFor(Size size, Rect from, FlowSide side,
       {double gap = kFlowGap}) {
-    final size = kind.size, out = side.out;
+    final out = side.out;
     final centre = from.center +
         Offset(out.dx * (from.width / 2 + gap + size.width / 2),
             out.dy * (from.height / 2 + gap + size.height / 2));
     final step = Offset(out.dy.abs() * (size.width + 40),
         out.dx.abs() * (size.height + 40));
-    return _firstFree(kind, [
+    return _firstFree(size, [
       for (final i in const [0, 1, -1, 2, -2, 3, -3, 4, 5, 6])
         centre + step * i.toDouble()
     ]);
   }
 
   /// Next to [by] on its [side], past whatever is there already.
-  Rect _roomBeside(FlowShape kind, Rect by, FlowSide side) {
-    final size = kind.size, out = side.out;
+  Rect _roomBeside(Size size, Rect by, FlowSide side) {
+    final out = side.out;
     final first = by.center +
         Offset(out.dx * (by.width / 2 + 40 + size.width / 2),
             out.dy * (by.height / 2 + 40 + size.height / 2));
     final step = Offset(out.dx * (size.width + 40), out.dy * (size.height + 40));
     return _firstFree(
-        kind, [for (var i = 0; i < 12; i++) first + step * i.toDouble()]);
+        size, [for (var i = 0; i < 12; i++) first + step * i.toDouble()]);
   }
 
-  /// [kind] at the first of [centres] that is on nothing else.
-  Rect _firstFree(FlowShape kind, List<Offset> centres) {
-    final size = kind.size;
+  /// Room for something as big as [size] at the first of [centres] that is on
+  /// nothing else.
+  Rect _firstFree(Size size, List<Offset> centres) {
     final taken = [
       for (final b in blocks)
         if (b.type != BlockType.connector &&
@@ -465,7 +899,6 @@ extension FlowchartOps on AppState {
     Rect? first;
     for (final centre in centres) {
       final r = _onPage(
-          kind,
           Rect.fromCenter(
               center: centre,
               width: size.width,
@@ -487,29 +920,169 @@ extension FlowchartOps on AppState {
     return out.every((b) => b.type.isFlow) ? out : const [];
   }
 
-  /// Change every shape in [shapes] to [kind]. One still at the size its kind
-  /// arrives at takes the new kind's size, about the same middle; one somebody
-  /// has sized keeps it. The same goes for its colour.
-  void setFlowShape(List<Block> shapes, FlowShape kind, {bool undo = true}) {
+  /// Change every shape in [shapes] to [part]. One still at the size it came
+  /// at takes the new one's size, and one somebody has sized keeps it. The same
+  /// goes for its colour. Its top left stays where it is, and going back to
+  /// what it was is going back to exactly that.
+  void setFlowPart(List<Block> shapes, FlowPart part, {bool undo = true}) {
     if (undo) pushUndo();
     for (final b in shapes) {
       if (b.type != BlockType.shape) continue;
-      final old = FlowShape.ofBlock(b), was = old.size, r = blockRect(b);
+      final r = blockRect(b), old = FlowPart.of(b);
+      if (old == part) continue;
+      var from = _changed[b];
+      if (from == null || from.put != r.topLeft || from.part != old) {
+        from = (
+          was: old,
+          content: b.content,
+          rect: r,
+          put: r.topLeft,
+          part: old,
+          ends: {
+            for (final c in blocks)
+              if (c.type == BlockType.connector && flowTouches(c, b.id))
+                c.id: (c.content['from'], c.content['to'])
+          },
+        );
+      }
+      final turn = part.wired ? FlowPart.turnOf(b) : 0;
+      final back = from.was == part;
+      final size = back ? from.rect.size : _sizeAs(from.was, from.rect.size, part, turn, b);
+      // A symbol is where its lines are.
+      final to = part.isSymbol && !back
+          ? Rect.fromCenter(center: from.rect.center, width: size.width, height: size.height)
+          : from.rect.topLeft & size;
+      final own = b.content['color'] != (old?.color ?? b.content['color']);
+      final color = own
+          ? b.content['color']
+          : back
+              ? from.content['color']
+              : part.color;
+      final symbols = part.isSymbol || (old?.isSymbol ?? true);
+      _portsTo(b, from.was, part, turn, from.ends);
       b.content = {
         for (final e in b.content.entries)
-          if (!kFlowShapeKeys.contains(e.key)) e.key: e.value,
-        'shape': kind.wire,
-        if (b.content['color'] == old.color) 'color': kind.color,
+          if (!kFlowShapeKeys.contains(e.key) &&
+              !(symbols && const {'fill', 'fillAlpha', 'lineWidth', 'bandFill'}.contains(e.key)))
+            e.key: e.value,
+        'shape': part.kind.wire,
+        if (color != null) 'color': color,
+        ...part.look('${color ?? ''}', turn),
+        if (back)
+          for (final e in from.content.entries)
+            if (kFlowShapeKeys.contains(e.key)) e.key: e.value,
       };
-      final w = r.width == was.width ? kind.size.width : r.width;
-      final h = r.height == was.height ? kind.size.height : r.height;
       b
-        ..x = r.center.dx - w / 2
-        ..y = r.center.dy - h / 2
-        ..w = w
-        ..h = h;
+        ..x = to.left
+        ..y = to.top
+        ..w = to.width
+        ..h = to.height;
+      clampBlockToPage(b);
+      _changed[b] = (
+        was: from.was,
+        content: from.content,
+        rect: from.rect,
+        put: Offset(b.x, b.y),
+        part: part,
+        ends: from.ends,
+      );
+      updateBlock(b);
+    }
+  }
+
+  /// How big [b] is as a [to], when as a [was] it was [size].
+  Size _sizeAs(FlowPart? was, Size size, FlowPart to, int turn, Block b) {
+    final had = was?.sizeAt(was.wired ? FlowPart.turnOf(b) : 0), now = to.sizeAt(turn);
+    if (had == null) return now;
+    if (to.isSymbol || was!.isSymbol) {
+      final by = to.isSymbol && was!.isSymbol ? size.width / had.width : 1.0;
+      return now * by;
+    }
+    // As wide as it came, it is taller only for its words, and will be again.
+    final asItCame = size.width == had.width && size.height >= had.height - 1;
+    if (to.kind == FlowShape.jump) {
+      return asItCame ? now : Size.square(math.max(now.width, size.shortestSide));
+    }
+    if (was.kind == FlowShape.jump && size.width == size.height) return now;
+    return asItCame ? now : size;
+  }
+
+  /// Whether [shapes] are all symbols on a wire.
+  bool canTurn(List<Block> shapes) =>
+      shapes.isNotEmpty &&
+      shapes.every((b) =>
+          b.type == BlockType.shape && !b.locked && (FlowPart.of(b)?.wired ?? false));
+
+  /// Turn [shapes] a quarter round.
+  void turnFlowParts(List<Block> shapes) {
+    pushUndo();
+    for (final b in shapes) {
+      final part = FlowPart.of(b);
+      if (part == null || !part.wired) continue;
+      final was = FlowPart.turnOf(b), turn = (was + 1) % 4, r = blockRect(b);
+      Offset middle(int t) => t.isEven ? const Offset(.5, .72) : const Offset(.2, .5);
+      final a = part.sizeAt(was), by = r.width / a.width;
+      final size = part.sizeAt(turn) * by;
+      final at = r.topLeft + Offset(middle(was).dx * r.width, middle(was).dy * r.height);
+      _portsTo(b, part, part, turn);
+      b
+        ..content = {
+          for (final e in b.content.entries)
+            if (!kFlowShapeKeys.contains(e.key)) e.key: e.value,
+          ...part.look('${b.content['color'] ?? ''}', turn),
+        }
+        ..x = at.dx - middle(turn).dx * size.width
+        ..y = at.dy - middle(turn).dy * size.height
+        ..w = size.width
+        ..h = size.height;
       clampBlockToPage(b);
       updateBlock(b);
+    }
+  }
+
+  /// Every arrow on [b], put where the same place is on a [to]. The place is
+  /// where it was in [ends], when [b] was a [was]: gone through one with fewer,
+  /// it is not lost.
+  void _portsTo(Block b, FlowPart? was, FlowPart to, int turn,
+      [Map<String, (Object?, Object?)> ends = const {}]) {
+    final before = was?.ports(FlowPart.turnOf(b)), after = to.ports(turn);
+    if (before == null && after == null && ends.isEmpty) return;
+    for (final c in blocks) {
+      if (c.type != BlockType.connector || !flowTouches(c, b.id)) continue;
+      final had = ends[c.id] ?? (c.content['from'], c.content['to']);
+      c.content = {
+        ...c.content,
+        for (final (k, now, e) in [
+          ('from', flowFrom(c), FlowEnd.of(had.$1)),
+          ('to', flowTo(c), FlowEnd.of(had.$2)),
+        ])
+          if (now.id == b.id && e.id == b.id)
+            k: () {
+              if (ends.isNotEmpty && was == to || before == null && after == null) {
+                return e;
+              }
+              final p = e.on ??
+                  switch (e.side) {
+                    FlowSide.top => const Offset(.5, 0),
+                    FlowSide.bottom => const Offset(.5, 1),
+                    FlowSide.left => const Offset(0, .5),
+                    _ => const Offset(1, .5),
+                  };
+              if (after == null) {
+                return FlowEnd(id: b.id, side: FlowSide.nearest(p), at: e.at);
+              }
+              double far(Offset q) => (q - p).distance;
+              final i = before == null ? -1 : before.indexWhere((q) => far(q) < .06);
+              final on = i >= 0 && i == before!.length - 1
+                  ? after.last
+                  : i >= 0
+                      ? after[math.min(i, math.max(0, after.length - 2))]
+                      : after.reduce((a, z) => far(z) < far(a) ? z : a);
+              return FlowEnd(id: b.id, at: e.at, on: on);
+            }()
+                .toJson(c.content[k]),
+      };
+      updateBlock(c);
     }
   }
 
@@ -543,19 +1116,50 @@ extension FlowchartOps on AppState {
         for (final e in look.entries)
           if (e.value != null) e.key: e.value,
       };
+      if (look.containsKey('color')) {
+        final part = b.type == BlockType.shape ? FlowPart.of(b) : null;
+        if (part != null && part.isSymbol) {
+          b.content.addAll(part.filling('${look['color'] ?? ''}'));
+        }
+        // What is worked out leaves alone what somebody chose. No colour is
+        // leaving it to be worked out.
+        b.content
+          ..remove('critical')
+          ..remove('plain');
+        if (diagramKindOf(b) == DiagramKind.criticalPath ||
+            flowEndsIn(b, DiagramKind.criticalPath)) {
+          look['color'] == null
+              ? b.content.remove('byHand')
+              : b.content['byHand'] = true;
+        }
+      }
       updateBlock(b);
     }
   }
 
-  /// Put one end of an arrow somewhere else: onto [to], or loose at [at].
-  void moveFlowEnd(Block c, {required bool start, Block? to, required Offset at}) {
+  /// Whether [c] is an arrow between two shapes of a [kind].
+  bool flowEndsIn(Block c, DiagramKind kind) =>
+      c.type == BlockType.connector &&
+      [flowFrom(c).id, flowTo(c).id].any((id) {
+        final b = blockById(id ?? '');
+        return b != null && diagramKindOf(b) == kind;
+      });
+
+  /// Choose all of the diagram [b] is in, to be moved as one.
+  void selectWhole(Block b) => selectMany(wholeIds(blocks, [b]));
+
+  /// Put one end of an arrow somewhere else: onto [to], or loose at [at]. [on]
+  /// is where on it, for one put at a place of its own.
+  void moveFlowEnd(Block c,
+      {required bool start, Block? to, FlowEnd? on, required Offset at}) {
     final key = start ? 'from' : 'to';
     // Both ends on one shape is an arrow to nowhere.
     if (to != null && (start ? flowTo(c) : flowFrom(c)).id == to.id) return;
     pushUndo();
     c.content = {
       ...c.content,
-      key: FlowEnd(id: to?.id, at: at).toJson(c.content[key]),
+      key: (on ?? (to == null ? FlowEnd(at: at) : _endOn(to, null, arriving: !start)))
+          .toJson(c.content[key]),
     }
       ..remove('bends')
       ..remove('label');

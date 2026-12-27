@@ -17,12 +17,14 @@ import {
   type Log,
   type Scheduler,
   type Secrets,
+  type SqlValue,
   type Updater,
 } from '@openote/core';
 import { NodeSql } from '../../host-node/src/sql.js';
 import { TestDevice } from './client.js';
 import { MemoryLive, type WsLike } from './live.js';
 
+/** A clock that moves only when told to. */
 export class FakeClock implements Clock {
   constructor(public t = 1796083200000) {} // 2026-12-01T00:00:00Z
   now(): number {
@@ -33,6 +35,7 @@ export class FakeClock implements Clock {
   }
 }
 
+/** Keeps what was logged, for a test to read. */
 export class MemoryLog implements Log {
   events: { name: string; fields: Record<string, unknown> }[] = [];
   event(name: string, fields: Record<string, unknown> = {}): void {
@@ -40,6 +43,7 @@ export class MemoryLog implements Log {
   }
 }
 
+/** Files kept in memory. */
 export class MemoryBlobs implements Blobs {
   readonly items = new Map<string, Uint8Array>();
   /** Makes the next call of this kind fail, as an unreachable store would. */
@@ -108,6 +112,32 @@ export const TEST_SECRETS = {
   SETUP_TOKEN: 'test-setup-token-not-secret',
 };
 
+interface Dump {
+  tables: { name: string; sql: string; rows: Record<string, SqlValue>[] }[];
+  rest: string[];
+}
+
+function dumpOf(sql: NodeSql): Dump {
+  const all = sql.all<{ type: string; name: string; sql: string | null }>("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'");
+  return {
+    tables: all.filter((r) => r.type === 'table').map((r) => ({ name: r.name, sql: r.sql!, rows: sql.all(`SELECT * FROM "${r.name}"`) })),
+    rest: all.filter((r) => r.type !== 'table' && r.sql).map((r) => r.sql!),
+  };
+}
+
+function loadInto(sql: NodeSql, d: Dump): void {
+  sql.run('PRAGMA foreign_keys = OFF');
+  for (const t of d.tables) {
+    sql.run(t.sql);
+    for (const r of t.rows) {
+      const cols = Object.keys(r);
+      sql.run(`INSERT INTO "${t.name}" (${cols.map((c) => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`, ...cols.map((c) => r[c]!));
+    }
+  }
+  for (const s of d.rest) sql.run(s);
+  sql.run('PRAGMA foreign_keys = ON');
+}
+
 /** One whole server in memory. `fetch` is what a client calls. */
 export class TestServer implements ActorHost {
   readonly clock = new FakeClock();
@@ -118,12 +148,21 @@ export class TestServer implements ActorHost {
   readonly origin = 'https://notes.test.example';
   /** The Org actor's Updater, for update tests; set before the first request. */
   updater: Updater | undefined;
+  /** Whether this host carries the web viewer's files; a test turns it off. */
+  viewer = true;
+  /** Whether class features are on; the tests keep them on, and one test turns them off. */
+  classes = true;
+  /** Tests only: what the host keeps as backups; set before the first request that needs them. */
+  backups: ActorEnv['backups'];
   /** Tests only: the stand-in Google or Microsoft the Org actor calls; set before the first request. */
   oidc: ActorEnv['oidc'];
   /** Tests only: an actor's storage history (what Cloudflare keeps); set before the first request. */
   history: ((kind: ActorKind, id: string) => History) | undefined;
   /** Tests only: where the off-server copy's requests go instead of the network; set before the first request. */
   offsiteFetch: ActorEnv['fetch'];
+  /** Tests only: this host's limits and registrations for those copies; set before the first request. */
+  outgoing: ActorEnv['outgoing'];
+  driveApps: ActorEnv['driveApps'];
   /** Tests only: the mail server the email alerts go to; set before the first request. */
   mailDial: ActorEnv['dial'];
 
@@ -134,17 +173,115 @@ export class TestServer implements ActorHost {
       const sql = new NodeSql();
       const scheduler = new MemoryScheduler();
       const live = kind === 'notebook' ? new MemoryLive(() => this.slots.get(key)!.actor as NotebookActor, (c) => this.handOver(c)) : null;
-      const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live };
+      const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live, ...(this.viewer ? { viewer: true } : {}), ...(this.classes ? { classes: true } : {}) };
       if (kind === 'org' && this.updater) env.updater = this.updater;
+      if (kind === 'org' && this.backups) env.backups = this.backups;
       if (kind === 'org' && this.oidc) env.oidc = this.oidc;
       if (this.history) env.history = this.history(kind, id);
+      if (this.keepsHistory) env.history = this.realHistory(key);
       if (kind === 'org' && this.offsiteFetch) env.fetch = this.offsiteFetch;
+      if (kind === 'org' && this.outgoing) env.outgoing = this.outgoing;
+      if (kind === 'org' && this.driveApps) env.driveApps = this.driveApps;
       if (kind === 'org' && this.mailDial) env.dial = this.mailDial;
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
       s = { actor, sql, scheduler, env };
       this.slots.set(key, s);
     }
     return s;
+  }
+
+  /**
+   * Set before the first request: every actor keeps its own history and really goes back, as on Cloudflare.
+   * Each state after a request is remembered with its time; `restart` ends the run, and the next one starts
+   * from the bookmark chosen, with no alarm set (whether Cloudflare puts the alarm back is not documented).
+   */
+  keepsHistory = false;
+  /** How long after a change the history has it, as on Cloudflare (about two minutes). */
+  historyLag = 0;
+  /** The actor whose bookmark for a time turns out to be from before it held anything. */
+  empties = '';
+  /** How many more requests an actor told to restart still answers, as Cloudflare ends it a moment later. */
+  restartAfter = 0;
+  /** Makes a restore fail for the actors it names. */
+  restoreFails: ((key: string) => boolean) | null = null;
+  private readonly pasts = new Map<string, { t: number; dump: Dump }[]>();
+  private readonly armed = new Map<string, string>();
+  private readonly ending = new Map<string, number>();
+
+  private remember(key: string): void {
+    const s = this.slots.get(key);
+    if (!this.keepsHistory || !s) return;
+    const past = this.pasts.get(key) ?? [];
+    this.pasts.set(key, past);
+    past.push({ t: this.clock.now(), dump: dumpOf(s.env.sql as NodeSql) });
+  }
+
+  private realHistory(key: string): History {
+    const day = 86_400_000;
+    const now = () => {
+      this.remember(key);
+      return `${key}#${this.pasts.get(key)!.length - 1}`;
+    };
+    return {
+      earliest: (t) => t - 29 * day,
+      current: async () => now(),
+      at: async (time) => {
+        if (time < this.clock.now() - 30 * day) throw new Error('outside the history');
+        const past = this.pasts.get(key) ?? [];
+        let i = -1;
+        while (i + 1 < past.length && past[i + 1]!.t + this.historyLag <= time) i++;
+        if (this.empties === key) return `${key}#none`;
+        if (i < 0) throw new Error('Requested time is before this database existed.');
+        return `${key}#${i}`;
+      },
+      restoreOnNextStart: async (bookmark) => {
+        if (this.restoreFails?.(key)) throw new Error('restore failed (test)');
+        if (!bookmark.startsWith(`${key}#`)) throw new Error(`not this actor's bookmark: ${bookmark}`);
+        const undo = now();
+        this.armed.set(key, bookmark);
+        return undo;
+      },
+      restart: () => void this.ending.set(key, this.restartAfter),
+    };
+  }
+
+  /** Loses what an actor's history held so far. */
+  forget(kind: ActorKind, id: string): void {
+    this.pasts.set(`${kind}:${id}`, []);
+  }
+
+  /** Ends the run of an actor told to restart, once it has answered as many more requests as it may. */
+  private endIfDue(key: string): void {
+    const left = this.ending.get(key);
+    if (left === undefined) return;
+    if (left > 0) return void this.ending.set(key, left - 1);
+    this.ending.delete(key);
+    const s = this.slots.get(key)!;
+    const mark = this.armed.get(key);
+    this.armed.delete(key);
+    if (mark) {
+      s.sql = new NodeSql();
+      s.env = { ...s.env, sql: s.sql };
+      const past = this.pasts.get(key)![Number(mark.split('#')[1])];
+      if (past) loadInto(s.sql, past.dump);
+      s.scheduler.at = null;
+    }
+    s.actor = key.startsWith('org:') ? new OrgActor(s.env) : new NotebookActor(s.env);
+  }
+
+  /** Turns class features on or off for actors that already exist, as a host restarted with the switch changed would. */
+  setClasses(on: boolean): void {
+    this.classes = on;
+    for (const s of this.slots.values()) {
+      if (on) s.env.classes = true;
+      else delete s.env.classes;
+    }
+  }
+
+  /** Ends an actor's run now, as a crash would: an armed restore still happens, as on Cloudflare. */
+  crash(kind: ActorKind, id: string): void {
+    this.ending.set(`${kind}:${id}`, 0);
+    this.endIfDue(`${kind}:${id}`);
   }
 
   /**
@@ -155,7 +292,10 @@ export class TestServer implements ActorHost {
     if (kind === 'notebook' && this.notebooksDown) return Promise.reject(new Error('notebook unreachable (test)'));
     // Like the real hosts: a notebook never made is made only by the org.
     if (!this.started(kind, id) && !mayStart(kind, request)) return Promise.resolve(notStarted(request));
-    return this.slot(kind, id).actor.fetch(request);
+    const key = `${kind}:${id}`;
+    this.endIfDue(key);
+    const res = this.slot(kind, id).actor.fetch(request);
+    return this.keepsHistory ? res.finally(() => this.remember(key)) : res;
   }
 
   private readonly tickets = new Map<string, WsLike>();
@@ -228,10 +368,13 @@ export class TestServer implements ActorHost {
 
   /** Runs every actor alarm that is due at the fake clock's time. */
   async runAlarms(): Promise<void> {
-    for (const s of this.slots.values()) {
+    for (const key of [...this.slots.keys()]) {
+      this.endIfDue(key);
+      const s = this.slots.get(key)!;
       if (s.scheduler.at !== null && s.scheduler.at <= this.clock.now()) {
         s.scheduler.at = null;
         await (s.actor as { alarm?: () => Promise<void> }).alarm?.();
+        this.remember(key);
       }
     }
   }

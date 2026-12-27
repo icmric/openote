@@ -45,8 +45,8 @@ String? platformVolumeLabel(String driveLetter) {
     final maxComponent = calloc<Uint32>();
     final flags = calloc<Uint32>();
     try {
-      final ok = getVolumeInformation(root, name, cap, serial, maxComponent,
-          flags, fsName, cap);
+      final ok = getVolumeInformation(
+          root, name, cap, serial, maxComponent, flags, fsName, cap);
       if (ok == 0) return null;
       final label = name.toDartString();
       return label.trim().isEmpty ? null : label.trim();
