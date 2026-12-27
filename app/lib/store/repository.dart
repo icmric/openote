@@ -3995,21 +3995,36 @@ class Repository {
     final db = _db(notebookId);
     final known = _pageFeatures[db] ??= {};
     final bit = 1 << feature.index;
-    final rows = db
-        .select('SELECT page_id, mirror_rev, updated_at FROM page_mirror');
     // Pages not yet tested for this feature, or written since they were.
     final stale = <String, (int, int)>{};
     final live = <String>{};
-    for (final r in rows) {
-      final id = r['page_id'] as String;
-      live.add(id);
-      final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
-      var k = known[id];
-      if (k != null && (k.rev != rev || k.at != at)) {
-        k = known[id] = (rev: rev, at: at, tested: 0, flags: 0);
+    if (known.isEmpty) {
+      // The first ask: one pass that reads each page once and answers both
+      // "what version is it" and the question, instead of two.
+      for (final r in db.select(feature.firstSql)) {
+        final id = r['page_id'] as String;
+        live.add(id);
+        final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        known[id] = (
+          rev: rev,
+          at: at,
+          tested: bit,
+          flags: (r['hit'] as int) != 0 ? bit : 0
+        );
       }
-      k ??= known[id] = (rev: rev, at: at, tested: 0, flags: 0);
-      if (k.tested & bit == 0) stale[id] = (rev, at);
+    } else {
+      final rows = db
+          .select('SELECT page_id, mirror_rev, updated_at FROM page_mirror');
+      for (final r in rows) {
+        final id = r['page_id'] as String;
+        live.add(id);
+        final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        var k = known[id];
+        if (k == null || k.rev != rev || k.at != at) {
+          k = known[id] = (rev: rev, at: at, tested: 0, flags: 0);
+        }
+        if (k.tested & bit == 0) stale[id] = (rev, at);
+      }
     }
     known.removeWhere((id, _) => !live.contains(id));
     if (stale.isNotEmpty) {
@@ -4556,4 +4571,8 @@ enum _PageFeature {
 
   const _PageFeature(this.sql);
   final String sql;
+
+  /// [sql] with each page's version beside the answer.
+  String get firstSql => sql.replaceFirst(
+      'SELECT page_id, ', 'SELECT page_id, mirror_rev, updated_at, ');
 }
