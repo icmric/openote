@@ -10595,4 +10595,13 @@ class LZh extends L {
 
   @override
   String get panelEdgeBottom => '底部';
+
+  @override
+  String get viewerZoomIn => '放大';
+
+  @override
+  String get viewerZoomOut => '缩小';
+
+  @override
+  String get viewerPrevious => '上一个';
 }

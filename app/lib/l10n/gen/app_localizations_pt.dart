@@ -11166,4 +11166,13 @@ class LPt extends L {
 
   @override
   String get panelEdgeBottom => 'Em baixo';
+
+  @override
+  String get viewerZoomIn => 'Ampliar';
+
+  @override
+  String get viewerZoomOut => 'Reduzir';
+
+  @override
+  String get viewerPrevious => 'Anterior';
 }

@@ -11216,4 +11216,13 @@ class LDe extends L {
 
   @override
   String get panelEdgeBottom => 'Unten';
+
+  @override
+  String get viewerZoomIn => 'Vergrößern';
+
+  @override
+  String get viewerZoomOut => 'Verkleinern';
+
+  @override
+  String get viewerPrevious => 'Vorherige';
 }

@@ -11195,4 +11195,13 @@ class LIt extends L {
 
   @override
   String get panelEdgeBottom => 'In basso';
+
+  @override
+  String get viewerZoomIn => 'Ingrandisci';
+
+  @override
+  String get viewerZoomOut => 'Riduci';
+
+  @override
+  String get viewerPrevious => 'Precedente';
 }

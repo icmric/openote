@@ -11229,4 +11229,13 @@ class LFr extends L {
 
   @override
   String get panelEdgeBottom => 'Bas';
+
+  @override
+  String get viewerZoomIn => 'Zoom avant';
+
+  @override
+  String get viewerZoomOut => 'Zoom arrière';
+
+  @override
+  String get viewerPrevious => 'Précédent';
 }

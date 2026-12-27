@@ -11083,4 +11083,13 @@ class LEn extends L {
 
   @override
   String get panelEdgeBottom => 'Bottom';
+
+  @override
+  String get viewerZoomIn => 'Zoom in';
+
+  @override
+  String get viewerZoomOut => 'Zoom out';
+
+  @override
+  String get viewerPrevious => 'Previous';
 }

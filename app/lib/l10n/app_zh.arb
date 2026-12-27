@@ -2937,5 +2937,8 @@
   "panelMove": "移动",
   "panelEdgeLeft": "左侧",
   "panelEdgeRight": "右侧",
-  "panelEdgeBottom": "底部"
+  "panelEdgeBottom": "底部",
+  "viewerZoomIn": "放大",
+  "viewerZoomOut": "缩小",
+  "viewerPrevious": "上一个"
 }

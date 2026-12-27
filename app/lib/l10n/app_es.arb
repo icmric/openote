@@ -2937,5 +2937,8 @@
   "panelMove": "Mover",
   "panelEdgeLeft": "Izquierda",
   "panelEdgeRight": "Derecha",
-  "panelEdgeBottom": "Abajo"
+  "panelEdgeBottom": "Abajo",
+  "viewerZoomIn": "Acercar",
+  "viewerZoomOut": "Alejar",
+  "viewerPrevious": "Anterior"
 }

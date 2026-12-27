@@ -3,9 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../l10n/l10n.dart';
 import '../media/pdf_open.dart';
 import '../state/viewer_session.dart';
 import '../theme/tokens.dart';
+import 'icon_tap.dart';
 
 /// The PDF itself: the whole document with REAL text — select it, copy it —
 /// because the pages in here are drawn by pdfium from the stored PDF, not from
@@ -33,10 +35,27 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
   late final ValueNotifier<int> _page =
       ValueNotifier<int>(widget.session.page + 1);
 
+  /// Made once the viewer has a document: it cannot be made before.
+  PdfTextSearcher? _searcher;
+  final TextEditingController _query = TextEditingController();
+  bool _searching = false;
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _searcher?.dispose();
+    _query.dispose();
     _page.dispose();
     super.dispose();
+  }
+
+  void _closeSearch() {
+    _query.clear();
+    _searcher?.resetTextSearch();
+    setState(() => _searching = false);
   }
 
   /// Below this the strip would take too much of the page.
@@ -45,18 +64,96 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final strip = c.maxWidth >= _stripFrom;
-      return Row(children: [
-        if (strip)
-          SizedBox(
-            width: _stripWidth,
-            child: _PageStrip(
-                documentRef: _ref, current: _page, controller: _controller),
+    return Column(children: [
+      _toolbar(context),
+      Expanded(
+        child: LayoutBuilder(builder: (context, c) {
+          final strip = c.maxWidth >= _stripFrom;
+          return Row(children: [
+            if (strip)
+              SizedBox(
+                width: _stripWidth,
+                child: _PageStrip(
+                    documentRef: _ref, current: _page, controller: _controller),
+              ),
+            Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
+          ]);
+        }),
+      ),
+    ]);
+  }
+
+  /// One quiet row: zoom, the whole page, and find. Icons, no words; the one
+  /// that is not self-evident keeps a tooltip.
+  Widget _toolbar(BuildContext context) {
+    final s = context.surfaces;
+    final l = L.of(context);
+    final shown = _searcher?.matches.length ?? 0;
+    final at = (_searcher?.currentIndex ?? -1) + 1;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: s.border)),
+      ),
+      child: SizedBox(
+        height: 36,
+        child: Row(children: [
+          const SizedBox(width: OnoteSpace.x3),
+          IconTap(
+              icon: Icons.remove,
+              label: l.viewerZoomOut,
+              onPressed: () => _controller.zoomDown()),
+          IconTap(
+              icon: Icons.add,
+              label: l.viewerZoomIn,
+              onPressed: () => _controller.zoomUp()),
+          IconButton(
+            icon: const Icon(Icons.fit_screen_outlined, size: OnoteIcon.sm),
+            visualDensity: VisualDensity.compact,
+            tooltip: l.windowWholePage,
+            onPressed: () => _controller.goToPage(
+                pageNumber: _page.value, anchor: PdfPageAnchor.all),
           ),
-        Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
-      ]);
-    });
+          const Spacer(),
+          if (_searching) ...[
+            SizedBox(
+              width: 150,
+              child: TextField(
+                controller: _query,
+                autofocus: true,
+                style: OnoteType.small,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: l.barFindOnPage,
+                  border: InputBorder.none,
+                ),
+                onChanged: (v) => _searcher?.startTextSearch(v),
+                onSubmitted: (_) => _searcher?.goToNextMatch(),
+              ),
+            ),
+            if (_query.text.isNotEmpty)
+              Text('$at/$shown',
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
+            IconTap(
+                icon: Icons.keyboard_arrow_up,
+                label: l.viewerPrevious,
+                onPressed: () => _searcher?.goToPrevMatch()),
+            IconTap(
+                icon: Icons.keyboard_arrow_down,
+                label: l.commonNext,
+                onPressed: () => _searcher?.goToNextMatch()),
+            IconTap(
+                icon: Icons.close,
+                label: l.commonClose,
+                onPressed: _closeSearch),
+          ] else
+            IconTap(
+                icon: Icons.search,
+                label: l.barFindOnPage,
+                onPressed: () => setState(() => _searching = true)),
+          const SizedBox(width: OnoteSpace.x3),
+        ]),
+      ),
+    );
   }
 
   /// [wide]: a short, wide space (the bottom dock), where fitting the width
@@ -67,6 +164,13 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
       controller: _controller,
       initialPageNumber: widget.session.page + 1,
       params: PdfViewerParams(
+        onViewerReady: (document, controller) {
+          _searcher ??= PdfTextSearcher(controller)..addListener(_changed);
+        },
+        pagePaintCallbacks: [
+          (canvas, pageRect, page) =>
+              _searcher?.pageTextMatchPaintCallback(canvas, pageRect, page),
+        ],
         calculateInitialZoom:
             wide ? (document, controller, fitZoom, coverZoom) => fitZoom : null,
         onPageChanged: (n) {

@@ -17633,6 +17633,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Bottom'**
   String get panelEdgeBottom;
+
+  /// Viewer toolbar: make the document larger.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get viewerZoomIn;
+
+  /// Viewer toolbar: make the document smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get viewerZoomOut;
+
+  /// Viewer toolbar: go to the previous search match.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get viewerPrevious;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

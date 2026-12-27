@@ -22,6 +22,7 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/dock_layout.dart';
+import 'package:openote/ui/pdf_viewer_pane.dart';
 
 import 'support/sqlite.dart';
 
@@ -199,4 +200,25 @@ void main() {
         app.cancelPendingSave();
       });
     }
+
+  testWidgets('a real PDF with a search', (t) async {
+    if (!on || !haveSqlite) return;
+    await start(t);
+    final h = await realPdf(t);
+    app.openViewer(ViewerSession(hash: h, title: 'Lecture 3.pdf'));
+    app.movePanel(SidePanelKind.viewer, DockEdge.right);
+    await settle(t);
+    await t.tap(find.descendant(
+        of: find.byType(PdfViewerPane), matching: find.byIcon(Icons.search)));
+    await t.pump();
+    await t.enterText(
+        find.descendant(
+            of: find.byType(PdfViewerPane), matching: find.byType(TextField)),
+        'bilayer');
+    await settle(t);
+    await settle(t);
+    await expectLater(
+        find.byKey(key), matchesGoldenFile('goldens/dock_pdf_search.png'));
+    app.cancelPendingSave();
+  });
 }

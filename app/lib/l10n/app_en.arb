@@ -14605,5 +14605,17 @@
   "panelEdgeBottom": "Bottom",
   "@panelEdgeBottom": {
     "description": "Menu item: dock the panel along the bottom of the window."
+  },
+  "viewerZoomIn": "Zoom in",
+  "@viewerZoomIn": {
+    "description": "Viewer toolbar: make the document larger."
+  },
+  "viewerZoomOut": "Zoom out",
+  "@viewerZoomOut": {
+    "description": "Viewer toolbar: make the document smaller."
+  },
+  "viewerPrevious": "Previous",
+  "@viewerPrevious": {
+    "description": "Viewer toolbar: go to the previous search match."
   }
 }

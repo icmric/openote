@@ -11186,4 +11186,13 @@ class LEs extends L {
 
   @override
   String get panelEdgeBottom => 'Abajo';
+
+  @override
+  String get viewerZoomIn => 'Acercar';
+
+  @override
+  String get viewerZoomOut => 'Alejar';
+
+  @override
+  String get viewerPrevious => 'Anterior';
 }
