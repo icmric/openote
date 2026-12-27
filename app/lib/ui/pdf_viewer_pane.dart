@@ -54,69 +54,69 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
             child: _PageStrip(
                 documentRef: _ref, current: _page, controller: _controller),
           ),
-        Expanded(child: _reader()),
+        Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
       ]);
     });
   }
 
-  Widget _reader() {
+  /// [wide]: a short, wide space (the bottom dock), where fitting the width
+  /// would show a sliver of a page, so the whole page is fitted instead.
+  Widget _reader({required bool wide}) {
     return PdfViewer(
-                _ref,
-                controller: _controller,
-                initialPageNumber: widget.session.page + 1,
-                params: PdfViewerParams(
-                  onPageChanged: (n) {
-                    widget.session.page = (n ?? 1) - 1;
-                    _page.value = n ?? 1;
-                  },
-                  // pdfrx already turns pages on PgUp/PgDn/Space, jumps with
-                  // Home/End, scrolls on the arrows and zooms on Ctrl+= /
-                  // Ctrl+- — but its key handler only listens while its own
-                  // focus node holds the keyboard, and that node defaults to
-                  // `autofocus: false` and is otherwise claimed only by a
-                  // POINTER landing in the viewer. So the whole set was
-                  // there and unreachable: open the reader by keyboard and
-                  // no key turned a page (phase-4 audit). One flag, and the
-                  // reader is usable the moment it opens.
-                  keyHandlerParams:
-                      const PdfViewerKeyHandlerParams(autofocus: true),
-                  // Selection is the point of this dialog existing.
-                  textSelectionParams:
-                      const PdfTextSelectionParams(enabled: true),
-                  // A wheel tick at the default 0.2 moved barely a fifth of a
-                  // screen — "scrolling doesn't take me very far". 1.0 is a
-                  // real scroll step.
-                  scrollByMouseWheel: 1.0,
-                  // And a draggable thumb for covering a 100-page deck in one
-                  // gesture — "nor is there a scroll bar to help moving large
-                  // amounts".
-                  viewerOverlayBuilder: (context, size, handleLinkTap) => [
-                    PdfViewerScrollThumb(
-                      controller: _controller,
-                      orientation: ScrollbarOrientation.right,
-                      thumbSize: const Size(36, 80),
-                      thumbBuilder:
-                          (context, thumbSize, pageNumber, controller) =>
-                              Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withValues(alpha: .85),
-                          borderRadius: OnoteRadius.lgAll,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${pageNumber ?? ''}',
-                          style: OnoteType.small.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
+      _ref,
+      controller: _controller,
+      initialPageNumber: widget.session.page + 1,
+      params: PdfViewerParams(
+        calculateInitialZoom:
+            wide ? (document, controller, fitZoom, coverZoom) => fitZoom : null,
+        onPageChanged: (n) {
+          widget.session.page = (n ?? 1) - 1;
+          _page.value = n ?? 1;
+        },
+        // pdfrx already turns pages on PgUp/PgDn/Space, jumps with
+        // Home/End, scrolls on the arrows and zooms on Ctrl+= /
+        // Ctrl+- — but its key handler only listens while its own
+        // focus node holds the keyboard, and that node defaults to
+        // `autofocus: false` and is otherwise claimed only by a
+        // POINTER landing in the viewer. So the whole set was
+        // there and unreachable: open the reader by keyboard and
+        // no key turned a page (phase-4 audit). One flag, and the
+        // reader is usable the moment it opens.
+        keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
+        // Selection is the point of this dialog existing.
+        textSelectionParams: const PdfTextSelectionParams(enabled: true),
+        // A wheel tick at the default 0.2 moved barely a fifth of a
+        // screen — "scrolling doesn't take me very far". 1.0 is a
+        // real scroll step.
+        scrollByMouseWheel: 1.0,
+        // And a draggable thumb for covering a 100-page deck in one
+        // gesture — "nor is there a scroll bar to help moving large
+        // amounts".
+        viewerOverlayBuilder: (context, size, handleLinkTap) => [
+          PdfViewerScrollThumb(
+            controller: _controller,
+            orientation: ScrollbarOrientation.right,
+            thumbSize: const Size(36, 80),
+            thumbBuilder: (context, thumbSize, pageNumber, controller) =>
+                Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: .85),
+                borderRadius: OnoteRadius.lgAll,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '${pageNumber ?? ''}',
+                style: OnoteType.small
+                    .copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -166,16 +166,13 @@ class _PageStrip extends StatelessWidget {
                               width: n == now ? 2 : 1),
                         ),
                         child: PdfPageView(
-                            document: document,
-                            pageNumber: n,
-                            maximumDpi: 72),
+                            document: document, pageNumber: n, maximumDpi: 72),
                       ),
                       const SizedBox(height: OnoteSpace.x1),
                       Text('$n',
                           style: OnoteType.caption.copyWith(
-                              color: n == now
-                                  ? s.textPrimary
-                                  : s.textSecondary)),
+                              color:
+                                  n == now ? s.textPrimary : s.textSecondary)),
                     ]),
                   ),
                 );

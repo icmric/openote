@@ -65,7 +65,7 @@ void main() {
   late AppState app;
   final key = GlobalKey();
 
-  Future<void> start(WidgetTester t) async {
+  Future<void> start(WidgetTester t, {Brightness b = Brightness.light}) async {
     AppState.syncLogEnabled = false;
     await t.runAsync(() async {
       tmp = Directory.systemTemp.createTempSync('onote_dockshot_');
@@ -111,6 +111,8 @@ void main() {
       localizationsDelegates: kOnoteLocalizations,
       supportedLocales: kOnoteLocales,
       theme: onoteTheme(Brightness.light),
+      darkTheme: onoteTheme(Brightness.dark),
+      themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       debugShowCheckedModeBanner: false,
       home: RepaintBoundary(key: key, child: AppShell(app: app)),
     ));
@@ -156,7 +158,8 @@ void main() {
                         style: pw.TextStyle(
                             fontSize: 26, fontWeight: pw.FontWeight.bold)),
                     pw.SizedBox(height: 16),
-                    pw.Text('Slide $i. Phospholipids form a bilayer with the '
+                    pw.Text(
+                        'Slide $i. Phospholipids form a bilayer with the '
                         'heads outward and the tails inward.',
                         style: const pw.TextStyle(fontSize: 16)),
                   ])));
@@ -176,20 +179,24 @@ void main() {
     }
   }
 
-  for (final shape in ['floating', 'right', 'bottom']) {
-    testWidgets('a real PDF, $shape', (t) async {
-      if (!on || !haveSqlite) return;
-      await start(t);
-      final h = await realPdf(t);
-      app.openViewer(ViewerSession(hash: h, title: 'Lecture 3.pdf'));
-      if (shape == 'right') app.movePanel(SidePanelKind.viewer, DockEdge.right);
-      if (shape == 'bottom') {
-        app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
-      }
-      await settle(t);
-      await expectLater(
-          find.byKey(key), matchesGoldenFile('goldens/dock_pdf_$shape.png'));
-      app.cancelPendingSave();
-    });
-  }
+  for (final dark in [false, true])
+    for (final shape in ['floating', 'right', 'bottom']) {
+      testWidgets('a real PDF, $shape${dark ? ', dark' : ''}', (t) async {
+        if (!on || !haveSqlite) return;
+        await start(t, b: dark ? Brightness.dark : Brightness.light);
+        final h = await realPdf(t);
+        app.openViewer(ViewerSession(hash: h, title: 'Lecture 3.pdf'));
+        if (shape == 'right')
+          app.movePanel(SidePanelKind.viewer, DockEdge.right);
+        if (shape == 'bottom') {
+          app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
+        }
+        await settle(t);
+        await expectLater(
+            find.byKey(key),
+            matchesGoldenFile(
+                'goldens/dock_pdf_$shape${dark ? '_dark' : ''}.png'));
+        app.cancelPendingSave();
+      });
+    }
 }
