@@ -1,0 +1,101 @@
+name: Speed
+
+# Measures how long the app takes to open, on the systems people use, for
+# v1.0.3, v1.0.4 and the branch it is run on, on the same machine one after
+# the other so the numbers can be compared. Run by hand (Actions, Speed, Run
+# workflow); it is not part of any check. The numbers are in the job summary.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'Starts of each build'
+        default: '12'
+
+jobs:
+  speed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: branch
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.0.3
+          path: v103
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.0.4
+          path: v104
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            branch/rust/onote_core
+            branch/rust/onote_text
+
+      - name: Put the timer into the older builds
+        run: |
+          for d in v103 v104; do
+            python3 branch/tools/speed/apply_trace.py $d branch/app/lib/core/startup_trace.dart
+          done
+
+      - name: Build each, make a big notebook, time the starts
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          set -u
+          cp branch/app/test/startup_probe_test.dart v103/app/test/ || true
+          cp branch/app/test/startup_probe_test.dart v104/app/test/ || true
+          : > "$RUNNER_TEMP/summary.md"
+          for d in v103 v104 branch; do
+            echo "=== $d"
+            ( cd $d/app && flutter pub get >/dev/null && dart run tool/strip_web_assets.dart >/dev/null 2>&1 || true )
+            if [ "$RUNNER_OS" = Windows ]; then
+              ( cd $d/app && dart run tool/build_desktop.dart windows --release )
+              exe="$PWD/$d/app/build/windows/x64/runner/Release/openote.exe"
+            else
+              ( cd $d/app && flutter build macos --release )
+              exe="$PWD/$d/app/build/macos/Build/Products/Release/openote.app/Contents/MacOS/openote"
+            fi
+            # First start creates the workspace folder; find it.
+            rm -f "$RUNNER_TEMP/first.txt"
+            OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/first.txt" "$exe" & pid=$!
+            sleep 25; kill $pid 2>/dev/null || true; sleep 2
+            if [ "$RUNNER_OS" = Windows ]; then
+              roots="$APPDATA $LOCALAPPDATA"
+            else
+              roots="$HOME/Library"
+            fi
+            ws=""
+            for r in $roots; do
+              f=$(find "$r" -name workspace.json -not -path '*/node_modules/*' 2>/dev/null | head -1)
+              if [ -n "$f" ]; then ws=$(dirname "$f"); break; fi
+            done
+            echo "workspace: $ws"
+            [ -n "$ws" ] || { echo "no workspace found"; exit 1; }
+            # A big notebook pair (10 sections of 40 pages each), made on a copy of the workspace.
+            rm -rf "$ws"/*
+            ( cd $d/app && PROBE_DIR="$ws" PROBE_BUILD_ONLY=1 PROBE_LOG=1 flutter test test/startup_probe_test.dart )
+            cp -r "$ws" "$RUNNER_TEMP/fixture"
+            rm -f "$RUNNER_TEMP"/t_*.txt "$RUNNER_TEMP/launch.txt"
+            for i in $(seq 1 "$RUNS"); do
+              rm -rf "$ws"; cp -r "$RUNNER_TEMP/fixture" "$ws"
+              date +%s%3N >> "$RUNNER_TEMP/launch.txt"
+              OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/t_$i.txt" "$exe" & pid=$!
+              sleep 12; kill $pid 2>/dev/null || true; sleep 2
+            done
+            { echo "### $RUNNER_OS: $d"; echo '```'; python3 branch/tools/speed/parse_trace.py "$RUNNER_TEMP/launch.txt" $(for i in $(seq 1 "$RUNS"); do echo "$RUNNER_TEMP/t_$i.txt"; done); echo '```'; } | tee -a "$RUNNER_TEMP/summary.md"
+            rm -rf "$RUNNER_TEMP/fixture"
+          done
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"

@@ -23,7 +23,8 @@ class StartupTrace {
   /// Prints "name: milliseconds since main() began".
   static void mark(String name) {
     if (!_on) return;
-    final line = 'STARTUP ${_clock.elapsedMilliseconds}ms $name';
+    final line = 'STARTUP ${_clock.elapsedMilliseconds}ms $name '
+        'at=${DateTime.now().millisecondsSinceEpoch}';
     final path = _where!;
     if (path == '1' || path.isEmpty) {
       stderr.writeln(line);
