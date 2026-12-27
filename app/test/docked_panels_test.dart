@@ -146,7 +146,7 @@ void main() {
   testWidgets('too many panels for the room fall back to the one sheet',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    await start(t, window: const Size(1800, 600));
+    await start(t, window: const Size(1800, 450));
     app.movePanel(SidePanelKind.planner, DockEdge.right);
     app.movePanel(SidePanelKind.study, DockEdge.right);
     await t.pumpAndSettle();

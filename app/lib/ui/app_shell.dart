@@ -1374,7 +1374,10 @@ class _AppShellState extends State<AppShell> {
     // narrow window does: nothing is closed, and widening the window or
     // closing a panel gives them all back. A panel needs at least a header and
     // a few rows down a side, and enough width to read along the bottom.
-    final sideRoom = h - kPanelMinCanvasHeight;
+    final bottomH = onEdge[DockEdge.bottom]!.isEmpty
+        ? 0.0
+        : (h * app.panelSheetShare).clamp(160.0, top).toDouble();
+    final sideRoom = h - kPanelMinCanvasHeight - bottomH;
     final bottomRoom = room - need;
     final crowded = [DockEdge.left, DockEdge.right]
             .any((e) => onEdge[e]!.length * kPanelMinStack > sideRoom) ||

@@ -205,9 +205,9 @@ const double kPanelMax = 560;
 /// panel is drawn as a sheet over the lower part of the window instead.
 const double kPanelMinCanvas = 460;
 
-/// Room the page keeps above and below the panels (toolbar, bottom dock,
+/// Height the window spends above and below the page area (toolbar,
 /// status bar), and the least a panel needs down a side or along the bottom.
-const double kPanelMinCanvasHeight = 330;
+const double kPanelMinCanvasHeight = 180;
 const double kPanelMinStack = 150;
 const double kPanelMinAcross = 220;
 
