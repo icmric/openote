@@ -1336,10 +1336,6 @@ class _AppShellState extends State<AppShell> {
           app.viewer == null ? null : DockedViewer(app: app),
       };
 
-  /// Where the panel being dragged would dock, and where the pointer is, for the
-  /// lit zone. Null when no drag is under way.
-  Offset _lastDrag = Offset.zero;
-
   /// Where what is being dragged would land if let go now: which edge and how
   /// many panels come before it. Null when it would stay put or float. The
   /// group there opens a slot of the right size and makes room live.
@@ -1355,7 +1351,6 @@ class _AppShellState extends State<AppShell> {
 
   /// The pointer is at [global] while [kind] is dragged by its icon or title.
   void _dragTo(SidePanelKind kind, Offset global) {
-    _lastDrag = global;
     _dragKind = kind;
     final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
     _dropRaw = e == null
