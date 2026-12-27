@@ -3252,6 +3252,10 @@ class AppState extends ChangeNotifier
 
   OpFolderWatcher? _watcher;
 
+  /// Moves on every stop, so a watcher whose folder check was still waiting
+  /// is not armed after the notebook it was for has gone.
+  int _watchGeneration = 0;
+
   // ── Is sync actually working? ────────────────────────────────────────
   //
   // Reported twice, and both times unanswerable from outside: "it seems like
