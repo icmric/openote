@@ -199,11 +199,12 @@ class WebviewPublicLink implements PublicLinkSession {
     await view.launch(link.toString());
     // Wait for the document page that carries the notebook's address.
     final sourcedoc = await _waitForDocument(view);
+    await _waitForPageReady(view);
     final first = _messages.stream
         .firstWhere((m) => m['k'] == 'list' || m['k'] == 'error')
         .timeout(listTimeout);
     await view.evaluateJavaScript(
-        '$_pageScript\nwindow.__onote.list(${jsonEncode(sourcedoc)});');
+        '$_pageScript\nwindow.__onote.list(${jsonEncode(sourcedoc)}); null;');
     final Map<String, dynamic> answer;
     try {
       answer = await first;
@@ -222,6 +223,26 @@ class WebviewPublicLink implements PublicLinkSession {
               : 'listing: ${why.length > 60 ? why.substring(0, 60) : why}');
     }
     return _readListing(answer);
+  }
+
+  /// The address can change before the page has loaded. Wait until the
+  /// notebook page is really the document, with the message channel in it.
+  Future<void> _waitForPageReady(Webview view) async {
+    final end = DateTime.now().add(listTimeout);
+    while (DateTime.now().isBefore(end)) {
+      try {
+        final r = await view.evaluateJavaScript(
+            "(typeof window.desktopWebview === 'object' && "
+            "location.pathname.toLowerCase().endsWith('/doc.aspx')) ? 'ready' : 'no'");
+        if (r == 'ready') return;
+      } on Object {
+        // the page is between documents
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+    throw ShareFilesException(
+        _signInSeen ? GraphProblem.linkNotPublic : GraphProblem.linkNotOpenable,
+        step: 'opening: the notebook page never finished loading');
   }
 
   /// Only the host of the page the window was on, for the Details line.
@@ -350,7 +371,7 @@ class WebviewPublicLink implements PublicLinkSession {
       });
       try {
         await view.evaluateJavaScript(
-            'window.__onote.get($index, ${jsonEncode(tag)});');
+            'window.__onote.get($index, ${jsonEncode(tag)}); null;');
         await finished.future.timeout(const Duration(minutes: 10));
         if (written != f.size) {
           throw ShareFilesException(GraphProblem.readFailed,
