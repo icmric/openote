@@ -618,6 +618,11 @@ class ImportJob extends ChangeNotifier {
       // because it is written down.
       app.rememberImportedSeq(nb, result.lastSeq);
       app.endExclusiveImport(nb);
+      // Pages the source no longer lists go to the recycle bin: nothing is
+      // lost, and the notebook looks as it does in OneNote.
+      for (final id in result.binnedPageIds) {
+        await app.deleteNodeIn(nb, id);
+      }
       app.reloadNodes();
       app.refresh();
 

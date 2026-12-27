@@ -397,6 +397,11 @@ pub struct ImportedPage {
     /// as "my notes imported fine" when they did not quite.
     #[serde(skip_serializing_if = "is_zero")]
     pub dropped_strokes: u32,
+    /// A page the section's list no longer shows, whose content is on no listed
+    /// page: the app puts it in the recycle bin, so nothing is lost and the
+    /// notebook still looks like OneNote's.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub in_bin: bool,
 }
 
 #[derive(Serialize, Default)]
@@ -412,6 +417,10 @@ pub struct ImportedSection {
     /// file still holds), left out the same way. For the log.
     #[serde(skip_serializing_if = "no_pages_skipped")]
     pub skipped_unlisted: usize,
+    /// Pages the list does not show but whose content is on no listed page; they
+    /// come across as `in_bin` pages. For the log.
+    #[serde(skip_serializing_if = "no_pages_skipped")]
+    pub binned_pages: usize,
     /// Strokes absurdly far from everything else on their page, left out.
     #[serde(skip_serializing_if = "no_pages_skipped")]
     pub skipped_far_strokes: usize,
@@ -499,6 +508,7 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
                 pages: vec![],
                 skipped_versions: 0,
                 skipped_unlisted: 0,
+            binned_pages: 0,
             skipped_far_strokes: 0,
             },
         };
@@ -511,6 +521,7 @@ pub(crate) fn import_one(bytes: &[u8]) -> ImportedSection {
             pages: vec![],
             skipped_versions: 0,
                 skipped_unlisted: 0,
+            binned_pages: 0,
             skipped_far_strokes: 0,
         };
     }
@@ -670,6 +681,7 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
     let mut skipped_versions = 0usize;
     let mut skipped_unlisted = 0usize;
     let mut skipped_far_strokes = 0usize;
+    let mut binned_pages = 0usize;
 
     // Unique PNGs recovered from the file data store, matched to image objects
     // below by natural pixel size (±2px).
@@ -848,6 +860,7 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
         // A cell the page list does not show is skipped further down; what its
         // images claimed must not stay claimed, or the listed page that
         // really owns the same pictures finds them gone.
+        let unlisted_cell = wo.listed_only && !space_meta.is_empty() && !space_meta.contains_key(&sp);
         let claims_before: Vec<bool> = pngs.iter().map(|p| p.used).collect();
         let unmatched_before = unmatched_images;
         let mut images = Vec::new();
@@ -872,7 +885,7 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
             let best = pngs
                 .iter()
                 .enumerate()
-                .filter(|(_, p)| !p.used && p.w > 0 && p.h > 0 && obj_aspect > 0.0)
+                .filter(|(_, p)| (unlisted_cell || !p.used) && p.w > 0 && p.h > 0 && obj_aspect > 0.0)
                 .filter(|(_, p)| {
                     let factor = p.w as f32 / nw_u;
                     (40.0..=130.0).contains(&factor)
@@ -890,7 +903,7 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
                     let nw = (nw_u * UNIT_PX).round() as i64;
                     let nh = (nh_u * UNIT_PX).round() as i64;
                     pngs.iter().position(|p| {
-                        !p.used && (nw - p.w as i64).abs() <= 2 && (nh - p.h as i64).abs() <= 2
+                        (unlisted_cell || !p.used) && (nw - p.w as i64).abs() <= 2 && (nh - p.h as i64).abs() <= 2
                     })
                 });
             let png = match best {
@@ -1447,24 +1460,27 @@ kind: "table".into(),
         let meta = space_meta.get(&sp);
         // Only when the section's list was read: a file whose list could not be
         // read keeps every page it has rather than none.
-        if wo.listed_only && !space_meta.is_empty() && meta.is_none() {
+        let mut in_bin = false;
+        if unlisted_cell {
+            // A cell never keeps what its pictures claimed: an older version
+            // shares them with the listed page, and a binned page may too.
             for (p, was) in pngs.iter_mut().zip(&claims_before) {
                 p.used = *was;
             }
             unmatched_images = unmatched_before;
             // Not in the section's list. With nothing in it, it is just a cell of
-            // the file (a directory or a bare version); with content it is an
-            // older version of a listed page, or a page that was deleted and
-            // is no longer listed. OneNote on the web shows neither, and both
-            // are counted for the log so nothing leaves unseen.
-            if !(boxes.is_empty() && images.is_empty() && ink.is_empty()) {
-                if own_guid_of(sp).is_some_and(|g| listed_guids.contains(&g)) {
-                    skipped_versions += 1;
-                } else {
-                    skipped_unlisted += 1;
-                }
+            // the file (a directory or a bare version). With content it is an
+            // older version of a listed page (left out, counted for the log), or
+            // a page no longer listed, which OneNote on the web does not show.
+            // That one is kept as a page for the recycle bin, so nothing is lost.
+            if boxes.is_empty() && images.is_empty() && ink.is_empty() {
+                continue;
             }
-            continue;
+            if own_guid_of(sp).is_some_and(|g| listed_guids.contains(&g)) {
+                skipped_versions += 1;
+                continue;
+            }
+            in_bin = true;
         }
         if boxes.is_empty() && images.is_empty() && ink.is_empty() && meta.is_none() {
             continue;
@@ -1488,7 +1504,7 @@ kind: "table".into(),
             .unwrap_or_else(|| "Imported page".into());
         let level = meta.map(|m| m.1).unwrap_or(0);
         let ord = meta.map(|m| m.2).unwrap_or(usize::MAX);
-        pages.push((ord, ImportedPage { title, date_text, boxes, images, ink, level, dropped_strokes }));
+        pages.push((ord, ImportedPage { title, date_text, boxes, images, ink, level, dropped_strokes, in_bin }));
     }
 
     // Sort by the section's display order; unmatched pages keep file order at
@@ -1500,6 +1516,25 @@ kind: "table".into(),
         .collect();
     keyed.sort_by_key(|(ord, i, _)| (*ord, *i));
     let mut pages: Vec<ImportedPage> = keyed.into_iter().map(|(_, _, p)| p).collect();
+
+    // A page the list does not show that says the same as a listed page is that
+    // page again (a copy the file kept), not something to bring back. Ink-only
+    // pages have no words to compare, so they always come across.
+    let words = |p: &ImportedPage| -> String {
+        p.boxes.iter().map(|b| b.markdown.split_whitespace().collect::<Vec<_>>().join(" ")).collect::<Vec<_>>().join("\n")
+    };
+    let listed_words: HashSet<String> = pages.iter().filter(|p| !p.in_bin).map(&words).filter(|w| !w.is_empty()).collect();
+    pages.retain(|p| {
+        if p.in_bin && !listed_words.is_empty() {
+            let w = words(p);
+            if !w.is_empty() && listed_words.contains(&w) {
+                skipped_unlisted += 1;
+                return false;
+            }
+        }
+        true
+    });
+    binned_pages += pages.iter().filter(|p| p.in_bin).count();
 
     // PNGs no image object claimed. A blob is in the file's data store whether
     // or not any page still shows it, so the leftovers are mostly pictures that
@@ -1541,10 +1576,11 @@ kind: "table".into(),
             pages: vec![],
             skipped_versions: 0,
                 skipped_unlisted: 0,
+            binned_pages: 0,
             skipped_far_strokes: 0,
         };
     }
-    ImportedSection { ok: true, error: None, pages, skipped_versions, skipped_unlisted, skipped_far_strokes }
+    ImportedSection { ok: true, error: None, pages, skipped_versions, skipped_unlisted, binned_pages, skipped_far_strokes }
 }
 
 /// Turn one outline's lines into boxes. The outline stays ONE unified text box
@@ -8043,6 +8079,84 @@ mod tests {
         let gids: Vec<(u32, [u8; 16])> =
             pages.iter().enumerate().map(|(k, p)| (k as u32 + 2, p.0)).collect();
         f.space(guid, &[Rev { versioned: false, roots: vec![1], gids, decls }])
+    }
+
+    /// A 120 x 60 PNG, only as far as the importer reads one: its signature,
+    /// its size, and the end marker the scan looks for.
+    fn tiny_png() -> Vec<u8> {
+        let mut v = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+        v.extend_from_slice(b"IHDR");
+        v.extend_from_slice(&120u32.to_be_bytes());
+        v.extend_from_slice(&60u32.to_be_bytes());
+        v.extend_from_slice(&[8, 6, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0]);
+        v.extend_from_slice(b"IEND");
+        v.extend_from_slice(&[9, 9, 9, 9]);
+        v
+    }
+
+    /// A page space: some text, a picture (natural size 2 x 1 units, so 60 px
+    /// to the unit) and the page's own identity.
+    fn picture_page(f: &mut OneFile, space: [u8; 16], page: [u8; 16], text: &str) -> (u64, u32) {
+        let nat = |pid: u32, v: f32| (pid, 0x05u8, v.to_le_bytes().to_vec());
+        f.space(
+            space,
+            &[Rev::live(
+                &[1],
+                vec![
+                    decl(1, JCID_PAGE_NODE, kids_blob(&[2, 5])),
+                    decl(2, JCID_OUTLINE, kids_blob(&[3])),
+                    decl(3, JCID_RICHTEXT_RUN, run_blob(text)),
+                    decl(4, JCID_PAGE_METADATA, page_id_blob(&page)),
+                    decl(
+                        5,
+                        JCID_IMAGE,
+                        propset_blob(&[], &[nat(PID_IMG_NATW, 2.0), nat(PID_IMG_NATH, 1.0)]),
+                    ),
+                ],
+            )],
+        )
+    }
+
+    /// Online-packaged files keep an older version of a page as a cell of its
+    /// own, wearing the page's identity, and it shares the page's picture. That
+    /// cell is left out, but it used to take the picture first, so the real
+    /// page came out without it. A page the list no longer shows, whose words
+    /// are on no listed page, comes across marked for the recycle bin.
+    #[test]
+    fn an_older_version_does_not_take_the_listed_pages_picture() {
+        let mut f = OneFile::new();
+        f.blob(&tiny_png());
+        let (listed_space, listed_page) = ([0xB1; 16], [0x21; 16]);
+        // The version sits FIRST in the file, so it would claim the picture first.
+        let version = picture_page(&mut f, [0xB0; 16], listed_page, "Alpha, an older version");
+        let current = picture_page(&mut f, listed_space, listed_page, "Alpha");
+        let orphan = picture_page(&mut f, [0xB2; 16], [0x22; 16], "Orphan");
+        let dir_guid = [0xDB; 16];
+        let dir = dir_space(&mut f, dir_guid, &[(listed_space, listed_page, "Alpha")], &[0]);
+        let spaces =
+            vec![(dir, dir_guid), (version, [0xB0; 16]), (current, listed_space), (orphan, [0xB2; 16])];
+        let root = f.root(&spaces);
+        let bytes = f.finish(root);
+
+        let r = Reader { d: &bytes };
+        let mut wo = WalkOut { listed_only: true, ..Default::default() };
+        let (mut visited, mut next_space, mut cur_rev, mut in_version) =
+            (HashSet::new(), 0usize, 0usize, false);
+        walk(&r, r.fcr(172), &mut wo, &mut visited, 0, 0, &mut next_space, &mut cur_rev, &mut in_version);
+        let section = import_walked(&bytes, wo);
+
+        assert!(section.ok, "{:?}", section.error);
+        assert_eq!(section.skipped_versions, 1, "the older version is left out and counted");
+        let alpha = &section.pages[0];
+        assert_eq!(alpha.title, "Alpha");
+        assert!(!alpha.in_bin);
+        assert_eq!(alpha.images.len(), 1, "the listed page keeps its picture");
+        assert_eq!(section.pages.len(), 2, "the listed page and the one for the bin");
+        assert_eq!(section.binned_pages, 1);
+        let orphan = &section.pages[1];
+        assert!(orphan.in_bin);
+        assert_eq!(page_lines(orphan), ["Orphan"]);
+        assert_eq!(orphan.images.len(), 1, "the binned page has its own picture");
     }
 
     /// Every non-blank line of a parsed page, trimmed, across all of its boxes.

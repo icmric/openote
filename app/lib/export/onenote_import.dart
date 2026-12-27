@@ -561,6 +561,10 @@ List<String> lastSkippedSections = const [];
 /// of pen marks are missing — worth a sentence, not silence.
 int lastDroppedStrokes = 0;
 
+/// Pages written by the last import that the source no longer lists (`in_bin`):
+/// the job puts them in the recycle bin once the notebook is whole.
+List<String> lastBinnedPageIds = [];
+
 /// Import already-parsed pages as a new section. Returns (page count, first id).
 ///
 /// Split out of [importOneNoteFile] so the import half can be driven without a
@@ -596,6 +600,7 @@ Future<(int, String?)> importParsedSection(
 void resetImportReport() {
   lastSkippedSections = const [];
   lastDroppedStrokes = 0;
+  lastBinnedPageIds = [];
   lastImportedImages = 0;
   lastImportedStrokes = 0;
   lastImportedTags = 0;
@@ -950,6 +955,8 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       // Subpage indent straight from OneNote's page level (ORG-6).
       level: ((page['level'] as num?)?.toInt() ?? 0).clamp(0, 2),
     ));
+
+    if (page['in_bin'] == true) lastBinnedPageIds.add(node.id);
 
     // Store image blobs FIRST: box markdown references in-flow images by index
     // (`![image](onote-img://N)`), which we rewrite to the stored blob hash so
