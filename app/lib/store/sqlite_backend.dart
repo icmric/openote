@@ -46,6 +46,11 @@ Future<void> initSqlite() => platformInitSqlite();
 /// disk; see the library comment.
 CommonDatabase openSqliteFile(String path) => platformOpenSqliteFile(path);
 
+/// A connection that can only read, for work on another thread beside the
+/// open one.
+CommonDatabase openSqliteFileReadOnly(String path) =>
+    platformOpenSqliteFileReadOnly(path);
+
 /// A scratch database with no file behind it. Used by the SQL code block.
 CommonDatabase openSqliteInMemory() => platformOpenSqliteInMemory();
 

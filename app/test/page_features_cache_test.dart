@@ -90,4 +90,55 @@ void main() {
     } catch (_) {}
     AppState.syncLogEnabled = true;
   });
+
+  test('answers read beside the window are the same as asking one by one',
+      () async {
+    if (!haveSqlite) return;
+    AppState.syncLogEnabled = false;
+    final tmp = Directory.systemTemp.createTempSync('onote_features_warm_');
+    final repo = await Repository.openAt(tmp);
+    final nb = await repo.createNotebook('Warm');
+    final app = AppState(repo)..notebookId = nb.id;
+    app.reloadNodes();
+    final section = app.nodes.firstWhere((n) => n.kind == NodeKind.section);
+    String page(String title, List<Block> blocks) {
+      final n = app.importNode(
+          nb.id,
+          TreeNode(
+              kind: NodeKind.page,
+              parentId: section.id,
+              title: title,
+              position: 'a$title'));
+      app.importPage(nb.id, n.id, blocks, PageProps());
+      return n.id;
+    }
+
+    final tagged = page('A', [
+      _text('buy milk', tags: [
+        {'kind': 'todo', 'line': 0, 'checked': false}
+      ])
+    ]);
+    final plain = page('B', [_text('nothing here')]);
+    expect(repo.pageFeaturesReady(nb.id), isFalse);
+    await repo.warmPageFeatures(nb.id);
+    expect(repo.pageFeaturesReady(nb.id), isTrue);
+    expect(repo.pageIdsWithTags(nb.id), [tagged]);
+    expect(repo.pageIdsWithCards(nb.id), [tagged]);
+    expect(repo.pageIdsWithTableBlocks(nb.id), isEmpty);
+    // A write after the warm answer is still followed, both ways.
+    repo.writePage(nb.id, plain, [
+      _text('now tagged', tags: [
+        {'kind': 'todo', 'line': 0, 'checked': false}
+      ])
+    ], PageProps());
+    repo.writePage(nb.id, tagged, [_text('no tag now')], PageProps());
+    expect(repo.pageIdsWithTags(nb.id), [plain]);
+
+    app.cancelPendingSave();
+    repo.dispose();
+    try {
+      tmp.deleteSync(recursive: true);
+    } catch (_) {}
+    AppState.syncLogEnabled = true;
+  });
 }

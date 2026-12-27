@@ -4075,6 +4075,73 @@ class Repository {
   }
 
   final Expando<int> _pageFeaturesAsked = Expando('pageFeaturesAsked');
+  final Map<String, Future<void>> _warmingPageFeatures = {};
+
+  static final int _allPageFeatureBits = (1 << _PageFeature.values.length) - 1;
+
+  /// Whether the five page questions have already been answered for
+  /// [notebookId], so asking one costs a look at the page versions and no
+  /// more. False until [warmPageFeatures] has finished or each has been asked
+  /// once. Always true where there is no disk to read behind the UI.
+  bool pageFeaturesReady(String notebookId) {
+    if (!workspaceIsOnDisk) return true;
+    final db = _open[notebookId];
+    return db != null && (_pageFeaturesAsked[db] ?? 0) == _allPageFeatureBits;
+  }
+
+  /// Answers all five page questions for every page of [notebookId] on another
+  /// thread, and remembers them the way [_pagesWith] does. The first ask of a
+  /// big notebook reads every page, which took over a second with long
+  /// handwriting pages and held the window still; this moves that wait out of
+  /// the frame. Nothing is guessed: until it lands the questions are simply
+  /// not answered, and a page written meanwhile is found stale by its version
+  /// and asked again.
+  Future<void> warmPageFeatures(String notebookId) {
+    if (pageFeaturesReady(notebookId)) return Future.value();
+    return _warmingPageFeatures[notebookId] ??= _warmPageFeatures(notebookId)
+        .whenComplete(() {
+      _warmingPageFeatures.remove(notebookId);
+    });
+  }
+
+  Future<void> _warmPageFeatures(String notebookId) async {
+    final CommonDatabase db;
+    final String file;
+    try {
+      db = _db(notebookId);
+      file = notebooks.firstWhere((n) => n.id == notebookId).file;
+    } catch (_) {
+      return;
+    }
+    final List<(String, int, int, int)> rows;
+    try {
+      rows = Platform.environment.containsKey('FLUTTER_TEST')
+          ? scanPageFeatures(file)
+          : await offThread(() => scanPageFeatures(file));
+    } catch (_) {
+      return;
+    }
+    // The notebook was closed or reopened while that ran: that handle's
+    // memory is gone with it.
+    if (!identical(_open[notebookId], db)) return;
+    final known = _pageFeatures[db] ??= {};
+    final live = <String>{};
+    for (final (id, rev, at, flags) in rows) {
+      live.add(id);
+      final k = known[id];
+      if (k == null) {
+        known[id] =
+            (rev: rev, at: at, tested: _allPageFeatureBits, flags: flags);
+      } else if (k.rev == rev && k.at == at) {
+        known[id] =
+            (rev: rev, at: at, tested: _allPageFeatureBits, flags: flags);
+      }
+      // else written since the scan began: its own version will say so.
+    }
+    known.removeWhere((id, _) => !live.contains(id));
+    _pageFeaturesAsked[db] = _allPageFeatureBits;
+  }
+
 
   final Expando<
       Map<String, ({int rev, int at, int tested, int flags})>> _pageFeatures =
@@ -4567,21 +4634,53 @@ class Repository {
 /// each with the text test that asks it. Each test is the one the page-by-page
 /// searches used before the answers were remembered.
 enum _PageFeature {
-  tags(r"""SELECT page_id, (json LIKE '%"tags":%') AS hit FROM page_mirror"""),
-  card(r"""SELECT page_id, (json LIKE '%"tags":%' OR json LIKE '%"type":"flashcard"%' """
-      r"""OR json LIKE '%"type":"card"%' OR json LIKE '%"card":true%') AS hit """
-      'FROM page_mirror'),
-  legacyCard(r"""SELECT page_id, (json LIKE '%?[%' OR json LIKE '%"type":"flashcard"%') """
-      'AS hit FROM page_mirror'),
-  tableBlock(
-      r"""SELECT page_id, (json LIKE '%"type":"table"%') AS hit FROM page_mirror"""),
-  inlineInk(
-      r"""SELECT page_id, (json LIKE '%"strokes":[{%') AS hit FROM page_mirror""");
+  tags(r"""json LIKE '%"tags":%'"""),
+  card(r"""json LIKE '%"tags":%' OR json LIKE '%"type":"flashcard"%' """
+      r"""OR json LIKE '%"type":"card"%' OR json LIKE '%"card":true%'"""),
+  legacyCard(r"""json LIKE '%?[%' OR json LIKE '%"type":"flashcard"%'"""),
+  tableBlock(r"""json LIKE '%"type":"table"%'"""),
+  inlineInk(r"""json LIKE '%"strokes":[{%'""");
 
-  const _PageFeature(this.sql);
-  final String sql;
+  const _PageFeature(this.test);
+
+  /// The text test for one page.
+  final String test;
+
+  /// The whole search: every page with its answer.
+  String get sql => 'SELECT page_id, ($test) AS hit FROM page_mirror';
 
   /// [sql] with each page's version beside the answer.
   String get firstSql => sql.replaceFirst(
       'SELECT page_id, ', 'SELECT page_id, mirror_rev, updated_at, ');
+}
+
+
+/// The five page questions for every page of the container at [path], from a
+/// connection of its own, so it can run beside the open one. Each row is the
+/// page, its version, and one bit per [_PageFeature] (by index).
+List<(String, int, int, int)> scanPageFeatures(String path) {
+  final db = openSqliteFileReadOnly(path);
+  try {
+    final tests = [
+      for (final f in _PageFeature.values) '(${f.test})',
+    ];
+    final flags = [
+      for (var i = 0; i < tests.length; i++) '(${tests[i]} << $i)',
+    ].join(' | ');
+    final out = <(String, int, int, int)>[];
+
+    for (final r in db.select(
+        'SELECT page_id, mirror_rev, updated_at, ($flags) AS f '
+        'FROM page_mirror')) {
+      out.add((
+        r['page_id'] as String,
+        r['mirror_rev'] as int,
+        r['updated_at'] as int,
+        r['f'] as int
+      ));
+    }
+    return out;
+  } finally {
+    db.dispose();
+  }
 }

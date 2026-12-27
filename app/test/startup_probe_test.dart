@@ -39,7 +39,20 @@ Future<void> fill(AppState app, NotebookRef nb, int sections, int pages) async {
               parentId: sid,
               title: 'Page $p of $sid',
               position: 'a${p.toString().padLeft(6, '0')}'));
+      final strokes = int.tryParse(Platform.environment['PROBE_STROKES'] ?? '') ?? 0;
       app.importPage(nb.id, page.id, [
+        // Long handwritten pages: a few thousand strokes on every fifth page.
+        if (strokes > 0 && p % 5 == 0)
+          Block(type: BlockType.ink, x: 40, y: 3000, w: 900, h: 2000, content: {
+            'strokes': [
+              for (var k = 0; k < strokes; k++)
+                {
+                  'id': 's$k',
+                  'x': [for (var j = 0; j < 12; j++) 50.0 + (k % 80) * 10 + j],
+                  'y': [for (var j = 0; j < 12; j++) 3000.0 + (k ~/ 80) * 9 + j * 0.5],
+                }
+            ]
+          }),
         for (var i = 0; i < 40; i++)
           Block(type: BlockType.text, x: 40, y: 100.0 + i * 60, w: 500,
               content: {
@@ -78,10 +91,19 @@ void main() {
       final a = repo.notebooks.isNotEmpty
           ? repo.notebooks.first
           : await repo.createNotebook('A');
-      await fill(app, a, 10, 40);
+      final secs =
+          int.tryParse(Platform.environment['PROBE_SECTIONS'] ?? '') ?? 10;
+      final per =
+          int.tryParse(Platform.environment['PROBE_PAGES'] ?? '') ?? 40;
+      await fill(app, a, secs, per);
       final b = await repo.createNotebook('B');
       nbB = b.id;
-      await fill(app, b, 10, 40);
+      await fill(app, b, secs, per);
+      // More notebooks in the list, as a long-time user has.
+      for (var k = 0; k < (int.tryParse(Platform.environment['PROBE_EXTRA'] ?? '') ?? 0); k++) {
+        final x = await repo.createNotebook('Extra $k');
+        await fill(app, x, 3, 10);
+      }
       app.notebookId = a.id;
       if (Platform.environment['PROBE_LOG'] != null) {
         await app.refreshHistory(a.id);

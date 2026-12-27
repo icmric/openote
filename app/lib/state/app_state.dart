@@ -625,14 +625,47 @@ class AppState extends ChangeNotifier
   PageData readPageShared(String id) => _repo.readPageShared(notebookId!, id);
 
   @override
-  Set<String> pageIdsWithTags() => notebookId == null
+  Set<String> pageIdsWithTags() => notebookId == null || _scanNotReady()
       ? const {}
       : _repo.pageIdsWithTags(notebookId!).toSet();
 
   @override
-  Set<String> pageIdsWithCards() => notebookId == null
+  Set<String> pageIdsWithCards() => notebookId == null || _scanNotReady()
       ? const {}
       : _repo.pageIdsWithCards(notebookId!).toSet();
+
+  /// True while the first look at every page of this notebook is still
+  /// running beside the window. The Study badge and the planner ask about
+  /// every page from inside a frame; on a big notebook the first answer read
+  /// all of them and held the window for over a second, so they now say
+  /// nothing until it lands and then draw again.
+  bool _scanNotReady() {
+    final nb = notebookId;
+    // A test has no thread to wait for and asks in order, so it answers in place.
+    if (nb == null ||
+        Platform.environment.containsKey('FLUTTER_TEST') ||
+        _repo.pageFeaturesReady(nb)) {
+      return false;
+    }
+    unawaited(_warmPageScans(nb));
+    return true;
+  }
+
+  final Set<String> _warmingScans = {};
+
+  Future<void> _warmPageScans(String nb) async {
+    if (!_warmingScans.add(nb)) return;
+    try {
+      await _repo.warmPageFeatures(nb);
+    } finally {
+      _warmingScans.remove(nb);
+    }
+    if (_disposed || notebookId != nb) return;
+    // What was drawn without the answer is drawn again: every cache that is
+    // keyed on the content moves on.
+    contentRevision++;
+    notifyListeners();
+  }
 
   @override
   Set<String> allBlockIds({Set<String>? onPages}) => notebookId == null
@@ -5448,6 +5481,7 @@ class AppState extends ChangeNotifier
         '$notebookId#$contentRevision#$nodesRevision#$pageId#$_gateRevision';
     final cached = _allTagsCache;
     if (cached != null && cached.key == key) return cached.tags;
+    if (_scanNotReady()) return const [];
     final tagged = _repo.pageIdsWithTags(notebookId!).toSet();
     final out = <TaggedLine>[];
     for (final n in nodes.where((n) => n.kind == NodeKind.page)) {
@@ -9495,7 +9529,13 @@ class AppState extends ChangeNotifier
     _foldWhenWarm(notebookId!);
     _scheduleHousekeeping(notebookId!);
     // The rest of this notebook's old one-line cards, quietly, nearest first.
-    _scheduleCardUpgrade(notebookId!);
+    // The question "does any page still hold an old card line" reads every
+    // page once the first time, so it waits until the page is on screen.
+    final opening = notebookId!;
+    Timer(const Duration(milliseconds: 120), () async {
+      await _repo.warmPageFeatures(opening);
+      if (!_disposed && notebookId == opening) _scheduleCardUpgrade(opening);
+    });
     // Re-point the folder watcher at THIS notebook's ops directory.
     //
     // It was armed once at startup and never moved. The retry that could have
