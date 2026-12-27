@@ -1359,6 +1359,11 @@ kind: "table".into(),
         // recovered no content (an empty page beats a silently missing one);
         // an unlisted space with no content is skipped.
         let meta = space_meta.get(&sp);
+        // Only when the section's list was read: a file whose list could not be
+        // read keeps every page it has rather than none.
+        if wo.listed_only && !space_meta.is_empty() && meta.is_none() {
+            continue;
+        }
         if boxes.is_empty() && images.is_empty() && ink.is_empty() && meta.is_none() {
             continue;
         }
@@ -1740,6 +1745,11 @@ struct WalkOut {
     /// manifest of that space that carries NO revision context, i.e. the space
     /// as it currently stands. See [FNID_ROOT_OBJECT_REF3] and [live_anchor].
     live_roots: HashMap<usize, Vec<[u8; 20]>>,
+    /// Files in the online packaging keep every older version of a page as a
+    /// cell of its own. Only the pages the section lists are the notebook's, so
+    /// there an unlisted page is a version, not a page. Set by that reader; the
+    /// legacy files never need it.
+    listed_only: bool,
 }
 
 /// Walk the file-node graph, collecting every object declaration as an [Obj]

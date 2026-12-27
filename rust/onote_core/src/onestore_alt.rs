@@ -694,7 +694,7 @@ pub(super) fn convert_with_report(d: &[u8]) -> Option<(Vec<u8>, WalkOut, Report)
 
     let mut syn = Syn { ids: HashMap::new(), cells: HashMap::new(), table: HashMap::new(), next: 0 };
     let mut buf: Vec<u8> = Vec::new();
-    let mut wo = WalkOut::default();
+    let mut wo = WalkOut { listed_only: true, ..WalkOut::default() };
     let mut blob_at: HashMap<Ex, (usize, usize)> = HashMap::new();
 
     // First pass: give every cell its space and its stand-in guid, so object
