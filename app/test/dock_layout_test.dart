@@ -4,22 +4,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/ui/dock_layout.dart';
 
 void main() {
-  test('a side edge shows one thing at a time', () {
+  test('an edge holds several things and shows them all', () {
     final d = DockLayout<String>();
     d.dock('study', DockEdge.right);
     d.dock('planner', DockEdge.right);
-    expect(d.shown(DockEdge.right), 'planner');
-    expect(d.edgeOf('study'), isNull);
+    expect(d.items(DockEdge.right), ['study', 'planner']);
+    expect(d.open, ['study', 'planner']);
   });
 
-  test('two side panels and the bottom open together', () {
+  test('every edge can hold several, and they open together', () {
     final d = DockLayout<String>()
       ..dock('outline', DockEdge.left)
       ..dock('study', DockEdge.right)
       ..dock('tags', DockEdge.bottom)
       ..dock('links', DockEdge.bottom);
-    expect(d.open, ['outline', 'study', 'links']);
-    expect(d.tabs(DockEdge.bottom), ['tags', 'links']);
+    expect(d.open, ['outline', 'study', 'tags', 'links']);
+    expect(d.items(DockEdge.bottom), ['tags', 'links']);
+  });
+
+  test('docking at a place puts it there', () {
+    final d = DockLayout<String>()
+      ..dock('a', DockEdge.bottom)
+      ..dock('b', DockEdge.bottom)
+      ..dock('c', DockEdge.bottom, index: 1);
+    expect(d.items(DockEdge.bottom), ['a', 'c', 'b']);
   });
 
   test('moving an item leaves its old edge', () {
@@ -27,9 +35,8 @@ void main() {
       ..dock('tags', DockEdge.bottom)
       ..dock('links', DockEdge.bottom)
       ..dock('links', DockEdge.left);
-    expect(d.tabs(DockEdge.bottom), ['tags']);
-    expect(d.shown(DockEdge.bottom), 'tags');
-    expect(d.shown(DockEdge.left), 'links');
+    expect(d.items(DockEdge.bottom), ['tags']);
+    expect(d.items(DockEdge.left), ['links']);
   });
 
   test('saved layout round-trips and drops unknown names', () {
@@ -38,8 +45,8 @@ void main() {
       ..dock('b', DockEdge.bottom);
     final back = DockLayout.fromJson<String>(
         d.toJson((s) => s), (n) => n == 'a' || n == 'b' ? n : null);
-    expect(back.shown(DockEdge.left), 'a');
-    expect(back.shown(DockEdge.bottom), 'b');
+    expect(back.items(DockEdge.left), ['a']);
+    expect(back.items(DockEdge.bottom), ['b']);
     final gone = DockLayout.fromJson<String>(d.toJson((s) => s), (n) => null);
     expect(gone.open, isEmpty);
     expect(DockLayout.fromJson<String>('junk', (n) => n).open, isEmpty);
@@ -49,11 +56,9 @@ void main() {
     final d = DockLayout<String>(edges: {
       DockEdge.left: ['x'],
       DockEdge.right: ['x'],
-    }, shown: {
-      DockEdge.right: 'x'
     });
     expect(d.edgeOf('x'), DockEdge.left);
-    expect(d.shown(DockEdge.right), isNull);
+    expect(d.items(DockEdge.right), isEmpty);
   });
 
   test('snap zones', () {

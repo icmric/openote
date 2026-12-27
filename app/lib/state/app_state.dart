@@ -206,6 +206,12 @@ const double kPanelMax = 560;
 /// panel is drawn as a sheet over the lower part of the window instead.
 const double kPanelMinCanvas = 460;
 
+/// Height the window spends above and below the page area (toolbar,
+/// status bar), and the least a panel needs down a side or along the bottom.
+const double kPanelMinCanvasHeight = 180;
+const double kPanelMinStack = 150;
+const double kPanelMinAcross = 260;
+
 /// A panel sheet's height as a share of the window, where it starts and how
 /// far it can be dragged. Never so tall that the page above it goes.
 const double kPanelSheetDefault = 0.5;
@@ -5554,9 +5560,9 @@ class AppState extends ChangeNotifier
   // ── The right-hand panel slot (style guide §7c) ──────────────────────
 
   /// Where every open panel is docked: the left edge, the right edge or the
-  /// bottom (rules in `ui/dock_layout.dart`). A side edge holds one panel, so
-  /// two side panels can be open at once, one each side, and the bottom holds
-  /// tabs. Opening a panel puts it on the edge it was last on, the right at
+  /// bottom (rules in `ui/dock_layout.dart`). An edge holds any number of
+  /// panels and shows them all, side by side along the bottom and one above
+  /// the other down a side. Opening a panel puts it on the edge it was last on, the right at
   /// first, so a person who never moves one sees what they always saw.
   final DockLayout<SidePanelKind> dock = DockLayout<SidePanelKind>();
 
@@ -5575,9 +5581,27 @@ class AppState extends ChangeNotifier
   /// Which panels are open, as one comparable value (toolbar memo keys).
   String get panelsKey => dock.open.map((k) => k.name).join(',');
 
-  bool isPanelOpen(SidePanelKind kind) {
-    final e = dock.edgeOf(kind);
-    return e != null && dock.shown(e) == kind;
+  bool isPanelOpen(SidePanelKind kind) => dock.edgeOf(kind) != null;
+
+  /// How much of its edge's length each panel takes, relative to the others
+  /// on that edge. Dragging a divider changes these. For this sitting only.
+  final Map<SidePanelKind, double> panelWeights = {};
+
+  double panelWeight(SidePanelKind k) => panelWeights[k] ?? 1;
+
+  /// Remembers the shares of [kinds], once a divider has been let go.
+  void savePanelWeights(List<SidePanelKind> kinds) {
+    for (final k in kinds) {
+      _repo.setSetting('panelWeight.${k.name}', panelWeight(k));
+    }
+  }
+
+  /// Sets the weights of [kinds] (one edge's panels, in order) and redraws.
+  void setPanelWeights(List<SidePanelKind> kinds, List<double> w) {
+    for (var i = 0; i < kinds.length; i++) {
+      panelWeights[kinds[i]] = w[i];
+    }
+    refresh();
   }
 
   /// The edge [kind] opens on. Remembered across sittings.
@@ -5606,12 +5630,14 @@ class AppState extends ChangeNotifier
   /// Opens a file in the viewer. A viewer that is docked stays docked and
   /// shows the new file; otherwise it floats.
   void openViewer(ViewerSession s) {
+    if (viewer != s) viewer?.release?.call();
     viewer = s;
     notifyListeners();
   }
 
   void closeViewer() {
     if (viewer == null) return;
+    viewer!.release?.call();
     viewer = null;
     dock.undock(SidePanelKind.viewer);
     notifyListeners();
@@ -5619,6 +5645,7 @@ class AppState extends ChangeNotifier
 
   /// Takes the viewer off its edge and floats it where it was dropped.
   void floatViewer(Rect rect) {
+    viewer?.beforeMove?.call();
     dock.undock(SidePanelKind.viewer);
     viewerRect = rect;
     notifyListeners();
@@ -5631,7 +5658,7 @@ class AppState extends ChangeNotifier
     refresh();
   }
 
-  /// Open [kind], replacing whatever held its edge. Idempotent.
+  /// Open [kind] on its edge, beside what is already there. Idempotent.
   void showPanel(SidePanelKind kind) {
     if (isPanelOpen(kind)) {
       if (_activePanel == kind) return;
@@ -5668,14 +5695,15 @@ class AppState extends ChangeNotifier
   }
 
   /// Moves [kind] to [edge] and shows it there, remembering the choice.
-  void movePanel(SidePanelKind kind, DockEdge edge) {
+  void movePanel(SidePanelKind kind, DockEdge edge, {int? index}) {
+    if (kind == SidePanelKind.viewer) viewer?.beforeMove?.call();
     // The page's three views are one slot; it moves as one.
     if (pageOverviewKinds.contains(kind)) {
       for (final o in pageOverviewKinds) {
         if (o != kind) dock.undock(o);
       }
     }
-    dock.dock(kind, edge);
+    dock.dock(kind, edge, index: index);
     _activePanel = kind;
     _repo.setSetting('panelEdge.${kind.name}', edge.name);
     notifyListeners();
@@ -9142,6 +9170,10 @@ class AppState extends ChangeNotifier
       if (w is num) {
         _panelW[k] = w.toDouble().clamp(kPanelMin, kPanelMax).toDouble();
       }
+    }
+    for (final k in SidePanelKind.values) {
+      final pw = _repo.getSetting('panelWeight.${k.name}');
+      if (pw is num && pw > 0) panelWeights[k] = pw.toDouble();
     }
     final rss = _repo.getSetting('panelSheetShare') ??
         _repo.getSetting('reviewSheetShare');

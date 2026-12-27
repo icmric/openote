@@ -5,6 +5,7 @@
 /// What each part shows is in that part's own file.
 library;
 
+import 'dock_group.dart';
 import 'dock_layout.dart';
 import 'floating_viewer.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
@@ -265,7 +266,6 @@ class _AppShellState extends State<AppShell> {
       n.dispose();
     }
     _panelEntry.dispose();
-    _dragEdge.dispose();
     _ring.dispose();
     super.dispose();
   }
@@ -1338,8 +1338,61 @@ class _AppShellState extends State<AppShell> {
 
   /// Where the panel being dragged would dock, and where the pointer is, for the
   /// lit zone. Null when no drag is under way.
-  final ValueNotifier<DockEdge?> _dragEdge = ValueNotifier<DockEdge?>(null);
   Offset _lastDrag = Offset.zero;
+
+  /// Where what is being dragged would land if let go now: which edge and how
+  /// many panels come before it. Null when it would stay put or float. The
+  /// group there opens a slot of the right size and makes room live.
+  ({DockEdge edge, int index})? _drop;
+
+  /// The same, whether or not it changes what is drawn: what a release docks.
+  ({DockEdge edge, int index})? _dropRaw;
+  SidePanelKind? _dragKind;
+
+  final Map<DockEdge, GlobalKey<DockGroupState>> _groupKeys = {
+    for (final e in DockEdge.values) e: GlobalKey<DockGroupState>(),
+  };
+
+  /// The pointer is at [global] while [kind] is dragged by its icon or title.
+  void _dragTo(SidePanelKind kind, Offset global) {
+    _lastDrag = global;
+    _dragKind = kind;
+    final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
+    _dropRaw = e == null
+        ? null
+        : (
+            edge: e,
+            index: _groupKeys[e]!.currentState?.indexAt(global, exclude: kind) ??
+                0,
+          );
+    var shown = _dropRaw;
+    if (shown != null && app.dock.edgeOf(kind) == shown.edge) {
+      // Back where it already is: nothing to make room for.
+      final now = [...app.dock.items(shown.edge)]..remove(kind);
+      now.insert(shown.index.clamp(0, now.length), kind);
+      if (_sameOrder(now, app.dock.items(shown.edge))) shown = null;
+    }
+    if (shown != _drop) setState(() => _drop = shown);
+  }
+
+  bool _sameOrder(List<SidePanelKind> a, List<SidePanelKind> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// The drag has ended. Docks where the slot was and says whether it did.
+  bool _dragEnd(SidePanelKind kind) {
+    final d = _dropRaw;
+    _dropRaw = null;
+    _dragKind = null;
+    if (_drop != null) setState(() => _drop = null);
+    if (d == null) return false;
+    app.movePanel(kind, d.edge, index: d.index);
+    return true;
+  }
 
   /// The shell's panels, each docked where it was put (style guide §7c). Beside
   /// the page while the page keeps at least [kPanelMinCanvas] beside them,
@@ -1350,117 +1403,153 @@ class _AppShellState extends State<AppShell> {
       TreeNode? page,
       {required double room,
       bool forceSheet = false}) {
-    const none = (left: null, right: null, bottom: null);
     final h = MediaQuery.sizeOf(context).height;
     // A floor that still shows a few rows, a ceiling that leaves the page its
     // top.
     final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
-    final shown = <DockEdge, SidePanelKind>{
+    // What each edge shows: every panel docked there that has something to say.
+    final onEdge = <DockEdge, List<SidePanelKind>>{
       for (final e in DockEdge.values)
-        if (app.dock.shown(e) case final k?)
-          if (_panelFor(k, page) != null) e: k,
+        e: [
+          for (final k in app.dock.items(e))
+            if (_panelFor(k, page) != null) k,
+        ],
     };
-    if (shown.isEmpty) return none;
+    final all = [for (final e in DockEdge.values) ...onEdge[e]!];
     final active = app.openPanel;
     final sides = [DockEdge.left, DockEdge.right]
-        .where(shown.containsKey)
+        .where((e) => onEdge[e]!.isNotEmpty)
         .toList();
     final need = sides.fold<double>(
-        0, (sum, e) => sum + app.panelWidth(shown[e]!));
-    final narrow = forceSheet || room < need + kPanelMinCanvas;
+        0, (sum, e) => sum + app.panelWidth(onEdge[e]!.first));
+    // **No room for what is open** falls back to the one sheet, the way a
+    // narrow window does: nothing is closed, and widening the window or
+    // closing a panel gives them all back. A panel needs at least a header and
+    // a few rows down a side, and enough width to read along the bottom.
+    final bottomH = onEdge[DockEdge.bottom]!.isEmpty
+        ? 0.0
+        : (h * app.panelSheetShare).clamp(160.0, top).toDouble();
+    final sideRoom = h - kPanelMinCanvasHeight - bottomH;
+    final bottomRoom = room - need;
+    final crowded = [DockEdge.left, DockEdge.right]
+            .any((e) => onEdge[e]!.length * kPanelMinStack > sideRoom) ||
+        onEdge[DockEdge.bottom]!.length * kPanelMinAcross > bottomRoom;
+    final narrow = forceSheet || crowded || room < need + kPanelMinCanvas;
 
-    Widget place(DockEdge edge, SidePanelKind kind,
-        {required bool sheet, required double maxW}) {
-      final inUse = kind == active;
-      final content = _panelFor(kind, page)!;
-      final bottom = edge == DockEdge.bottom || sheet;
-      final built = PanelPlacement(
+    PanelPlacement placement(DockEdge edge, SidePanelKind kind,
+        {required bool sheet, required double maxW, required Widget child}) {
+      final first = onEdge[edge]!.isEmpty ? kind : onEdge[edge]!.first;
+      return PanelPlacement(
         sheet: sheet,
+        grouped: !sheet,
         edge: edge,
-        width: app.panelWidth(kind),
+        width: app.panelWidth(first),
         minWidth: kPanelMin,
         maxWidth: maxW,
         // Read live from the app at each report, never from this build.
         onWidthBy: (dx) => app.dragPanelWidth(
-            kind, (app.panelWidth(kind) + dx).clamp(kPanelMin, maxW)),
+            first, (app.panelWidth(first) + dx).clamp(kPanelMin, maxW)),
         sheetHeight: (h * app.panelSheetShare).clamp(160.0, top).toDouble(),
         onSheetShareBy: (d) =>
             app.dragPanelSheetShare(app.panelSheetShare + d),
         onResizeEnd: () {
-          app.setPanelWidth(kind, app.panelWidth(kind));
+          app.setPanelWidth(first, app.panelWidth(first));
           app.setPanelSheetShare(app.panelSheetShare);
         },
         onMoveTo: sheet ? null : (e) => app.movePanel(kind, e),
-        onDragMove: sheet
-            ? null
-            : (p) {
-                _lastDrag = p;
-                _dragEdge.value =
-                    dockEdgeAt(_dragAreaPoint(p), _dragArea());
-              },
+        onDragMove: sheet ? null : (p) => _dragTo(kind, p),
         onDragEnd: sheet
             ? null
             : () {
-                final e = _dragEdge.value;
-                _dragEdge.value = null;
-                if (e != null) {
-                  app.movePanel(kind, e);
-                } else if (kind == SidePanelKind.viewer) {
+                if (_dragEnd(kind)) return;
+                if (kind == SidePanelKind.viewer) {
                   // Let go out in the middle: the viewer comes off its edge and
                   // floats there.
                   app.floatViewer(viewerRectAt(
                       _dragAreaPoint(_lastDrag), _dragArea()));
                 }
               },
-        child: inUse
-            ? PanelEntryFocus(
-                node: _panelEntry,
-                child: _regionWrap(_Region.panel, content),
-              )
-            : content,
+        child: child,
       );
-      if (!bottom || sheet) return built;
-      final tabs = app.dock.tabs(DockEdge.bottom);
-      if (tabs.length < 2) return built;
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        _DockTabs(app: app, tabs: tabs, shown: kind),
-        built,
-      ]);
+    }
+
+    Widget content(SidePanelKind kind) {
+      final c = _panelFor(kind, page)!;
+      return kind == active
+          ? PanelEntryFocus(
+              node: _panelEntry, child: _regionWrap(_Region.panel, c))
+          : c;
     }
 
     if (narrow) {
+      if (all.isEmpty) return (left: null, right: null, bottom: null);
       // One thing at a time: the panel in use, over the lower part.
-      final k = active != null && shown.containsValue(active)
-          ? active
-          : shown.values.first;
-      final edge = shown.entries.firstWhere((e) => e.value == k).key;
+      final k = active != null && all.contains(active) ? active : all.first;
+      final edge = DockEdge.values.firstWhere((e) => onEdge[e]!.contains(k));
       return (
         left: null,
         right: null,
-        bottom: place(edge, k, sheet: true, maxW: kPanelMax),
+        bottom: placement(edge, k,
+            sheet: true, maxW: kPanelMax, child: content(k)),
       );
     }
+
     double maxFor(DockEdge e) {
       final other = e == DockEdge.left ? DockEdge.right : DockEdge.left;
-      final otherW =
-          shown.containsKey(other) ? app.panelWidth(shown[other]!) : 0.0;
+      final otherW = onEdge[other]!.isEmpty
+          ? 0.0
+          : app.panelWidth(onEdge[other]!.first);
       final left = room - kPanelMinCanvas - otherW;
       return left < kPanelMin ? kPanelMin : left;
     }
 
+    Widget group(DockEdge edge) {
+      final kinds = onEdge[edge]!;
+      final maxW = edge == DockEdge.bottom ? kPanelMax : maxFor(edge);
+      final dropHere = _drop != null && _drop!.edge == edge;
+      Widget? g;
+      if (kinds.isNotEmpty || dropHere) {
+        // An edge with nothing on it yet, being dragged to, opens at the size
+        // the dragged panel would have.
+        final lead = kinds.isNotEmpty ? kinds.first : (_dragKind ?? active);
+        final p = lead == null
+            ? null
+            : placement(edge, lead,
+                sheet: false, maxW: maxW, child: const SizedBox());
+        g = DockGroup(
+          key: _groupKeys[edge],
+          edge: edge,
+          extent: p == null
+              ? 320
+              : edge == DockEdge.bottom
+                  ? p.sheetHeight
+                  : p.width.clamp(kPanelMin, maxW).toDouble(),
+          dropIndex: dropHere ? _drop!.index : null,
+          items: [
+            for (final k in kinds)
+              DockItem(
+                  k,
+                  app.panelWeight(k),
+                  placement(edge, k,
+                      sheet: false, maxW: maxW, child: content(k))),
+          ],
+          onWeights: (w) => app.setPanelWeights(kinds, w),
+          onWeightsEnd: () => app.savePanelWeights(kinds),
+          onExtentBy: p == null
+              ? (_) {}
+              : edge == DockEdge.bottom
+                  ? (dy) => p.onSheetShareBy(dy / h)
+                  : p.onWidthBy,
+          onExtentEnd: p?.onResizeEnd ?? () {},
+        );
+      }
+      return DockSlide(edge: edge, child: g);
+    }
+
     return (
-      left: shown[DockEdge.left] == null
-          ? null
-          : place(DockEdge.left, shown[DockEdge.left]!,
-              sheet: false, maxW: maxFor(DockEdge.left)),
-      right: shown[DockEdge.right] == null
-          ? null
-          : place(DockEdge.right, shown[DockEdge.right]!,
-              sheet: false, maxW: maxFor(DockEdge.right)),
-      bottom: shown[DockEdge.bottom] == null
-          ? null
-          : place(DockEdge.bottom, shown[DockEdge.bottom]!,
-              sheet: false, maxW: kPanelMax),
+      left: group(DockEdge.left),
+      right: group(DockEdge.right),
+      bottom: group(DockEdge.bottom),
     );
   }
 
@@ -2153,8 +2242,10 @@ class _AppShellState extends State<AppShell> {
                           if (placed.right != null) placed.right!,
                         ],
                       )),
-                      FloatingViewer(app: app, zone: _dragEdge),
-                      _DockZone(edge: _dragEdge),
+                      FloatingViewer(
+                          app: app,
+                          onDrag: (p) => _dragTo(SidePanelKind.viewer, p),
+                          onDrop: () => _dragEnd(SidePanelKind.viewer)),
                       ]),
                     ),
                     if (placed.bottom != null) placed.bottom!,
@@ -3238,87 +3329,4 @@ class _DemoNotice extends StatelessWidget {
           ),
         ],
       );
-}
-
-
-/// The tabs along a bottom dock that holds more than one panel.
-class _DockTabs extends StatelessWidget {
-  const _DockTabs(
-      {required this.app, required this.tabs, required this.shown});
-
-  final AppState app;
-  final List<SidePanelKind> tabs;
-  final SidePanelKind shown;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.surfaces;
-    final l = L.of(context);
-    final primary = Theme.of(context).colorScheme.primary;
-    return Container(
-      height: 32,
-      decoration: BoxDecoration(
-        color: s.chrome,
-        border: Border(top: BorderSide(color: s.border)),
-      ),
-      child: Row(children: [
-        for (final k in tabs)
-          InkWell(
-            mouseCursor: WidgetStateMouseCursor.clickable,
-            onTap: () => app.showPanel(k),
-            child: Container(
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5),
-              decoration: BoxDecoration(
-                border: Border(
-                    bottom: BorderSide(
-                        color: k == shown ? primary : Colors.transparent,
-                        width: 2)),
-              ),
-              child: Text(k.label(l),
-                  style: OnoteType.small.copyWith(
-                      color: k == shown ? s.textPrimary : s.textSecondary)),
-            ),
-          ),
-      ]),
-    );
-  }
-}
-
-/// The strip that lights up while a panel is dragged toward an edge.
-class _DockZone extends StatelessWidget {
-  const _DockZone({required this.edge});
-
-  final ValueNotifier<DockEdge?> edge;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return ValueListenableBuilder<DockEdge?>(
-      valueListenable: edge,
-      builder: (context, e, _) => e == null
-          ? const SizedBox.shrink()
-          : Positioned.fill(
-              child: IgnorePointer(
-                child: LayoutBuilder(builder: (context, c) {
-                  final r = dockZone(e, c.biggest);
-                  return Stack(children: [
-                    Positioned.fromRect(
-                      rect: r,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: primary.withValues(alpha: OnoteAlpha.drag),
-                          border: Border.all(
-                              color: primary.withValues(
-                                  alpha: OnoteAlpha.borderOnTint),
-                              width: 2),
-                        ),
-                      ),
-                    ),
-                  ]);
-                }),
-              ),
-            ),
-    );
-  }
 }

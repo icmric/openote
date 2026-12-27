@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../l10n/l10n.dart';
@@ -9,54 +12,242 @@ import '../state/viewer_session.dart';
 import '../theme/tokens.dart';
 import 'icon_tap.dart';
 
+/// What the viewer's toolbar and its pages share: the pages' controller, the
+/// page being read, and the search. Lives above the pane so the buttons can sit
+/// in the window's or panel's title row and still drive the pages below.
+class ViewerControls extends ChangeNotifier {
+  ViewerControls(this.session, Uint8List bytes)
+      : ref = pdfBytesRef(bytes, sourceName: session.hash),
+        page = ValueNotifier<int>(session.page + 1);
+
+  final ViewerSession session;
+  final PdfViewerController controller = PdfViewerController();
+
+  /// One reference for the pages and for the strip beside them, so the file is
+  /// opened once.
+  final PdfDocumentRef ref;
+
+  /// The page being read, one-based, for the strip's highlight.
+  final ValueNotifier<int> page;
+
+  /// Made once the viewer has a document: it cannot be made before.
+  PdfTextSearcher? searcher;
+  final TextEditingController query = TextEditingController();
+  bool searching = false;
+
+  /// The zoom last read, so a viewer that moves comes back as it was.
+  double? zoom;
+
+  /// A picture of the pages from just before the viewer moved, held in place
+  /// until the new pages have drawn so nothing flashes blank.
+  ui.Image? snapshot;
+  /// Where the pages are drawn now (not a global key: a pane sliding out of
+  /// one edge can still be alive beside the one sliding into another).
+  BuildContext? paneContext;
+  Timer? _clear;
+  bool _gone = false;
+
+  void attach(PdfViewerController c) {
+    searcher ??= PdfTextSearcher(c)..addListener(notifyListeners);
+    c.addListener(() {
+      if (c.isReady) zoom = c.currentZoom;
+    });
+    // The pages draw within a moment of being ready; then the picture goes.
+    _clear?.cancel();
+    if (snapshot != null) {
+      _clear = Timer(const Duration(milliseconds: 450), () {
+        if (_gone) return;
+        snapshot?.dispose();
+        snapshot = null;
+        notifyListeners();
+      });
+    }
+  }
+
+  /// Keeps a picture of the pages as they are now. Called just before a move.
+  void capture() {
+    final box = paneContext?.findRenderObject();
+    if (box is! RenderRepaintBoundary || !box.attached) return;
+    box.toImage(pixelRatio: 1).then((img) {
+      if (_gone) {
+        img.dispose();
+        return;
+      }
+      snapshot?.dispose();
+      snapshot = img;
+    }, onError: (_) {});
+  }
+
+  void startSearch() {
+    searching = true;
+    notifyListeners();
+  }
+
+  void closeSearch() {
+    query.clear();
+    searcher?.resetTextSearch();
+    searching = false;
+    notifyListeners();
+  }
+
+  void wholePage() =>
+      controller.goToPage(pageNumber: page.value, anchor: PdfPageAnchor.all);
+
+  @override
+  void dispose() {
+    _gone = true;
+    _clear?.cancel();
+    snapshot?.dispose();
+    searcher?.dispose();
+    query.dispose();
+    page.dispose();
+    super.dispose();
+  }
+}
+
+/// Owns a [ViewerControls] for as long as the viewer shows [session], and hands
+/// the title-row buttons and the pages to [builder].
+class ViewerHost extends StatefulWidget {
+  const ViewerHost(
+      {super.key,
+      required this.session,
+      required this.bytes,
+      required this.builder});
+
+  final ViewerSession session;
+  final Uint8List bytes;
+  final Widget Function(BuildContext context, Widget actions, Widget pane)
+      builder;
+
+  @override
+  State<ViewerHost> createState() => _ViewerHostState();
+}
+
+class _ViewerHostState extends State<ViewerHost> {
+  late final ViewerControls _controls = _make();
+
+  /// Kept on the session, not here, so moving the viewer between floating and
+  /// docked (a new host each time) keeps the open document, zoom and find.
+  ViewerControls _make() {
+    final s = widget.session;
+    final have = s.controls;
+    if (have is ViewerControls) return have;
+    final c = ViewerControls(s, widget.bytes);
+    s.controls = c;
+    s.beforeMove = c.capture;
+    s.release = () {
+      s.controls = null;
+      s.beforeMove = null;
+      s.release = null;
+      c.dispose();
+    };
+    return c;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _controls,
+        builder: (context, _) => widget.builder(
+          context,
+          ViewerActions(controls: _controls),
+          PdfViewerPane(controls: _controls),
+        ),
+      );
+}
+
+/// Zoom, the whole page and find, as quiet icons for the title row. While
+/// finding, the field takes their place.
+class ViewerActions extends StatelessWidget {
+  const ViewerActions({super.key, required this.controls});
+
+  final ViewerControls controls;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final l = L.of(context);
+    return ListenableBuilder(
+      listenable: controls,
+      builder: (context, _) {
+        final c = controls;
+        if (c.searching) {
+          final shown = c.searcher?.matches.length ?? 0;
+          final at = (c.searcher?.currentIndex ?? -1) + 1;
+          // Takes the room the title can spare, at the right.
+          return Expanded(
+              flex: 2,
+              child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: TextField(
+                          controller: c.query,
+                          autofocus: true,
+                          style: OnoteType.small,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: l.barFindOnPage,
+                            border: InputBorder.none,
+                          ),
+                          onChanged: (v) => c.searcher?.startTextSearch(v),
+                          onSubmitted: (_) => c.searcher?.goToNextMatch(),
+                        ),
+                      ),
+                    ),
+                    if (c.query.text.isNotEmpty)
+                      Text('$at/$shown',
+                          style: OnoteType.caption
+                              .copyWith(color: s.textSecondary)),
+                    IconTap(
+                        icon: Icons.keyboard_arrow_up,
+                        label: l.viewerPrevious,
+                        onPressed: () => c.searcher?.goToPrevMatch()),
+                    IconTap(
+                        icon: Icons.keyboard_arrow_down,
+                        label: l.commonNext,
+                        onPressed: () => c.searcher?.goToNextMatch()),
+                    IconTap(
+                        icon: Icons.close,
+                        label: l.commonClose,
+                        onPressed: c.closeSearch),
+                  ])));
+        }
+        return Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconTap(
+                  icon: Icons.remove,
+                  label: l.viewerZoomOut,
+                  onPressed: () => c.controller.zoomDown()),
+              IconTap(
+                  icon: Icons.add,
+                  label: l.viewerZoomIn,
+                  onPressed: () => c.controller.zoomUp()),
+              IconTap(
+                  icon: Icons.fit_screen_outlined,
+                  label: l.windowWholePage,
+                  onPressed: c.wholePage),
+              IconTap(
+                  icon: Icons.search,
+                  label: l.barFindOnPage,
+                  onPressed: c.startSearch),
+            ]);
+      },
+    );
+  }
+}
+
 /// The PDF itself: the whole document with REAL text — select it, copy it —
 /// because the pages in here are drawn by pdfium from the stored PDF, not from
 /// the raster the canvas shows. The same pane fills the floating window and the
 /// docked panel, so reading feels the same in either.
-class PdfViewerPane extends StatefulWidget {
-  const PdfViewerPane({super.key, required this.session, required this.bytes});
+class PdfViewerPane extends StatelessWidget {
+  const PdfViewerPane({super.key, required this.controls});
 
-  final ViewerSession session;
-  final Uint8List bytes;
-
-  @override
-  State<PdfViewerPane> createState() => _PdfViewerPaneState();
-}
-
-class _PdfViewerPaneState extends State<PdfViewerPane> {
-  final PdfViewerController _controller = PdfViewerController();
-
-  /// One reference for the pages and for the strip beside them, so the file is
-  /// opened once.
-  late final PdfDocumentRef _ref =
-      pdfBytesRef(widget.bytes, sourceName: widget.session.hash);
-
-  /// The page being read, one-based, for the strip's highlight.
-  late final ValueNotifier<int> _page =
-      ValueNotifier<int>(widget.session.page + 1);
-
-  /// Made once the viewer has a document: it cannot be made before.
-  PdfTextSearcher? _searcher;
-  final TextEditingController _query = TextEditingController();
-  bool _searching = false;
-
-  void _changed() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _searcher?.dispose();
-    _query.dispose();
-    _page.dispose();
-    super.dispose();
-  }
-
-  void _closeSearch() {
-    _query.clear();
-    _searcher?.resetTextSearch();
-    setState(() => _searching = false);
-  }
+  final ViewerControls controls;
 
   /// Below this the strip would take too much of the page.
   static const _stripFrom = 420.0;
@@ -64,118 +255,61 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      _toolbar(context),
-      Expanded(
-        child: LayoutBuilder(builder: (context, c) {
-          final strip = c.maxWidth >= _stripFrom;
-          return Row(children: [
-            if (strip)
-              SizedBox(
-                width: _stripWidth,
-                child: _PageStrip(
-                    documentRef: _ref, current: _page, controller: _controller),
-              ),
-            Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
-          ]);
-        }),
-      ),
+    final snap = controls.snapshot;
+    return Stack(fit: StackFit.expand, children: [
+      _Capture(controls: controls, child: RepaintBoundary(child: _panes())),
+      // The last picture, until the new pages are drawn.
+      if (snap != null)
+        IgnorePointer(
+          child: RawImage(
+              image: snap,
+              fit: BoxFit.none,
+              alignment: Alignment.topLeft,
+              scale: 1),
+        ),
     ]);
   }
 
-  /// One quiet row: zoom, the whole page, and find. Icons, no words; the one
-  /// that is not self-evident keeps a tooltip.
-  Widget _toolbar(BuildContext context) {
-    final s = context.surfaces;
-    final l = L.of(context);
-    final shown = _searcher?.matches.length ?? 0;
-    final at = (_searcher?.currentIndex ?? -1) + 1;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: s.border)),
-      ),
-      child: SizedBox(
-        height: 36,
-        child: Row(children: [
-          const SizedBox(width: OnoteSpace.x3),
-          IconTap(
-              icon: Icons.remove,
-              label: l.viewerZoomOut,
-              onPressed: () => _controller.zoomDown()),
-          IconTap(
-              icon: Icons.add,
-              label: l.viewerZoomIn,
-              onPressed: () => _controller.zoomUp()),
-          IconButton(
-            icon: const Icon(Icons.fit_screen_outlined, size: OnoteIcon.sm),
-            visualDensity: VisualDensity.compact,
-            tooltip: l.windowWholePage,
-            onPressed: () => _controller.goToPage(
-                pageNumber: _page.value, anchor: PdfPageAnchor.all),
+  Widget _panes() {
+    return LayoutBuilder(builder: (context, c) {
+      final strip = c.maxWidth >= _stripFrom;
+      return Row(children: [
+        if (strip)
+          SizedBox(
+            width: _stripWidth,
+            child: _PageStrip(
+                documentRef: controls.ref,
+                current: controls.page,
+                controller: controls.controller),
           ),
-          const Spacer(),
-          if (_searching) ...[
-            SizedBox(
-              width: 150,
-              child: TextField(
-                controller: _query,
-                autofocus: true,
-                style: OnoteType.small,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: l.barFindOnPage,
-                  border: InputBorder.none,
-                ),
-                onChanged: (v) => _searcher?.startTextSearch(v),
-                onSubmitted: (_) => _searcher?.goToNextMatch(),
-              ),
-            ),
-            if (_query.text.isNotEmpty)
-              Text('$at/$shown',
-                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
-            IconTap(
-                icon: Icons.keyboard_arrow_up,
-                label: l.viewerPrevious,
-                onPressed: () => _searcher?.goToPrevMatch()),
-            IconTap(
-                icon: Icons.keyboard_arrow_down,
-                label: l.commonNext,
-                onPressed: () => _searcher?.goToNextMatch()),
-            IconTap(
-                icon: Icons.close,
-                label: l.commonClose,
-                onPressed: _closeSearch),
-          ] else
-            IconTap(
-                icon: Icons.search,
-                label: l.barFindOnPage,
-                onPressed: () => setState(() => _searching = true)),
-          const SizedBox(width: OnoteSpace.x3),
-        ]),
-      ),
-    );
+        Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
+      ]);
+    });
   }
 
   /// [wide]: a short, wide space (the bottom dock), where fitting the width
   /// would show a sliver of a page, so the whole page is fitted instead.
   Widget _reader({required bool wide}) {
     return PdfViewer(
-      _ref,
-      controller: _controller,
-      initialPageNumber: widget.session.page + 1,
+      controls.ref,
+      controller: controls.controller,
+      initialPageNumber: controls.session.page + 1,
       params: PdfViewerParams(
         onViewerReady: (document, controller) {
-          _searcher ??= PdfTextSearcher(controller)..addListener(_changed);
+          controls.attach(controller);
         },
         pagePaintCallbacks: [
-          (canvas, pageRect, page) =>
-              _searcher?.pageTextMatchPaintCallback(canvas, pageRect, page),
+          (canvas, pageRect, page) => controls.searcher
+              ?.pageTextMatchPaintCallback(canvas, pageRect, page),
         ],
-        calculateInitialZoom:
-            wide ? (document, controller, fitZoom, coverZoom) => fitZoom : null,
+        calculateInitialZoom: controls.zoom != null
+            ? (document, controller, fitZoom, coverZoom) => controls.zoom!
+            : wide
+                ? (document, controller, fitZoom, coverZoom) => fitZoom
+                : null,
         onPageChanged: (n) {
-          widget.session.page = (n ?? 1) - 1;
-          _page.value = n ?? 1;
+          controls.session.page = (n ?? 1) - 1;
+          controls.page.value = n ?? 1;
         },
         // pdfrx already turns pages on PgUp/PgDn/Space, jumps with
         // Home/End, scrolls on the arrows and zooms on Ctrl+= /
@@ -198,9 +332,9 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
         // amounts".
         viewerOverlayBuilder: (context, size, handleLinkTap) => [
           PdfViewerScrollThumb(
-            controller: _controller,
+            controller: controls.controller,
             orientation: ScrollbarOrientation.right,
-            thumbSize: const Size(36, 80),
+            thumbSize: const Size(28, 40),
             thumbBuilder: (context, thumbSize, pageNumber, controller) =>
                 Container(
               decoration: BoxDecoration(
@@ -222,6 +356,35 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
       ),
     );
   }
+}
+
+/// Tells [controls] where the pages are, so a picture can be taken of them.
+class _Capture extends StatefulWidget {
+  const _Capture({required this.controls, required this.child});
+  final ViewerControls controls;
+  final Widget child;
+
+  @override
+  State<_Capture> createState() => _CaptureState();
+}
+
+class _CaptureState extends State<_Capture> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controls.paneContext = context;
+  }
+
+  @override
+  void dispose() {
+    if (widget.controls.paneContext == context) {
+      widget.controls.paneContext = null;
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// A column of small pages down the side: see where you are, jump to any page.

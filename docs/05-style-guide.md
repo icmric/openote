@@ -746,15 +746,28 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   with the affordance in reach.
 - **Docking** *(added 27 Dec 2026, the owner's "basically what VS Code has")*:
   a panel docks on the left, the right or the bottom (`ui/dock_layout.dart`).
-  Each side edge holds one panel and the bottom holds tabs, so two side panels
-  and a bottom dock are open at most together. A panel opens where it was last
-  put, the right at first. Its icon is the handle: click it for Left, Right and
-  Bottom, or drag it toward an edge; the edge lights in the ink tint and it
-  docks on release. A window too narrow for the page beside the panels shows
-  only the one in use, as the bottom sheet. Page tags, links and outline are
-  still one slot.
+  Every edge holds any number of panels and shows them all: side by side along
+  the bottom, one above the other down a side (`ui/dock_group.dart`). Opening a
+  panel adds it to its edge and never closes another; the × closes it. A divider
+  between two panels is dragged to share the room out (a wide grab area, a
+  resize cursor, and it takes the ink colour on hover; the shares are
+  remembered), and the handle on
+  the edge facing the page sets the whole group's width (sides) or height
+  (bottom). When there is no room for what is open (a panel needs about 150 px down a side or 260 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
+  overflows when it is short. A panel opens where it was last put, the right at
+  first. Its icon is the handle: click it for Left, Right and Bottom, or drag it
+  toward an edge; a slot of the right size opens exactly where it will land (before, between or
+  after the panels there, or on an empty edge) and the panels already there
+  slide over and shrink to make room, gliding back if the drag leaves; it docks
+  into that slot on release. A group slides out of its edge and back in
+  (260 ms, `OnoteMotion.large`) the way a window snaps in Windows 11, and not
+  at all when the system asks for reduced motion. A window too narrow for the
+  page beside the panels shows only the one in use, as the bottom sheet. Page
+  tags, links and outline are still one slot.
 - **The viewer** is a panel that can also float: a window over the page,
-  dragged by its title bar and resized from any edge or corner. Dragged near the
+  dragged by its title bar and resized from any edge or corner. Its title row
+  holds the buttons (zoom, whole page, find), so the title and the tools take
+  one row, docked or floating. Dragged near the
   right, left or bottom edge it lights that edge and docks as a panel; a docked
   viewer dragged out by its icon and released in the middle floats again.
   Where it floats is for the sitting, not saved. Narrower than 720 px it opens

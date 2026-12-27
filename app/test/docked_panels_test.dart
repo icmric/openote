@@ -15,6 +15,8 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/ui/app_shell.dart';
+import 'package:openote/ui/dock_group.dart';
+import 'package:openote/ui/side_panel.dart';
 import 'package:openote/ui/dock_layout.dart';
 
 import 'support/sqlite.dart';
@@ -76,40 +78,221 @@ void main() {
     await t.pumpAndSettle();
     expect(app.isPanelOpen(SidePanelKind.planner), isTrue);
     expect(app.isPanelOpen(SidePanelKind.study), isTrue);
-    expect(app.dock.shown(DockEdge.left), SidePanelKind.planner);
-    expect(app.dock.shown(DockEdge.right), SidePanelKind.study);
+    expect(app.dock.items(DockEdge.left), [SidePanelKind.planner]);
+    expect(app.dock.items(DockEdge.right), [SidePanelKind.study]);
     final l = t.getTopLeft(find.byKey(const ValueKey('panel-resize')).first);
     final r = t.getTopLeft(find.byKey(const ValueKey('panel-resize')).last);
     expect(l.dx < r.dx, isTrue, reason: 'left panel is left of the right one');
     await done(t);
   });
 
-  testWidgets('a second panel on the same side replaces the first',
+  testWidgets('a second panel on the same side stacks under the first',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
     app.showPanel(SidePanelKind.planner);
     app.showPanel(SidePanelKind.study);
     await t.pumpAndSettle();
-    expect(app.isPanelOpen(SidePanelKind.planner), isFalse);
-    expect(app.openPanel, SidePanelKind.study);
+    expect(app.isPanelOpen(SidePanelKind.planner), isTrue);
+    expect(app.isPanelOpen(SidePanelKind.study), isTrue);
+    expect(app.dock.items(DockEdge.right),
+        [SidePanelKind.planner, SidePanelKind.study]);
+    final moves = find.byKey(const ValueKey('panel-move'));
+    expect(moves, findsNWidgets(2));
+    expect(t.getTopLeft(moves.first).dy < t.getTopLeft(moves.last).dy, isTrue,
+        reason: 'one above the other');
+    expect(t.getTopLeft(moves.first).dx, t.getTopLeft(moves.last).dx);
     await done(t);
   });
 
-  testWidgets('the bottom holds tabs', (t) async {
+  testWidgets('two panels sit side by side along the bottom', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
     app.movePanel(SidePanelKind.planner, DockEdge.bottom);
     app.movePanel(SidePanelKind.study, DockEdge.bottom);
     await t.pumpAndSettle();
-    expect(app.dock.tabs(DockEdge.bottom),
+    expect(app.dock.items(DockEdge.bottom),
         [SidePanelKind.planner, SidePanelKind.study]);
+    final moves = find.byKey(const ValueKey('panel-move'));
+    expect(moves, findsNWidgets(2));
+    expect(t.getTopLeft(moves.first).dy, t.getTopLeft(moves.last).dy);
+    expect(t.getTopLeft(moves.first).dx < t.getTopLeft(moves.last).dx, isTrue);
     expect(find.byKey(const ValueKey('panel-sheet-resize')), findsOneWidget);
-    app.showPanel(SidePanelKind.planner);
-    await t.pumpAndSettle();
-    expect(app.dock.shown(DockEdge.bottom), SidePanelKind.planner);
     await done(t);
   });
+
+  testWidgets('a panel slides in and out rather than jumping', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    final right = find.byWidgetPredicate(
+        (w) => w is DockSlide && w.edge == DockEdge.right);
+    expect(t.getSize(right).width, 0);
+    app.showPanel(SidePanelKind.study);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 90));
+    final mid = t.getSize(right).width;
+    await t.pumpAndSettle();
+    final full = t.getSize(right).width;
+    expect(mid > 0 && mid < full, isTrue, reason: 'part way after 90 ms');
+    app.closePanel(SidePanelKind.study);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 90));
+    final out = t.getSize(right).width;
+    expect(out > 0 && out < full, isTrue, reason: 'still leaving');
+    await t.pumpAndSettle();
+    expect(t.getSize(right).width, 0);
+    await done(t);
+  });
+
+  testWidgets('too many panels for the room fall back to the one sheet',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t, window: const Size(1800, 450));
+    app.movePanel(SidePanelKind.planner, DockEdge.right);
+    app.movePanel(SidePanelKind.study, DockEdge.right);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-resize')), findsNothing);
+    expect(find.byKey(const ValueKey('panel-sheet-resize')), findsOneWidget);
+    expect(find.byKey(const ValueKey('panel-move')), findsNothing);
+    expect(app.isPanelOpen(SidePanelKind.planner), isTrue,
+        reason: 'nothing was closed');
+    expect(t.takeException(), isNull);
+    // Closing one gives the side panel back.
+    app.closePanel(SidePanelKind.planner);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-resize')), findsOneWidget);
+    await done(t);
+  });
+
+  testWidgets('a panel dragged to the bottom shows its slot and the others '
+      'make room before it lands', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    app.movePanel(SidePanelKind.study, DockEdge.bottom);
+    app.showPanel(SidePanelKind.planner);
+    await t.pumpAndSettle();
+    final study = find.byKey(const ValueKey('panel-move')).last;
+    final before = t.getSize(find.byType(PanelHeader).last).width;
+    final g = await t.startGesture(
+        t.getCenter(find.byKey(const ValueKey('panel-move')).first));
+    await g.moveTo(const Offset(700, 600));
+    await g.moveTo(const Offset(300, 880));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    final mid = t.getSize(find.byType(PanelHeader).last).width;
+    await t.pumpAndSettle();
+    final room = t.getSize(find.byType(PanelHeader).last).width;
+    expect(mid < before && room < mid, isTrue,
+        reason: 'the one already there narrows as the slot opens');
+    expect(study, findsOneWidget);
+    // Let go on the left half: it lands before the one already there.
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.dock.items(DockEdge.bottom),
+        [SidePanelKind.planner, SidePanelKind.study]);
+    await done(t);
+  });
+
+  testWidgets('three panels in a row each have a divider, and shares are kept',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    app.movePanel(SidePanelKind.study, DockEdge.bottom);
+    app.movePanel(SidePanelKind.planner, DockEdge.bottom);
+    app.movePanel(SidePanelKind.tags, DockEdge.bottom);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dock-divider-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-divider-1')), findsOneWidget);
+    await t.drag(
+        find.byKey(const ValueKey('dock-divider-1')), const Offset(-150, 0));
+    await t.pumpAndSettle();
+    expect(app.panelWeight(SidePanelKind.tags) >
+            app.panelWeight(SidePanelKind.planner),
+        isTrue);
+    expect(repo.getSetting('panelWeight.tags'), isNotNull,
+        reason: 'remembered for next time');
+    await done(t);
+  });
+
+  testWidgets('a divider shares the room out, and the group resizes',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    app.movePanel(SidePanelKind.planner, DockEdge.bottom);
+    app.movePanel(SidePanelKind.study, DockEdge.bottom);
+    await t.pumpAndSettle();
+    final moves = find.byKey(const ValueKey('panel-move'));
+    final x0 = t.getTopLeft(moves.last).dx;
+    await t.drag(find.byKey(const ValueKey('dock-divider-0')),
+        const Offset(200, 0));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(moves.last).dx > x0 + 100, isTrue,
+        reason: 'the first panel took more of the row');
+    // The whole group is taller when its top handle is pulled up.
+    final box = find.byKey(const ValueKey('panel-sheet-resize'));
+    final y0 = t.getTopLeft(box).dy;
+    await t.drag(box, const Offset(0, -120));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(box).dy < y0 - 60, isTrue);
+    await done(t);
+  });
+
+  for (final edge in DockEdge.values) {
+    testWidgets('all panels share the ${edge.name} without overflowing',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await start(t, window: const Size(1800, 1000));
+      for (final k in [
+        SidePanelKind.study,
+        SidePanelKind.planner,
+        SidePanelKind.tags,
+        SidePanelKind.review,
+      ]) {
+        app.movePanel(k, edge);
+      }
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('panel-move')), findsNWidgets(4));
+      expect(t.takeException(), isNull);
+      await done(t);
+    });
+
+    testWidgets('every panel opens and resizes on the ${edge.name}', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await start(t);
+      for (final k in [
+        SidePanelKind.study,
+        SidePanelKind.planner,
+        SidePanelKind.tags,
+        SidePanelKind.review,
+      ]) {
+        app.movePanel(k, edge);
+        await t.pumpAndSettle();
+        expect(app.dock.edgeOf(k), edge, reason: k.name);
+        expect(t.takeException(), isNull, reason: '${k.name} on ${edge.name}');
+        final handle = find.byKey(ValueKey(
+            edge == DockEdge.bottom ? 'panel-sheet-resize' : 'panel-resize'));
+        expect(handle, findsOneWidget, reason: k.name);
+        final before = edge == DockEdge.bottom
+            ? t.getTopLeft(handle).dy
+            : t.getTopLeft(handle).dx;
+        final away = switch (edge) {
+          DockEdge.left => const Offset(60, 0),
+          DockEdge.right => const Offset(-60, 0),
+          DockEdge.bottom => const Offset(0, -60),
+        };
+        await t.drag(handle, away);
+        await t.pumpAndSettle();
+        final after = edge == DockEdge.bottom
+            ? t.getTopLeft(handle).dy
+            : t.getTopLeft(handle).dx;
+        expect((after - before).abs() > 30, isTrue,
+            reason: '${k.name} resizes on the ${edge.name}');
+        app.closePanel(k);
+        await t.pumpAndSettle();
+      }
+      await done(t);
+    });
+  }
 
   testWidgets('dragging the icon to the left edge docks it there',
       (t) async {
