@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'opening_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2204,11 +2205,11 @@ String _binKind(L l, String kind) => switch (kind) {
 /// which asks first, as does **Empty**.
 Future<void> showRecycleBin(BuildContext context, AppState app,
     {Rect? anchor}) async {
-  await app.purgeExpiredTrash();
-  if (!context.mounted) return;
   final size = MediaQuery.sizeOf(context);
   const width = 304.0;
-  await showOnoteDialog<void>(
+  // Opens first; the clean-up of what has outlived the bin runs behind it and
+  // the list updates when it finishes.
+  final shown = showOnoteDialog<void>(
     context: context,
     growFrom: anchor == null ? null : Offset(anchor.left + 20, anchor.top),
     builder: (ctx) {
@@ -2224,6 +2225,8 @@ Future<void> showRecycleBin(BuildContext context, AppState app,
       ]);
     },
   );
+  unawaited(app.purgeExpiredTrash().catchError((Object _) {}));
+  await shown;
 }
 
 class _RecycleBinPanel extends StatefulWidget {

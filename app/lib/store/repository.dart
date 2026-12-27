@@ -3976,13 +3976,180 @@ class Repository {
     return perNb[pageId] = readPage(notebookId, pageId);
   }
 
+  /// **What each page's stored content can hold, found once and remembered.**
+  ///
+  /// The questions "which pages have tags / cards / tables / old ink" each used
+  /// to be a text search over the stored content of every page, asked again by
+  /// every screen that wanted the answer: opening a notebook ran several of
+  /// them one after the other, and the study badge ran one on every page
+  /// switch. On a notebook with a lot of ink that is the largest cost of
+  /// opening it and of moving about in it.
+  ///
+  /// Now one pass answers all five questions for a page, and the answer is
+  /// kept with the page's `mirror_rev` and `updated_at`, which both change with
+  /// every write of it. A later ask searches only the pages whose pair has
+  /// moved. The memory belongs to the open database handle, so a rebuilt or
+  /// reopened container starts from nothing. Like the searches it replaces this
+  /// can over-collect and cannot miss: each flag is the same text test.
+  List<String> _pagesWith(String notebookId, _PageFeature feature) {
+    final db = _db(notebookId);
+    final known = _pageFeatures[db] ??= {};
+    final bit = 1 << feature.index;
+    // Pages not yet tested for this feature, or written since they were.
+    final stale = <String, (int, int)>{};
+    final live = <String>{};
+    final asked = _pageFeaturesAsked[db] ?? 0;
+    if (asked & bit == 0) {
+      // The first ask for this question: one pass that reads each page once
+      // and answers both "what version is it" and the question, instead of
+      // two. What was remembered about other questions is kept for a page
+      // whose version has not moved.
+      _pageFeaturesAsked[db] = asked | bit;
+      for (final r in db.select(feature.firstSql)) {
+        final id = r['page_id'] as String;
+        live.add(id);
+        final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        final k = known[id];
+        final same = k != null && k.rev == rev && k.at == at;
+        final hit = (r['hit'] as int) != 0;
+        known[id] = (
+          rev: rev,
+          at: at,
+          tested: (same ? k.tested : 0) | bit,
+          flags: ((same ? k.flags : 0) & ~bit) | (hit ? bit : 0)
+        );
+      }
+    } else {
+      final rows = db
+          .select('SELECT page_id, mirror_rev, updated_at FROM page_mirror');
+      for (final r in rows) {
+        final id = r['page_id'] as String;
+        live.add(id);
+        final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        var k = known[id];
+        if (k == null || k.rev != rev || k.at != at) {
+          k = known[id] = (rev: rev, at: at, tested: 0, flags: 0);
+        }
+        if (k.tested & bit == 0) stale[id] = (rev, at);
+      }
+    }
+    known.removeWhere((id, _) => !live.contains(id));
+    if (stale.isNotEmpty) {
+      // Most pages stale (the first ask, or after a big import): one pass over
+      // everything is cheaper than one search per page.
+      final all = stale.length * 4 >= live.length;
+      final ps = db.prepare(
+          '${feature.sql}${all ? '' : ' WHERE page_id = ?'}');
+      try {
+        void note(Row r) {
+          final id = r['page_id'] as String;
+          final k = known[id];
+          if (k == null || !stale.containsKey(id)) return;
+          known[id] = (
+            rev: k.rev,
+            at: k.at,
+            tested: k.tested | bit,
+            flags: (r['hit'] as int) != 0 ? k.flags | bit : k.flags & ~bit
+          );
+        }
+
+        if (all) {
+          for (final r in ps.select(const [])) {
+            note(r);
+          }
+        } else {
+          for (final id in stale.keys) {
+            for (final r in ps.select([id])) {
+              note(r);
+            }
+          }
+        }
+      } finally {
+        ps.dispose();
+      }
+    }
+    return [
+      for (final e in known.entries)
+        if (e.value.flags & bit != 0) e.key
+    ];
+  }
+
+  final Expando<int> _pageFeaturesAsked = Expando('pageFeaturesAsked');
+  final Map<String, Future<void>> _warmingPageFeatures = {};
+
+  static final int _allPageFeatureBits = (1 << _PageFeature.values.length) - 1;
+
+  /// Whether the five page questions have already been answered for
+  /// [notebookId], so asking one costs a look at the page versions and no
+  /// more. False until [warmPageFeatures] has finished or each has been asked
+  /// once. Always true where there is no disk to read behind the UI.
+  bool pageFeaturesReady(String notebookId) {
+    if (!workspaceIsOnDisk) return true;
+    final db = _open[notebookId];
+    return db != null && (_pageFeaturesAsked[db] ?? 0) == _allPageFeatureBits;
+  }
+
+  /// Answers all five page questions for every page of [notebookId] on another
+  /// thread, and remembers them the way [_pagesWith] does. The first ask of a
+  /// big notebook reads every page, which took over a second with long
+  /// handwriting pages and held the window still; this moves that wait out of
+  /// the frame. Nothing is guessed: until it lands the questions are simply
+  /// not answered, and a page written meanwhile is found stale by its version
+  /// and asked again.
+  Future<void> warmPageFeatures(String notebookId) {
+    if (pageFeaturesReady(notebookId)) return Future.value();
+    return _warmingPageFeatures[notebookId] ??= _warmPageFeatures(notebookId)
+        .whenComplete(() {
+      _warmingPageFeatures.remove(notebookId);
+    });
+  }
+
+  Future<void> _warmPageFeatures(String notebookId) async {
+    final CommonDatabase db;
+    final String file;
+    try {
+      db = _db(notebookId);
+      file = notebooks.firstWhere((n) => n.id == notebookId).file;
+    } catch (_) {
+      return;
+    }
+    final List<(String, int, int, int)> rows;
+    try {
+      rows = Platform.environment.containsKey('FLUTTER_TEST')
+          ? scanPageFeatures(file)
+          : await offThread(() => scanPageFeatures(file));
+    } catch (_) {
+      return;
+    }
+    // The notebook was closed or reopened while that ran: that handle's
+    // memory is gone with it.
+    if (!identical(_open[notebookId], db)) return;
+    final known = _pageFeatures[db] ??= {};
+    final live = <String>{};
+    for (final (id, rev, at, flags) in rows) {
+      live.add(id);
+      final k = known[id];
+      if (k == null) {
+        known[id] =
+            (rev: rev, at: at, tested: _allPageFeatureBits, flags: flags);
+      } else if (k.rev == rev && k.at == at) {
+        known[id] =
+            (rev: rev, at: at, tested: _allPageFeatureBits, flags: flags);
+      }
+      // else written since the scan began: its own version will say so.
+    }
+    known.removeWhere((id, _) => !live.contains(id));
+    _pageFeaturesAsked[db] = _allPageFeatureBits;
+  }
+
+
+  final Expando<
+      Map<String, ({int rev, int at, int tested, int flags})>> _pageFeatures =
+      Expando('pageFeatures');
+
   /// Ids of pages whose stored JSON can contain tags, cheaply.
-  List<String> pageIdsWithTags(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const ['%"tags":%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithTags(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.tags);
 
   /// Pages that still hold their handwriting as inline JSON stroke arrays.
   ///
@@ -3999,12 +4166,8 @@ class Repository {
   /// for the same reason: materialising three hundred pages to discover that
   /// two of them have a table is most of the work for none of the answer.
   /// `Block.toJson` writes the type as exactly `"type":"table"`.
-  List<String> pageIdsWithTableBlocks(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const [r'%"type":"table"%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithTableBlocks(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.tableBlock);
 
   /// Ids of pages that can hold a **card**, cheaply: a tagged line, a card
   /// inside a paragraph (an atom of type `card`), or a card block of its own.
@@ -4017,18 +4180,9 @@ class Repository {
   /// over-collect (a page whose text happens to contain one of these strings is
   /// decoded and contributes nothing); it cannot miss a card, because each
   /// form writes exactly one of these strings.
-  List<String> pageIdsWithCards(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ? '
-            'OR json LIKE ? OR json LIKE ?',
-            const [
-              r'%"tags":%',
-              r'%"type":"flashcard"%',
-              r'%"type":"card"%',
-              r'%"card":true%', // a shape in a diagram
-            ]))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithCards(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.card);
+
 
   /// Pages that can hold a card written the old way (`?[front](back)`): a
   /// string scan of the page mirror, like [pageIdsWithTableBlocks]. It can only
@@ -4037,19 +4191,11 @@ class Repository {
   ///
   /// Also every page with a card box (`"type":"flashcard"`), which becomes a
   /// text box holding the card.
-  List<String> pageIdsWithLegacyCardLines(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ?',
-            const [r'%?[%', r'%"type":"flashcard"%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithLegacyCardLines(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.legacyCard);
 
-  List<String> pageIdsWithInlineInk(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const [r'%"strokes":[{%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithInlineInk(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.inlineInk);
 
   /// Every block id in [notebookId], from the raw JSON, without decoding it.
   ///
@@ -4481,4 +4627,60 @@ class Repository {
   }
 
   bool _disposed = false;
+}
+
+
+/// The questions [Repository._pagesWith] answers about a page's stored content,
+/// each with the text test that asks it. Each test is the one the page-by-page
+/// searches used before the answers were remembered.
+enum _PageFeature {
+  tags(r"""json LIKE '%"tags":%'"""),
+  card(r"""json LIKE '%"tags":%' OR json LIKE '%"type":"flashcard"%' """
+      r"""OR json LIKE '%"type":"card"%' OR json LIKE '%"card":true%'"""),
+  legacyCard(r"""json LIKE '%?[%' OR json LIKE '%"type":"flashcard"%'"""),
+  tableBlock(r"""json LIKE '%"type":"table"%'"""),
+  inlineInk(r"""json LIKE '%"strokes":[{%'""");
+
+  const _PageFeature(this.test);
+
+  /// The text test for one page.
+  final String test;
+
+  /// The whole search: every page with its answer.
+  String get sql => 'SELECT page_id, ($test) AS hit FROM page_mirror';
+
+  /// [sql] with each page's version beside the answer.
+  String get firstSql => sql.replaceFirst(
+      'SELECT page_id, ', 'SELECT page_id, mirror_rev, updated_at, ');
+}
+
+
+/// The five page questions for every page of the container at [path], from a
+/// connection of its own, so it can run beside the open one. Each row is the
+/// page, its version, and one bit per [_PageFeature] (by index).
+List<(String, int, int, int)> scanPageFeatures(String path) {
+  final db = openSqliteFileReadOnly(path);
+  try {
+    final tests = [
+      for (final f in _PageFeature.values) '(${f.test})',
+    ];
+    final flags = [
+      for (var i = 0; i < tests.length; i++) '(${tests[i]} << $i)',
+    ].join(' | ');
+    final out = <(String, int, int, int)>[];
+
+    for (final r in db.select(
+        'SELECT page_id, mirror_rev, updated_at, ($flags) AS f '
+        'FROM page_mirror')) {
+      out.add((
+        r['page_id'] as String,
+        r['mirror_rev'] as int,
+        r['updated_at'] as int,
+        r['f'] as int
+      ));
+    }
+    return out;
+  } finally {
+    db.dispose();
+  }
 }

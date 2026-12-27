@@ -10,11 +10,17 @@
 #
 #     .\tools\dev.ps1 -BuildOnly    builds the viewer and stops (what the check on GitHub runs)
 #     .\tools\dev.ps1 -Rebuild      builds it again even though nothing changed
+#     .\tools\dev.ps1 -Debug        the slow debug build, which is the one that can hot reload (press r)
+#
+# It runs a profile build by default: compiled the way a released Openote is, so it opens and reacts the way
+# people will see it, and the timeline tools still work. It cannot hot reload; use -Debug while changing code
+# you want to see at once.
 #
 # Needs Flutter (already needed to run Openote) and Git for Windows (its bash and curl build the viewer).
 param(
   [switch]$BuildOnly,
-  [switch]$Rebuild
+  [switch]$Rebuild,
+  [switch]$Debug
 )
 $ErrorActionPreference = 'Stop'
 
@@ -62,4 +68,5 @@ Write-Host "The viewer is in $out ($count files)."
 if ($BuildOnly) { return }
 
 Set-Location (Join-Path $root 'app')
-flutter run -d windows "--dart-define=OPENOTE_DEV_VIEWER=$out"
+$mode = if ($Debug) { '--debug' } else { '--profile' }
+flutter run -d windows $mode "--dart-define=OPENOTE_DEV_VIEWER=$out"

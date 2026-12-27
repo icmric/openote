@@ -361,7 +361,29 @@ extension AppSyncedFolder on AppState {
     // change actually arrives, which is the earliest moment its replayed state
     // is needed.
     final store = _bareLog(notebookId!);
-    if (store == null || !store.opsDir.existsSync()) return stopped;
+    if (store == null) return stopped;
+    final nb = notebookId!;
+    final generation = _watchGeneration;
+    // A test asks in order and has no drive to wait for.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (!store.opsDir.existsSync()) return stopped;
+      _armWatcher(store);
+      return stopped;
+    }
+    // The log folder is often on a cloud drive, where even asking whether it
+    // is there can wait for the network. It is asked without holding the
+    // window, and the watcher is armed only if nothing has stopped or moved it
+    // in the meantime.
+    return stopped.then<void>((_) async {
+      if (!await store.opsDir.exists()) return;
+      if (_disposed || generation != _watchGeneration || notebookId != nb) {
+        return;
+      }
+      _armWatcher(store);
+    });
+  }
+
+  void _armWatcher(OpLogStore store) {
     _watcher = OpFolderWatcher(
       opsDir: store.opsDir,
       ownDevice: localDeviceId(),
@@ -410,7 +432,6 @@ extension AppSyncedFolder on AppState {
         }));
       },
     )..start();
-    return stopped;
   }
 
   /// Stop the folder watcher, and wait for the work it already started.
@@ -434,6 +455,7 @@ extension AppSyncedFolder on AppState {
   /// `dispose` is the one place that legitimately cannot wait: it is
   /// synchronous by signature, and the process is going anyway.
   Future<void> _stopWatching() async {
+    _watchGeneration++;
     final w = _watcher;
     _watcher = null;
     await w?.stop();

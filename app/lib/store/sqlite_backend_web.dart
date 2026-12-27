@@ -75,6 +75,10 @@ CommonDatabase platformOpenSqliteFile(String path) {
   return sqlite.open(path);
 }
 
+/// There is no second thread in a browser, so nothing asks for this.
+CommonDatabase platformOpenSqliteFileReadOnly(String path) =>
+    platformOpenSqliteFile(path);
+
 CommonDatabase platformOpenSqliteInMemory() {
   final sqlite = _sqlite;
   if (sqlite == null) {

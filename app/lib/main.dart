@@ -8,6 +8,8 @@ library;
 import 'dart:async' show unawaited;
 import 'core/opened_links.dart';
 import 'core/pen_buttons.dart';
+import 'core/startup_trace.dart';
+import 'ui/speed_script.dart';
 import 'l10n/l10n.dart';
 import 'l10n/labels.dart' show writeProblemIn;
 import 'dart:io' show exit;
@@ -39,6 +41,7 @@ import 'ui/ui_scale_host.dart';
 import 'theme/tokens.dart';
 
 Future<void> main(List<String> args) async {
+  StartupTrace.mark('main');
   WidgetsFlutterBinding.ensureInitialized();
   // The pen's buttons, which the Windows embedder does not report and the
   // runner reads off the window messages instead. A no-op everywhere else.
@@ -56,6 +59,7 @@ Future<void> main(List<String> args) async {
   // instantiates sqlite3.wasm, which `Repository.open()` cannot wait for
   // because it opens synchronously once it starts.
   await initSqlite();
+  StartupTrace.mark('sqlite ready');
 
   // The notebook we were launched to open: `openote Physics.onotebook`, or a
   // double-click in the file manager — on the notebook folder itself where the
@@ -130,6 +134,7 @@ Future<void> main(List<String> args) async {
   // (and a long press with a pen did the same), so the menu and the hold to
   // erase could not be reached (#47).
   if (kIsWeb) BrowserContextMenu.disableContextMenu();
+  StartupTrace.mark('runApp');
   // Paint a window IMMEDIATELY; open the workspace behind it. Blocking runApp
   // on Repository.open + init left the window invisible until SQLite and the
   // restored page were fully loaded ("the app takes ages to appear").
@@ -193,9 +198,15 @@ class _OpenoteBootState extends State<OpenoteBoot> {
         _instance = await SingleInstance.reclaimAt(_instance, dir.path);
         if (_instance == null) exit(0); // another Openote has this folder
       }
+      // stays-english: a timing label, never shown
+      StartupTrace.mark('boot: opening workspace');
       final repo = await Repository.open();
+      // stays-english: a timing label, never shown
+      StartupTrace.mark('boot: workspace open');
       final app = AppState(repo);
       await app.init(notebookPath: widget.notebookPath);
+      // stays-english: a timing label, never shown
+      StartupTrace.mark('boot: app state ready');
       // Every LATER double-click arrives here, as a request file the new
       // process left behind before exiting. See core/single_instance.dart.
       _instance?.listen(app.openNotebookFile);
@@ -229,6 +240,9 @@ class _OpenoteBootState extends State<OpenoteBoot> {
           onHidden: (hidden) => _instance?.relaxed(hidden))
         ..start();
       if (mounted) setState(() => _app = app);
+      // stays-english: a timing label, never shown
+      StartupTrace.markNextFrame('first frame with the notebook');
+      if (SpeedScript.wanted) unawaited(SpeedScript.run(app, _navigator));
     } catch (e, st) {
       if (mounted) setState(() => _error = (e, st));
     }

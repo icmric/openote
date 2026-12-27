@@ -48,12 +48,15 @@ import 'toast.dart';
 /// Same panes, same words, one set of code.
 Future<void> showNotebookManager(BuildContext context, AppState app,
     {String? focusId}) async {
-  await app.purgeExpiredTrash();
-  if (!context.mounted) return;
-  await showOnoteDialog<void>(
+  // The window opens first. Clearing out what has outlived the recycle bin is
+  // disk work, and it used to run before anything appeared; it now runs behind
+  // the open window and the list updates when it finishes.
+  final shown = showOnoteDialog<void>(
     context: context,
     builder: (_) => _NotebookManager(app: app, focusId: focusId),
   );
+  unawaited(app.purgeExpiredTrash().catchError((Object _) {}));
+  await shown;
 }
 
 /// The dialog width at which list and details sit side by side.
@@ -114,7 +117,11 @@ class _NotebookManagerState extends State<_NotebookManager> {
   Set<String> get _skipped =>
       {...((app.settingValue(_lookSkipKey) as List?) ?? const []).whereType<String>()};
 
-  void _look() {
+  /// Looks through the cloud folders for notebooks that are not on this
+  /// device. Reading folders is disk work, and on a cloud drive it can be
+  /// slow, so it runs off the window's thread and the list fills in when it
+  /// is done; the manager is already open and usable meanwhile.
+  Future<void> _look() async {
     if (!mounted) return;
     List<_Found> found;
     try {
@@ -127,13 +134,15 @@ class _NotebookManagerState extends State<_NotebookManager> {
           p.normalize(n.logDirPath),
         ]
       };
-      found = findExistingNotebooks(searchIn: roots)
+      final all = await findExistingNotebooksOffThread(searchIn: roots);
+      found = all
           .where((f) => !mine.contains(p.normalize(f.path)) &&
               !mine.contains(p.normalize('${p.withoutExtension(f.path)}.onotebook')))
           .toList();
     } catch (_) {
       found = const [];
     }
+    if (!mounted) return;
     setState(() => _found = found);
   }
 
