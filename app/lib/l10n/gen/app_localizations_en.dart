@@ -5364,6 +5364,10 @@ class LEn extends L {
       'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.';
 
   @override
+  String get graphNoBrowserLinux =>
+      'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.';
+
+  @override
   String get oneNoteLinkHint => 'Or paste a notebook link';
 
   @override

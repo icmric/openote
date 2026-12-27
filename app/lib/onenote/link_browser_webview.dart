@@ -80,6 +80,12 @@ const String _pageScript = r'''
 ''';
 
 /// The real thing: a hidden browser window.
+/// Linux names the package to install; the other systems have it built in or
+/// fail for reasons the person cannot fix by installing.
+final GraphProblem _noBrowser = Platform.isLinux
+    ? GraphProblem.noBrowserLinux
+    : GraphProblem.noBrowserComponent;
+
 class WebviewPublicLink implements PublicLinkSession {
   WebviewPublicLink({this.listTimeout = const Duration(seconds: 90)});
 
@@ -94,7 +100,7 @@ class WebviewPublicLink implements PublicLinkSession {
   Future<PublicNotebook> open(Uri link) async {
     if (!publicLinkBrowserSupported ||
         !(await WebviewWindow.isWebviewAvailable())) {
-      throw ShareFilesException(GraphProblem.noBrowserComponent,
+      throw ShareFilesException(_noBrowser,
           // stays-english: technical detail, under Details (advanced)
           step: 'opening: no browser engine');
     }
@@ -111,7 +117,7 @@ class WebviewPublicLink implements PublicLinkSession {
       );
     } on Object catch (e) {
       await close();
-      throw ShareFilesException(GraphProblem.noBrowserComponent,
+      throw ShareFilesException(_noBrowser,
           // stays-english: technical detail, under Details (advanced)
           step: 'opening: window ${e.runtimeType}');
     }

@@ -5425,6 +5425,10 @@ class LFr extends L {
       'Une partie de ce carnet n’est pas partagée par le lien. Demande au propriétaire de tout partager.';
 
   @override
+  String get graphNoBrowserLinux =>
+      'Les liens ont besoin de WebKitGTK. Installe « libwebkit2gtk-4.1-0 » (Debian, Ubuntu) ou « webkit2gtk4.1 » (Fedora), puis réessaie.';
+
+  @override
   String get oneNoteLinkHint => 'Ou colle un lien de carnet';
 
   @override

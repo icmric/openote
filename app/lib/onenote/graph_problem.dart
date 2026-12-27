@@ -75,4 +75,7 @@ enum GraphProblem {
 
   /// This device has no browser part to open a link with.
   noBrowserComponent,
+
+  /// Linux without the WebKitGTK package: the screen says what to install.
+  noBrowserLinux,
 }

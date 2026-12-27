@@ -1353,6 +1353,7 @@
   "graphLinkNotPublic": "Dieser Link verlangt eine Anmeldung. Bitte die Besitzerin oder den Besitzer, ihn für alle mit dem Link freizugeben, und füge ihn dann erneut ein.",
   "graphNoBrowserComponent": "Auf diesem Gerät fehlt der Browser-Teil, den Openote für Links braucht. Nimm stattdessen eine Datei.",
   "oneNoteLinkPartHidden": "Ein Teil dieses Notizbuchs ist über den Link nicht freigegeben. Bitte die Besitzerin oder den Besitzer, alles freizugeben.",
+  "graphNoBrowserLinux": "Für Links braucht Openote WebKitGTK. Installiere „libwebkit2gtk-4.1-0“ (Debian, Ubuntu) oder „webkit2gtk4.1“ (Fedora) und versuche es dann erneut.",
   "oneNoteLinkHint": "Oder füge einen Notizbuch-Link ein",
   "graphMicrosoftSaid": "Microsoft meldet: {reason}",
   "pdfViewerKeys": "Bild auf und Bild ab blättern. Zum Auswählen ziehen, {keys} zum Kopieren.",

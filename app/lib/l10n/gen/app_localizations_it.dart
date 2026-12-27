@@ -5420,6 +5420,10 @@ class LIt extends L {
       'Una parte di questo quaderno non è condivisa tramite il link. Chiedi a chi lo possiede di condividere tutto.';
 
   @override
+  String get graphNoBrowserLinux =>
+      'I link richiedono WebKitGTK. Installa «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora), poi riprova.';
+
+  @override
   String get oneNoteLinkHint => 'Oppure incolla il link di un quaderno';
 
   @override

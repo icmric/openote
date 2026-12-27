@@ -8225,6 +8225,12 @@ abstract class L {
   /// **'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.'**
   String get oneNoteLinkPartHidden;
 
+  /// A reason a OneNote link import did not work, on Linux.
+  ///
+  /// In en, this message translates to:
+  /// **'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.'**
+  String get graphNoBrowserLinux;
+
   /// OneNote window: hint in the field for a pasted notebook link.
   ///
   /// In en, this message translates to:

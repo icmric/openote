@@ -5431,6 +5431,10 @@ class LDe extends L {
       'Ein Teil dieses Notizbuchs ist über den Link nicht freigegeben. Bitte die Besitzerin oder den Besitzer, alles freizugeben.';
 
   @override
+  String get graphNoBrowserLinux =>
+      'Für Links braucht Openote WebKitGTK. Installiere „libwebkit2gtk-4.1-0“ (Debian, Ubuntu) oder „webkit2gtk4.1“ (Fedora) und versuche es dann erneut.';
+
+  @override
   String get oneNoteLinkHint => 'Oder füge einen Notizbuch-Link ein';
 
   @override

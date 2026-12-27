@@ -5116,6 +5116,10 @@ class LZh extends L {
   String get oneNoteLinkPartHidden => '此笔记本的一部分没有通过链接共享。请让所有者共享全部内容。';
 
   @override
+  String get graphNoBrowserLinux =>
+      '链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。';
+
+  @override
   String get oneNoteLinkHint => '或粘贴笔记本链接';
 
   @override

@@ -5405,6 +5405,10 @@ class LPt extends L {
       'Uma parte deste caderno não está partilhada pelo link. Peça a quem o criou que partilhe tudo.';
 
   @override
+  String get graphNoBrowserLinux =>
+      'Os links precisam do WebKitGTK. Instale «libwebkit2gtk-4.1-0» (Debian, Ubuntu) ou «webkit2gtk4.1» (Fedora) e tente de novo.';
+
+  @override
   String get oneNoteLinkHint => 'Ou cole o link de um caderno';
 
   @override

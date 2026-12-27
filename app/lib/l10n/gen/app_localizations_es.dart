@@ -5408,6 +5408,10 @@ class LEs extends L {
       'Una parte de este cuaderno no está compartida mediante el enlace. Pide a quien lo creó que lo comparta todo.';
 
   @override
+  String get graphNoBrowserLinux =>
+      'Los enlaces necesitan WebKitGTK. Instala «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora) y vuelve a intentarlo.';
+
+  @override
   String get oneNoteLinkHint => 'O pega un enlace de cuaderno';
 
   @override

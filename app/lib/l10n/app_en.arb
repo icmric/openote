@@ -7112,6 +7112,10 @@
   "@oneNoteLinkPartHidden": {
     "description": "Shown after a link import when part of the notebook is not shared through the link."
   },
+  "graphNoBrowserLinux": "Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.",
+  "@graphNoBrowserLinux": {
+    "description": "A reason a OneNote link import did not work, on Linux."
+  },
   "oneNoteLinkHint": "Or paste a notebook link",
   "@oneNoteLinkHint": {
     "description": "OneNote window: hint in the field for a pasted notebook link."

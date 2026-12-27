@@ -1353,6 +1353,7 @@
   "graphLinkNotPublic": "该链接需要登录。请让所有者将其共享给任何拥有链接的人，然后再粘贴一次。",
   "graphNoBrowserComponent": "此设备缺少 Openote 打开链接所需的浏览器组件。请改用文件。",
   "oneNoteLinkPartHidden": "此笔记本的一部分没有通过链接共享。请让所有者共享全部内容。",
+  "graphNoBrowserLinux": "链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。",
   "oneNoteLinkHint": "或粘贴笔记本链接",
   "graphMicrosoftSaid": "Microsoft 回复：{reason}",
   "pdfViewerKeys": "Page Up 和 Page Down 翻页。拖动以选择，{keys} 复制。",
