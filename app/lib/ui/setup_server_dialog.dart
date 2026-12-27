@@ -236,6 +236,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _saved = back.recoverySaved;
       _step = _Step.cfWorking;
     }
+    // stays-english: a made-up name for the screenshots
+    if (widget.debugStep != null) _you.text = 'Alex';
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
       _built = (module: Uint8List(0), version: '1.0.0');
@@ -302,6 +304,14 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       ..accounts = const [a]
       ..account = a
       ..done.add(CloudflareStep.check);
+    if (widget.debugStep == 6) {
+      // stays-english: made-up names for the screenshots
+      _zonesLoaded = true;
+      _zones = const [(id: '1', name: 'example.org')];
+      _zone = null;
+      _prefix.text = 'notes';
+      _cf!.subdomain = 'alex';
+    }
     if (widget.debugStep == 7) {
       _cf!
         ..done.add(CloudflareStep.name)

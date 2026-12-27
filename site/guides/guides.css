@@ -123,6 +123,7 @@ ol.steps p { margin:4px 0 0; }
 figure { margin:14px 0 0; }
 img.shot { display:block; max-width:100%; height:auto; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
 .ui { font-weight:600; }
+.untried { border-left:3px solid var(--primary); background:var(--surface); padding:8px 14px; margin:14px 0; font-size:15px; color:var(--text-2); }
 .note { border-left:3px solid var(--brass-400); padding:2px 0 2px 16px; margin:18px 0; }
 
 dl.fixes { margin:0; }

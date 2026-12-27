@@ -11,7 +11,9 @@
     "bring-in-onenote",
     "earlier-versions",
     "get-back-a-deleted-page",
-    "back-up-your-notebooks"
+    "back-up-your-notebooks",
+    "diagrams",
+    "panels"
    ],
    "blurb": "The everyday things that are easy once you know where to look."
   },
@@ -262,6 +264,32 @@
    "next": [
     "get-back-a-deleted-page",
     "earlier-versions"
+   ]
+  },
+  "panels": {
+   "title": "Put a panel on the side or the bottom",
+   "seo_title": "How to dock panels in Openote",
+   "desc": "Open the page overview, planner or recap in Openote, then dock it on the left, the right or the bottom of the window. Move, resize and close panels.",
+   "summary": "Dock tags, planner and recap where you want them.",
+   "label": "Panels",
+   "keywords": "panel dock side bottom planner tags outline recap layout",
+   "meta": "A minute.",
+   "next": [
+    "diagrams",
+    "export-a-page-as-pdf"
+   ]
+  },
+  "diagrams": {
+   "title": "Draw a diagram",
+   "seo_title": "How to draw a diagram in Openote",
+   "desc": "Add a flowchart, mind map, org chart or chart to a page in Openote. Pick a kind, type in the first shape, then add more with a plus or the keyboard.",
+   "summary": "Flowcharts, mind maps and charts, from the Insert tab.",
+   "label": "Diagrams",
+   "keywords": "diagram flowchart mind map org chart shapes arrows insert",
+   "meta": "A few minutes.",
+   "next": [
+    "panels",
+    "export-a-page-as-pdf"
    ]
   }
  }

@@ -39,6 +39,7 @@ import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/dock_layout.dart';
 import 'package:openote/ui/export_dialog.dart';
 import 'package:openote/ui/file_link_dialog.dart';
 import 'package:openote/ui/first_close_note.dart';
@@ -2685,6 +2686,31 @@ void main() {
     }
   }
 
+  for (final k in const [
+    'server-setup-where', 'server-setup-cf-key', 'server-setup-cf-working',
+    'server-setup-about', 'server-setup-recovery', 'server-setup-ready',
+    'server-finish', 'server-updates', 'server-signin-settings', 'servers',
+    'share', 'share-more', 'diagram', 'diagram-search', 'layout-save',
+    'layout-new-notebook', 'server-join', 'server-people', 'add-device',
+    'add-device-list'
+  ]) {
+    testWidgets('guidepic $k', (t) async {
+      if (!_enabled) return markTestSkipped('x');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      for (final b in Brightness.values) {
+        await device(t, 'guidepic_${k}_${b.name}', const Size(1366, 768), b: b,
+            touch: false, act: dialogs[k], more: const []);
+      }
+    });
+  }
+  // Panels: tags on the right, the planner along the bottom.
+  for (final b in Brightness.values) {
+    testWidgets('guidepic panels ${b.name}', (t) => run(t, 'guidepic_panels_${b.name}',
+        brightness: b, arrange: (a) {
+          a.movePanel(SidePanelKind.tags, DockEdge.right);
+          a.movePanel(SidePanelKind.planner, DockEdge.bottom);
+        }));
+  }
   for (final k in const ['guide-export','guide-bin','versions-page','add-notebook-import','onenote','sync-backup','restore-backup']) {
     testWidgets('guidepic $k', (t) async {
       if (!_enabled) return markTestSkipped('x');

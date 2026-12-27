@@ -53,3 +53,9 @@ list in `app/test/ui_screenshots_test.dart`, add it to `pictures.json`, then:
    `site/sitemap.xml`.
 2. Link Guides from the home page header and footer.
 3. Merge to `master` in one change.
+
+## Steps nobody has tried yet
+
+Put `{{untried "what"}}` after a step or section that has never been done with a real account. It shows as a
+plain note, "Not tried yet with a real account". Do the step for real, then delete the line. Before the guides
+go live, `grep -rn untried docs/website/guides` should find nothing.

@@ -142,6 +142,64 @@
      "y": 122
     }
    ]
+  },
+  {
+   "name": "share",
+   "golden": "share",
+   "box": "auto",
+   "marks": [
+    {
+     "n": 2,
+     "x": 486,
+     "y": 118
+    },
+    {
+     "n": 3,
+     "x": 350,
+     "y": 292
+    },
+    {
+     "n": 4,
+     "x": 492,
+     "y": 58
+    }
+   ]
+  },
+  {
+   "name": "share-more",
+   "golden": "share-more",
+   "box": "auto"
+  },
+  {
+   "name": "server-join",
+   "golden": "server-join",
+   "box": "auto"
+  },
+  {
+   "name": "add-device",
+   "golden": "add-device",
+   "box": "auto"
+  },
+  {
+   "name": "add-device-list",
+   "golden": "add-device-list",
+   "box": "auto"
+  },
+  {
+   "name": "diagram",
+   "golden": "diagram",
+   "box": "auto"
+  },
+  {
+   "name": "panels-header",
+   "golden": "panels",
+   "box": [
+    1117,
+    95,
+    1440,
+    240
+   ],
+   "round": 10
   }
  ]
 }

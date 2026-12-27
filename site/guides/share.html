@@ -40,6 +40,8 @@
 <li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
 <li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
 <li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+<li><a href="/guides/diagrams">Diagrams</a></li>
+<li><a href="/guides/panels">Panels</a></li>
 </ul>
 <p class="side-h">Sync and share</p><ul>
 <li><a href="/guides/sync">Sync your devices</a></li>
@@ -69,6 +71,8 @@
 <li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
 <li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
 <li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+<li><a href="/guides/diagrams">Diagrams</a></li>
+<li><a href="/guides/panels">Panels</a></li>
 </ul>
 <p class="side-h">Sync and share</p><ul>
 <li><a href="/guides/sync">Sync your devices</a></li>
@@ -92,24 +96,30 @@
 <article>
 <p class="crumbs"><a href="/guides/">Guides</a> › Sync and share</p>
 <h1>Share a notebook to view or edit</h1>
-<p class="lede">Choose <span class="ui">Share</span> on a notebook on your server, pick <span class="ui">Can view</span> or <span class="ui">Can edit</span>, and send the link or code.</p>
+<p class="lede">Open a notebook’s details, choose Share, then send a link. Pick whether people can view or edit.</p>
 <div class="before"><h2>Before you start</h2><ul>
 <li>The notebook must be on your server. See <a href="/guides/sync">Sync your notes</a>.</li>
 </ul></div>
 <ol class="steps">
-<li><b>Open Share</b><p>In <span class="ui">Manage</span>, choose the notebook, then <span class="ui">Share</span>.</p></li>
-<li><b>Choose what they may do</b><p><span class="ui">Can view</span> lets people read it. <span class="ui">Can edit</span> lets them change it with you. Under <span class="ui">Can edit</span> you can also tick <span class="ui">Can also share, rename and delete</span> for someone you trust to look after the notebook with you.</p></li>
-<li><b>Send the link or code</b><p><span class="ui">Make code</span>, then copy the link or the 6-digit code and send it however you like. The link carries your server’s address, so it works on any server. They use <a href="/guides/join">Join with a code</a>.</p></li>
-<li><b>Let people in</b><p>When someone asks to join, a card appears in Openote with <span class="ui">Let in</span> and <span class="ui">Decline</span>. Their name is also listed under <span class="ui">People</span> on the same screen.</p></li>
+<li><b>Open Share</b><p>Choose <span class="ui">Manage</span>, open the notebook’s details, then choose <span class="ui">Share</span>.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/share-dark.webp"><img class="shot" src="/guides/img/share-light.webp" width="526" height="606" loading="lazy" decoding="async" alt="The Share window, with a link, a waiting request and the people who have it"></picture></figure></li>
+<li><b>Send the link</b><p>Choose <span class="ui">Make link</span> if there isn’t one yet, then <span class="ui">Copy link</span> and send it however you like. Next to <span class="ui">Anyone with the link can</span>, choose <span class="ui">Can view</span> or <span class="ui">Can edit</span>.</p></li>
+<li><b>Let them in</b><p>When someone opens the link, their name shows under <span class="ui">Waiting</span>. Choose <span class="ui">Let in</span>, or <span class="ui">Decline</span>. The notebook then appears in their sidebar.</p></li>
+<li><b>Or add someone by name</b><p>If they’re already on your server, type their name or email in <span class="ui">Add people by name or email</span> and pick them.</p></li>
 </ol>
-<h2>Other choices</h2>
+<p>Beside each name under <span class="ui">People</span> you can change what they may do. Tick <span class="ui">Can also share, rename and delete</span> under <span class="ui">Can edit</span> for someone you trust to look after the notebook with you. Choose <span class="ui">Remove</span> to take someone out.</p>
+<h2>More options</h2>
+<p>Choose <span class="ui">More options</span> for the rest.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/share-more-dark.webp"><img class="shot" src="/guides/img/share-more-light.webp" width="526" height="718" loading="lazy" decoding="async" alt="More options: a code, a copy of the invitation, and who can find the notebook"></picture></figure>
 <dl class="fixes">
-<dt>Let people in without asking</dt><dd>Anyone with the code gets in straight away. Choose <span class="ui">Ask me first</span> to go back to letting each person in yourself. That also changes the code.</dd>
-<dt>New code</dt><dd>Makes a new code. The old one stops working.</dd>
-<dt>Private or discoverable</dt><dd><span class="ui">Private</span>: only people with a code can join. <span class="ui">Discoverable</span>: everyone on this server can see it and join.</dd>
+<dt>Code to read out</dt><dd>A 7-digit code for someone beside you or on the phone. They type it with the server’s address under <a href="/guides/join">Join with a code</a>. Choose the arrow beside it for a new code. The old one stops working.</dd>
+<dt>Copy invitation</dt><dd>Copies a message with the link and the code together.</dd>
+<dt>Let people in without asking</dt><dd>Anyone with the link or code gets in straight away. Leave it off and you let each person in yourself.</dd>
+<dt>Also open in a web browser</dt><dd>People you let in can also read the notebook in a browser, without Openote. They cannot change it. If this server has no web viewer yet, choose <span class="ui">Add web viewer</span> in <span class="ui">Updates</span> first.</dd>
+<dt>Who can find it</dt><dd><span class="ui">Private</span>: only people with a link or code can join. <span class="ui">Discoverable</span>: everyone on this server can see it and join.</dd>
 </dl>
+<p class="untried"><b>Not tried yet with a real account.</b> Links that open in a browser, and Add web viewer.</p>
 <h2>Stop sharing</h2>
-<p>Choose <span class="ui">Stop sharing</span>. Everyone but you loses the notebook, and both codes stop working. What is on their devices stays there. Your copy stays as it is.</p>
+<p>Choose <span class="ui">Stop sharing</span>. Everyone but you loses the notebook, and the link and code stop working. What is on their devices stays there. Your copy stays as it is.</p>
 <aside class="related"><h2>Next</h2><ul><li><a href="/guides/join">Open a notebook someone shared with you</a></li></ul></aside>
 <p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
 </article>
