@@ -209,23 +209,26 @@ struct GObj {
 
 enum Element {
     StorageIndex { cells: Vec<(CellId, Ex)>, revs: Vec<(Ex, Ex)> },
-    StorageManifest { roots: Vec<(Ex, CellId)> },
+    StorageManifest,
     Cell { current: Ex },
-    Revision { id: Ex, base: Ex, roots: Vec<(Ex, Ex)>, groups: Vec<Ex> },
+    Revision { base: Ex, roots: Vec<(Ex, Ex)>, groups: Vec<Ex> },
     Group { objs: Vec<GObj> },
     Blob { at: usize, len: usize },
 }
 
+/// Declared total size and the pieces seen as (start, offset, length).
+type FragmentPieces = (u64, Vec<(u64, usize, usize)>);
+
 struct Fragments {
     /// element id → (declared total size, pieces (start, bytes range))
-    by_id: HashMap<Ex, (u64, Vec<(u64, usize, usize)>)>,
+    by_id: HashMap<Ex, FragmentPieces>,
 }
 
 fn parse_group(c: &mut Cur) -> Option<Vec<GObj>> {
     // Declarations then data, paired in order.
     enum Decl {
         Plain(Ex, u64),
-        Blob(Ex, Ex, u64),
+        Blob(Ex, u64),
     }
     let mut decls: Vec<Decl> = Vec::new();
     let mut data: Vec<Data> = Vec::new();
@@ -252,11 +255,11 @@ fn parse_group(c: &mut Cur) -> Option<Vec<GObj>> {
                         }
                         0x05 => {
                             let ex = c.ex()?;
-                            let blob = c.ex()?;
+                            c.ex()?; // the blob's own id
                             let part = c.cu64()?;
                             c.cu64()?;
                             c.cu64()?;
-                            decls.push(Decl::Blob(ex, blob, part));
+                            decls.push(Decl::Blob(ex, part));
                         }
                         _ => return None,
                     }
@@ -356,7 +359,7 @@ fn parse_group(c: &mut Cur) -> Option<Vec<GObj>> {
             .into_iter()
             .zip(data)
             .map(|(d, data)| match d {
-                Decl::Plain(ex, part) | Decl::Blob(ex, _, part) => GObj { ex, part, data },
+                Decl::Plain(ex, part) | Decl::Blob(ex, part) => GObj { ex, part, data },
             })
             .collect(),
     )
@@ -443,7 +446,8 @@ fn parse_package(d: &[u8]) -> Option<Package> {
                     let b = c.ex()?;
                     roots.push((r, (a, b)));
                 }
-                pk.elements.insert(id, Element::StorageManifest { roots });
+                let _ = roots; // declared roots are read, but cells come from the index
+                pk.elements.insert(id, Element::StorageManifest);
             }
             3 => {
                 let (h, _) = c.start()?;
@@ -458,7 +462,7 @@ fn parse_package(d: &[u8]) -> Option<Package> {
                 if h != 0x1A {
                     return None;
                 }
-                let rid = c.ex()?;
+                c.ex()?; // the revision's own id
                 let base = c.ex()?;
                 let mut roots = Vec::new();
                 let mut groups = Vec::new();
@@ -477,7 +481,7 @@ fn parse_package(d: &[u8]) -> Option<Package> {
                         return None;
                     }
                 }
-                pk.elements.insert(id, Element::Revision { id: rid, base, roots, groups });
+                pk.elements.insert(id, Element::Revision { base, roots, groups });
             }
             5 => {
                 let objs = parse_group(&mut c)?;
@@ -609,13 +613,16 @@ fn rewrite(data: &[u8], oids: &[Ex], cells: &[CellId], syn: &mut Syn) -> Option<
     Some(out)
 }
 
+/// Group ids in order, and (role, object) roots.
+type ResolvedRevision = (Vec<Ex>, Vec<(Ex, Ex)>);
+
 /// Resolve a revision with everything it inherits: groups base-first, roots
 /// overlaid.
 fn resolve_revision(
     pk: &Package,
     rev_map: &HashMap<Ex, Ex>,
     rev: Ex,
-) -> Option<(Vec<Ex>, Vec<(Ex, Ex)>)> {
+) -> Option<ResolvedRevision> {
     let mut chain: Vec<&Element> = Vec::new();
     let mut seen: HashSet<Ex> = HashSet::new();
     let mut cur = rev;
@@ -683,7 +690,7 @@ pub(super) fn convert_with_report(d: &[u8]) -> Option<(Vec<u8>, WalkOut, Report)
         return None;
     }
     // Deterministic order: by the bytes of the cell id.
-    cell_map.sort_by(|a, b| (a.0 .1.g, a.0 .1.n).cmp(&(b.0 .1.g, b.0 .1.n)));
+    cell_map.sort_by_key(|a| (a.0 .1.g, a.0 .1.n));
 
     let mut syn = Syn { ids: HashMap::new(), cells: HashMap::new(), table: HashMap::new(), next: 0 };
     let mut buf: Vec<u8> = Vec::new();
