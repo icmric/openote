@@ -9,7 +9,10 @@ import sys
 launch = [int(x) for x in open(sys.argv[1]).read().split()]
 rows = {}
 for i, f in enumerate(sys.argv[2:]):
-    lines = open(f).read().splitlines()
+    try:
+        lines = open(f).read().splitlines()
+    except FileNotFoundError:
+        continue
     t0 = None
     for l in lines:
         m = re.match(r'STARTUP (\d+)ms (.*) at=(\d+)', l)
@@ -22,6 +25,8 @@ for i, f in enumerate(sys.argv[2:]):
         rows.setdefault(name, []).append(ms)
         if name == 'first frame with the notebook':
             rows.setdefault('TOTAL open to first page', []).append(at - launch[i])
+if not rows:
+    print('no trace was written (the app did not start or did not reach the first page)')
 for k, v in rows.items():
     v.sort()
     print(f'{k}: median {statistics.median(v):.0f} ms, min {v[0]} max {v[-1]} (n={len(v)})')

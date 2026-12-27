@@ -3998,18 +3998,25 @@ class Repository {
     // Pages not yet tested for this feature, or written since they were.
     final stale = <String, (int, int)>{};
     final live = <String>{};
-    if (known.isEmpty) {
-      // The first ask: one pass that reads each page once and answers both
-      // "what version is it" and the question, instead of two.
+    final asked = _pageFeaturesAsked[db] ?? 0;
+    if (asked & bit == 0) {
+      // The first ask for this question: one pass that reads each page once
+      // and answers both "what version is it" and the question, instead of
+      // two. What was remembered about other questions is kept for a page
+      // whose version has not moved.
+      _pageFeaturesAsked[db] = asked | bit;
       for (final r in db.select(feature.firstSql)) {
         final id = r['page_id'] as String;
         live.add(id);
         final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        final k = known[id];
+        final same = k != null && k.rev == rev && k.at == at;
+        final hit = (r['hit'] as int) != 0;
         known[id] = (
           rev: rev,
           at: at,
-          tested: bit,
-          flags: (r['hit'] as int) != 0 ? bit : 0
+          tested: (same ? k.tested : 0) | bit,
+          flags: ((same ? k.flags : 0) & ~bit) | (hit ? bit : 0)
         );
       }
     } else {
@@ -4066,6 +4073,8 @@ class Repository {
         if (e.value.flags & bit != 0) e.key
     ];
   }
+
+  final Expando<int> _pageFeaturesAsked = Expando('pageFeaturesAsked');
 
   final Expando<
       Map<String, ({int rev, int at, int tested, int flags})>> _pageFeatures =
