@@ -10,7 +10,7 @@
 // hash, so keep the fingerprint file private and out of any repository.
 //
 //   compare_import --write-fp <fingerprint.json> <folder of .one files>
-//   compare_import --fp <fingerprint.json> <notebook.onepkg>
+//   compare_import --fp <fingerprint.json or .json.gz> <notebook.onepkg>
 //
 // Floats within a pixel count as equal; text is compared as given.
 use onote_core::onenote::import_one_json;
@@ -151,8 +151,15 @@ fn main() {
         if args.len() != 3 {
             panic!("{usage}");
         }
-        let online: BTreeMap<String, Value> =
-            serde_json::from_slice(&std::fs::read(&args[1]).expect("read fingerprint")).expect("fingerprint file");
+        let raw = std::fs::read(&args[1]).expect("read fingerprint");
+        let raw = if raw.starts_with(&[0x1f, 0x8b]) {
+            let mut out = Vec::new();
+            std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&raw[..]), &mut out).expect("unzip fingerprint");
+            out
+        } else {
+            raw
+        };
+        let online: BTreeMap<String, Value> = serde_json::from_slice(&raw).expect("fingerprint file");
         let package: BTreeMap<String, Value> =
             load_package(&args[2]).into_iter().map(|(k, v)| (k, fingerprint(&v))).collect();
         (online, package, true)
