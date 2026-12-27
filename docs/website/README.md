@@ -54,8 +54,16 @@ list in `app/test/ui_screenshots_test.dart`, add it to `pictures.json`, then:
 2. Link Guides from the home page header and footer.
 3. Merge to `master` in one change.
 
-## Steps nobody has tried yet
+## Checklist: not yet tried with a real account
 
-Put `{{untried "what"}}` after a step or section that has never been done with a real account. It shows as a
-plain note, "Not tried yet with a real account". Do the step for real, then delete the line. Before the guides
-go live, `grep -rn untried docs/website/guides` should find nothing.
+These are written from the app and its tests, but nobody has done them for real. They are for us, not for
+visitors, so the pages say nothing about it. **The `guides` line in `site/.assetsignore` stays until every line
+here is ticked.** Do the step, then delete the line.
+
+- [ ] Cloudflare setup with your own web address (not the free `.workers.dev` one)
+- [ ] Docker set up from the app, with the Cloudflare sign-in
+- [ ] Google and Microsoft sign-in on a real server (only a stand-in has been tried)
+- [ ] The recovery code window (Manage, Add notebook, Set up a server, Use a recovery code)
+- [ ] A view link that opens in a browser without asking for a name
+- [ ] Stop sharing
+- [ ] Panels and the PDF viewer: retake the pictures once the drop highlight is merged

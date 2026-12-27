@@ -39,6 +39,7 @@ import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/features.dart';
 import 'package:openote/ui/dock_layout.dart';
 import 'package:openote/ui/export_dialog.dart';
 import 'package:openote/ui/file_link_dialog.dart';
@@ -2697,9 +2698,16 @@ void main() {
     testWidgets('guidepic $k', (t) async {
       if (!_enabled) return markTestSkipped('x');
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      for (final b in Brightness.values) {
-        await device(t, 'guidepic_${k}_${b.name}', const Size(1366, 768), b: b,
-            touch: false, act: dialogs[k], more: const []);
+      // As in a release: the Class layout is parked.
+      final was = Features.classes;
+      if (k == 'layout-new-notebook') Features.classes = false;
+      try {
+        for (final b in Brightness.values) {
+          await device(t, 'guidepic_${k}_${b.name}', const Size(1366, 768),
+              b: b, touch: false, act: dialogs[k], more: const []);
+        }
+      } finally {
+        Features.classes = was;
       }
     });
   }

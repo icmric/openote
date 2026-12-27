@@ -12,8 +12,10 @@
     "earlier-versions",
     "get-back-a-deleted-page",
     "back-up-your-notebooks",
+    "layouts",
     "diagrams",
-    "panels"
+    "panels",
+    "pdf-viewer"
    ],
    "blurb": "The everyday things that are easy once you know where to look."
   },
@@ -287,6 +289,32 @@
    "label": "Diagrams",
    "keywords": "diagram flowchart mind map org chart shapes arrows insert",
    "meta": "A few minutes.",
+   "next": [
+    "panels",
+    "export-a-page-as-pdf"
+   ]
+  },
+  "layouts": {
+   "title": "Start a notebook with sections ready",
+   "seo_title": "How to start a notebook with sections ready in Openote",
+   "desc": "Make a new notebook in Openote and start it blank, or as a project with Notes, Tasks and Decisions sections already made. Takes a few seconds.",
+   "summary": "Blank, or a project with sections ready.",
+   "label": "Layouts",
+   "keywords": "new notebook layout template project sections blank",
+   "meta": "Under a minute.",
+   "next": [
+    "panels",
+    "diagrams"
+   ]
+  },
+  "pdf-viewer": {
+   "title": "Read a PDF beside your notes",
+   "seo_title": "How to read a PDF beside your notes in Openote",
+   "desc": "Open a PDF from a page in Openote and read it in a window over your notes. Zoom, find, jump to a page, then dock it on the left, the right or the bottom.",
+   "summary": "Open it, then float it or dock it.",
+   "label": "PDF viewer",
+   "keywords": "pdf viewer read dock window zoom find slides",
+   "meta": "A minute.",
    "next": [
     "panels",
     "export-a-page-as-pdf"

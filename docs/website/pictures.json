@@ -200,6 +200,11 @@
     240
    ],
    "round": 10
+  },
+  {
+   "name": "layout-new-notebook",
+   "golden": "layout-new-notebook",
+   "box": "auto"
   }
  ]
 }

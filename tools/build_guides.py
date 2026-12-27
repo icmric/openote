@@ -60,8 +60,6 @@ def img(m):
 
 def expand(body):
     body = re.sub(r'\{\{img ([a-z0-9-]+) "([^"]*)"\}\}', img, body)
-    body = re.sub(r'\{\{untried "([^"]*)"\}\}',
-                  lambda m: f'<p class="untried"><b>Not tried yet with a real account.</b> {m[1]}</p>', body)
     body = re.sub(r'\[\[([^\]]+)\]\]', lambda m: f'<span class="ui">{m[1]}</span>', body)
     return body
 
