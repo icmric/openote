@@ -12086,7 +12086,7 @@
   },
   "kmFlowNext": "Add the next shape that way",
   "@kmFlowNext": {
-    "description": "Keyboard shortcuts list: an arrow key adds a shape to a diagram on that side of the chosen one."
+    "description": "Keyboard shortcuts list: Ctrl with an arrow key adds a shape to a diagram on that side of the chosen one."
   },
   "flowYes": "Yes",
   "@flowYes": {
@@ -12850,7 +12850,7 @@
   },
   "kmFlowGo": "Go to the next shape or arrow",
   "@kmFlowGo": {
-    "description": "Keyboard shortcuts list: Alt with an arrow key goes from one shape or arrow of a diagram to the next."
+    "description": "Keyboard shortcuts list: an arrow key goes from one shape or arrow of a diagram to the next."
   },
   "kmFlowWords": "Go into its words",
   "@kmFlowWords": {

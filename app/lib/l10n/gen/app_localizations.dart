@@ -14189,7 +14189,7 @@ abstract class L {
   /// **'nothing'**
   String get a11yFlowNothing;
 
-  /// Keyboard shortcuts list: an arrow key adds a shape to a diagram on that side of the chosen one.
+  /// Keyboard shortcuts list: Ctrl with an arrow key adds a shape to a diagram on that side of the chosen one.
   ///
   /// In en, this message translates to:
   /// **'Add the next shape that way'**
@@ -15108,7 +15108,7 @@ abstract class L {
   /// **'Change its shape, line or colour'**
   String get kmFlowLook;
 
-  /// Keyboard shortcuts list: Alt with an arrow key goes from one shape or arrow of a diagram to the next.
+  /// Keyboard shortcuts list: an arrow key goes from one shape or arrow of a diagram to the next.
   ///
   /// In en, this message translates to:
   /// **'Go to the next shape or arrow'**

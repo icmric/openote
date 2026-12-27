@@ -22,7 +22,7 @@ import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
 import '../canvas/read_only_page.dart';
 import '../math/math_field.dart';
-import '../model/flowchart.dart' show FlowSide, flowFrom, flowTo;
+import '../model/flowchart.dart' show FlowSide;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../core/onote_ffi.dart';
@@ -982,13 +982,13 @@ class _AppShellState extends State<AppShell> {
         // default ScrollAction, which asserts when more than one primary
         // scrollable exists (the sidebar and the page both do).
         SingleActivator(LogicalKeyboardKey.arrowLeft, control: true):
-            _GoIntent(FlowSide.left),
+            _AddIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
-            _GoIntent(FlowSide.right),
+            _AddIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, control: true):
-            _GoIntent(FlowSide.top),
+            _AddIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, control: true):
-            _GoIntent(FlowSide.bottom),
+            _AddIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft,
             control: true, shift: true): _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight,
@@ -997,9 +997,9 @@ class _AppShellState extends State<AppShell> {
             control: true, shift: true): _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
-        // Drawing a diagram: the arrow keys alone add to it (_SpatialIntent),
-        // Ctrl goes round it, Alt moves what is chosen, and Shift changes how it
-        // looks.
+        // Drawing a diagram: the arrow keys alone go round it, as they do round
+        // the page (_SpatialIntent), Ctrl adds to it, Alt moves what is chosen,
+        // and Shift changes how it looks.
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
             _NudgeIntent(0, -1, fine: false),
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true, shift: true):
@@ -1036,13 +1036,13 @@ class _AppShellState extends State<AppShell> {
         // in the app, and what the shortcut list shows there. Control+arrows
         // are taken by macOS for switching desktops.
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true):
-            _GoIntent(FlowSide.left),
+            _AddIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true):
-            _GoIntent(FlowSide.right),
+            _AddIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, meta: true):
-            _GoIntent(FlowSide.top),
+            _AddIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, meta: true):
-            _GoIntent(FlowSide.bottom),
+            _AddIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true, shift: true):
             _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true, shift: true):
@@ -1069,11 +1069,12 @@ class _AppShellState extends State<AppShell> {
               (i) => _arrow(i.dx, i.dy)),
           _EditIntent:
               _CanvasAction<_EditIntent>(_canvasFocus, (_) => _editSelected()),
-          _GoIntent: _DrawAction<_GoIntent>(
-              () => _canGo() || _canvasFocus.hasPrimaryFocus,
-              // Any other box has nowhere to go: it is moved, as it always was.
-              (i) => _flowOne != null && _canGo()
-                  ? _go(i.way)
+          _AddIntent: _DrawAction<_AddIntent>(
+              () => _drawing || _canvasFocus.hasPrimaryFocus,
+              // Nothing can be added to any other box: it is moved, as it always
+              // was.
+              (i) => _flowOne != null
+                  ? _add(i.way)
                   : _nudge(i.way.out.dx, i.way.out.dy, fine: false)),
           _LookIntent: _DrawAction<_LookIntent>(
               () => _drawing && _looks() != null, (i) => _look(i.way)),
@@ -1082,7 +1083,7 @@ class _AppShellState extends State<AppShell> {
             _canvasFocus.requestFocus();
           }),
           _JoinIntent: _DrawAction<_JoinIntent>(
-              () => _flowShape != null && _canGo(),
+              () => _flowShape != null && _canJoin(),
               (_) {
             if (app.startFlowJoin(_flowShape!)) _canvasFocus.requestFocus();
           }),
@@ -1449,16 +1450,23 @@ class _AppShellState extends State<AppShell> {
     return b != null && b.type.isFlow && !b.locked ? b : null;
   }
 
-  /// An arrow key alone. A held one never draws: it would fill the page.
+  /// An arrow key alone: to what is that way.
   void _arrow(int dx, int dy) {
     final way = _sideOf(dx, dy);
     if (app.flowJoin.value != null) return app.aimFlowJoin(way);
-    final b = _flowShape;
-    if (b == null) {
+    if (_flowOne == null) {
       _spatial(dx, dy);
-    } else if (!_held) {
-      _show(app.flowNext(b, way));
+    } else {
+      _go(way);
     }
+  }
+
+  /// Ctrl with an arrow key: the next shape that way. A held one draws only
+  /// one, or it would fill the page. Out of an arrow there is none to draw.
+  void _add(FlowSide way) {
+    final b = _flowShape;
+    if (b == null || _held || app.flowJoin.value != null) return;
+    _show(app.flowNext(b, way));
   }
 
   static FlowSide _sideOf(int dx, int dy) => dx < 0
@@ -1469,21 +1477,13 @@ class _AppShellState extends State<AppShell> {
               ? FlowSide.top
               : FlowSide.bottom;
 
-  /// From the words too, except on a Mac: Cmd with an arrow key goes to the end
-  /// of the line there.
-  bool _canGo() =>
-      _drawing ||
-      _flowOne != null &&
-          app.editingBlockId == _flowOne!.id &&
-          defaultTargetPlatform != TargetPlatform.macOS;
+  /// From the words too.
+  bool _canJoin() =>
+      _drawing || _flowOne != null && app.editingBlockId == _flowOne!.id;
 
   void _go(FlowSide way) {
-    if (app.flowJoin.value != null) return;
     final from = _flowOne;
-    if (from == null) {
-      _spatial(way.out.dx.round(), way.out.dy.round());
-      return;
-    }
+    if (from == null) return;
     final to = app.flowStop(from, way);
     // With nothing that way it stays, out of the words.
     app.select((to ?? from).id);
@@ -1491,20 +1491,9 @@ class _AppShellState extends State<AppShell> {
     _show(to);
   }
 
-  /// Out of the words with an arrow key alone: to the next shape that way,
-  /// over the arrow between, since one press is one thing to write in.
-  void _leaveWords(FlowSide way) {
-    final from = _flowOne;
-    if (from == null) return;
-    var to = app.flowStop(from, way);
-    if (to != null && to.type == BlockType.connector) {
-      final start = flowFrom(to).id, end = flowTo(to).id;
-      to = app.blockById((start == from.id ? end : start) ?? '') ?? to;
-    }
-    app.select((to ?? from).id);
-    _canvasFocus.requestFocus();
-    _show(to);
-  }
+  /// Out of the words with an arrow key: the same as when it is only chosen.
+  void _leaveWords(FlowSide way, {required bool add}) =>
+      add ? _add(way) : _go(way);
 
   /// Bring [b] into view, with room round it for its handles.
   void _show(Block? b) {
@@ -3075,8 +3064,8 @@ class _EditIntent extends Intent {
   const _EditIntent();
 }
 
-class _GoIntent extends Intent {
-  const _GoIntent(this.way);
+class _AddIntent extends Intent {
+  const _AddIntent(this.way);
   final FlowSide way;
 }
 

@@ -5078,8 +5078,9 @@ class AppState extends ChangeNotifier
 
   /// Out of the words of the shape being written in, to what is next to it.
   /// An arrow key with no more words that way does this, so nothing has to be
-  /// pressed first to be done with them. Wired once by AppShell.
-  void Function(FlowSide way)? leaveWords;
+  /// pressed first to be done with them. With Ctrl held it is a new shape
+  /// ([add]). Wired once by AppShell.
+  void Function(FlowSide way, {required bool add})? leaveWords;
 
   /// Bumped when block content changes from OUTSIDE its own editor widgets
   /// (undo/redo, page load) so views rebuild from model state. Every block
