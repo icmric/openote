@@ -139,7 +139,7 @@ void main() {
     await done(t);
   });
 
-  testWidgets('snaps to the bottom and tabs beside other bottom panels',
+  testWidgets('snaps to the bottom beside other bottom panels',
       (t) async {
     if (!haveSqlite) return markTestSkipped('no sqlite');
     await start(t);
@@ -153,7 +153,7 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(app.dock.edgeOf(SidePanelKind.viewer), DockEdge.bottom);
-    expect(app.dock.tabs(DockEdge.bottom),
+    expect(app.dock.items(DockEdge.bottom),
         [SidePanelKind.planner, SidePanelKind.viewer]);
     await done(t);
   });

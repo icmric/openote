@@ -632,7 +632,7 @@ void main() {
       app.toggleReview();
       await t.pumpAndSettle();
       expect(t.getSize(find.byType(ReviewPanel)).width,
-          kPanelDefaultWidth(SidePanelKind.review) + 5);
+          kPanelDefaultWidth(SidePanelKind.review));
 
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-100, 0));

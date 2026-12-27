@@ -5515,9 +5515,9 @@ class AppState extends ChangeNotifier
   // ── The right-hand panel slot (style guide §7c) ──────────────────────
 
   /// Where every open panel is docked: the left edge, the right edge or the
-  /// bottom (rules in `ui/dock_layout.dart`). A side edge holds one panel, so
-  /// two side panels can be open at once, one each side, and the bottom holds
-  /// tabs. Opening a panel puts it on the edge it was last on, the right at
+  /// bottom (rules in `ui/dock_layout.dart`). An edge holds any number of
+  /// panels and shows them all, side by side along the bottom and one above
+  /// the other down a side. Opening a panel puts it on the edge it was last on, the right at
   /// first, so a person who never moves one sees what they always saw.
   final DockLayout<SidePanelKind> dock = DockLayout<SidePanelKind>();
 
@@ -5536,9 +5536,20 @@ class AppState extends ChangeNotifier
   /// Which panels are open, as one comparable value (toolbar memo keys).
   String get panelsKey => dock.open.map((k) => k.name).join(',');
 
-  bool isPanelOpen(SidePanelKind kind) {
-    final e = dock.edgeOf(kind);
-    return e != null && dock.shown(e) == kind;
+  bool isPanelOpen(SidePanelKind kind) => dock.edgeOf(kind) != null;
+
+  /// How much of its edge's length each panel takes, relative to the others
+  /// on that edge. Dragging a divider changes these. For this sitting only.
+  final Map<SidePanelKind, double> panelWeights = {};
+
+  double panelWeight(SidePanelKind k) => panelWeights[k] ?? 1;
+
+  /// Sets the weights of [kinds] (one edge's panels, in order) and redraws.
+  void setPanelWeights(List<SidePanelKind> kinds, List<double> w) {
+    for (var i = 0; i < kinds.length; i++) {
+      panelWeights[kinds[i]] = w[i];
+    }
+    refresh();
   }
 
   /// The edge [kind] opens on. Remembered across sittings.
@@ -5592,7 +5603,7 @@ class AppState extends ChangeNotifier
     refresh();
   }
 
-  /// Open [kind], replacing whatever held its edge. Idempotent.
+  /// Open [kind] on its edge, beside what is already there. Idempotent.
   void showPanel(SidePanelKind kind) {
     if (isPanelOpen(kind)) {
       if (_activePanel == kind) return;

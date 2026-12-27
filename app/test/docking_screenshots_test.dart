@@ -136,6 +136,16 @@ void main() {
     await shot(t, 'dock_three');
   });
 
+  testWidgets('several panels on one edge', (t) async {
+    if (!on || !haveSqlite) return;
+    await start(t);
+    app.movePanel(SidePanelKind.planner, DockEdge.right);
+    app.movePanel(SidePanelKind.study, DockEdge.right);
+    app.movePanel(SidePanelKind.tags, DockEdge.bottom);
+    app.movePanel(SidePanelKind.review, DockEdge.bottom);
+    await shot(t, 'dock_split');
+  });
+
   testWidgets('the panel menu', (t) async {
     if (!on || !haveSqlite) return;
     await start(t);
@@ -209,16 +219,30 @@ void main() {
     app.movePanel(SidePanelKind.viewer, DockEdge.right);
     await settle(t);
     await t.tap(find.descendant(
-        of: find.byType(PdfViewerPane), matching: find.byIcon(Icons.search)));
+        of: find.byType(ViewerActions), matching: find.byIcon(Icons.search)));
     await t.pump();
     await t.enterText(
         find.descendant(
-            of: find.byType(PdfViewerPane), matching: find.byType(TextField)),
+            of: find.byType(ViewerActions), matching: find.byType(TextField)),
         'bilayer');
     await settle(t);
     await settle(t);
     await expectLater(
         find.byKey(key), matchesGoldenFile('goldens/dock_pdf_search.png'));
+    app.cancelPendingSave();
+  });
+
+  testWidgets('a PDF beside a panel along the bottom', (t) async {
+    if (!on || !haveSqlite) return;
+    await start(t);
+    final h = await realPdf(t);
+    app.openViewer(ViewerSession(hash: h, title: 'Lecture 3.pdf'));
+    app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
+    app.movePanel(SidePanelKind.tags, DockEdge.bottom);
+    app.movePanel(SidePanelKind.study, DockEdge.left);
+    await settle(t);
+    await expectLater(
+        find.byKey(key), matchesGoldenFile('goldens/dock_split_pdf.png'));
     app.cancelPendingSave();
   });
 }

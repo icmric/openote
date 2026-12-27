@@ -125,6 +125,9 @@ class SidePanel extends StatelessWidget {
         child: body,
       );
     }
+    if (place.grouped) {
+      return Container(color: s.chrome, child: body);
+    }
     if (place.sheet || place.edge == DockEdge.bottom) {
       return _sheet(context, place, body, flat: !place.sheet);
     }
@@ -236,6 +239,7 @@ class PanelPlacement extends InheritedWidget {
     required this.onSheetShareBy,
     required this.onResizeEnd,
     required super.child,
+    this.grouped = false,
     this.edge = DockEdge.right,
     this.onMoveTo,
     this.onDragMove,
@@ -244,6 +248,10 @@ class PanelPlacement extends InheritedWidget {
 
   /// The edge the panel is docked on.
   final DockEdge edge;
+
+  /// Drawn as one of several in a dock group, which supplies the size and the
+  /// handles: the panel is just its header and body.
+  final bool grouped;
 
   /// The header's Move menu picked an edge.
   final void Function(DockEdge edge)? onMoveTo;
@@ -283,6 +291,7 @@ class PanelPlacement extends InheritedWidget {
   @override
   bool updateShouldNotify(PanelPlacement old) =>
       old.sheet != sheet ||
+      old.grouped != grouped ||
       old.width != width ||
       old.minWidth != minWidth ||
       old.maxWidth != maxWidth ||
@@ -382,7 +391,8 @@ class PanelEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
-    return Padding(
+    // Scrolls, because a panel sharing its edge with others can be short.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
           OnoteSpace.x5, OnoteSpace.x4, OnoteSpace.x5, OnoteSpace.x5),
       child: Column(

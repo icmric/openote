@@ -137,58 +137,61 @@ class FloatingViewer extends StatelessWidget {
                   borderRadius: OnoteRadius.xlAll,
                   child: Material(
                     color: s.raised,
-                    child: Column(children: [
-                      // The title bar is the handle.
-                      MouseRegion(
-                        cursor: SystemMouseCursors.grab,
-                        child: GestureDetector(
-                          key: const ValueKey('viewer-title'),
-                          behavior: HitTestBehavior.opaque,
-                          onPanUpdate: (d) {
-                            app.setViewerRect(
-                                _keepInside(rect.shift(d.delta), area));
-                            zone.value =
-                                dockEdgeAt(toArea(d.globalPosition), area);
-                          },
-                          onPanEnd: (_) {
-                            final edge = zone.value;
-                            zone.value = null;
-                            if (edge != null) {
-                              app.movePanel(SidePanelKind.viewer, edge);
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(OnoteSpace.x5,
-                                OnoteSpace.x3, OnoteSpace.x2, OnoteSpace.x2),
-                            child: Row(children: [
-                              Icon(Icons.picture_as_pdf_outlined,
-                                  size: OnoteIcon.sm, color: s.textSecondary),
-                              const SizedBox(width: OnoteSpace.x3),
-                              Expanded(
-                                child: Text(session.title ?? l.expPdf,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: OnoteType.uiStrong
-                                        .copyWith(color: s.textPrimary)),
-                              ),
-                              IconButton(
-                                icon:
-                                    const Icon(Icons.close, size: OnoteIcon.sm),
-                                visualDensity: VisualDensity.compact,
-                                tooltip: l.commonClose,
-                                onPressed: app.closeViewer,
-                              ),
-                            ]),
+                    child: ViewerHost(
+                      key: ValueKey(session.hash),
+                      session: session,
+                      bytes: bytes,
+                      builder: (context, actions, pane) =>
+                          Column(children: [
+                        // The title bar is the handle, and holds the viewer's
+                        // buttons, so the window is one row above its pages.
+                        MouseRegion(
+                          cursor: SystemMouseCursors.grab,
+                          child: GestureDetector(
+                            key: const ValueKey('viewer-title'),
+                            behavior: HitTestBehavior.opaque,
+                            onPanUpdate: (d) {
+                              app.setViewerRect(
+                                  _keepInside(rect.shift(d.delta), area));
+                              zone.value =
+                                  dockEdgeAt(toArea(d.globalPosition), area);
+                            },
+                            onPanEnd: (_) {
+                              final edge = zone.value;
+                              zone.value = null;
+                              if (edge != null) {
+                                app.movePanel(SidePanelKind.viewer, edge);
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(OnoteSpace.x5,
+                                  OnoteSpace.x1, OnoteSpace.x2, OnoteSpace.x1),
+                              child: Row(children: [
+                                Icon(Icons.picture_as_pdf_outlined,
+                                    size: OnoteIcon.sm, color: s.textSecondary),
+                                const SizedBox(width: OnoteSpace.x3),
+                                Expanded(
+                                  child: Text(session.title ?? l.expPdf,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OnoteType.uiStrong
+                                          .copyWith(color: s.textPrimary)),
+                                ),
+                                actions,
+                                IconButton(
+                                  icon: const Icon(Icons.close,
+                                      size: OnoteIcon.sm),
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: l.commonClose,
+                                  onPressed: app.closeViewer,
+                                ),
+                              ]),
+                            ),
                           ),
                         ),
-                      ),
-                      Divider(height: 1, color: s.border),
-                      Expanded(
-                        child: PdfViewerPane(
-                            key: ValueKey(session.hash),
-                            session: session,
-                            bytes: bytes),
-                      ),
-                    ]),
+                        Divider(height: 1, color: s.border),
+                        Expanded(child: pane),
+                      ]),
+                    ),
                   ),
                 ),
               ),
@@ -269,12 +272,17 @@ class DockedViewer extends StatelessWidget {
     final session = app.viewer;
     final bytes = session == null ? null : app.blob(session.hash);
     if (session == null || bytes == null) return const SizedBox.shrink();
-    return SidePanel(
-      title: session.title ?? L.of(context).expPdf,
-      icon: Icons.picture_as_pdf_outlined,
-      onClose: app.closeViewer,
-      child: PdfViewerPane(
-          key: ValueKey(session.hash), session: session, bytes: bytes),
+    return ViewerHost(
+      key: ValueKey(session.hash),
+      session: session,
+      bytes: bytes,
+      builder: (context, actions, pane) => SidePanel(
+        title: session.title ?? L.of(context).expPdf,
+        icon: Icons.picture_as_pdf_outlined,
+        actions: [actions],
+        onClose: app.closeViewer,
+        child: pane,
+      ),
     );
   }
 }
