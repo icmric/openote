@@ -104,7 +104,13 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
     final nb = await session.open(link.url);
     await session.download(nb, dir, onProgress: onProgress);
     await session.close();
-    final json = await readSharedPackage(nb.asFiles, dir);
+    final String json;
+    try {
+      json = await readSharedPackage(nb.asFiles, dir);
+    } on ShareFilesException {
+      throw ShareFilesException(GraphProblem.readFailed,
+          step: 'reading: no section could be read');
+    }
     final job = ImportJob.startFromParsed(app, nb.name, json);
     return (job: job, hidden: nb.hiddenItems);
   } finally {

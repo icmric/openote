@@ -231,7 +231,8 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       }
     } on ShareFilesException catch (e) {
       _linkBusy = false;
-      _fail(e.problem.name, null);
+      // stays-english: technical detail, under Details (advanced) and in logs
+      _fail(e.problem.name, e.step);
     } finally {
       await session.close();
     }

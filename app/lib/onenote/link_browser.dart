@@ -154,7 +154,8 @@ class WebviewPublicLink implements PublicLinkSession {
   Future<PublicNotebook> open(Uri link) async {
     if (!publicLinkBrowserSupported ||
         !(await WebviewWindow.isWebviewAvailable())) {
-      throw ShareFilesException(GraphProblem.noBrowserComponent);
+      throw ShareFilesException(GraphProblem.noBrowserComponent,
+          step: 'opening: no browser engine');
     }
     _profile = Directory.systemTemp.createTempSync('onote_link_');
     final Webview view;
@@ -167,9 +168,10 @@ class WebviewPublicLink implements PublicLinkSession {
               denyCameraAndMicrophone: true),
         ),
       );
-    } on Object {
+    } on Object catch (e) {
       await close();
-      throw ShareFilesException(GraphProblem.noBrowserComponent);
+      throw ShareFilesException(GraphProblem.noBrowserComponent,
+          step: 'opening: window ${e.runtimeType}');
     }
     _view = view;
     await view.setOnUrlRequestCallback((url) {
@@ -206,16 +208,26 @@ class WebviewPublicLink implements PublicLinkSession {
     try {
       answer = await first;
     } on TimeoutException {
-      throw ShareFilesException(_signInSeen
-          ? GraphProblem.linkNotPublic
-          : GraphProblem.linkNotOpenable);
+      throw ShareFilesException(
+          _signInSeen ? GraphProblem.linkNotPublic : GraphProblem.linkNotOpenable,
+          step: 'listing: no answer from the page');
     }
     if (answer['k'] != 'list') {
-      throw ShareFilesException(_signInSeen || answer['why'] == 'refused'
-          ? GraphProblem.linkNotPublic
-          : GraphProblem.linkNotOpenable);
+      final why = '${answer['why']}'.replaceAll(RegExp(r'[^A-Za-z0-9 _.:-]'), '');
+      final refused = _signInSeen || why == 'refused';
+      throw ShareFilesException(
+          refused ? GraphProblem.linkNotPublic : GraphProblem.linkNotOpenable,
+          step: refused
+              ? 'microsoft check: the guest session was refused'
+              : 'listing: ${why.length > 60 ? why.substring(0, 60) : why}');
     }
     return _readListing(answer);
+  }
+
+  /// Only the host of the page the window was on, for the Details line.
+  String _lastHost(Webview v) {
+    final h = Uri.tryParse(v.navigationState.value.url ?? '')?.host ?? '';
+    return isAllowedPublicLinkHost(h) ? h.split('.').skip(1).join('.') : 'other';
   }
 
   Future<String> _waitForDocument(Webview view) async {
@@ -238,9 +250,12 @@ class WebviewPublicLink implements PublicLinkSession {
     try {
       return await done.future.timeout(listTimeout);
     } on TimeoutException {
-      throw ShareFilesException(_signInSeen
-          ? GraphProblem.linkNotPublic
-          : GraphProblem.linkNotOpenable);
+      throw ShareFilesException(
+          _signInSeen ? GraphProblem.linkNotPublic : GraphProblem.linkNotOpenable,
+          step: _signInSeen
+              ? 'microsoft check: sent to a sign-in page'
+              : 'opening: never reached the notebook page, last page '
+                  '${_lastHost(view)}');
     } finally {
       view.navigationState.removeListener(check);
     }
@@ -262,7 +277,10 @@ class WebviewPublicLink implements PublicLinkSession {
       if (files.length >= kShareMaxFiles || total > kShareMaxTotalBytes) break;
       files.add(ShareFile(path: path, size: size.toInt(), downloadUrl: ''));
     }
-    if (files.isEmpty) throw ShareFilesException(GraphProblem.readFailed);
+    if (files.isEmpty) {
+      throw ShareFilesException(GraphProblem.readFailed,
+          step: 'listing: no OneNote section files in the notebook');
+    }
     final hidden = a['hidden'];
     return PublicNotebook(
       files: files,
@@ -275,7 +293,10 @@ class WebviewPublicLink implements PublicLinkSession {
   Future<void> download(PublicNotebook nb, Directory into,
       {void Function(int done, int total)? onProgress}) async {
     final view = _view;
-    if (view == null) throw ShareFilesException(GraphProblem.readFailed);
+    if (view == null) {
+      throw ShareFilesException(GraphProblem.readFailed,
+          step: 'downloading: window closed');
+    }
     // The page lists files in its own order, which is the order of [nb.files]
     // as long as skipped entries are accounted for: ask by path instead.
     final order = await view.evaluateJavaScript(
@@ -285,7 +306,10 @@ class WebviewPublicLink implements PublicLinkSession {
     onProgress?.call(0, nb.files.length);
     for (final f in nb.files) {
       final index = pageOrder.indexOf(f.path);
-      if (index < 0) throw ShareFilesException(GraphProblem.readFailed);
+      if (index < 0) {
+        throw ShareFilesException(GraphProblem.readFailed,
+            step: 'downloading: file not in the page list');
+      }
       final dest = File(p.joinAll([into.path, ...f.path.split('/')]));
       dest.parent.createSync(recursive: true);
       final tag = '${DateTime.now().microsecondsSinceEpoch}-$index';
@@ -303,7 +327,8 @@ class WebviewPublicLink implements PublicLinkSession {
           written += bytes.length;
           if (written > f.size + 1024) {
             if (!finished.isCompleted) {
-              finished.completeError(ShareFilesException(GraphProblem.readFailed));
+              finished.completeError(ShareFilesException(GraphProblem.readFailed,
+                  step: 'downloading: file ${index + 1} larger than listed'));
             }
             return;
           }
@@ -312,8 +337,11 @@ class WebviewPublicLink implements PublicLinkSession {
         } else if (m['k'] == 'done') {
           parts = (m['parts'] as num?)?.toInt() ?? -1;
         } else if (m['k'] == 'error') {
+          final why = '${m['why']}'.replaceAll(RegExp(r'[^A-Za-z0-9 _.:-]'), '');
           if (!finished.isCompleted) {
-            finished.completeError(ShareFilesException(GraphProblem.readFailed));
+            finished.completeError(ShareFilesException(GraphProblem.readFailed,
+                step: 'downloading: file ${index + 1} of ${nb.files.length}: '
+                    '${why.length > 60 ? why.substring(0, 60) : why}'));
           }
         }
         if (parts >= 0 && seen == parts && !finished.isCompleted) {
@@ -325,10 +353,13 @@ class WebviewPublicLink implements PublicLinkSession {
             'window.__onote.get($index, ${jsonEncode(tag)});');
         await finished.future.timeout(const Duration(minutes: 10));
         if (written != f.size) {
-          throw ShareFilesException(GraphProblem.readFailed);
+          throw ShareFilesException(GraphProblem.readFailed,
+              step: 'downloading: file ${index + 1} came back '
+                  '$written of ${f.size} bytes');
         }
       } on TimeoutException {
-        throw ShareFilesException(GraphProblem.unreachable);
+        throw ShareFilesException(GraphProblem.unreachable,
+            step: 'downloading: file ${index + 1} timed out');
       } finally {
         await sub.cancel();
         out.closeSync();

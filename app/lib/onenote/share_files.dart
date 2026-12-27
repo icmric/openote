@@ -44,8 +44,12 @@ class SharedNotebookFiles {
 }
 
 class ShareFilesException implements Exception {
-  ShareFilesException(this.problem);
+  ShareFilesException(this.problem, {this.step});
   final GraphProblem problem;
+
+  /// Which step failed and why, in short technical words for the Details
+  /// line. Never holds the link or a file name.
+  final String? step;
   @override
   String toString() => problem.name;
 }
