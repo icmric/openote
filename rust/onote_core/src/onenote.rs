@@ -465,6 +465,39 @@ fn drop_far_strokes(ink: &mut Vec<ImportedStroke>) -> usize {
     before - ink.len()
 }
 
+/// What a page holds, for telling a copy from a different page: its words, its
+/// pen strokes (how many, how many points) and its pictures (their pixel sizes).
+type PageSignature = (String, usize, usize, Vec<(u32, u32)>);
+
+fn page_signature(p: &ImportedPage) -> PageSignature {
+    let words = p
+        .boxes
+        .iter()
+        .map(|b| b.markdown.split_whitespace().collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let points = p.ink.iter().map(|s| s.x.len()).sum();
+    (words, p.ink.len(), points, p.images.iter().map(|i| (i.width, i.height)).collect())
+}
+
+/// Leave out the pages marked for the bin that are a listed page again: the same
+/// words AND the same ink AND the same pictures. A page with no words (ink or
+/// pictures only), or one with a listed page's words but other ink or pictures,
+/// is not a copy and stays. Returns how many were left out.
+fn drop_copies(pages: &mut Vec<ImportedPage>) -> usize {
+    let listed: HashSet<PageSignature> =
+        pages.iter().filter(|p| !p.in_bin).map(page_signature).collect();
+    let before = pages.len();
+    pages.retain(|p| {
+        if !p.in_bin {
+            return true;
+        }
+        let sig = page_signature(p);
+        sig.0.is_empty() || !listed.contains(&sig)
+    });
+    before - pages.len()
+}
+
 fn no_pages_skipped(n: &usize) -> bool {
     *n == 0
 }
@@ -1517,23 +1550,7 @@ kind: "table".into(),
     keyed.sort_by_key(|(ord, i, _)| (*ord, *i));
     let mut pages: Vec<ImportedPage> = keyed.into_iter().map(|(_, _, p)| p).collect();
 
-    // A page the list does not show that says the same as a listed page is that
-    // page again (a copy the file kept), not something to bring back. Ink-only
-    // pages have no words to compare, so they always come across.
-    let words = |p: &ImportedPage| -> String {
-        p.boxes.iter().map(|b| b.markdown.split_whitespace().collect::<Vec<_>>().join(" ")).collect::<Vec<_>>().join("\n")
-    };
-    let listed_words: HashSet<String> = pages.iter().filter(|p| !p.in_bin).map(&words).filter(|w| !w.is_empty()).collect();
-    pages.retain(|p| {
-        if p.in_bin && !listed_words.is_empty() {
-            let w = words(p);
-            if !w.is_empty() && listed_words.contains(&w) {
-                skipped_unlisted += 1;
-                return false;
-            }
-        }
-        true
-    });
+    skipped_unlisted += drop_copies(&mut pages);
     binned_pages += pages.iter().filter(|p| p.in_bin).count();
 
     // PNGs no image object claimed. A blob is in the file's data store whether
@@ -6132,6 +6149,35 @@ fn fmt_pval(v: &PVal) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_a_true_copy_is_left_out_of_the_recycle_bin() {
+        let stroke = |n: usize| ImportedStroke { x: vec![0.0; n], y: vec![0.0; n], p: vec![], color: String::new(), size: 2.0, opacity: 1.0 };
+        let page = |text: &str, strokes: &[usize], in_bin: bool| ImportedPage {
+            title: "t".into(),
+            date_text: String::new(),
+            boxes: if text.is_empty() {
+                vec![]
+            } else {
+                vec![PageBox { markdown: text.into(), ..Default::default() }]
+            },
+            images: vec![],
+            ink: strokes.iter().map(|&n| stroke(n)).collect(),
+            level: 0,
+            dropped_strokes: 0,
+            in_bin,
+        };
+        let mut pages = vec![
+            page("Alpha", &[3, 4], false),
+            page("Alpha", &[3, 4], true),   // the same page again: left out
+            page("Alpha", &[3, 9], true),   // same words, other ink: kept
+            page("", &[5], true),           // ink only: kept
+            page("", &[], false),
+        ];
+        assert_eq!(drop_copies(&mut pages), 1);
+        assert_eq!(pages.len(), 4);
+        assert_eq!(pages.iter().filter(|p| p.in_bin).count(), 2);
+    }
+
     #[test]
     fn a_stroke_absurdly_far_away_is_dropped_and_long_pages_are_kept() {
         use super::*;
