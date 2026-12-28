@@ -121,7 +121,8 @@ abstract final class SpeedScript {
     }
     await _frame();
     _note(name, sw);
-    await Future<void>.delayed(Duration(milliseconds: _hold));
+    await Future<void>.delayed(Duration(
+        milliseconds: name.startsWith(_holdFor) ? _hold : 400));
     nav.currentState?.pop();
     await Future<void>.delayed(const Duration(milliseconds: 400));
   }
@@ -129,6 +130,10 @@ abstract final class SpeedScript {
   /// How long each window stays open, so it can be looked at (default 400).
   static final int _hold =
       int.tryParse(Platform.environment['OPENOTE_SPEED_HOLD_MS'] ?? '') ?? 400;
+
+  /// Only windows whose name starts with this are held (default: all of them).
+  static final String _holdFor =
+      Platform.environment['OPENOTE_SPEED_HOLD_FOR'] ?? '';
 
   static Future<void> _frame() {
     final c = Completer<void>();
