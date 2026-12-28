@@ -122,6 +122,30 @@ void main() {
     expect(rowHeight(t), 60);
   });
 
+  testWidgets('larger icons still fit with large text', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await shell(t, 1600);
+    // No overflow stripes: the test fails on any layout exception.
+    for (final name in [l.barTabInsert, l.barTabDraw, l.barTabPage]) {
+      await tab(t, name);
+    }
+    final glyph = t.getSize(find.byIcon(Icons.settings_outlined).first);
+    expect(glyph.height, greaterThan(0));
+  });
+
+  testWidgets('named icons are 24px and glyph icons 26px on the 60px row',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t, 1600);
+    final bold = t.getSize(find.byIcon(Icons.format_bold));
+    expect(bold.height, 26);
+    await tab(t, l.barTabInsert);
+    final pic = t.getSize(find.byIcon(Icons.image_outlined).first);
+    expect(pic.height, 24);
+  });
+
   testWidgets('a narrow window takes the names off every tab at once',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
