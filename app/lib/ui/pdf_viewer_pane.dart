@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -326,8 +327,33 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
     // arrives with a shift that already stands for zooming about the cursor,
     // and the viewer zooms about the cursor as well, so the page slid away
     // towards the bottom right as it grew. The viewer drops pinches when its
-    // own scaling is off, and two-finger scrolling still moves it.
+    // own scaling is off, and two-finger scrolling still moves it. A touch
+    // screen's pinch is read here too, so it keeps working.
     return Listener(
+      // Fingers on a touch screen pinch about the point between them.
+      onPointerDown: (e) {
+        if (e.kind != PointerDeviceKind.touch) return;
+        _touch.down(e.pointer, e.localPosition);
+        if (_touch.active) {
+          _touchFrom = controls.controller.isReady
+              ? controls.controller.currentZoom
+              : null;
+        }
+      },
+      onPointerMove: (e) {
+        if (e.kind != PointerDeviceKind.touch) return;
+        _touch.move(e.pointer, e.localPosition);
+        final c = controls.controller;
+        final from = _touchFrom;
+        if (!_touch.active || from == null || !c.isReady) return;
+        c.zoomOnLocalPosition(
+          localPosition: _touch.focal,
+          newZoom: (from * _touch.scale).clamp(c.minScale, 8.0),
+          duration: Duration.zero,
+        );
+      },
+      onPointerUp: (e) => _touch.up(e.pointer),
+      onPointerCancel: (e) => _touch.up(e.pointer),
       onPointerPanZoomStart: (_) {
         _pinchFrom = controls.controller.isReady
             ? controls.controller.currentZoom
@@ -351,6 +377,8 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
 
   final TrackpadPinch _pinch = TrackpadPinch();
   double? _pinchFrom;
+  final TouchPinch _touch = TouchPinch();
+  double? _touchFrom;
 
   Widget _viewer({required bool wide}) {
     return PdfViewer(

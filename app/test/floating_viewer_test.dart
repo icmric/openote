@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -220,6 +221,31 @@ void main() {
     c.closeSearch();
     await t.pumpAndSettle();
     expect(field, findsNothing);
+    await done(t);
+  });
+
+  testWidgets('two fingers and a touchpad pinch over the pages are read',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final at = t.getCenter(find.byType(PdfViewerPane));
+    final a = await t.startGesture(at - const Offset(40, 0),
+        kind: PointerDeviceKind.touch);
+    final b = await t.startGesture(at + const Offset(40, 0),
+        kind: PointerDeviceKind.touch);
+    await a.moveBy(const Offset(-60, 0));
+    await b.moveBy(const Offset(60, 0));
+    await a.up();
+    await b.up();
+    final pad = TestPointer(9, PointerDeviceKind.trackpad);
+    await t.sendEventToBinding(pad.panZoomStart(at));
+    await t.sendEventToBinding(
+        pad.panZoomUpdate(at, scale: 1.4, pan: const Offset(20, 10)));
+    await t.sendEventToBinding(pad.panZoomEnd());
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
     await done(t);
   });
 

@@ -31,3 +31,41 @@ class TrackpadPinch {
     return (by: by, pan: Offset.zero);
   }
 }
+
+/// **Two fingers on a screen, as one pinch.** Every finger that is down is
+/// told to it; once two are, [scale] is how many times further apart they are
+/// than when the second came down and [focal] is the point between them.
+class TouchPinch {
+  final Map<int, Offset> _at = {};
+  double _start = 0;
+
+  /// True while two fingers are down.
+  bool get active => _at.length == 2;
+
+  void down(int pointer, Offset at) {
+    _at[pointer] = at;
+    if (_at.length == 2) _start = _gap();
+  }
+
+  void move(int pointer, Offset at) {
+    if (_at.containsKey(pointer)) _at[pointer] = at;
+  }
+
+  void up(int pointer) => _at.remove(pointer);
+
+  double _gap() {
+    final p = _at.values.toList();
+    return (p[0] - p[1]).distance;
+  }
+
+  /// How far apart the two are now, against when they began. One while the
+  /// fingers have not moved apart or together, or the start was too close to
+  /// measure.
+  double get scale => !active || _start < 8 ? 1 : _gap() / _start;
+
+  /// The point between the two fingers.
+  Offset get focal {
+    final p = _at.values.toList();
+    return (p[0] + p[1]) / 2;
+  }
+}
