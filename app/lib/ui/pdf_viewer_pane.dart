@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../canvas/trackpad_pinch.dart';
 import '../l10n/l10n.dart';
 import '../media/pdf_open.dart';
 import '../state/viewer_session.dart';
@@ -321,11 +322,43 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
   /// [wide]: a short, wide space (the bottom dock), where fitting the width
   /// would show a sliver of a page, so the whole page is fitted instead.
   Widget _reader({required bool wide}) {
+    // A touchpad pinch is read here, not by the viewer. On Windows the pinch
+    // arrives with a shift that already stands for zooming about the cursor,
+    // and the viewer zooms about the cursor as well, so the page slid away
+    // towards the bottom right as it grew. The viewer drops pinches when its
+    // own scaling is off, and two-finger scrolling still moves it.
+    return Listener(
+      onPointerPanZoomStart: (_) {
+        _pinchFrom = controls.controller.isReady
+            ? controls.controller.currentZoom
+            : null;
+        _pinch.start();
+      },
+      onPointerPanZoomUpdate: (e) {
+        final c = controls.controller;
+        final from = _pinchFrom;
+        if (from == null || !c.isReady) return;
+        if (_pinch.read(e).by == null) return;
+        c.zoomOnLocalPosition(
+          localPosition: e.localPosition,
+          newZoom: (from * e.scale).clamp(c.minScale, 8.0),
+          duration: Duration.zero,
+        );
+      },
+      child: _viewer(wide: wide),
+    );
+  }
+
+  final TrackpadPinch _pinch = TrackpadPinch();
+  double? _pinchFrom;
+
+  Widget _viewer({required bool wide}) {
     return PdfViewer(
       controls.ref,
       controller: _controller,
       initialPageNumber: controls.session.page + 1,
       params: PdfViewerParams(
+        scaleEnabled: false,
         onViewerReady: (document, controller) {
           controls.attach(controller);
         },

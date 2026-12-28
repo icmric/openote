@@ -5,6 +5,8 @@
 /// What each part shows is in that part's own file.
 library;
 
+import 'dart:math' as math;
+
 import 'dock_group.dart';
 import 'dock_layout.dart';
 import 'floating_viewer.dart';
@@ -1542,7 +1544,17 @@ class _AppShellState extends State<AppShell> {
                   k,
                   app.panelWeight(k),
                   placement(edge, k,
-                      sheet: false, maxW: maxW, child: content(k))),
+                      sheet: false,
+                      maxW: maxW,
+                      // Picked up while it is dragged: it fades where it
+                      // sits, and the landing slot shows where it will go.
+                      child: ValueListenableBuilder(
+                          valueListenable: _ghost,
+                          child: content(k),
+                          builder: (context, g, child) => AnimatedOpacity(
+                              opacity: g?.kind == k ? .4 : 1,
+                              duration: OnoteMotion.micro,
+                              child: child)))),
           ],
           onWeights: (w) => app.setPanelWeights(kinds, w),
           onWeightsEnd: () => app.savePanelWeights(kinds),
@@ -2263,7 +2275,10 @@ class _AppShellState extends State<AppShell> {
                             ? const SizedBox.shrink()
                             : Positioned(
                                 left: g.at.dx + 14,
-                                top: g.at.dy + 14,
+                                // Over the page, so one dragged down into the
+                                // bottom slot rests on its upper edge.
+                                top: math.min(
+                                    g.at.dy + 14, _dragArea().height - 44),
                                 child: IgnorePointer(
                                     child: DockDragGhost(
                                         label: g.kind.label(L.of(context)))),
