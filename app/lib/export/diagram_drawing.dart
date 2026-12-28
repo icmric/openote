@@ -46,9 +46,9 @@ Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
     switch (b.type) {
       case BlockType.connector:
         final path = scene.pathOf(b);
-        final look = ArrowLook.of(b);
+        final look = scene.lookOf(b);
         cover(path.bounds.inflate(8));
-        under.addAll(arrowMarks(b, path));
+        under.addAll(arrowMarks(look, path));
         final lines = flowLinesOf(b, kFlowLabelWidth);
         if (lines.isEmpty && !_rich(b)) continue;
         final words = await _words(pictureOf, b, kFlowLabelWidth, (size) {

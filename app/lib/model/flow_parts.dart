@@ -142,6 +142,25 @@ enum FlowPart {
     return ofShape(FlowShape.ofBlock(b));
   }
 
+  /// Whether it is a logic gate.
+  bool get isGate => switch (this) {
+        and || or || not || nand || nor || xor || xnor => true,
+        _ => false,
+      };
+
+  /// Whether a line's [end] on it is on its way out, and not on one of its ways
+  /// in. [first] is the end the line was drawn from, for one that does not say.
+  /// Null for anything but a gate, which has no ways in and out of its own.
+  bool? isWayOut(FlowEnd end, {required bool first}) {
+    if (!isGate) return null;
+    if (end.on case final on?) return on.dx > .6;
+    return switch (end.side) {
+      FlowSide.right => true,
+      FlowSide.left => false,
+      _ => first,
+    };
+  }
+
   /// How many quarters round [b] is.
   static int turnOf(Block b) =>
       b.content['quarter'] is int ? (b.content['quarter'] as int) % 4 : 0;

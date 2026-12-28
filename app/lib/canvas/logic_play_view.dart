@@ -140,17 +140,19 @@ class _LogicPlayViewState extends State<LogicPlayView> {
       for (final w in run.wires)
         if (at[w.from] == true)
           () {
-            final a = flowArrow(context, by[w.arrow]!, app.flow.pathOf(by[w.arrow]!),
-                selected: true);
+            final wire = by[w.arrow]!;
+            final a = flowArrow(
+                context, app.flow.lookOf(wire), app.flow.pathOf(wire));
+            final color = flowGlow(context, wire) ?? lit(by[w.from]!);
             return (
               path: a.path,
               tips: a.tips,
               dash: a.dash,
-              color: flowGlow(context, by[w.arrow]!) ?? lit(by[w.from]!),
+              color: color,
               under: a.under,
               width: math.max(3.0, a.width),
               radius: a.radius,
-              halo: a.halo,
+              halo: color.withValues(alpha: .26),
             );
           }(),
     ];

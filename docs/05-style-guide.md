@@ -1770,10 +1770,16 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 
 ### 7n.3c Logic gates
 
+- **A line out of a gate has the gate's colour all the way to where it ends**
+  (owner, 28 December), so it can be followed where lines cross. It is worked out
+  as it is drawn and never written on the line. So the gate's colour can change
+  and the line goes with it, and a line given a colour of its own keeps that.
+  Lines into the first gates stay grey. Logic gates only: other diagrams have
+  few enough lines to follow.
 - The same button plays them. **Press an input to turn it on or off**, or press
   its number. What is on is lit all the way along: gates and outputs in their own
   colour, or the primary colour where they have none, and thicker, each input and output with a 1 or a 0. What
-  is off is grey, because here it is not part of the answer.
+  is off stays as thin as it was.
 - The card at the foot has the inputs, the outputs and, behind an icon, the
   truth table with the row in force tinted. A gate with nothing on one of its
   inputs has no answer, and shows none.

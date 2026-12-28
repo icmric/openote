@@ -17,19 +17,7 @@ class LogicRun {
       for (final b in diagram)
         if (b.type == BlockType.shape) b.id: FlowPart.of(b)
     };
-    if (!part.values.any(isGate)) return null;
-    // Which way out of a gate an end is on. Null for anything else, which has
-    // no ways in and out of its own.
-    bool? out(FlowEnd e, bool first) {
-      if (!isGate(part[e.id])) return null;
-      if (e.on case final on?) return on.dx > .6;
-      return switch (e.side) {
-        FlowSide.right => true,
-        FlowSide.left => false,
-        _ => first,
-      };
-    }
-
+    if (!part.values.any((p) => p?.isGate ?? false)) return null;
     final wires = <({String arrow, String from, String to})>[];
     for (final c in diagram) {
       if (c.type != BlockType.connector) continue;
@@ -37,7 +25,8 @@ class LogicRun {
       if (!part.containsKey(a.id) || !part.containsKey(b.id) || a.id == b.id) {
         continue;
       }
-      final oa = out(a, true), ob = out(b, false);
+      final oa = part[a.id]?.isWayOut(a, first: true);
+      final ob = part[b.id]?.isWayOut(b, first: false);
       // Two ways out, or two ways in, are joined to nothing that can be known.
       if (oa != null && oa == ob) continue;
       wires.add((oa ?? !(ob ?? false))
@@ -47,7 +36,7 @@ class LogicRun {
     final to = {for (final w in wires) w.to}, from = {for (final w in wires) w.from};
     List<String> plain(bool Function(String) of) => [
           for (final b in diagram)
-            if (part.containsKey(b.id) && !isGate(part[b.id]) && of(b.id)) b.id
+            if (part.containsKey(b.id) && !(part[b.id]?.isGate ?? false) && of(b.id)) b.id
         ]..sort((a, b) {
             final p = diagram.firstWhere((x) => x.id == a);
             final q = diagram.firstWhere((x) => x.id == b);
@@ -59,18 +48,6 @@ class LogicRun {
         : LogicRun._(part, wires, ins,
             plain((id) => to.contains(id) && !from.contains(id)));
   }
-
-  static bool isGate(FlowPart? p) => switch (p) {
-        FlowPart.and ||
-        FlowPart.or ||
-        FlowPart.not ||
-        FlowPart.nand ||
-        FlowPart.nor ||
-        FlowPart.xor ||
-        FlowPart.xnor =>
-          true,
-        _ => false,
-      };
 
   final Map<String, FlowPart?> _part;
 
@@ -109,7 +86,7 @@ class LogicRun {
   static bool? _of(FlowPart? part, List<bool?> into) {
     bool? any() => into.contains(true)
         ? true
-        : into.isEmpty || into.contains(null) || isGate(part) && into.length < 2
+        : into.isEmpty || into.contains(null) || (part?.isGate ?? false) && into.length < 2
             ? null
             : false;
     bool? all() => into.contains(false)
