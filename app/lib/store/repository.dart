@@ -1270,6 +1270,7 @@ class Repository {
         File(dest).deleteSync();
       } catch (_) {/* the next copy replaces it */}
       if (attempt >= 3) {
+        // stays-english: a log line, never shown
         throw StateError(
             'the notebook kept changing while it was copied — nothing was moved or deleted');
       }
@@ -1377,6 +1378,7 @@ class Repository {
     await _copyUntouched(notebookId, src.path, dest,
         fold: () => checkpointAndClose(_open.remove(notebookId) ??
             openOnote(ref.file, notebookId: notebookId, title: ref.title)),
+        // stays-english: a log line, never shown
         failure: 'the copy did not complete — nothing was moved or deleted');
 
     // ── Commit: the registry first, the deletion second. ─────────────────
@@ -2810,6 +2812,7 @@ class Repository {
       await _copyUntouched(notebookId, oldFile, dest,
           fold: () => checkpointAndClose(_open.remove(notebookId) ??
               openExistingOnote(ref.file, notebookId: notebookId, title: ref.title)),
+          // stays-english: a log line, never shown
           failure: 'the copy of the notes file did not complete');
 
       // Stamp it, and drop the old snapshots. Both happen on the COPY, so a
@@ -2961,6 +2964,7 @@ class Repository {
       await _copyUntouched(notebookId, oldFile, dest,
           fold: () => checkpointAndClose(_open.remove(notebookId) ??
               openExistingOnote(ref.file, notebookId: notebookId, title: ref.title)),
+          // stays-english: a log line, never shown
           failure: 'the copy of the notes file did not complete');
       final fresh =
           openExistingOnote(dest, notebookId: notebookId, title: ref.title);
