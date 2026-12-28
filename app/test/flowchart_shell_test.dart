@@ -545,6 +545,26 @@ void main() {
     app.undo();
     await settle(t);
     expect(of(BlockType.shape), hasLength(1));
+
+    // The first key never waits for a second one, and with nothing typed the
+    // making and the slanting are one step to undo.
+    app.select(first.id);
+    await settle(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await simulateKeyDownEvent(right);
+    expect(of(BlockType.shape), hasLength(2));
+    final straight = app.blockRect(of(BlockType.shape).last);
+    await simulateKeyDownEvent(down);
+    expect(of(BlockType.shape), hasLength(2));
+    expect(app.blockRect(of(BlockType.shape).last).top,
+        greaterThan(straight.top + 60));
+    for (final k in [right, down, LogicalKeyboardKey.controlLeft]) {
+      await t.sendKeyUpEvent(k);
+    }
+    await settle(t);
+    app.undo();
+    await settle(t);
+    expect(of(BlockType.shape), hasLength(1));
     app.cancelPendingSave();
   }, variant: windows);
 }
