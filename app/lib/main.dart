@@ -134,6 +134,7 @@ Future<void> main(List<String> args) async {
   // (and a long press with a pen did the same), so the menu and the hold to
   // erase could not be reached (#47).
   if (kIsWeb) BrowserContextMenu.disableContextMenu();
+  StartupTrace.watchPointers();
   StartupTrace.mark('runApp');
   // Paint a window IMMEDIATELY; open the workspace behind it. Blocking runApp
   // on Repository.open + init left the window invisible until SQLite and the

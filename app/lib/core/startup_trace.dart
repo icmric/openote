@@ -1,6 +1,7 @@
 import 'dart:io' show File, FileMode, Platform, stderr;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 
 /// Times the steps between the process starting and the first real page being
@@ -45,5 +46,33 @@ class StartupTrace {
   static void markNextFrame(String name) {
     if (!_on) return;
     SchedulerBinding.instance.addPostFrameCallback((_) => mark(name));
+  }
+
+  /// Writes how long after a mouse button goes down, and after it comes up,
+  /// the next frame is drawn, which is when a press first shows. A press that
+  /// changes nothing draws no frame, and says so after a third of a second.
+  static void watchPointers() {
+    if (!_on) return;
+    GestureBinding.instance.pointerRouter.addGlobalRoute((PointerEvent e) {
+      final String what;
+      if (e is PointerDownEvent) {
+        what = 'down';
+      } else if (e is PointerUpEvent) {
+        what = 'up';
+      } else {
+        return;
+      }
+      final t = Stopwatch()..start();
+      var seen = false;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        seen = true;
+        // stays-english: a timing label, never shown
+        mark('press: frame ${t.elapsedMilliseconds} ms after $what');
+      });
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        // stays-english: a timing label, never shown
+        if (!seen) mark('press: no frame within 300 ms of $what');
+      });
+    });
   }
 }
