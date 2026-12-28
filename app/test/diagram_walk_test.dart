@@ -310,5 +310,60 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       app.cancelPendingSave();
     });
+
+    testWidgets('at a split the arrow keys go the way the arrow does', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await pump(t);
+      Block end(Block a, String side) => a
+        ..content['from'] = {...a.content['from'] as Map, 'side': side};
+      app.blocks = [
+        shape('top', 400, 100, 'start'),
+        shape('ask', 400, 220, 'decision'),
+        shape('right', 700, 220),
+        shape('a', 200, 450),
+        shape('b', 400, 450),
+        shape('c', 600, 450),
+        arrow('top', 'ask'),
+        end(arrow('ask', 'right'), 'right'),
+        // All three out of its foot.
+        end(arrow('ask', 'a'), 'bottom'),
+        end(arrow('ask', 'b'), 'bottom'),
+        end(arrow('ask', 'c'), 'bottom'),
+      ];
+      app.walkDiagram([app.blockById('top')!]);
+      await settle(t);
+      const up = LogicalKeyboardKey.arrowUp, down = LogicalKeyboardKey.arrowDown;
+      const left = LogicalKeyboardKey.arrowLeft;
+      const right = LogicalKeyboardKey.arrowRight;
+      Future<void> keys(List<LogicalKeyboardKey> all, String at) async {
+        app.diagramWalk.value = DiagramWalk.from(app.pageId!, 'top')
+            .along(waysOn(app.blocks, 'top').single);
+        await settle(t);
+        for (final k in all) {
+          await t.sendKeyEvent(k);
+          await settle(t);
+        }
+        expect(app.diagramWalk.value!.at, at,
+            reason: '${[for (final k in all) k.keyLabel]}');
+      }
+
+      await keys([right], 'right');
+      await keys([up], 'top');
+      // Only one of them is to the left.
+      await keys([left], 'a');
+      // Three go down: it asks, the straightest first.
+      await keys([down], 'ask');
+      await keys([down, down], 'b');
+      await keys([down, LogicalKeyboardKey.enter], 'b');
+      await keys([down, left], 'ask');
+      await keys([down, left, down], 'a');
+      await keys([down, right, down], 'c');
+      await keys([down, right, left, left, left, down], 'a');
+      await keys([down, right, right], 'right');
+      await keys([down, up], 'top');
+      app.cancelPendingSave();
+      await t.pump(const Duration(seconds: 1));
+      app.cancelPendingSave();
+    });
   });
 }

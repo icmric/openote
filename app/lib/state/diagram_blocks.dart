@@ -21,6 +21,7 @@ import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../theme/onote_theme.dart' show onoteFontFallback;
+import 'diagram_room.dart';
 
 Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 
@@ -401,7 +402,8 @@ bool canTidyBlocks(List<Block> all) {
 
 /// Line up [all], a whole diagram on [page], and return what changed. An
 /// arrow's box is left to the caller, as in [blocksOfPlan].
-/// It goes [as] a layout, or the way it goes already.
+/// It goes [as] a layout, or the way it goes already. All of it is then moved
+/// clear of what else can be seen on the page, if there is room near by.
 List<Block> tidyBlocks(List<Block> page, List<Block> all,
     {DiagramLayout? as,
     required Rect Function(Block) rectOf,
@@ -517,6 +519,38 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
     changed.add(c);
   }
   _toldApart(page.where((b) => b.type == BlockType.shape).toList(), arrows);
+  if (pinned.isEmpty) {
+    final ours = {for (final b in changed) b.id};
+    final scene = FlowScene.of(page, rectOf);
+    final mine = [
+      for (final b in changed)
+        if (b.type != BlockType.connector)
+          rectOf(b)
+        else ...[
+          ...alongPath(scene.pathOf(b)),
+          if ('${b.content['text'] ?? ''}'.trim() case final said when said.isNotEmpty)
+            Rect.fromCenter(
+                center: scene.pathOf(b).along(
+                    ((b.content['label'] as List?)?.first as num?)?.toDouble() ?? .5),
+                width: _labelSize(said).width,
+                height: _labelSize(said).height),
+        ]
+    ];
+    final taken = [
+      for (final b in page)
+        if (!ours.contains(b.id) &&
+            !(b.type == BlockType.connector && ours.any((id) => flowTouches(b, id))))
+          ...seenIn(b, rectOf(b), scene)
+    ];
+    final boxes = [for (final b in shapes) rectOf(b)];
+    final corner = boxes.reduce((a, b) => a.expandToInclude(b)).topLeft;
+    final by = clearOf(mine, taken, (d) => place(boxes, corner + d));
+    if (by != Offset.zero) {
+      for (final b in changed) {
+        if (b.type != BlockType.connector) move(b, by.dx, by.dy);
+      }
+    }
+  }
   return changed;
 }
 

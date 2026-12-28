@@ -5,6 +5,9 @@
 /// a diagram changed half way through is walked as it is.
 library;
 
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect;
+
 import 'flow_code.dart';
 import 'flowchart.dart';
 import 'models.dart';
@@ -100,6 +103,41 @@ typedef WayOn = ({Block arrow, Block to});
 /// one with a head at each end leads both ways.
 List<WayOn> waysOn(List<Block> blocks, String id) =>
     allWaysOn(blocks, id)[id] ?? const [];
+
+/// The [ways] on from what is at [at] that the arrow key [key] could mean, the
+/// likeliest first: those whose arrow leaves that way, or else those whose
+/// arrow or shape is more or less that way. With several it is the straightest
+/// first. Empty when none goes that way.
+List<WayOn> waysToward(FlowSide key, List<WayOn> ways, Rect at,
+    FlowScene scene, Rect Function(Block) rectOf, String from) {
+  double off(Offset v) =>
+      v == Offset.zero ? 0 : (v.dx * key.out.dx + v.dy * key.out.dy) / v.distance;
+  final all = [
+    for (final (i, w) in ways.indexed)
+      () {
+        final path = scene.pathOf(w.arrow);
+        // An arrow with a head at both ends can be gone along backwards.
+        final leaves = -(flowFrom(w.arrow).id == from
+            ? path.startDirection
+            : path.endDirection);
+        return (
+          way: w,
+          i: i,
+          leaves: off(leaves),
+          goes: off(rectOf(w.to).center - at.center),
+        );
+      }()
+  ];
+  var some = [for (final w in all) if (w.leaves > .9) w];
+  if (some.isEmpty) {
+    some = [for (final w in all) if (math.max(w.leaves, w.goes) > .35) w];
+  }
+  some.sort((a, b) {
+    final d = b.goes.compareTo(a.goes);
+    return d != 0 ? d : a.i - b.i;
+  });
+  return [for (final w in some) w.way];
+}
 
 /// The ways on from every shape there is one from, or from [only].
 Map<String, List<WayOn>> allWaysOn(List<Block> blocks, [String? only]) {

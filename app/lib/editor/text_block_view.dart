@@ -161,7 +161,14 @@ class TextBlockView extends StatefulWidget {
   /// pins the stored width and skips measuring.
   static double autoWidth(Block b, {required bool dark}) {
     if (b.type != BlockType.text || b.content['autoWidth'] == false) return b.w;
-    const chrome = 26.0, slack = 18.0;
+    final (w, ceiling) = _measured(b, dark: dark);
+    return (w + _chrome + _slack).clamp(minAutoW, ceiling).toDouble();
+  }
+
+  static const _chrome = 26.0, _slack = 18.0;
+
+  /// The longest line of [b], and the widest a box may be for it.
+  static (double, double) _measured(Block b, {required bool dark}) {
     // Memoised, because this now runs in READ mode too (see BlockView) and a
     // pan or a zoom rebuilds every visible block. Laying out a TextPainter per
     // block per frame is exactly the kind of per-frame work §7a.6 budgets
@@ -238,15 +245,20 @@ class TextBlockView extends StatefulWidget {
       // purpose: `Results: ` followed by a table needs room for both, one
       // after the other, which is how they are drawn.
       if (carriesObject) {
-        ceiling = math.max(ceiling, math.min(maxObjectW, lw + chrome + slack));
+        ceiling = math.max(ceiling, math.min(maxObjectW, lw + _chrome + _slack));
       }
     }
-    return _autoWidthCache[key] =
-        (w + chrome + slack).clamp(minAutoW, ceiling).toDouble();
+    return _autoWidthCache[key] = (w, ceiling);
+  }
+
+  /// How far across [b] its words go, whatever width it was made.
+  static double wordsWidth(Block b) {
+    final (words, _) = _measured(b, dark: false);
+    return math.min(b.w, words + insetFor(b).horizontal);
   }
 
   /// Measurement cache for [autoWidth]; see the note there.
-  static final Map<String, double> _autoWidthCache = {};
+  static final Map<String, (double, double)> _autoWidthCache = {};
 
   @override
   State<TextBlockView> createState() => _TextBlockViewState();
