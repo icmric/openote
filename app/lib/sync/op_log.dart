@@ -774,9 +774,15 @@ class OpLogStore {
   ///
   /// With [withEnds], `ends[i]` is the byte offset just after the line of
   /// `ops[i]`: where a read could resume having consumed it.
+  ///
+  /// With [keep] (only with [withEnds]), an op it refuses is not kept: [dropped] is told of it and where
+  /// its line ends, and it is let go at once. A caller that wants only the ops past a point in a log of
+  /// 50,000 does not hold all 50,000 at once (that was 900 MB for one big notebook).
   Future<({List<Op> ops, int next, List<int> ends})> readDeviceFrom(
       String device, int from,
-      {bool withEnds = false}) async {
+      {bool withEnds = false,
+      bool Function(Op op)? keep,
+      void Function(Op op, int end)? dropped}) async {
     final f = logFor(device);
     if (!f.existsSync()) {
       return (ops: const <Op>[], next: 0, ends: const <int>[]);
@@ -837,8 +843,12 @@ class OpLogStore {
                   Uint8List.sublistView(complete, s, i),
                   allowMalformed: true));
               if (op != null) {
-                ops.add(op);
-                ends.add(base + i + 1);
+                if (keep == null || keep(op)) {
+                  ops.add(op);
+                  ends.add(base + i + 1);
+                } else {
+                  dropped?.call(op, base + i + 1);
+                }
               }
               s = i + 1;
             }
