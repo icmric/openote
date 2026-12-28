@@ -38,7 +38,8 @@ jobs:
           path: v103
       - uses: actions/checkout@v4
         with:
-          ref: v1.0.4
+          # Before the speed round, so the round can be compared with what it replaced.
+          ref: 16b74953a0954a3bbd1744b061565cc904eaddc1
           path: v104
       - uses: subosito/flutter-action@v2
         with:
@@ -68,6 +69,7 @@ jobs:
           set -u
           cp branch/app/test/startup_probe_test.dart v103/app/test/ || true
           cp branch/app/test/startup_probe_test.dart v104/app/test/ || true
+          for d in v103 v104; do cp branch/app/test/probe_add_*_test.dart $d/app/test/ || true; done
           : > "$RUNNER_TEMP/summary.md"
           for item in v104:release branch:release; do
             d=${item%%:*}; mode=${item##*:}; label="$item"
@@ -101,13 +103,15 @@ jobs:
             # A big notebook pair (10 sections of 40 pages each), made on a copy of the workspace.
             rm -rf "$ws"/*
             ( cd $d/app && PROBE_DIR="$ws" PROBE_BUILD_ONLY=1 PROBE_LOG=1 flutter test test/startup_probe_test.dart )
+            # A page of large pictures and a page of 3,000 saved strokes, for timing a heavy page.
+            ( cd $d/app && PROBE_DIR="$ws" PROBE_PICS=6 flutter test --concurrency=1 test/probe_add_pictures_probe_test.dart test/probe_add_ink_probe_test.dart )
             cp -r "$ws" "$RUNNER_TEMP/fixture"
             rm -f "$RUNNER_TEMP"/t_*.txt "$RUNNER_TEMP/launch.txt"
             for i in $(seq 1 "$RUNS"); do
               rm -rf "$ws"; cp -r "$RUNNER_TEMP/fixture" "$ws"
               python3 -c 'import time;print(int(time.time()*1000))' >> "$RUNNER_TEMP/launch.txt"
-              OPENOTE_SPEED_SCRIPT=1 OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/t_$i.txt" "$exe" & pid=$!
-              if [ $mode = debug ]; then sleep 70; else sleep 45; fi; kill $pid 2>/dev/null || true; sleep 2
+              OPENOTE_SPEED_SCRIPT=1 OPENOTE_SPEED_PAGE=Pictures,Ink3000 OPENOTE_STARTUP_TRACE="$RUNNER_TEMP/t_$i.txt" "$exe" & pid=$!
+              if [ $mode = debug ]; then sleep 80; else sleep 55; fi; kill $pid 2>/dev/null || true; sleep 2
             done
             { echo "### $RUNNER_OS: $label"; echo '```'; python3 branch/tools/speed/parse_trace.py "$RUNNER_TEMP/launch.txt" $(for i in $(seq 1 "$RUNS"); do echo "$RUNNER_TEMP/t_$i.txt"; done); echo '```'; } | tee -a "$RUNNER_TEMP/summary.md"
             rm -rf "$RUNNER_TEMP/fixture"

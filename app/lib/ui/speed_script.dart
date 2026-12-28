@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../core/startup_trace.dart';
+import '../model/models.dart';
 import '../state/app_state.dart';
 import 'earlier_versions_dialog.dart';
 import 'export_dialog.dart';
 import 'notebook_manager.dart';
+import 'server_window.dart';
 import 'servers_dialog.dart';
 import 'settings_dialog.dart';
 import 'sidebar.dart' show showRecycleBin;
@@ -33,6 +35,9 @@ abstract final class SpeedScript {
       // stays-english: a timing label
       'manage notebooks': (c) => showNotebookManager(c, app),
       'servers': (c) => showServersDialog(c, app),
+      // stays-english: a timing label
+      if (app.serverAccounts().isNotEmpty)
+        'server window': (c) => showServerWindow(c, app, app.serverAccounts().first),
       'export': (c) => showExportDialog(c, app),
       // stays-english: a timing label
       'recycle bin': (c) => showRecycleBin(c, app),
@@ -72,6 +77,31 @@ abstract final class SpeedScript {
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
     }
+    // Pages named in OPENOTE_SPEED_PAGE (titles, separated by commas), each
+    // opened twice with another page between, so heavy pages can be timed.
+    final wanted = (Platform.environment['OPENOTE_SPEED_PAGE'] ?? '')
+        .split(',')
+        .where((t) => t.isNotEmpty);
+    for (final want in wanted) {
+      final target = app.nodes
+          .where((n) => n.kind == NodeKind.page && n.title == want)
+          .firstOrNull;
+      final other = app.nodes
+          .where((n) => n.kind == NodeKind.page && n.id != target?.id)
+          .firstOrNull;
+      if (target == null || other == null) continue;
+      for (final round in const ['first', 'second']) {
+        await app.selectPage(other.id);
+        await _frame();
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        final sw = Stopwatch()..start();
+        await app.selectPage(target.id);
+        await _frame();
+        // stays-english: a timing label
+        _note('page $want ($round)', sw);
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      }
+    }
     // stays-english: a timing label, never shown
     StartupTrace.mark('script: done');
   }
@@ -91,10 +121,14 @@ abstract final class SpeedScript {
     }
     await _frame();
     _note(name, sw);
-    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await Future<void>.delayed(Duration(milliseconds: _hold));
     nav.currentState?.pop();
     await Future<void>.delayed(const Duration(milliseconds: 400));
   }
+
+  /// How long each window stays open, so it can be looked at (default 400).
+  static final int _hold =
+      int.tryParse(Platform.environment['OPENOTE_SPEED_HOLD_MS'] ?? '') ?? 400;
 
   static Future<void> _frame() {
     final c = Completer<void>();
