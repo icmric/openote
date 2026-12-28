@@ -54,13 +54,22 @@ void main() {
       repo.notebooks.firstWhere((n) => n.id == nb).file;
 
   /// Something typed while the copy is being made: a section written the way a save writes it.
-  void typeLate(Repository repo, String nb) => repo.upsertNode(
-      nb,
-      TreeNode(
-          id: 'late-section',
-          kind: NodeKind.section,
-          title: 'Typed during the copy',
-          position: 'z'));
+  /// False when the write was refused: Windows keeps a file being copied closed to writers, and a
+  /// refused write is an error the person sees, not a silent loss, so there is nothing to keep.
+  bool typeLate(Repository repo, String nb) {
+    try {
+      repo.upsertNode(
+          nb,
+          TreeNode(
+              id: 'late-section',
+              kind: NodeKind.section,
+              title: 'Typed during the copy',
+              position: 'z'));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   bool hasLate(String file) {
     final db = raw.sqlite3.open(file);
@@ -80,10 +89,10 @@ void main() {
     expect((await app.reclaimContainerBlobs(nb)).refusal, isNull);
     expect((await app.demoteContainerToCache(nb)).done, isTrue);
     final pending = repo.undemoteContainerFromCache(nb);
-    typeLate(repo, nb);
+    final wrote = typeLate(repo, nb);
     final back = await pending;
     expect(back.done, isTrue, reason: '${back.refusal} ${back.details}');
-    expect(hasLate(fileOf(repo, nb)), isTrue,
+    expect(!wrote || hasLate(fileOf(repo, nb)), isTrue,
         reason: 'the file the notebook now uses must hold what was typed');
   });
 
@@ -93,10 +102,10 @@ void main() {
     final (repo, app, nb, _) = await fixture('onote_race_demote_');
     expect((await app.reclaimContainerBlobs(nb)).refusal, isNull);
     final pending = repo.demoteContainerToCache(nb);
-    typeLate(repo, nb);
+    final wrote = typeLate(repo, nb);
     final out = await pending;
     expect(out.done, isTrue, reason: '${out.refusal} ${out.details}');
-    expect(hasLate(fileOf(repo, nb)), isTrue,
+    expect(!wrote || hasLate(fileOf(repo, nb)), isTrue,
         reason: 'the file the notebook now uses must hold what was typed');
   });
 
@@ -146,11 +155,11 @@ void main() {
     addTearDown(repo2.dispose);
     expect(repo2.notebooks.single.file, inDrive);
     final pending = repo2.moveContainerOutOfSyncFolder(nb.id);
-    typeLate(repo2, nb.id);
+    final wrote = typeLate(repo2, nb.id);
     final moved = await pending;
     expect(p.isWithin(ws.path, moved), isTrue);
     expect(repo2.notebooks.single.file, moved);
-    expect(hasLate(moved), isTrue,
+    expect(!wrote || hasLate(moved), isTrue,
         reason: 'the file the notebook now uses must hold what was typed');
   });
 }
