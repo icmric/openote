@@ -739,6 +739,31 @@ void main() {
       }
     });
 
+    test('a handle opened on the old file while it is swapped is not kept', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (repo, app, nb, _) = await fixture('onote_step8_undemote_stale_');
+      expect((await app.reclaimContainerBlobs(nb)).refusal, isNull);
+      expect((await app.demoteContainerToCache(nb)).done, isTrue);
+      // The save, a scan or the folder watcher touching the notebook while the file is being
+      // copied opens the file the registry still names: the old one. On Windows that
+      // happened often enough to fail CI now and then.
+      final cacheFile = fileOf(repo, nb);
+      final pending = repo.undemoteContainerFromCache(nb);
+      repo.notebookCounts(nb);
+      final back = await pending;
+      expect(back.done, isTrue, reason: '${back.refusal} ${back.details}');
+      expect(fileOf(repo, nb), isNot(cacheFile));
+      final raw = sqlite3.open(fileOf(repo, nb));
+      try {
+        final rows = raw.select('SELECT COUNT(*) AS c FROM blobs').first['c'];
+        expect(rows, back.blobsRestored,
+            reason: 'the pictures went into the file the registry names, not the old one');
+        expect(back.blobsRestored, greaterThan(0));
+      } finally {
+        raw.dispose();
+      }
+    });
+
     test('undemoting a notebook that was never migrated changes nothing',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');

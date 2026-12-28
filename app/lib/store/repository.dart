@@ -1010,6 +1010,18 @@ class Repository {
   /// cheaper than reasoning about that, and the next read reopens.
   ///
   /// Safe to call for a notebook that was never opened.
+  /// Lets go of the open handle on a notebook's container, after its file was changed in the registry.
+  ///
+  /// A move, a demotion and its undoing each `await` between choosing a new file and recording it, and
+  /// anything that touched the notebook meanwhile (a save, a scan, the folder watcher) opened a handle on
+  /// the OLD file and left it in [_open]. Kept, it went on being used after the switch: a later write went to
+  /// the file the registry no longer names, and a rejected one's file could not be deleted on Windows.
+  /// The next use opens the file the registry names now.
+  void _dropHandle(String notebookId) {
+    _open.remove(notebookId)?.dispose();
+    _decodedPages.remove(notebookId);
+  }
+
   void closeNotebook(String notebookId) {
     _open.remove(notebookId)?.dispose();
     _decodedPages.remove(notebookId);
@@ -1356,6 +1368,7 @@ class Repository {
     final oldLogDir = ref.logDir;
     ref.logDir = logs;
     ref.file = dest;
+    _dropHandle(notebookId);
     try {
       await _saveNow();
     } catch (_) {
@@ -1365,6 +1378,7 @@ class Repository {
       // pruning disaster, one step removed.
       ref.file = oldFile;
       ref.logDir = oldLogDir;
+      _dropHandle(notebookId);
       try {
         File(dest).deleteSync();
       } catch (_) {/* a stray copy; the original is still authoritative */}
@@ -2818,6 +2832,7 @@ class Repository {
       // container is not touched until that write has returned.
       ref.logDir = logs;
       ref.file = dest;
+      _dropHandle(notebookId);
       await _saveNow();
       committed = true;
 
@@ -2841,6 +2856,7 @@ class Repository {
       if (!committed) {
         ref.file = oldFile;
         ref.logDir = oldLogDir;
+        _dropHandle(notebookId);
         try {
           final dir = cacheDirFor(notebookId);
           if (dir.existsSync()) dir.deleteSync(recursive: true);
@@ -2951,6 +2967,7 @@ class Repository {
       // released reads this field — so naming it is right and deriving it is a
       // guess.
       ref.file = dest;
+      _dropHandle(notebookId);
       await _saveNow();
       committed = true;
 
@@ -2979,6 +2996,7 @@ class Repository {
     } catch (e) {
       if (!committed) {
         ref.file = oldFile;
+        _dropHandle(notebookId);
         try {
           if (File(dest).existsSync()) _deleteContainerFiles(dest);
         } catch (_) {/* the leftovers scan reports it */}
