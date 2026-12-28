@@ -1001,6 +1001,19 @@ class FlowScene {
       };
 }
 
+/// Where a line from the middle of [r] going [towards] comes out of [outline],
+/// as [FlowEnd.on] says it.
+Offset flowOutlineOn(Path outline, Rect r, Offset towards) {
+  final way = towards / towards.distance;
+  var inside = 0.0, past = r.longestSide;
+  for (var i = 0; i < 24; i++) {
+    final t = (inside + past) / 2;
+    outline.contains(r.center + way * t) ? inside = t : past = t;
+  }
+  final at = r.center + way * inside - r.topLeft;
+  return Offset(at.dx / r.width, at.dy / r.height);
+}
+
 /// Copies of a page's arrows framed by where they run, among its other
 /// [blocks] as they are: for anything that lays a page out from its boxes.
 List<Block> withFramedArrows(List<Block> blocks) {

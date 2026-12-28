@@ -516,6 +516,7 @@ class _AppShellState extends State<AppShell> {
 
   bool _onKey(KeyEvent e) {
     _held = e is KeyRepeatEvent;
+    _pressedAt = e.timeStamp;
     if (e is! KeyDownEvent) return false;
     final k = e.logicalKey;
     final editable = _editableFocused();
@@ -1629,6 +1630,36 @@ class _AppShellState extends State<AppShell> {
   /// Whether the key now being pressed is one held down.
   bool _held = false;
 
+  Duration _pressedAt = Duration.zero;
+
+  /// The last arrow key pressed in a diagram, and what it was out of. Two at
+  /// once are one way between them, and as one always comes first, it has been
+  /// followed by the time the other does.
+  ({FlowSide way, Duration at, String from, String? made})? _last;
+
+  /// Which way [way] and the arrow key pressed just before it, and still down,
+  /// go between them. Null when it is a press of its own.
+  Offset? _slantWith(FlowSide way, {required bool adding}) {
+    final last = _last;
+    if (last == null ||
+        _held ||
+        (last.made != null) != adding ||
+        last.way == way ||
+        last.way == way.opposite ||
+        _pressedAt - last.at > const Duration(milliseconds: 120)) {
+      return null;
+    }
+    final key = switch (last.way) {
+      FlowSide.left => LogicalKeyboardKey.arrowLeft,
+      FlowSide.right => LogicalKeyboardKey.arrowRight,
+      FlowSide.top => LogicalKeyboardKey.arrowUp,
+      FlowSide.bottom => LogicalKeyboardKey.arrowDown,
+    };
+    return HardwareKeyboard.instance.isLogicalKeyPressed(key)
+        ? way.out + last.way.out
+        : null;
+  }
+
   /// Whether the arrow keys are the diagram's: something is chosen and not
   /// being written in, or is being written in by typing over it. Not while
   /// letters are being put together, when they pick from a list of words.
@@ -1663,7 +1694,18 @@ class _AppShellState extends State<AppShell> {
   void _add(FlowSide way) {
     final b = _flowShape;
     if (b == null || _held || app.flowJoin.value != null) return;
-    _show(app.flowNext(b, way));
+    if (_slantWith(way, adding: true) case final slant?) {
+      final from = app.blockById(_last!.from);
+      if (from != null && _last!.made == b.id && app.slantFlow(from, b, slant)) {
+        _last = null;
+        return _show(b);
+      }
+    }
+    final next = app.flowNext(b, way);
+    _last = next == null || app.editingBlockId != next.id
+        ? null
+        : (way: way, at: _pressedAt, from: b.id, made: next.id);
+    _show(next);
   }
 
   static FlowSide _sideOf(int dx, int dy) => dx < 0
@@ -1681,7 +1723,14 @@ class _AppShellState extends State<AppShell> {
   void _go(FlowSide way) {
     final from = _flowOne;
     if (from == null) return;
-    final to = app.flowStop(from, way);
+    var to = app.flowStop(from, way);
+    final slant = _slantWith(way, adding: false);
+    final first = slant == null ? null : app.blockById(_last!.from);
+    final aslant = first == null ? null : app.flowSlantStop(first, slant!);
+    _last = aslant != null
+        ? null
+        : (way: way, at: _pressedAt, from: from.id, made: null);
+    to = aslant ?? to;
     // With nothing that way it stays, out of the words.
     app.select((to ?? from).id);
     _canvasFocus.requestFocus();

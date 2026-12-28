@@ -5,6 +5,7 @@
 // Settling is a fixed number of frames: the shell never goes idle.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -465,6 +466,85 @@ void main() {
     expect(one().content['color'], 'fern');
     await shift(t, up);
     expect(one().content.containsKey('color'), isFalse);
+    app.cancelPendingSave();
+  }, variant: windows);
+
+  testWidgets('the grip moves all of a diagram, the first time too', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final first = await start(t);
+    await type(t, 'Wake up');
+    await ctrl(t, down);
+    await type(t, 'Get dressed');
+    final o = t.getTopLeft(find.byType(PageCanvas));
+    Future<void> drag(String how) async {
+      final was = {for (final b in of(BlockType.shape)) b.id: app.blockRect(b).topLeft};
+      final from = t.getCenter(find.byKey(const ValueKey('flow-grip')));
+      final g = await t.startGesture(from, kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 20; i++) {
+        await g.moveBy(const Offset(6, 4));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await settle(t);
+      expect(app.draggingBlock, isFalse, reason: how);
+      for (final b in of(BlockType.shape)) {
+        final by = (app.blockRect(b).topLeft - was[b.id]!) * app.canvas.scale;
+        expect(by.dx, closeTo(110, 25), reason: how);
+        expect(by.dy, closeTo(74, 25), reason: how);
+      }
+    }
+
+    await drag('while the words are being typed');
+    await drag('again');
+    await t.tapAt(app.canvas.pageToScreen(app.blockRect(first).center) + o,
+        kind: PointerDeviceKind.mouse);
+    await settle(t);
+    await drag('from one shape');
+    app.select(of(BlockType.connector).single.id);
+    await settle(t);
+    await drag('from an arrow');
+    app.cancelPendingSave();
+  }, variant: windows);
+
+  testWidgets('two arrow keys at once make a branch at 45 degrees', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final first = await start(t);
+    await type(t, 'Wake up');
+    Future<void> both(LogicalKeyboardKey a, LogicalKeyboardKey b,
+        {bool add = true, int apart = 40}) async {
+      if (add) await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await simulateKeyDownEvent(a);
+      await t.pump(Duration(milliseconds: apart));
+      await simulateKeyDownEvent(b);
+      await t.pump();
+      await t.sendKeyUpEvent(a);
+      await t.sendKeyUpEvent(b);
+      if (add) await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle(t);
+    }
+
+    await both(right, down);
+    expect(of(BlockType.shape), hasLength(2));
+    final made = one();
+    expect(app.editingBlockId, made.id);
+    final by = app.blockRect(made).center - app.blockRect(first).center;
+    expect(by.dx, closeTo(by.dy, .5));
+    expect(by.dx, greaterThan(60));
+    final path = app.flow.pathOf(of(BlockType.connector).single);
+    final line = path.end - path.start;
+    expect(line.dx, closeTo(line.dy, 1));
+    expect(app.blockRect(made).overlaps(app.blockRect(first)), isFalse);
+    await type(t, 'Slant');
+    // Round it by the same two keys.
+    await both(left, up, add: false);
+    expect(one().type, BlockType.connector);
+    await both(left, up, add: false);
+    expect(one().id, first.id);
+    // One undo takes back all of it.
+    app.undo();
+    app.undo();
+    await settle(t);
+    expect(of(BlockType.shape), hasLength(1));
     app.cancelPendingSave();
   }, variant: windows);
 }

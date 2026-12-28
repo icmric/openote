@@ -1644,6 +1644,10 @@ mouse as it was, where a pen changes what the mouse does.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
   leaves pinned shapes where they are. One undo takes it all back. Pressed
   again on a diagram that is tidy, it turns it on its side.
+- **Tidy keeps clear of what can be seen on the page** (owner, 28 December): words,
+  pictures and strokes, with 16 px round them. The empty part of a box does not
+  count. All of the diagram moves together. Where there is no room near by it
+  covers a little rather than going far away, so a full page is not a mess.
 - **A critical path is worked out**, from the times on its arrows, and is
   *coral* with thicker arrows. A colour somebody picks stays.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
@@ -1667,6 +1671,11 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
   the key across adds one more beside this one, and the key back goes back. In
   the words it goes word by word first (on a Mac ⌘ only moves the cursor there).
   Out of an arrow it does nothing.
+- **Two arrow keys at once** go between them. With Ctrl held the new shape is at
+  45 degrees on a straight arrow. The first key adds at once and the second,
+  within 120 ms and with the first still down, moves what it added. So nothing
+  waits, and one key after another is still two shapes. Not in a diagram where
+  the place means something.
 - **Shift with an arrow key**: left and right change the shape, or an arrow's
   line and ends, or a chart's kind. Up and down change the colour.
 - **Two strips come out** where the bar is and beside the shape: five choices,
@@ -1742,6 +1751,10 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
+- **At a split an arrow key goes the way the arrow does** (owner, 28 December).
+  Where several go that way it lights the straightest one and its button. The
+  arrow keys across them go from one to the next, and the same key again, or
+  Enter, goes. With nothing that way, left and up go back.
 - **Where it is now cannot be missed**: a 3 px frame in the shape's own colour
   with a halo, and its fill deeper (owner, 26 December). The colour is made darker or
   lighter until it is 3.2 to 1 against the page. A shape that is only black,

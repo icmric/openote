@@ -153,6 +153,98 @@ void main() {
       expect(r(b).top, top);
     });
 
+    // What is on the page beside a diagram, and how it comes out.
+    group('Tidy and what is there already', () {
+      late List<Block> three;
+      Rect r(Block x) => app.blockRect(app.blockById(x.id)!);
+      Rect all() => three.map(r).reduce((a, b) => a.expandToInclude(b));
+      void chain() {
+        three = [shape(400, 300), shape(420, 310), shape(440, 320)];
+        app
+          ..connectFlow(three[0], FlowSide.bottom, three[1])
+          ..connectFlow(three[1], FlowSide.bottom, three[2]);
+      }
+
+      Block note(double x, double y, double w, double h, String text) =>
+          app.addBlock(
+              Block(type: BlockType.text, x: x, y: y, w: w, h: h, content: {
+                'text': text, 'autoWidth': false, //
+              }),
+              exact: true);
+
+      on('words are kept clear of, with room round them', () {
+        chain();
+        app.tidyDiagram([three[0]]);
+        final free = all();
+        app.undo();
+        final n = note(free.left, free.center.dy, 300, 60,
+            'These words go all of the way along the box they are in');
+        app.tidyDiagram([app.blockById(three[0].id)!]);
+        for (final b in three) {
+          expect(r(b).inflate(14).overlaps(r(n)), isFalse);
+        }
+        expect((all().center - free.center).distance, lessThan(400));
+        // Stays put when nothing is in the way any more: it turns instead.
+        expect(all().height, greaterThan(all().width));
+        app.tidyDiagram([app.blockById(three[0].id)!]);
+        expect(all().width, greaterThan(all().height));
+        for (final b in three) {
+          expect(r(b).overlaps(r(n)), isFalse);
+        }
+      });
+
+      on('the empty part of a box can be lain over', () {
+        chain();
+        app.tidyDiagram([three[0]]);
+        final free = all();
+        app.undo();
+        note(free.left - 200, free.top + 20, 700, 200, 'Short');
+        app
+          ..addBlock(Block(type: BlockType.text, x: free.left, y: free.top, w: 200, h: 90, content: {}), exact: true)
+          ..tidyDiagram([app.blockById(three[0].id)!]);
+        expect(all(), free);
+      });
+
+      on('a drawing is its strokes, and an arrow over it counts', () {
+        chain();
+        app.tidyDiagram([three[0]]);
+        final free = all();
+        app.undo();
+        final gap = Offset(free.center.dx, r(three[0]).bottom);
+        expect(gap, isNotNull);
+        // Round the diagram, so its box is over all of it.
+        final loop = Rect.fromCenter(center: free.center, width: free.width + 200, height: free.height + 200);
+        app.addBlock(
+            Block(type: BlockType.ink, x: loop.left, y: loop.top, w: loop.width, h: loop.height, content: {
+              'strokes': [
+                Stroke(tool: 'pen', colorHex: 'auto', size: 2,
+                    x: [loop.left, loop.right, loop.right, loop.left, loop.left],
+                    y: [loop.top, loop.top, loop.bottom, loop.bottom, loop.top],
+                    p: List.filled(5, .5), t: List.filled(5, 0)).toJson(),
+              ]
+            }),
+            exact: true);
+        app.tidyDiagram([app.blockById(three[0].id)!]);
+        expect(all(), free);
+      });
+
+      on('with no room near by it stays about where it was', () {
+        chain();
+        app.tidyDiagram([three[0]]);
+        final free = all();
+        app.undo();
+        for (var x = 0.0; x < 2400; x += 260) {
+          for (var y = 160.0; y < 2400; y += 120) {
+            app.addBlock(Block(type: BlockType.image, x: x, y: y, w: 230, h: 100, content: {}), exact: true);
+          }
+        }
+        final watch = Stopwatch()..start();
+        app.tidyDiagram([app.blockById(three[0].id)!]);
+        expect(watch.elapsedMilliseconds, lessThan(1500));
+        expect((all().center - free.center).distance, lessThan(400));
+      });
+    });
+
     on('a pinned shape stays, and nothing lands on it', () {
       final a = shape(400, 300), b = shape(100, 900), c = shape(700, 100);
       app

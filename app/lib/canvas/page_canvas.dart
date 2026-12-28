@@ -2633,8 +2633,14 @@ class _PageCanvasState extends State<PageCanvas> {
                 // the block out of the grid, and the grid must stop being
                 // drawn at the same moment or the overlay is telling the user
                 // something that is no longer true.
+                //
+                // Keyed, as is everything over it that comes and goes or can be
+                // in the middle of a drag: without, this one arriving moved the
+                // rest along by one, and the handle being dragged was thrown
+                // away under the pointer. The first try stuck.
                 if (app.draggingBlock && app.effectiveSnap)
                   Positioned.fill(
+                    key: const ValueKey('drag-grid'),
                     child: IgnorePointer(
                       child: CustomPaint(
                         painter: _DragGridPainter(
@@ -2695,6 +2701,7 @@ class _PageCanvasState extends State<PageCanvas> {
                   ),
                 ),
                 Positioned.fill(
+                  key: const ValueKey('page-scroll-bars'),
                   child: PageScrollBars(
                       controller: controller,
                       onClaim: app.claimedPointers.add),
@@ -2702,22 +2709,27 @@ class _PageCanvasState extends State<PageCanvas> {
                 // A flowchart's frame, corners and + buttons.
                 if (!_inkTool)
                   Positioned.fill(
+                    key: const ValueKey('flow-handles'),
                     child: FlowHandles(app: app, controller: controller),
                   ),
                 Positioned.fill(
+                    key: const ValueKey('diagram-walk'),
                     child: DiagramWalkView(app: app, controller: controller)),
                 Positioned.fill(
+                    key: const ValueKey('logic-play'),
                     child: LogicPlayView(app: app, controller: controller)),
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),
                 if (!_inkTool)
                   Positioned.fill(
+                      key: const ValueKey('look-strips'),
                       child: LookStrips(app: app, controller: controller)),
                 // Handles on a selection of drawings (#52): shown while the
                 // lasso or the select tool is in hand, never over the pen.
                 if (!_inkTool && _mode == _DragMode.none && !app.draggingBlock)
                   Positioned.fill(
+                    key: const ValueKey('ink-handles'),
                     child: InkSelectionHandles(
                       app: app,
                       controller: controller,
