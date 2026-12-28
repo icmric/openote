@@ -224,7 +224,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       arrows: [
         for (final a in went)
           () {
-            final v = flowArrow(context, a, app.flow.pathOf(a));
+            final v = flowArrow(context, app.flow.lookOf(a), app.flow.pathOf(a));
             return (
               path: v.path,
               tips: v.tips,

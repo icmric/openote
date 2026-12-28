@@ -667,9 +667,8 @@ typedef FlowArrow = ({
   Color? halo,
 });
 
-FlowArrow flowArrow(BuildContext context, Block c, FlowPath path,
+FlowArrow flowArrow(BuildContext context, ArrowLook look, FlowPath path,
     {bool selected = false}) {
-  final look = ArrowLook.of(c);
   return (
     path: path,
     tips: look.tips,
@@ -737,7 +736,7 @@ class _FlowLayerState extends State<FlowLayer> {
       final path = scene.pathOf(c, _shift(c));
       final editing = widget.live && app.editingBlockId == c.id;
       if (!editing && !path.bounds.overlaps(widget.visible)) continue;
-      arrows.add(flowArrow(context, c, path,
+      arrows.add(flowArrow(context, scene.lookOf(c), path,
           selected: widget.live && app.selectedIds.contains(c.id)));
       labels.add(_label(context, c, path, editing: editing));
     }

@@ -561,9 +561,14 @@ enum ArrowStyle {
 }
 
 class ArrowLook {
-  ArrowLook._(this._c);
-  factory ArrowLook.of(Block b) => ArrowLook._(b.content);
+  ArrowLook._(this._c, [this._gate]);
+
+  /// [gate] is the look of the logic gate it comes out of, whose colour it has
+  /// when it was given none. [FlowScene.lookOf] knows which that is.
+  factory ArrowLook.of(Block b, {FlowLook? gate}) =>
+      ArrowLook._(b.content, _tint(b.content['color']) == null ? gate : null);
   final Map<String, dynamic> _c;
+  final FlowLook? _gate;
 
   late final FlowTips tips = FlowTips.of(_c);
   Dash? get dash => _dashOf(_c);
@@ -572,8 +577,8 @@ class ArrowLook {
   /// How round its corners are. Null for as Openote does them.
   late final double? radius = _number(_c['radius'], 0, 100);
 
-  String get line => _tint(_c['color']) ?? Tint.soft;
-  bool get exact => _c['exact'] == true;
+  String get line => _tint(_c['color']) ?? _gate?.line ?? Tint.soft;
+  bool get exact => _c['exact'] == true || (_gate?.exact ?? false);
 
   /// What is behind its words.
   String get under => _tint(_c['fill']) ?? Tint.page;
@@ -618,8 +623,7 @@ List<PathMark> shapeMarks(Block b, Rect r) {
 }
 
 /// Everything of an arrow but its words.
-List<PathMark> arrowMarks(Block c, FlowPath path) {
-  final look = ArrowLook.of(c);
+List<PathMark> arrowMarks(ArrowLook look, FlowPath path) {
   final m = look.tips.marks(path);
   bool some(Path p) => p.computeMetrics().isNotEmpty;
   return [

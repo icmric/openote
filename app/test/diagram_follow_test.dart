@@ -6,8 +6,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/diagram/drawio.dart';
+import 'package:openote/diagram/excalidraw.dart';
+import 'package:openote/diagram/json_canvas.dart';
 import 'package:openote/model/answers.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/drawing.dart' show Tint;
 import 'package:openote/model/flow_parts.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
@@ -361,6 +365,40 @@ void main() {
       }
     }, skip: !have);
   });
+
+  test('a gate gives its lines their colour, and a file keeps it that way', () {
+    app.insertDiagram(DiagramKind.logicGates, const Offset(100, 200));
+    final gates = [
+      for (final b in shapes())
+        if (FlowPart.of(b)!.isGate) b
+    ];
+    List<String> lines(List<Block> of) {
+      final scene = flowSceneOf(of);
+      return [
+        for (final c in of)
+          if (c.type == BlockType.connector) scene.lookOf(c).line
+      ]..sort();
+    }
+
+    expect(lines(app.blocks),
+        ['coral', 'fern', 'ink', Tint.soft, Tint.soft, Tint.soft]);
+    // Another colour for the gate is another colour for its line.
+    app.setFlowStyle([gates.first], 'color', 'rose');
+    expect(lines(app.blocks), contains('rose'));
+    final now = lines(app.blocks);
+    for (final (name, plan) in [
+      ('canvas', readJsonCanvas(writeJsonCanvas(app.blocks))),
+      ('drawio', readDrawio(writeDrawio(app.blocks))),
+      ('excalidraw', readExcalidraw(writeExcalidraw(app.blocks))),
+    ]) {
+      app.blocks.clear();
+      app.insertPlan(plan!, const Offset(100, 200));
+      expect(lines(app.blocks), now, reason: name);
+      // Still the gate's, and not a colour of its own now.
+      expect(arrows().where((c) => c.content['color'] != null), isEmpty,
+          reason: name);
+    }
+  }, skip: !have);
 
   test('the whole of a diagram is what was put there with it', () {
     for (final kind in DiagramKind.values) {

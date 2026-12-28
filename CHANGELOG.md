@@ -17,7 +17,8 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 - **Step through, run and study a diagram.** Go through it one step at a time,
   work out the sums in a flowchart and copy it as Python, or make flashcards
   that ask for the words in the diagram itself. Logic gates can be played with:
-  turn an input on and see what lights up, with the truth table.
+  turn an input on and see what lights up, with the truth table. Each line has
+  the colour of the gate it comes out of, so it is easy to follow.
 - **An AI helper can see its diagrams.** A picture comes back with each one it
   makes or tidies, and it can ask for one of any diagram or chart on a page.
 - **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian

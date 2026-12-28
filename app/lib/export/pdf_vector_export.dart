@@ -771,7 +771,7 @@ pw.Widget? _blockWidget(AppState app, Block b, double sheetTop,
 
   final child = switch (b.type) {
     BlockType.shape => _flowShapeWidget(app, b, h, maths),
-    BlockType.connector => _flowArrowWidget(b, flow.pathOf(b), maths),
+    BlockType.connector => _flowArrowWidget(b, flow, maths),
     _ => _blockChild(app, b, h, maths),
   };
   if (child == null) return null;
@@ -1819,14 +1819,14 @@ pw.Widget _flowShapeWidget(
 }
 
 pw.Widget _flowArrowWidget(
-    Block b, FlowPath path, Map<String, Uint8List> maths) {
+    Block b, FlowScene flow, Map<String, Uint8List> maths) {
   final ppp = _pxPerPoint, at = ui.Offset(b.x, b.y), h = b.h ?? 0;
-  final look = ArrowLook.of(b);
+  final look = flow.lookOf(b), path = flow.pathOf(b);
   final words = _plainTextWidget(b, maths: maths);
   final arrow = pw.CustomPaint(
     size: PdfPoint(b.w / ppp, h / ppp),
     painter: (canvas, size) =>
-        _paintMarks(canvas, arrowMarks(b, path), at, size.y, ppp),
+        _paintMarks(canvas, arrowMarks(look, path), at, size.y, ppp),
   );
   const room = kFlowLabelWidth; // as wide as the words are let run on the page
   final mid = look.labelAt(path) - at;
