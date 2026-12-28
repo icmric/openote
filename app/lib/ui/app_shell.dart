@@ -5,6 +5,8 @@
 /// What each part shows is in that part's own file.
 library;
 
+import 'dart:math' as math;
+
 import 'dock_group.dart';
 import 'dock_layout.dart';
 import 'floating_viewer.dart';
@@ -516,6 +518,7 @@ class _AppShellState extends State<AppShell> {
 
   bool _onKey(KeyEvent e) {
     _held = e is KeyRepeatEvent;
+    _pressedAt = e.timeStamp;
     if (e is! KeyDownEvent) return false;
     final k = e.logicalKey;
     final editable = _editableFocused();
@@ -1345,6 +1348,11 @@ class _AppShellState extends State<AppShell> {
   ({DockEdge edge, int index})? _dropRaw;
   SidePanelKind? _dragKind;
 
+  /// The name of a docked panel following the pointer, so a drag shows. The
+  /// viewer is its own window while dragged and needs none.
+  final ValueNotifier<({Offset at, SidePanelKind kind})?> _ghost =
+      ValueNotifier<({Offset at, SidePanelKind kind})?>(null);
+
   final Map<DockEdge, GlobalKey<DockGroupState>> _groupKeys = {
     for (final e in DockEdge.values) e: GlobalKey<DockGroupState>(),
   };
@@ -1352,6 +1360,9 @@ class _AppShellState extends State<AppShell> {
   /// The pointer is at [global] while [kind] is dragged by its icon or title.
   void _dragTo(SidePanelKind kind, Offset global) {
     _dragKind = kind;
+    _ghost.value = kind == SidePanelKind.viewer
+        ? null
+        : (at: _dragAreaPoint(global), kind: kind);
     final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
     _dropRaw = e == null
         ? null
@@ -1383,6 +1394,7 @@ class _AppShellState extends State<AppShell> {
     final d = _dropRaw;
     _dropRaw = null;
     _dragKind = null;
+    _ghost.value = null;
     if (_drop != null) setState(() => _drop = null);
     if (d == null) return false;
     app.movePanel(kind, d.edge, index: d.index);
@@ -1533,7 +1545,17 @@ class _AppShellState extends State<AppShell> {
                   k,
                   app.panelWeight(k),
                   placement(edge, k,
-                      sheet: false, maxW: maxW, child: content(k))),
+                      sheet: false,
+                      maxW: maxW,
+                      // Picked up while it is dragged: it fades where it
+                      // sits, and the landing slot shows where it will go.
+                      child: ValueListenableBuilder(
+                          valueListenable: _ghost,
+                          child: content(k),
+                          builder: (context, g, child) => AnimatedOpacity(
+                              opacity: g?.kind == k ? .4 : 1,
+                              duration: OnoteMotion.micro,
+                              child: child)))),
           ],
           onWeights: (w) => app.setPanelWeights(kinds, w),
           onWeightsEnd: () => app.savePanelWeights(kinds),
@@ -1629,6 +1651,36 @@ class _AppShellState extends State<AppShell> {
   /// Whether the key now being pressed is one held down.
   bool _held = false;
 
+  Duration _pressedAt = Duration.zero;
+
+  /// The last arrow key pressed in a diagram, and what it was out of. Two at
+  /// once are one way between them, and as one always comes first, it has been
+  /// followed by the time the other does.
+  ({FlowSide way, Duration at, String from, String? made})? _last;
+
+  /// Which way [way] and the arrow key pressed just before it, and still down,
+  /// go between them. Null when it is a press of its own.
+  Offset? _slantWith(FlowSide way, {required bool adding}) {
+    final last = _last;
+    if (last == null ||
+        _held ||
+        (last.made != null) != adding ||
+        last.way == way ||
+        last.way == way.opposite ||
+        _pressedAt - last.at > const Duration(milliseconds: 120)) {
+      return null;
+    }
+    final key = switch (last.way) {
+      FlowSide.left => LogicalKeyboardKey.arrowLeft,
+      FlowSide.right => LogicalKeyboardKey.arrowRight,
+      FlowSide.top => LogicalKeyboardKey.arrowUp,
+      FlowSide.bottom => LogicalKeyboardKey.arrowDown,
+    };
+    return HardwareKeyboard.instance.isLogicalKeyPressed(key)
+        ? way.out + last.way.out
+        : null;
+  }
+
   /// Whether the arrow keys are the diagram's: something is chosen and not
   /// being written in, or is being written in by typing over it. Not while
   /// letters are being put together, when they pick from a list of words.
@@ -1663,7 +1715,18 @@ class _AppShellState extends State<AppShell> {
   void _add(FlowSide way) {
     final b = _flowShape;
     if (b == null || _held || app.flowJoin.value != null) return;
-    _show(app.flowNext(b, way));
+    if (_slantWith(way, adding: true) case final slant?) {
+      final from = app.blockById(_last!.from);
+      if (from != null && _last!.made == b.id && app.slantFlow(from, b, slant)) {
+        _last = null;
+        return _show(b);
+      }
+    }
+    final next = app.flowNext(b, way);
+    _last = next == null || app.editingBlockId != next.id
+        ? null
+        : (way: way, at: _pressedAt, from: b.id, made: next.id);
+    _show(next);
   }
 
   static FlowSide _sideOf(int dx, int dy) => dx < 0
@@ -1681,7 +1744,14 @@ class _AppShellState extends State<AppShell> {
   void _go(FlowSide way) {
     final from = _flowOne;
     if (from == null) return;
-    final to = app.flowStop(from, way);
+    var to = app.flowStop(from, way);
+    final slant = _slantWith(way, adding: false);
+    final first = slant == null ? null : app.blockById(_last!.from);
+    final aslant = first == null ? null : app.flowSlantStop(first, slant!);
+    _last = aslant != null
+        ? null
+        : (way: way, at: _pressedAt, from: from.id, made: null);
+    to = aslant ?? to;
     // With nothing that way it stays, out of the words.
     app.select((to ?? from).id);
     _canvasFocus.requestFocus();
@@ -2248,6 +2318,21 @@ class _AppShellState extends State<AppShell> {
                           app: app,
                           onDrag: (p) => _dragTo(SidePanelKind.viewer, p),
                           onDrop: () => _dragEnd(SidePanelKind.viewer)),
+                      ValueListenableBuilder(
+                        valueListenable: _ghost,
+                        builder: (context, g, _) => g == null
+                            ? const SizedBox.shrink()
+                            : Positioned(
+                                left: g.at.dx + 14,
+                                // Over the page, so one dragged down into the
+                                // bottom slot rests on its upper edge.
+                                top: math.min(
+                                    g.at.dy + 14, _dragArea().height - 44),
+                                child: IgnorePointer(
+                                    child: DockDragGhost(
+                                        label: g.kind.label(L.of(context)))),
+                              ),
+                      ),
                       ]),
                     ),
                     if (placed.bottom != null) placed.bottom!,
@@ -3331,4 +3416,31 @@ class _DemoNotice extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// A docked panel's name, following the pointer while it is dragged.
+class DockDragGhost extends StatelessWidget {
+  const DockDragGhost({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Material(
+      color: s.raised,
+      elevation: 4,
+      borderRadius: OnoteRadius.lgAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: OnoteSpace.x4, vertical: OnoteSpace.x2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.open_with, size: OnoteIcon.sm, color: s.textSecondary),
+          const SizedBox(width: OnoteSpace.x2),
+          Text(label,
+              style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
+        ]),
+      ),
+    );
+  }
 }

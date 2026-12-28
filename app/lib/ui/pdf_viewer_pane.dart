@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../canvas/trackpad_pinch.dart';
 import '../l10n/l10n.dart';
 import '../media/pdf_open.dart';
 import '../state/viewer_session.dart';
@@ -18,7 +21,11 @@ class ViewerControls extends ChangeNotifier {
         page = ValueNotifier<int>(session.page + 1);
 
   final ViewerSession session;
-  final PdfViewerController controller = PdfViewerController();
+
+  /// The pages' controller. It belongs to the pane on screen, so a viewer that
+  /// moves (a new pane) gets a new one: one controller shared by two panes lets
+  /// the old pane's disposal undo the new one, and the buttons stop working.
+  PdfViewerController controller = PdfViewerController();
 
   /// One reference for the pages and for the strip beside them, so the file is
   /// opened once.
@@ -35,16 +42,45 @@ class ViewerControls extends ChangeNotifier {
   /// The zoom last read, so a viewer that moves comes back as it was.
   double? zoom;
 
+  /// A new pane has taken over: its controller replaces the last, and the
+  /// search starts over on it once the pages are ready.
+  void useController(PdfViewerController c) {
+    if (identical(controller, c)) return;
+    searcher?.dispose();
+    searcher = null;
+    controller = c;
+  }
+
   void attach(PdfViewerController c) {
+    if (!identical(controller, c)) return;
     searcher ??= PdfTextSearcher(c)..addListener(notifyListeners);
     c.addListener(() {
       if (c.isReady) zoom = c.currentZoom;
     });
+    if (searching && query.text.isNotEmpty)
+      searcher!.startTextSearch(query.text);
+    notifyListeners();
   }
+
+  /// Zooms by [factor] about the middle of what is showing.
+  void zoomBy(double factor) {
+    final c = controller;
+    if (!c.isReady) return;
+    final to = (c.currentZoom * factor).clamp(c.minScale, 8.0);
+    c.zoomOnLocalPosition(
+        localPosition: c.viewSize.center(Offset.zero), newZoom: to);
+  }
+
+  /// The find field's focus. The pages take the keyboard for PgUp and PgDn,
+  /// so the field has to ask for it once it is on screen.
+  final FocusNode findFocus = FocusNode();
 
   void startSearch() {
     searching = true;
     notifyListeners();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (searching) findFocus.requestFocus();
+    });
   }
 
   void closeSearch() {
@@ -61,6 +97,7 @@ class ViewerControls extends ChangeNotifier {
   void dispose() {
     searcher?.dispose();
     query.dispose();
+    findFocus.dispose();
     page.dispose();
     super.dispose();
   }
@@ -114,8 +151,8 @@ class _ViewerHostState extends State<ViewerHost> {
       );
 }
 
-/// Zoom, the whole page and find, as quiet icons for the title row. While
-/// finding, the field takes their place.
+/// Zoom, the whole page and find, as quiet icons for the title row. Find opens
+/// its own bar below, so these stay where they are.
 class ViewerActions extends StatelessWidget {
   const ViewerActions({super.key, required this.controls});
 
@@ -123,56 +160,11 @@ class ViewerActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.surfaces;
     final l = L.of(context);
     return ListenableBuilder(
       listenable: controls,
       builder: (context, _) {
         final c = controls;
-        if (c.searching) {
-          final shown = c.searcher?.matches.length ?? 0;
-          final at = (c.searcher?.currentIndex ?? -1) + 1;
-          // Takes the room the title can spare, at the right.
-          return Expanded(
-              flex: 2,
-              child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: TextField(
-                          controller: c.query,
-                          autofocus: true,
-                          style: OnoteType.small,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: l.barFindOnPage,
-                            border: InputBorder.none,
-                          ),
-                          onChanged: (v) => c.searcher?.startTextSearch(v),
-                          onSubmitted: (_) => c.searcher?.goToNextMatch(),
-                        ),
-                      ),
-                    ),
-                    if (c.query.text.isNotEmpty)
-                      Text('$at/$shown',
-                          style: OnoteType.caption
-                              .copyWith(color: s.textSecondary)),
-                    IconTap(
-                        icon: Icons.keyboard_arrow_up,
-                        label: l.viewerPrevious,
-                        onPressed: () => c.searcher?.goToPrevMatch()),
-                    IconTap(
-                        icon: Icons.keyboard_arrow_down,
-                        label: l.commonNext,
-                        onPressed: () => c.searcher?.goToNextMatch()),
-                    IconTap(
-                        icon: Icons.close,
-                        label: l.commonClose,
-                        onPressed: c.closeSearch),
-                  ])));
-        }
         return Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.end,
@@ -180,11 +172,11 @@ class ViewerActions extends StatelessWidget {
               IconTap(
                   icon: Icons.remove,
                   label: l.viewerZoomOut,
-                  onPressed: () => c.controller.zoomDown()),
+                  onPressed: () => c.zoomBy(1 / 1.25)),
               IconTap(
                   icon: Icons.add,
                   label: l.viewerZoomIn,
-                  onPressed: () => c.controller.zoomUp()),
+                  onPressed: () => c.zoomBy(1.25)),
               IconTap(
                   icon: Icons.fit_screen_outlined,
                   label: l.windowWholePage,
@@ -192,9 +184,70 @@ class ViewerActions extends StatelessWidget {
               IconTap(
                   icon: Icons.search,
                   label: l.barFindOnPage,
-                  onPressed: c.startSearch),
+                  onPressed: c.searching ? c.closeSearch : c.startSearch),
             ]);
       },
+    );
+  }
+}
+
+/// The find bar: the whole width, just under the toolbar, with the count and
+/// the arrows between matches (Enter goes to the next).
+class _FindBar extends StatelessWidget {
+  const _FindBar({required this.controls});
+
+  final ViewerControls controls;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final l = L.of(context);
+    final c = controls;
+    final shown = c.searcher?.matches.length ?? 0;
+    final at = (c.searcher?.currentIndex ?? -1) + 1;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border(bottom: BorderSide(color: s.border)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: OnoteSpace.x4, vertical: OnoteSpace.x1),
+        child: Row(children: [
+          Icon(Icons.search, size: OnoteIcon.sm, color: s.textSecondary),
+          const SizedBox(width: OnoteSpace.x2),
+          Expanded(
+            child: TextField(
+              key: const ValueKey('viewer-find'),
+              controller: c.query,
+              focusNode: c.findFocus,
+              style: OnoteType.small,
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: l.barFindOnPage,
+                border: InputBorder.none,
+              ),
+              onChanged: (v) => c.searcher?.startTextSearch(v),
+              onSubmitted: (_) => c.searcher?.goToNextMatch(),
+            ),
+          ),
+          if (c.query.text.isNotEmpty)
+            Text('$at/$shown',
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
+          IconTap(
+              icon: Icons.keyboard_arrow_up,
+              label: l.viewerPrevious,
+              onPressed: () => c.searcher?.goToPrevMatch()),
+          IconTap(
+              icon: Icons.keyboard_arrow_down,
+              label: l.commonNext,
+              onPressed: () => c.searcher?.goToNextMatch()),
+          IconTap(
+              icon: Icons.close,
+              label: l.commonClose,
+              onPressed: c.closeSearch),
+        ]),
+      ),
     );
   }
 }
@@ -203,18 +256,57 @@ class ViewerActions extends StatelessWidget {
 /// because the pages in here are drawn by pdfium from the stored PDF, not from
 /// the raster the canvas shows. The same pane fills the floating window and the
 /// docked panel, so reading feels the same in either.
-class PdfViewerPane extends StatelessWidget {
+class PdfViewerPane extends StatefulWidget {
   const PdfViewerPane({super.key, required this.controls});
 
+  /// Off, the viewer's own pinch handling is back (what it was before the
+  /// Windows touchpad fix), for a test that shows the fix is the cause.
+  @visibleForTesting
+  static bool readsPinch = true;
+
   final ViewerControls controls;
+
+  @override
+  State<PdfViewerPane> createState() => _PdfViewerPaneState();
+}
+
+class _PdfViewerPaneState extends State<PdfViewerPane> {
+  /// This pane's own controller (see [ViewerControls.controller]).
+  final PdfViewerController _controller = PdfViewerController();
+
+  ViewerControls get controls => widget.controls;
 
   /// Below this the strip would take too much of the page.
   static const _stripFrom = 420.0;
   static const _stripWidth = 92.0;
 
   @override
+  void initState() {
+    super.initState();
+    controls.useController(_controller);
+  }
+
+  @override
+  void dispose() {
+    // A newer pane may already have taken over; only let go of what is ours.
+    if (identical(controls.controller, _controller)) {
+      controls.searcher?.dispose();
+      controls.searcher = null;
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return _panes();
+    return Column(children: [
+      ListenableBuilder(
+        listenable: controls,
+        builder: (context, _) => controls.searching
+            ? _FindBar(controls: controls)
+            : const SizedBox.shrink(),
+      ),
+      Expanded(child: _panes()),
+    ]);
   }
 
   Widget _panes() {
@@ -227,7 +319,7 @@ class PdfViewerPane extends StatelessWidget {
             child: _PageStrip(
                 documentRef: controls.ref,
                 current: controls.page,
-                controller: controls.controller),
+                controller: _controller),
           ),
         Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
       ]);
@@ -237,11 +329,93 @@ class PdfViewerPane extends StatelessWidget {
   /// [wide]: a short, wide space (the bottom dock), where fitting the width
   /// would show a sliver of a page, so the whole page is fitted instead.
   Widget _reader({required bool wide}) {
+    // A touchpad pinch is read here, not by the viewer. On Windows the pinch
+    // arrives with a shift that already stands for zooming about the cursor,
+    // and the viewer zooms about the cursor as well, so the page slid away
+    // towards the bottom right as it grew. The viewer drops pinches when its
+    // own scaling is off, and two-finger scrolling still moves it. A touch
+    // screen's pinch is read here too, so it keeps working.
+    if (!PdfViewerPane.readsPinch) return _viewer(wide: wide);
+    return Listener(
+      // Fingers on a touch screen pinch about the point between them.
+      onPointerDown: (e) {
+        if (e.kind != PointerDeviceKind.touch) return;
+        _touch.down(e.pointer, e.localPosition);
+        if (_touch.active) {
+          _touchFrom = controls.controller.isReady
+              ? controls.controller.currentZoom
+              : null;
+          _touchFocal = _touch.focal;
+        }
+      },
+      onPointerMove: (e) {
+        if (e.kind != PointerDeviceKind.touch) return;
+        _touch.move(e.pointer, e.localPosition);
+        final c = controls.controller;
+        final from = _touchFrom;
+        final before = _touchFocal;
+        if (!_touch.active || from == null || before == null || !c.isReady) {
+          return;
+        }
+        final focal = _touch.focal;
+        _touchFocal = focal;
+        // Fingers that have not changed their distance are an ordinary
+        // two-finger drag, which the viewer already follows.
+        if ((_touch.scale - 1).abs() < 1e-9) return;
+        // Zoom about where the fingers were, then carry the page along by how
+        // far the middle between them moved, so both fingers dragging
+        // together drag the page.
+        c
+            .zoomOnLocalPosition(
+          localPosition: before,
+          newZoom: (from * _touch.scale).clamp(c.minScale, 8.0),
+          duration: Duration.zero,
+        )
+            .then((_) {
+          if (focal == before) return;
+          c.goTo(
+              Matrix4.translationValues(
+                      focal.dx - before.dx, focal.dy - before.dy, 0) *
+                  c.value,
+              duration: Duration.zero);
+        });
+      },
+      onPointerUp: (e) => _touch.up(e.pointer),
+      onPointerCancel: (e) => _touch.up(e.pointer),
+      onPointerPanZoomStart: (_) {
+        _pinchFrom = controls.controller.isReady
+            ? controls.controller.currentZoom
+            : null;
+        _pinch.start();
+      },
+      onPointerPanZoomUpdate: (e) {
+        final c = controls.controller;
+        final from = _pinchFrom;
+        if (from == null || !c.isReady) return;
+        if (_pinch.read(e).by == null) return;
+        c.zoomOnLocalPosition(
+          localPosition: e.localPosition,
+          newZoom: (from * e.scale).clamp(c.minScale, 8.0),
+          duration: Duration.zero,
+        );
+      },
+      child: _viewer(wide: wide),
+    );
+  }
+
+  final TrackpadPinch _pinch = TrackpadPinch();
+  double? _pinchFrom;
+  final TouchPinch _touch = TouchPinch();
+  double? _touchFrom;
+  Offset? _touchFocal;
+
+  Widget _viewer({required bool wide}) {
     return PdfViewer(
       controls.ref,
-      controller: controls.controller,
+      controller: _controller,
       initialPageNumber: controls.session.page + 1,
       params: PdfViewerParams(
+        scaleEnabled: !PdfViewerPane.readsPinch,
         onViewerReady: (document, controller) {
           controls.attach(controller);
         },
@@ -279,7 +453,7 @@ class PdfViewerPane extends StatelessWidget {
         // amounts".
         viewerOverlayBuilder: (context, size, handleLinkTap) => [
           PdfViewerScrollThumb(
-            controller: controls.controller,
+            controller: _controller,
             orientation: ScrollbarOrientation.right,
             thumbSize: const Size(28, 40),
             thumbBuilder: (context, thumbSize, pageNumber, controller) =>

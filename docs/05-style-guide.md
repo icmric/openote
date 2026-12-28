@@ -492,12 +492,12 @@ These standardise what every menu, button, and click does, so the UI stays consi
 
 One rule for every tab: **a control shows its name, shows its value, or is a glyph every text editor uses.**
 
-- **Named commands** (Graph, Pen, Blank, every Insert command) are `CommandButton`: the icon on top and its name under it, 11px, at least 54px wide and 52px tall, `radius-md`+1 (7px), ink foreground. On, it takes the selection tint and the accent; a command that opens a menu has a small ▾ beside its icon, and a click opens the menu (its first entry is the command itself when it has one). **The name is centred under the icon, not under icon and ▾** (owner, 1 December): it is moved by half the ▾'s width when painted, so no button grows. Names are one word where one will do (*Snap*, not *Snap to grid*; the tooltip says it in full).
+- **Named commands** (Graph, Pen, Blank, every Insert command) are `CommandButton`: the icon (24px, `OnoteIcon.command`; 20px with the names off) on top and its name under it, 11px, at least 54px wide and 52px tall, `radius-md`+1 (7px), ink foreground. On, it takes the selection tint and the accent; a command that opens a menu has a small ▾ beside its icon, and a click opens the menu (its first entry is the command itself when it has one). **The name is centred under the icon, not under icon and ▾** (owner, 1 December): it is moved by half the ▾'s width when painted, so no button grows. Names are one word where one will do (*Snap*, not *Snap to grid*; the tooltip says it in full).
 - **Icons are one line weight**: Material outlined icons use 2 units in 24; a symbol drawn to sit beside them (`ui/line_icons.dart`) uses 2.4, as a lone symbol has less ink than an icon with a frame. **Where the board draws an icon Material does not have, the app draws the board's** (Snap, Subjects), so the two never disagree. The Equation tab's family symbols (±, ≤, ∫, α, ∈, f(x)) are drawn as line icons at that weight (`mathFamilyGlyph`), not set in the maths font, whose ±, ≤, ∫ and ∈ are hairlines and have no bold.
 - **Value controls** (Style, Font, Size) are fields: a 30px box with a 1px border showing the current value and a ▾. They need no name; the tooltip carries it.
 - **Two or more glyphs that are seldom pressed share one** *(owner, 24 December)*: the button does what its picture shows and the arrow beside it opens the rest. Underline also holds strikethrough, subscript and superscript. Bullets also holds numbers and checklist, and shows the one used last. Link is on Home.
 - **Pen size** *(issue #56)* is one control in the row: a minus, the dot the pen will put down, the size as a field that can be typed into with a ▾ for the presets, and a plus. Steps are half a pixel, typing is snapped to the same and kept in range. Nothing opens a second window. Its name, Size, sits under it on the named row.
-- **Glyph controls** (bold, italic, lists, the colour buttons, Tag, zoom) are 30px square with an 18px icon on the 44px row, and 36px with a 22px icon on the 60px row, so a tab of glyphs fills the height the names give it rather than sitting in dead space (owner, 1 December). Their name is a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker. Tag has a ▾ and shows the caret line's tag in its own colour. Home has no names: Tag had the only one, and it stood out.
+- **Glyph controls** (bold, italic, lists, the colour buttons, Tag, zoom) are 30px square with a 20px icon on the 44px row, and 36px with a 26px icon on the 60px row, so a tab of glyphs fills the height the names give it rather than sitting in dead space (owner, 1 December). Their name is a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker. Tag has a ▾ and shows the caret line's tag in its own colour. Home has no names: Tag had the only one, and it stood out.
 - Small controls sit in the middle of the row. Groups are divided by the bar's hairline.
 - **Narrowing.** The row is 60px while every tab fits with its names. When any tab would not, the names go on **every** tab at once and the row is 44px, so switching tabs or opening an equation never changes the row's height. Only then does anything fold into **More**: from the end of the row, except where a tab says otherwise (Home folds the font field first and keeps bold, italic and underline to the last). Hints that only explain fold away first. The Equation tab is the one exception to the order: its families fold into its own More before the names go, because its row is by far the widest and would otherwise take the names off every tab at an ordinary window.
 - **The Equation tab** appears after Page, divided from it, only while an equation is open, in the accent with the selection tint behind it. It opens by itself when an equation is entered, and not again until the next one, so clicking Home sticks. Leaving the equation removes it and the row returns to the tab that was chosen.
@@ -756,7 +756,7 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   (bottom). When there is no room for what is open (a panel needs about 150 px down a side or 260 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
   overflows when it is short. A panel opens where it was last put, the right at
   first. The whole top bar is the handle, apart from the buttons on it: drag it
-  toward an edge, or click the icon for Left, Right and Bottom; a slot of the right size opens exactly where it will land (before, between or
+  toward an edge, or click the icon for Left, Right and Bottom (the panel's name follows the pointer while it is dragged, and an edge counts as reached within about 14% of the width, or 22% of the height for the bottom, so it need not be touched); a slot of the right size opens exactly where it will land (before, between or
   after the panels there, or on an empty edge) and the panels already there
   slide over and shrink to make room, gliding back if the drag leaves; it docks
   into that slot on release. A group slides out of its edge and back in
@@ -766,8 +766,10 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   tags, links and outline are still one slot.
 - **The viewer** is a panel that can also float: a window over the page,
   dragged by its title bar and resized from any edge or corner. Its title row
-  holds the buttons (zoom, whole page, find), so the title and the tools take
-  one row, docked or floating. Dragged near the
+  holds the buttons (zoom out and in about the middle of the view, whole page,
+  find), so the title and the tools take one row, docked or floating. Find
+  opens its own full-width bar just under the row, with the count and the
+  arrows, and the keyboard goes straight into it. Dragged near the
   right, left or bottom edge it lights that edge and docks as a panel; a docked
   viewer dragged out by its top bar becomes a window under the pointer at
   once, as in Windows 11. Moving or resizing it moves one finished layer and
@@ -1644,6 +1646,10 @@ mouse as it was, where a pen changes what the mouse does.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
   leaves pinned shapes where they are. One undo takes it all back. Pressed
   again on a diagram that is tidy, it turns it on its side.
+- **Tidy keeps clear of what can be seen on the page** (owner, 28 December): words,
+  pictures and strokes, with 16 px round them. The empty part of a box does not
+  count. All of the diagram moves together. Where there is no room near by it
+  covers a little rather than going far away, so a full page is not a mess.
 - **A critical path is worked out**, from the times on its arrows, and is
   *coral* with thicker arrows. A colour somebody picks stays.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
@@ -1667,6 +1673,11 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
   the key across adds one more beside this one, and the key back goes back. In
   the words it goes word by word first (on a Mac ⌘ only moves the cursor there).
   Out of an arrow it does nothing.
+- **Two arrow keys at once** go between them. With Ctrl held the new shape is at
+  45 degrees on a straight arrow. The first key adds at once and the second,
+  within 120 ms and with the first still down, moves what it added. So nothing
+  waits, and one key after another is still two shapes. Not in a diagram where
+  the place means something.
 - **Shift with an arrow key**: left and right change the shape, or an arrow's
   line and ends, or a chart's kind. Up and down change the colour.
 - **Two strips come out** where the bar is and beside the shape: five choices,
@@ -1742,6 +1753,10 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
+- **At a split an arrow key goes the way the arrow does** (owner, 28 December).
+  Where several go that way it lights the straightest one and its button. The
+  arrow keys across them go from one to the next, and the same key again, or
+  Enter, goes. With nothing that way, left and up go back.
 - **Where it is now cannot be missed**: a 3 px frame in the shape's own colour
   with a halo, and its fill deeper (owner, 26 December). The colour is made darker or
   lighter until it is 3.2 to 1 against the page. A shape that is only black,

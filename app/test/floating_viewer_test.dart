@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -178,6 +179,73 @@ void main() {
     await t.pumpAndSettle();
     expect(app.viewerFloating, isTrue);
     expect(find.byType(PdfViewerPane), findsOneWidget);
+    await done(t);
+  });
+
+  testWidgets('a viewer that moves gets a controller of its own pane',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final c = app.viewer!.controls as ViewerControls;
+    final floating = c.controller;
+    // The old pane's disposal must not undo the new pane: two panes sharing
+    // one controller left the zoom buttons dead after a move.
+    app.movePanel(SidePanelKind.viewer, DockEdge.right);
+    await t.pumpAndSettle();
+    expect(identical(c.controller, floating), isFalse);
+    final docked = c.controller;
+    app.floatViewer(const Rect.fromLTWH(100, 100, 500, 400));
+    await t.pumpAndSettle();
+    expect(identical(c.controller, docked), isFalse);
+    await done(t);
+  });
+
+  testWidgets('find opens its own bar under the toolbar and takes the keyboard',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final c = app.viewer!.controls as ViewerControls;
+    final field = find.byKey(const ValueKey('viewer-find'));
+    expect(field, findsNothing);
+    c.startSearch();
+    await t.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, c.findFocus,
+        reason: 'typing goes straight into the field');
+    expect(t.getTopLeft(field).dy, greaterThan(t.getBottomLeft(title).dy),
+        reason: 'the bar sits below the title row');
+    c.closeSearch();
+    await t.pumpAndSettle();
+    expect(field, findsNothing);
+    await done(t);
+  });
+
+  testWidgets('two fingers and a touchpad pinch over the pages are read',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final at = t.getCenter(find.byType(PdfViewerPane));
+    final a = await t.startGesture(at - const Offset(40, 0),
+        kind: PointerDeviceKind.touch);
+    final b = await t.startGesture(at + const Offset(40, 0),
+        kind: PointerDeviceKind.touch);
+    await a.moveBy(const Offset(-60, 0));
+    await b.moveBy(const Offset(60, 0));
+    await a.up();
+    await b.up();
+    final pad = TestPointer(9, PointerDeviceKind.trackpad);
+    await t.sendEventToBinding(pad.panZoomStart(at));
+    await t.sendEventToBinding(
+        pad.panZoomUpdate(at, scale: 1.4, pan: const Offset(20, 10)));
+    await t.sendEventToBinding(pad.panZoomEnd());
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
     await done(t);
   });
 

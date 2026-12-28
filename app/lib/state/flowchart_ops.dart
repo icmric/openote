@@ -563,6 +563,38 @@ extension FlowchartOps on AppState {
     return addFlowShape(parent, out, beside: from, along: side);
   }
 
+  /// Put [made], just added out of [from], down a slant instead: [way] is 1 or
+  /// -1 across and down. A straight arrow at 45 degrees joins the two. No step
+  /// of undo of its own, as it is the end of adding it.
+  bool slantFlow(Block from, Block made, Offset way) {
+    final arrow = blocks
+        .where((c) => c.type == BlockType.connector && flowTo(c).id == made.id)
+        .firstOrNull;
+    if (arrow == null || isPlaced(from) || made.id == from.id) return false;
+    final a = blockRect(from), b = blockRect(made);
+    final out = math.max((a.width + b.width) / 2,
+        (a.height + b.height) / 2 + kFlowGap);
+    final to = _firstFree(b.size, [
+      for (final by in const [1.0, 1.5, 2.0, 2.5, 3.0]) a.center + way * (out * by)
+    ], except: made.id);
+    made
+      ..x = to.left
+      ..y = to.top;
+    updateBlock(made);
+    FlowEnd end(Block s, Rect r, Offset towards) => FlowEnd(
+        id: s.id, at: Offset.zero, on: flowOutlineOn(FlowLook.of(s).outline(r), r, towards - r.center));
+    arrow.content = {
+      ...arrow.content,
+      'from': end(from, a, to.center).toJson(),
+      'to': end(made, to, a.center).toJson(),
+      'route': FlowRoute.straight.name,
+    }
+      ..remove('bends')
+      ..remove('label');
+    updateBlock(framedArrow(arrow, flow.pathOf(arrow)));
+    return true;
+  }
+
   /// Take away a shape nothing was written in, and go back to the one it came
   /// from. Not one that other shapes hang on: that takes Delete.
   void takeBackFlow(Block b) {
@@ -648,6 +680,27 @@ extension FlowchartOps on AppState {
                 !b.locked)
               shape(b)
         ], wide: true);
+  }
+
+  /// As [flowStop], down a slant: only what is close to 45 degrees that way.
+  Block? flowSlantStop(Block at, Offset way) {
+    bool slants(Offset v) => v != Offset.zero && (v.dx * way.dx + v.dy * way.dy) / v.distance > 1.3;
+    if (at.type == BlockType.connector) {
+      final middle = flow.pathOf(at).middle;
+      for (final id in [flowFrom(at).id, flowTo(at).id]) {
+        final b = blockById(id ?? '');
+        if (b != null && slants(blockRect(b).center - middle)) return b;
+      }
+      return null;
+    }
+    for (final c in blocks) {
+      if (c.type != BlockType.connector || !flowTouches(c, at.id)) continue;
+      final path = flow.pathOf(c);
+      if (slants(-(flowFrom(c).id == at.id ? path.startDirection : path.endDirection))) {
+        return c;
+      }
+    }
+    return null;
   }
 
   /// Start joining [from] to a shape already there ([flowJoin]), with the
@@ -742,7 +795,10 @@ extension FlowchartOps on AppState {
       if (says.isNotEmpty) 'auto': says,
       if (from.content['whole'] case final w?) 'whole': w,
       if (like['radius'] case final r?) 'radius': r,
-      if (like['route'] case final r?) 'route': r,
+      // Not from one that is straight because it slants.
+      if (like['route'] case final r?
+          when r != FlowRoute.straight.name || flowFrom(near!).on == null)
+        'route': r,
     });
     c.content = {...c.content, ..._endsLike(near, c)};
     return addBlock(framedArrow(c, flow.pathOf(c)),
@@ -887,12 +943,13 @@ extension FlowchartOps on AppState {
 
   /// Room for something as big as [size] at the first of [centres] that is on
   /// nothing else.
-  Rect _firstFree(Size size, List<Offset> centres) {
+  Rect _firstFree(Size size, List<Offset> centres, {String? except}) {
     final taken = [
       for (final b in blocks)
         if (b.type != BlockType.connector &&
             b.type != BlockType.ink &&
             !b.locked &&
+            b.id != except &&
             !isFrame(b))
           blockRect(b)
     ];

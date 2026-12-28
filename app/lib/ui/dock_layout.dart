@@ -85,16 +85,17 @@ class DockLayout<T extends Object> {
   }
 }
 
-/// How close to an edge a drag must be before the snap zone lights up.
-const double kDockSnapReach = 56;
-
 /// The edge a window dragged to [pointer] would snap to, or null when it is
 /// out in the middle and stays floating. The bottom wins in the bottom corners
 /// because a bottom dock spans the full width.
 DockEdge? dockEdgeAt(Offset pointer, Size area) {
-  if (pointer.dy >= area.height - kDockSnapReach) return DockEdge.bottom;
-  if (pointer.dx >= area.width - kDockSnapReach) return DockEdge.right;
-  if (pointer.dx <= kDockSnapReach) return DockEdge.left;
+  // A share of the area, within limits, so it is easy to reach on a big
+  // screen and still leaves a middle on a small one.
+  final across = (area.width * .14).clamp(96.0, 220.0);
+  final down = (area.height * .22).clamp(96.0, 200.0);
+  if (pointer.dy >= area.height - down) return DockEdge.bottom;
+  if (pointer.dx >= area.width - across) return DockEdge.right;
+  if (pointer.dx <= across) return DockEdge.left;
   return null;
 }
 

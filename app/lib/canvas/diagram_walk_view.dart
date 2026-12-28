@@ -24,6 +24,7 @@ import '../model/diagram_walk.dart';
 import '../model/flow_code.dart';
 import '../model/flow_look.dart';
 import '../model/flow_python.dart';
+import '../model/flowchart.dart' show FlowSide;
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
@@ -50,6 +51,22 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
   final _typed = TextEditingController();
   final _typing = FocusNode(debugLabel: 'walk-answer');
   bool _showCode = false;
+
+  /// The ways an arrow key could have meant, where that was more than one, and
+  /// the key. One of them has the focus, and its arrow is lit on the page.
+  ({FlowSide key, List<String> ways})? _between;
+  final Map<String, FocusNode> _buttons = {};
+
+  FocusNode _buttonOf(WayOn way) => _buttons.putIfAbsent(
+      way.arrow.id,
+      () => FocusNode(debugLabel: 'way on')
+        ..addListener(() {
+          if (mounted) setState(() {});
+        }));
+
+  /// The way on whose button the keyboard is at.
+  WayOn? _aimed(List<WayOn> ways) =>
+      ways.where((w) => _buttons[w.arrow.id]?.hasFocus ?? false).firstOrNull;
 
   /// It went on for as long as it may without getting to an end.
   DiagramWalk? _stillGoing;
@@ -96,11 +113,15 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     _focus.dispose();
     _typed.dispose();
     _typing.dispose();
+    for (final f in _buttons.values) {
+      f.dispose();
+    }
     super.dispose();
   }
 
   /// A new step: the keys go to the card, and the shape comes into view.
   void _moved() {
+    _between = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final walk = app.diagramWalk.value;
       if (!mounted || walk == null) return;
@@ -175,6 +196,12 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       for (final (arrow, shape) in walk.steps)
         if (arrow != null) arrow: app.blockById(shape)!
     };
+    if (_aimed(waysOn(app.blocks, walk.at)) case final way?) {
+      to[way.arrow.id] = way.to;
+      been.addPath(
+          FlowLook.of(way.to).outline(app.blockRect(way.to).inflate(1)),
+          Offset.zero);
+    }
     final went = [for (final id in to.keys) app.blockById(id)!];
     // The words on an arrow gone along are part of the way, and its line stops
     // for them.
@@ -237,26 +264,94 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
   KeyEventResult _onKey(KeyEvent e, DiagramWalk walk, List<WayOn> ways) {
     if (e is! KeyDownEvent || _typing.hasFocus) return KeyEventResult.ignored;
     final k = e.logicalKey;
-    final one = ways.length == 1;
-    if (one &&
-        (k == LogicalKeyboardKey.arrowRight ||
-            k == LogicalKeyboardKey.arrowDown ||
-            // On a button of the card, these press that button.
-            _focus.hasPrimaryFocus &&
-                (k == LogicalKeyboardKey.enter ||
-                    k == LogicalKeyboardKey.space))) {
+    final key = switch (k) {
+      LogicalKeyboardKey.arrowLeft => FlowSide.left,
+      LogicalKeyboardKey.arrowRight => FlowSide.right,
+      LogicalKeyboardKey.arrowUp => FlowSide.top,
+      LogicalKeyboardKey.arrowDown => FlowSide.bottom,
+      _ => null,
+    };
+    if (key != null) {
+      if (ways.length < 2 || !_choose(key, walk, ways)) {
+        // Nothing that way: on is right or down, and back is the other two.
+        final on = key == FlowSide.right || key == FlowSide.bottom;
+        if (on && ways.length == 1) {
+          _go(ways.single);
+        } else if (!on && walk.back != null) {
+          app.diagramWalk.value = walk.back;
+        }
+      }
+    } else if (ways.length == 1 &&
+        // On a button of the card, these press that button.
+        _focus.hasPrimaryFocus &&
+        (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.space)) {
       _go(ways.single);
-    } else if (walk.back != null &&
-        (k == LogicalKeyboardKey.backspace ||
-            ways.length < 2 &&
-                (k == LogicalKeyboardKey.arrowLeft ||
-                    k == LogicalKeyboardKey.arrowUp))) {
+    } else if (walk.back != null && k == LogicalKeyboardKey.backspace) {
       app.diagramWalk.value = walk.back;
     } else {
-      // At a choice the arrow keys go from button to button, as in any window.
       return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
+  }
+
+  /// Go the way [key] points. Where several do, the first press picks the
+  /// straightest: across them the arrow keys go from one to the next, and the
+  /// same key again, or Enter, goes. False with nothing that way.
+  bool _choose(FlowSide key, DiagramWalk walk, List<WayOn> ways) {
+    final aimed = _aimed(ways), between = _between;
+    if (aimed != null && between != null && between.ways.contains(aimed.arrow.id)) {
+      if (key == between.key) {
+        _go(aimed);
+        return true;
+      }
+      if (key != between.key.opposite) {
+        // In the order they lie in, and one on top of another in its turn.
+        double along(WayOn w) {
+          final c = app.blockRect(w.to).center;
+          return c.dx * key.out.dx.abs() + c.dy * key.out.dy.abs();
+        }
+
+        final row = [
+          for (final w in ways) if (between.ways.contains(w.arrow.id)) w
+        ];
+        final order = [...row.indexed]..sort((a, b) {
+            final d = along(a.$2).compareTo(along(b.$2));
+            return d != 0 ? d : a.$1 - b.$1;
+          });
+        final by = key.out.dx + key.out.dy > 0 ? 1 : -1;
+        final i = order.indexWhere((w) => w.$2.arrow.id == aimed.arrow.id) + by;
+        if (i >= 0 && i < order.length) {
+          _buttonOf(order[i].$2).requestFocus();
+          return true;
+        }
+      }
+    }
+    final at = app.blockById(walk.at);
+    if (at == null) return true;
+    final some = waysToward(
+        key,
+        [
+          for (final w in ways)
+            if (aimed == null ||
+                between == null ||
+                !between.ways.contains(w.arrow.id) ||
+                key == between.key.opposite)
+              w
+        ],
+        app.blockRect(at),
+        app.flow,
+        app.blockRect,
+        walk.at);
+    if (some.isEmpty) {
+      return aimed != null && between != null && key != between.key.opposite;
+    }
+    if (some.length == 1) {
+      _go(some.single);
+      return true;
+    }
+    _between = (key: key, ways: [for (final w in some) w.arrow.id]);
+    _buttonOf(some.first).requestFocus();
+    return true;
   }
 
   /// What a way on is called: the words on its arrow, or else where it goes.
@@ -405,6 +500,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                       children: [
                         for (final w in ways)
                           OutlinedButton(
+                            focusNode: _buttonOf(w),
                             onPressed: () => _go(w),
                             child: Text(_nameOf(l, w),
                                 maxLines: 2, overflow: TextOverflow.ellipsis),

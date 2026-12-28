@@ -877,6 +877,10 @@ class _BlockViewState extends State<BlockView> {
           viewportRightPage: widget.controller
               .screenToPage(Offset(widget.controller.viewport.width, 0))
               .dx,
+          // Clear of the page's scroll bar, which is 12 screen pixels wide
+          // whatever the zoom: so the room is counted in screen pixels, and a
+          // panel beside the page never leaves a box under the bar.
+          buffer: 40 / widget.controller.scale,
         );
         if (cap != null && displayW > cap) {
           displayW = cap;
