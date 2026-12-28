@@ -163,6 +163,10 @@ abstract final class OnoteIcon {
   /// Whatever a finger presses: the phone's bars, the row of commands on touch.
   static const touch = 22.0;
 
+  /// A named command's icon on the command row's 60px (names) row: the icon
+  /// grows into the height the name leaves it.
+  static const command = 24.0;
+
   /// Empty-state art — the one icon on a surface with nothing else on it.
   /// The app had 32, 34 and 44 doing this job in three places.
   static const xl = 32.0;

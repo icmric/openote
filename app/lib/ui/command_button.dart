@@ -53,7 +53,7 @@ const double kCommandIconWidthNamed = 38;
 double commandIconSide(BuildContext context) =>
     RibbonNames.of(context) ? 36 : 30;
 double commandIconGlyph(BuildContext context) =>
-    RibbonNames.of(context) ? 22 : 18;
+    RibbonNames.of(context) ? 26 : 20;
 
 /// The selection tint behind a command that is on.
 Color commandOnFill(BuildContext context) =>
@@ -65,7 +65,7 @@ Color commandOnFill(BuildContext context) =>
 double commandButtonWidth(BuildContext context, String label,
     {bool dropdown = false, bool? names}) {
   final shown = names ?? RibbonNames.of(context);
-  final iconRow = 20.0 + (dropdown ? 13 : 0);
+  final iconRow = (shown ? OnoteIcon.command : OnoteIcon.lg) + (dropdown ? 13 : 0);
   if (!shown) return math.max(34.0, iconRow + 14) + 2;
   final tp = TextPainter(
     text: TextSpan(text: label, style: kCommandNameStyle),
@@ -131,7 +131,8 @@ class CommandButton extends StatelessWidget {
     final iconRow = Row(mainAxisSize: MainAxisSize.min, children: [
       IconTheme.merge(
         data: IconThemeData(
-            size: OnoteIcon.lg, color: enabled && iconColor != null ? iconColor : fg),
+            size: names ? OnoteIcon.command : OnoteIcon.lg,
+            color: enabled && iconColor != null ? iconColor : fg),
         child: glyph ?? Icon(icon),
       ),
       if (dropdown)
@@ -155,7 +156,7 @@ class CommandButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 iconRow,
-                const SizedBox(height: 3),
+                const SizedBox(height: 1),
                 // **Under the icon, not under icon and ▾** (owner, 1 Dec
                 // 2026: with a ▾ the name sat off to one side of its icon).
                 // Moved by half the ▾ when painted, not laid out, so no
