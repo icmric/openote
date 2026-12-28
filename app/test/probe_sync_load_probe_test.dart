@@ -30,7 +30,6 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/device_code.dart';
-import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_setup.dart';
 
 import 'support/sqlite.dart';
@@ -83,7 +82,6 @@ Future<void> _until(bool Function() ok, {int seconds = 60, String what = ''}) as
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
   final skip = _mode == null ? 'PROBE_SYNC not set' : null;
   setUpAll(() {
     if (_mode != null) initSqliteForTests();
@@ -155,6 +153,9 @@ void main() {
 
   test('the second device keeps writing', () async {
     if (_mode != 'load') return;
+    // The app's own start-up needs the binding; the test binding would answer every request with 400.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    HttpOverrides.global = null;
     final env = Platform.environment;
     SecretStore.debugBackend = _load('${env['PROBE_KEYS']}/B');
     addTearDown(() => SecretStore.debugBackend = null);
