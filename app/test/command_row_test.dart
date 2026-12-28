@@ -144,6 +144,7 @@ void main() {
     await tab(t, l.barTabInsert);
     final pic = t.getSize(find.byIcon(Icons.image_outlined).first);
     expect(pic.height, 24);
+  });
 
   testWidgets('a 1366px window keeps the names and the 60px row', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
