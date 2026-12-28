@@ -9299,6 +9299,10 @@
   "@serverErrCode": {
     "description": "Error under the code field."
   },
+  "serverTryAgain": "Try again",
+  "@serverTryAgain": {
+    "description": "Button under a server window's message that the server could not be reached: ask again."
+  },
   "serverErrOffline": "Openote couldn’t reach the server. Check the address and your connection.",
   "@serverErrOffline": {
     "description": "Error: the server could not be reached."

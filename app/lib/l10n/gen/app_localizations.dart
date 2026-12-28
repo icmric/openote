@@ -10835,6 +10835,12 @@ abstract class L {
   /// **'A join code is 7 digits. Check it and try again.'**
   String get serverErrCode;
 
+  /// Button under a server window's message that the server could not be reached: ask again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get serverTryAgain;
+
   /// Error: the server could not be reached.
   ///
   /// In en, this message translates to:

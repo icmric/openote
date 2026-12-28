@@ -1788,6 +1788,7 @@
   "serverExpired": "Seu pedido para entrar em “{name}” expirou. Peça de novo com o código.",
   "serverErrAddress": "Isso não é um endereço de servidor. Verifique-o e tente de novo.",
   "serverErrCode": "Um código tem 7 dígitos. Verifique-o e tente de novo.",
+  "serverTryAgain": "Tentar novamente",
   "serverErrOffline": "O Openote não conseguiu acessar o servidor. Verifique o endereço e sua conexão.",
   "serverErrUnknownCode": "Este servidor não conhece esse código. Confirme com quem o passou para você.",
   "serverErrClosed": "Esse código não pode ser usado agora. Peça um novo.",

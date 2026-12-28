@@ -91,8 +91,15 @@ class _ServerWindowState extends State<ServerWindow>
     }
   }
 
+  /// How long the list may take before the window says the server did not
+  /// answer.
+  static const _listWait = Duration(seconds: 20);
+
   Future<void> _load() async {
-    final l = await _read();
+    // A server that does not answer would otherwise leave the spinner turning
+    // for a full minute. Only this list is limited: it is read, never written.
+    final l = await _read().timeout(_listWait,
+        onTimeout: () => throw ServerProblem('offline'));
     if (mounted) setState(() => _list = l);
   }
 

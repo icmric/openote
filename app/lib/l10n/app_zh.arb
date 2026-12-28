@@ -1788,6 +1788,7 @@
   "serverExpired": "你加入“{name}”的申请已过期。请用代码重新申请。",
   "serverErrAddress": "这不是服务器地址。请检查后重试。",
   "serverErrCode": "加入代码是 7 位数字。请检查后重试。",
+  "serverTryAgain": "重试",
   "serverErrOffline": "Openote 无法连接服务器。请检查地址和网络连接。",
   "serverErrUnknownCode": "此服务器不认识这个代码。请向给你代码的人确认。",
   "serverErrClosed": "这个代码现在无法使用。请索取新的代码。",

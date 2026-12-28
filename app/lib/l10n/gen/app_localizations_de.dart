@@ -7164,6 +7164,9 @@ class LDe extends L {
       'Ein Beitrittscode hat 7 Ziffern. Prüfe ihn und versuche es noch einmal.';
 
   @override
+  String get serverTryAgain => 'Erneut versuchen';
+
+  @override
   String get serverErrOffline =>
       'Openote hat den Server nicht erreicht. Prüfe die Adresse und deine Verbindung.';
 

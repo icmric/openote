@@ -6786,6 +6786,9 @@ class LZh extends L {
   String get serverErrCode => '加入代码是 7 位数字。请检查后重试。';
 
   @override
+  String get serverTryAgain => '重试';
+
+  @override
   String get serverErrOffline => 'Openote 无法连接服务器。请检查地址和网络连接。';
 
   @override

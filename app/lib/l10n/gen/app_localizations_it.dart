@@ -7151,6 +7151,9 @@ class LIt extends L {
   String get serverErrCode => 'Un codice ha 7 cifre. Controllalo e riprova.';
 
   @override
+  String get serverTryAgain => 'Riprova';
+
+  @override
   String get serverErrOffline =>
       'Openote non è riuscito a raggiungere il server. Controlla l’indirizzo e la connessione.';
 

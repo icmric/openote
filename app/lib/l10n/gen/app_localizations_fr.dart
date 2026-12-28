@@ -7167,6 +7167,9 @@ class LFr extends L {
       'Un code d’accès compte 7 chiffres. Vérifiez-le et réessayez.';
 
   @override
+  String get serverTryAgain => 'Réessayer';
+
+  @override
   String get serverErrOffline =>
       'Openote n’a pas pu joindre le serveur. Vérifiez l’adresse et votre connexion.';
 

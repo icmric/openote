@@ -7138,6 +7138,9 @@ class LEs extends L {
       'Un código tiene 7 dígitos. Revísalo e inténtalo de nuevo.';
 
   @override
+  String get serverTryAgain => 'Volver a intentarlo';
+
+  @override
   String get serverErrOffline =>
       'Openote no pudo conectar con el servidor. Revisa la dirección y tu conexión.';
 

@@ -7079,6 +7079,9 @@ class LEn extends L {
       'A join code is 7 digits. Check it and try again.';
 
   @override
+  String get serverTryAgain => 'Try again';
+
+  @override
   String get serverErrOffline =>
       'Openote couldn’t reach the server. Check the address and your connection.';
 

@@ -7132,6 +7132,9 @@ class LPt extends L {
       'Um código tem 7 dígitos. Verifique-o e tente de novo.';
 
   @override
+  String get serverTryAgain => 'Tentar novamente';
+
+  @override
   String get serverErrOffline =>
       'O Openote não conseguiu acessar o servidor. Verifique o endereço e sua conexão.';
 

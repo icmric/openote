@@ -117,10 +117,18 @@ Widget rowButton(String label, VoidCallback? onPressed, {String? tip}) {
 
 /// The page's name, then its rows.
 class PageFrame extends StatelessWidget {
-  const PageFrame({super.key, required this.title, required this.children, this.error});
+  const PageFrame(
+      {super.key,
+      required this.title,
+      required this.children,
+      this.error,
+      this.onRetry});
   final String title;
   final List<Widget> children;
   final String? error;
+
+  /// Asks again; shown under [error] when there is one.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -128,6 +136,10 @@ class PageFrame extends StatelessWidget {
           Text(title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
           ...children,
           if (error case final e?) DialogError(e),
+          if (error != null && onRetry != null)
+            TextButton(
+                onPressed: onRetry,
+                child: Text(L.of(context).serverTryAgain)),
         ]),
       );
 }
@@ -409,7 +421,11 @@ class _NotebooksPageState extends State<NotebooksPage> {
           onBack: () => setState(() => _team = null),
           row: _row);
     }
-    return PageFrame(title: l.nbTitle, error: widget.error, children: [
+    return PageFrame(
+        title: l.nbTitle,
+        error: widget.error,
+        onRetry: _h.listing == null ? () => _h.reload() : null,
+        children: [
       const SizedBox(height: 8),
       Row(children: [
         Expanded(
