@@ -787,17 +787,13 @@ class ServerBridge implements NotebookBridge {
         from = h.offset;
       }
     }
-    final r = await store.readDeviceFrom(own, from, withEnds: true);
-    final out = <Op>[];
-    for (var i = 0; i < r.ops.length; i++) {
-      final op = r.ops[i];
-      if (op.seq <= seq) {
-        _hint = (offset: r.ends[i], seq: op.seq, lamport: op.lamport);
-        continue;
-      }
-      out.add(op);
-    }
-    return out;
+    // Only the ops past [seq] are kept, so a long log is never held whole.
+    final r = await store.readDeviceFrom(own, from,
+        withEnds: true,
+        keep: (op) => op.seq > seq,
+        dropped: (op, end) =>
+            _hint = (offset: end, seq: op.seq, lamport: op.lamport));
+    return r.ops;
   }
 
   /// Every picture this notebook has that the server lacks, sent before the
