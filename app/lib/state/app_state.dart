@@ -199,7 +199,7 @@ double kPanelDefaultWidth(SidePanelKind k) => switch (k) {
       SidePanelKind.viewer => 460,
       _ => 320,
     };
-const double kPanelMin = 280;
+const double kPanelMin = 220;
 const double kPanelMax = 560;
 
 /// The least width the page keeps beside a panel. Narrower than this and the
@@ -209,13 +209,13 @@ const double kPanelMinCanvas = 460;
 /// Height the window spends above and below the page area (toolbar,
 /// status bar), and the least a panel needs down a side or along the bottom.
 const double kPanelMinCanvasHeight = 180;
-const double kPanelMinStack = 150;
+const double kPanelMinStack = 110;
 const double kPanelMinAcross = 260;
 
 /// A panel sheet's height as a share of the window, where it starts and how
 /// far it can be dragged. Never so tall that the page above it goes.
 const double kPanelSheetDefault = 0.5;
-const double kPanelSheetMin = 0.25;
+const double kPanelSheetMin = 0.15;
 const double kPanelSheetMax = 0.8;
 
 /// The panels that can occupy the right-hand slot (style guide §7c).

@@ -299,6 +299,19 @@ void main() {
     await done(t);
   });
 
+  testWidgets('a docked viewer made as narrow as allowed still fits',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.movePanel(SidePanelKind.viewer, DockEdge.right);
+    app.openViewer(ViewerSession(hash: hash, title: 'A long lecture title'));
+    app.setPanelWidth(SidePanelKind.viewer, 0);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('panel-resize')), findsWidgets);
+    expect(t.takeException(), isNull);
+    await done(t);
+  });
+
   testWidgets('snaps to the bottom beside other bottom panels', (t) async {
     if (!haveSqlite) return markTestSkipped('no sqlite');
     await start(t);
