@@ -181,6 +181,48 @@ void main() {
     await done(t);
   });
 
+  testWidgets('a viewer that moves gets a controller of its own pane',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final c = app.viewer!.controls as ViewerControls;
+    final floating = c.controller;
+    // The old pane's disposal must not undo the new pane: two panes sharing
+    // one controller left the zoom buttons dead after a move.
+    app.movePanel(SidePanelKind.viewer, DockEdge.right);
+    await t.pumpAndSettle();
+    expect(identical(c.controller, floating), isFalse);
+    final docked = c.controller;
+    app.floatViewer(const Rect.fromLTWH(100, 100, 500, 400));
+    await t.pumpAndSettle();
+    expect(identical(c.controller, docked), isFalse);
+    await done(t);
+  });
+
+  testWidgets('find opens its own bar under the toolbar and takes the keyboard',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final c = app.viewer!.controls as ViewerControls;
+    final field = find.byKey(const ValueKey('viewer-find'));
+    expect(field, findsNothing);
+    c.startSearch();
+    await t.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, c.findFocus,
+        reason: 'typing goes straight into the field');
+    expect(t.getTopLeft(field).dy, greaterThan(t.getBottomLeft(title).dy),
+        reason: 'the bar sits below the title row');
+    c.closeSearch();
+    await t.pumpAndSettle();
+    expect(field, findsNothing);
+    await done(t);
+  });
+
   testWidgets('snaps to the bottom beside other bottom panels', (t) async {
     if (!haveSqlite) return markTestSkipped('no sqlite');
     await start(t);

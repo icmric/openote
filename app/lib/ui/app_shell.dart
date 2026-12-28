@@ -1345,6 +1345,11 @@ class _AppShellState extends State<AppShell> {
   ({DockEdge edge, int index})? _dropRaw;
   SidePanelKind? _dragKind;
 
+  /// The name of a docked panel following the pointer, so a drag shows. The
+  /// viewer is its own window while dragged and needs none.
+  final ValueNotifier<({Offset at, SidePanelKind kind})?> _ghost =
+      ValueNotifier<({Offset at, SidePanelKind kind})?>(null);
+
   final Map<DockEdge, GlobalKey<DockGroupState>> _groupKeys = {
     for (final e in DockEdge.values) e: GlobalKey<DockGroupState>(),
   };
@@ -1352,6 +1357,9 @@ class _AppShellState extends State<AppShell> {
   /// The pointer is at [global] while [kind] is dragged by its icon or title.
   void _dragTo(SidePanelKind kind, Offset global) {
     _dragKind = kind;
+    _ghost.value = kind == SidePanelKind.viewer
+        ? null
+        : (at: _dragAreaPoint(global), kind: kind);
     final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
     _dropRaw = e == null
         ? null
@@ -1383,6 +1391,7 @@ class _AppShellState extends State<AppShell> {
     final d = _dropRaw;
     _dropRaw = null;
     _dragKind = null;
+    _ghost.value = null;
     if (_drop != null) setState(() => _drop = null);
     if (d == null) return false;
     app.movePanel(kind, d.edge, index: d.index);
@@ -2248,6 +2257,18 @@ class _AppShellState extends State<AppShell> {
                           app: app,
                           onDrag: (p) => _dragTo(SidePanelKind.viewer, p),
                           onDrop: () => _dragEnd(SidePanelKind.viewer)),
+                      ValueListenableBuilder(
+                        valueListenable: _ghost,
+                        builder: (context, g, _) => g == null
+                            ? const SizedBox.shrink()
+                            : Positioned(
+                                left: g.at.dx + 14,
+                                top: g.at.dy + 14,
+                                child: IgnorePointer(
+                                    child: DockDragGhost(
+                                        label: g.kind.label(L.of(context)))),
+                              ),
+                      ),
                       ]),
                     ),
                     if (placed.bottom != null) placed.bottom!,
@@ -3331,4 +3352,31 @@ class _DemoNotice extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// A docked panel's name, following the pointer while it is dragged.
+class DockDragGhost extends StatelessWidget {
+  const DockDragGhost({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Material(
+      color: s.raised,
+      elevation: 4,
+      borderRadius: OnoteRadius.lgAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: OnoteSpace.x4, vertical: OnoteSpace.x2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.open_with, size: OnoteIcon.sm, color: s.textSecondary),
+          const SizedBox(width: OnoteSpace.x2),
+          Text(label,
+              style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
+        ]),
+      ),
+    );
+  }
 }

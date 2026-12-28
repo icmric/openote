@@ -756,7 +756,7 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   (bottom). When there is no room for what is open (a panel needs about 150 px down a side or 260 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
   overflows when it is short. A panel opens where it was last put, the right at
   first. The whole top bar is the handle, apart from the buttons on it: drag it
-  toward an edge, or click the icon for Left, Right and Bottom; a slot of the right size opens exactly where it will land (before, between or
+  toward an edge, or click the icon for Left, Right and Bottom (the panel's name follows the pointer while it is dragged, and an edge counts as reached within about 14% of the width, or 22% of the height for the bottom, so it need not be touched); a slot of the right size opens exactly where it will land (before, between or
   after the panels there, or on an empty edge) and the panels already there
   slide over and shrink to make room, gliding back if the drag leaves; it docks
   into that slot on release. A group slides out of its edge and back in
@@ -766,8 +766,10 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   tags, links and outline are still one slot.
 - **The viewer** is a panel that can also float: a window over the page,
   dragged by its title bar and resized from any edge or corner. Its title row
-  holds the buttons (zoom, whole page, find), so the title and the tools take
-  one row, docked or floating. Dragged near the
+  holds the buttons (zoom out and in about the middle of the view, whole page,
+  find), so the title and the tools take one row, docked or floating. Find
+  opens its own full-width bar just under the row, with the count and the
+  arrows, and the keyboard goes straight into it. Dragged near the
   right, left or bottom edge it lights that edge and docks as a panel; a docked
   viewer dragged out by its top bar becomes a window under the pointer at
   once, as in Windows 11. Moving or resizing it moves one finished layer and

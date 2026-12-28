@@ -67,6 +67,11 @@ void main() {
     expect(dockEdgeAt(const Offset(990, 300), area), DockEdge.right);
     expect(dockEdgeAt(const Offset(5, 300), area), DockEdge.left);
     expect(dockEdgeAt(const Offset(990, 590), area), DockEdge.bottom);
+    // Easy to reach: a share of the area, not a few pixels.
+    expect(dockEdgeAt(const Offset(870, 300), area), DockEdge.right);
+    expect(dockEdgeAt(const Offset(120, 300), area), DockEdge.left);
+    expect(dockEdgeAt(const Offset(500, 480), area), DockEdge.bottom);
+    expect(dockEdgeAt(const Offset(700, 300), area), isNull);
     expect(dockZone(DockEdge.right, area).right, 1000);
   });
 }
