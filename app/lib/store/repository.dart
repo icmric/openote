@@ -1239,6 +1239,43 @@ class Repository {
     return done.same;
   }
 
+  /// Copies a notebook's container [src] to [dest] and proves the copy whole, such that **nothing wrote to
+  /// [src] after the copy was taken**.
+  ///
+  /// The copy and its check wait on the disk, and anything that touched the notebook meanwhile (a save, a
+  /// scan, the folder watcher) opened a handle on [src], through [_open], and may have written to it. Such a
+  /// write lands in `src`'s `-wal`, which the byte comparison does not read, and the copy never has it: once
+  /// the registry names the copy and the original is dropped it would be gone. So a handle found open when
+  /// the copy is checked means the copy may be stale: it is folded in, closed and the copy made again (three
+  /// tries; then the move stops with nothing changed). When this returns, no handle is open, and the caller
+  /// reaches its switch with no `await` in between, so nothing can open one first.
+  ///
+  /// [fold] closes the handle and folds the `-wal` into the main file; false means it could not.
+  Future<void> _copyUntouched(String notebookId, String src, String dest,
+      {required bool Function() fold, required String failure}) async {
+    for (var attempt = 0;; attempt++) {
+      if (!fold()) throw StateError(_walNotFolded);
+      _decodedPages.remove(notebookId);
+      await File(src).copy(dest);
+      // By hash, not by length: a copy torn in the middle by a crash or a cloud client has exactly the right
+      // length and passes a length check, and this copy decides whether the original may be deleted.
+      if (!await sameBytes(src, dest)) {
+        try {
+          File(dest).deleteSync();
+        } catch (_) {/* best effort; the original is untouched either way */}
+        throw StateError(failure);
+      }
+      if (!_open.containsKey(notebookId)) return;
+      try {
+        File(dest).deleteSync();
+      } catch (_) {/* the next copy replaces it */}
+      if (attempt >= 3) {
+        throw StateError(
+            'the notebook kept changing while it was copied — nothing was moved or deleted');
+      }
+    }
+  }
+
   /// Where the last [sameBytes] ran, for a test: `main` would mean the frame.
   @visibleForTesting
   static String? debugSameBytesIsolate;
@@ -1334,25 +1371,13 @@ class Repository {
     // away, and the result passes `PRAGMA integrity_check`. `_open` only holds
     // notebooks this session actually opened, so the notebook you had not
     // looked at yet is the one that gets destroyed.
-    final open = _open.remove(notebookId);
-    final folded = checkpointAndClose(open ??
-        openOnote(ref.file, notebookId: notebookId, title: ref.title));
-    _decodedPages.remove(notebookId);
     // Not folded in (another connection is mid-read, say): the main file is
     // not the whole notebook, and copying it then deleting the original would
     // lose what the `-wal` holds. Stop with nothing moved.
-    if (!folded) throw StateError(_walNotFolded);
-
-    await src.copy(dest);
-    // By hash, not by length. See [sameBytes] — and this is the copy that
-    // matters most, because what follows it deletes the only other copy.
-    if (!await sameBytes(src.path, dest)) {
-      try {
-        File(dest).deleteSync();
-      } catch (_) {/* best effort; the original is untouched either way */}
-      throw StateError(
-          'the copy did not complete — nothing was moved or deleted');
-    }
+    await _copyUntouched(notebookId, src.path, dest,
+        fold: () => checkpointAndClose(_open.remove(notebookId) ??
+            openOnote(ref.file, notebookId: notebookId, title: ref.title)),
+        failure: 'the copy did not complete — nothing was moved or deleted');
 
     // ── Commit: the registry first, the deletion second. ─────────────────
     //
@@ -2780,21 +2805,12 @@ class Repository {
       // newer revisions of 6 more, 1 of 5 blobs and 5 of 22 `page_versions`.
       // Copying the main file without this throws all of that away and the
       // result passes `PRAGMA integrity_check`.
-      final open = _open.remove(notebookId);
-      final folded = checkpointAndClose(open ??
-          openExistingOnote(ref.file, notebookId: notebookId, title: ref.title));
-      _decodedPages.remove(notebookId);
       // See [checkpointAndClose]: copying a main file whose `-wal` is not
       // folded in loses what it held, and the original is deleted after.
-      if (!folded) throw StateError(_walNotFolded);
-
-      await file.copy(dest);
-      // By hash, not by length: a copy torn in the middle by a crash or a cloud
-      // client has exactly the right length and passes a length check, and this
-      // is the copy that decides whether the original may be deleted.
-      if (!await sameBytes(oldFile, dest)) {
-        throw StateError('the copy of the notes file did not complete');
-      }
+      await _copyUntouched(notebookId, oldFile, dest,
+          fold: () => checkpointAndClose(_open.remove(notebookId) ??
+              openExistingOnote(ref.file, notebookId: notebookId, title: ref.title)),
+          failure: 'the copy of the notes file did not complete');
 
       // Stamp it, and drop the old snapshots. Both happen on the COPY, so a
       // failure anywhere here leaves the original untouched and the registry
@@ -2940,18 +2956,12 @@ class Repository {
     _writeReclaimMarker(notebookId, 'undemote-from-cache');
     var committed = false;
     try {
-      final open = _open.remove(notebookId);
-      final folded = checkpointAndClose(open ??
-          openExistingOnote(ref.file, notebookId: notebookId, title: ref.title));
-      _decodedPages.remove(notebookId);
       // See [checkpointAndClose]: copying a main file whose `-wal` is not
       // folded in loses what it held, and the original is deleted after.
-      if (!folded) throw StateError(_walNotFolded);
-
-      await file.copy(dest);
-      if (!await sameBytes(oldFile, dest)) {
-        throw StateError('the copy of the notes file did not complete');
-      }
+      await _copyUntouched(notebookId, oldFile, dest,
+          fold: () => checkpointAndClose(_open.remove(notebookId) ??
+              openExistingOnote(ref.file, notebookId: notebookId, title: ref.title)),
+          failure: 'the copy of the notes file did not complete');
       final fresh =
           openExistingOnote(dest, notebookId: notebookId, title: ref.title);
       try {
