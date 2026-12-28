@@ -1,3 +1,4 @@
+import 'dart:async' show Timer;
 import 'dart:io' show File, FileMode, Platform, stderr;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -46,6 +47,21 @@ class StartupTrace {
   static void markNextFrame(String name) {
     if (!_on) return;
     SchedulerBinding.instance.addPostFrameCallback((_) => mark(name));
+  }
+
+  /// Writes each time the app's own thread was away for more than a fifth of a second: when it
+  /// ended and how long it lasted. Nothing is read or kept; it only checks a timer came on time.
+  static void watchStalls() {
+    if (!_on) return;
+    final t = Stopwatch()..start();
+    var last = 0;
+    Timer.periodic(const Duration(milliseconds: 25), (_) {
+      final now = t.elapsedMilliseconds;
+      final late = now - last - 25;
+      last = now;
+      // stays-english: a timing label, never shown
+      if (late > 200) mark('stall: the app was busy for $late ms');
+    });
   }
 
   /// Writes how long after a mouse button goes down, and after it comes up,

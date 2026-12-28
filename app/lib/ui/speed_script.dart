@@ -50,6 +50,13 @@ abstract final class SpeedScript {
             : showEarlierVersions(c, app, node);
       },
     };
+    // Windows named in OPENOTE_SPEED_SKIP (separated by commas) are left out, to see the rest without them.
+    final skip = (Platform.environment['OPENOTE_SPEED_SKIP'] ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet();
+    cases.removeWhere((k, _) => skip.contains(k));
     // stays-english: timing labels
     for (final round in const ['first open', 'later open']) {
       for (final e in cases.entries) {

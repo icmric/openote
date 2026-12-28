@@ -84,14 +84,26 @@ typedef ImportResult = ({
 /// The most copies of one device's log a server takes (spec 15 §2.1).
 const _maxCopies = 999;
 
+/// What the server says when it only wants a pause (not a refusal).
+bool _paced(Object? code) => code == 'rate_limited' || code == 'busy';
+
+/// Waits in a row before a push gives up: about ten minutes at the longest wait.
+const _maxWaits = 40;
+
+Future<void> _pauseFor(Duration d) => Future<void>.delayed(d);
+
 class ServerImport {
   ServerImport(
       {required this.link,
       required this.notebook,
       required this.store,
-      required this.self});
+      required this.self,
+      this.pause = _pauseFor});
 
   final ImportLink link;
+
+  /// How a wait the server asked for is spent; a test passes one that does not wait.
+  final Future<void> Function(Duration) pause;
 
   /// The server notebook's id.
   final String notebook;
@@ -145,8 +157,7 @@ class ServerImport {
         if (b.body.length > WireLimits.batchBody) {
           throw ServerProblem('too_large');
         }
-        final a = await link.push(
-            notebook,
+        final a = await _pushPaced(
             {
               't': 'push',
               'ref': ++ref,
@@ -182,6 +193,27 @@ class ServerImport {
       sent: plan.own.isEmpty ? 0 : plan.own.last.seq,
       held: held,
     );
+  }
+
+  /// One push. The server paces pushes (a few every few seconds), and a big notebook is many of them,
+  /// so a refusal that says *wait* is waited out and the same batch sent again, as live sync does.
+  /// Anything else, or too many waits in a row, ends the move as before.
+  Future<Map<String, dynamic>> _pushPaced(
+      Map<String, dynamic> header, Uint8List body) async {
+    for (var waits = 0;; waits++) {
+      int? again;
+      try {
+        final a = await link.push(notebook, header, body);
+        if (a['t'] != 'nack' || !_paced(a['error']) || waits >= _maxWaits) {
+          return a;
+        }
+        again = (a['retryAfter'] as num?)?.toInt();
+      } on ServerProblem catch (e) {
+        if (!_paced(e.code) || waits >= _maxWaits) rethrow;
+        again = e.retryAfter;
+      }
+      await pause(Duration(seconds: (again ?? 5).clamp(1, 30)));
+    }
   }
 
   /// This device's own log, and every other log by the id it goes up under,

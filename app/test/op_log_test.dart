@@ -366,6 +366,44 @@ void main() {
       expect(s.lastSeq('devA'), 1);
     });
 
+    test('lastSeq counts a line in another key order, and ignores junk and a torn end', () {
+      final s = store()..ensureInitialised(notebookId: 'nb1', title: 'Book');
+      s.append('devA', [_op('devA', 3, 3, OpKind.nodePurge, {'id': 'a3'})]);
+      final f = s.logFor('devA');
+      // Keys in another order, then junk, then a line that looks right but is not whole.
+      f.writeAsStringSync(
+          '{"dev":"devA","lc":9,"seq":8,"v":1,"ts":0,"enc":"none","op":"node.purge","d":{"id":"x"}}\n'
+          'not json at all\n'
+          '{"v":1,"dev":"devA","seq":99,"lc":9,"ts":0,"enc":"none","op":"node.purge","d":{"id":"y"}}',
+          mode: FileMode.append);
+      expect(s.lastSeq('devA'), 99, reason: 'a whole last line without its end of line still parses');
+      f.writeAsStringSync('\n{"v":1,"dev":"devA","seq":4', mode: FileMode.append);
+      expect(store().lastSeq('devA'), 99);
+    });
+
+    test('primeLastSeq learns the answer ahead; lastSeq then agrees, also after more is written',
+        () async {
+      final s = store()..ensureInitialised(notebookId: 'nb1', title: 'Book');
+      s.append('devA', [
+        for (var i = 1; i <= 5; i++)
+          _op('devA', i, i, OpKind.nodePurge, {'id': 'a$i'}),
+      ]);
+      await s.primeLastSeq('devA');
+      await s.primeLastSeq('nobody'); // no log: nothing to learn, no error
+      expect(s.lastSeq('devA'), 5);
+      expect(s.lastSeq('nobody'), 0);
+      // Written to after the learning: only the new part counts, and it is found.
+      s.append('devA', [_op('devA', 6, 6, OpKind.nodePurge, {'id': 'a6'})]);
+      expect(s.lastSeq('devA'), 6);
+      // A fresh store primed over a log it did not write, with a torn end: the torn line does not count.
+      final other = store();
+      s.logFor('devA').writeAsStringSync(
+          _op('devA', 7, 7, OpKind.nodePurge, {'id': 'a7'}).encode().substring(0, 10),
+          mode: FileMode.append);
+      await other.primeLastSeq('devA');
+      expect(other.lastSeq('devA'), 6);
+    });
+
     test('lastSeq reads only what was added, and the whole log when it changed',
         () {
       final s = store()..ensureInitialised(notebookId: 'nb1', title: 'Book');

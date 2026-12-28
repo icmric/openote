@@ -472,6 +472,11 @@ class ServerBridge implements NotebookBridge {
     final h = f.header;
     switch (f.type) {
       case 'welcome':
+        // The first read of this device's own log after a start is the slow one; it is done away from
+        // the screen, so the sync below finds the answer ready.
+        final gen = _gen;
+        await store.primeLastSeq(serverDevice);
+        if (gen != _gen || !_running) return null;
         final r = inbox.welcome(h);
         _sendEvery = _paceFrom(h);
         _welcomed = true;

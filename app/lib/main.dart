@@ -135,6 +135,7 @@ Future<void> main(List<String> args) async {
   // erase could not be reached (#47).
   if (kIsWeb) BrowserContextMenu.disableContextMenu();
   StartupTrace.watchPointers();
+  StartupTrace.watchStalls();
   StartupTrace.mark('runApp');
   // Paint a window IMMEDIATELY; open the workspace behind it. Blocking runApp
   // on Repository.open + init left the window invisible until SQLite and the
