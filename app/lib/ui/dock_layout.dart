@@ -99,6 +99,24 @@ DockEdge? dockEdgeAt(Offset pointer, Size area) {
   return null;
 }
 
+/// The same for a window with a body: the part of it that leads. Dragged
+/// right, its right edge is what meets the edge of the page, dragged left its
+/// left edge, dragged down its bottom edge, wherever it was grabbed. [heading]
+/// says which way it has been moving (-1, 0 or 1 on each axis; 0 means no
+/// lean, and the pointer is used).
+DockEdge? dockEdgeForWindow(
+    Rect window, Offset pointer, ({int x, int y}) heading, Size area) {
+  final probe = Offset(
+    heading.x > 0
+        ? window.right
+        : heading.x < 0
+            ? window.left
+            : pointer.dx,
+    heading.y > 0 ? window.bottom : pointer.dy,
+  );
+  return dockEdgeAt(probe, area);
+}
+
 /// The strip that lights up for [edge] inside [area], [share] of the way across
 /// (side) or down (bottom).
 Rect dockZone(DockEdge edge, Size area, {double share = 0.38}) =>

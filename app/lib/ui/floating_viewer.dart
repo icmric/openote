@@ -102,8 +102,6 @@ class FloatingViewer extends StatelessWidget {
       }
 
       const e = 6.0; // the grab width of an edge
-      // True while an edge is held: the pages are then stretched, not redrawn.
-      final stretch = ValueNotifier<bool>(false);
       Widget grip(
               {double? left,
               double? top,
@@ -124,10 +122,7 @@ class FloatingViewer extends StatelessWidget {
               cursor: cursor,
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
-                onPanStart: (_) => stretch.value = true,
                 onPanUpdate: (d) => by(d.delta),
-                onPanEnd: (_) => stretch.value = false,
-                onPanCancel: () => stretch.value = false,
               ),
             ),
           );
@@ -196,7 +191,8 @@ class FloatingViewer extends StatelessWidget {
                       ),
                     ),
                     Divider(height: 1, color: s.border),
-                    Expanded(child: _StretchBody(stretch: stretch, child: pane)),
+                    // The pages follow the window as it is resized, redrawn at once.
+                    Expanded(child: pane),
                   ]),
                 ),
               ),
@@ -299,56 +295,5 @@ class DockedViewer extends StatelessWidget {
         child: pane,
       ),
     );
-  }
-}
-
-/// The pages, laid out once at the size they had when a resize began and
-/// stretched to the window while it is held, then laid out sharply when it is
-/// let go. A resize move then costs one transform, not a layout of every page.
-class _StretchBody extends StatefulWidget {
-  const _StretchBody({required this.stretch, required this.child});
-
-  final ValueNotifier<bool> stretch;
-  final Widget child;
-
-  @override
-  State<_StretchBody> createState() => _StretchBodyState();
-}
-
-class _StretchBodyState extends State<_StretchBody> {
-  Size _last = Size.zero;
-  Size? _frozen;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.stretch.addListener(_changed);
-  }
-
-  @override
-  void dispose() {
-    widget.stretch.removeListener(_changed);
-    super.dispose();
-  }
-
-  void _changed() {
-    setState(() => _frozen = widget.stretch.value ? _last : null);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      // While held, the size handed down stays; otherwise it follows.
-      if (_frozen == null) _last = c.biggest;
-      final size = _frozen ?? c.biggest;
-      // One structure either way, so the pages keep their state.
-      return ClipRect(
-        child: FittedBox(
-          fit: BoxFit.fill,
-          child: SizedBox(
-              width: size.width, height: size.height, child: widget.child),
-        ),
-      );
-    });
   }
 }

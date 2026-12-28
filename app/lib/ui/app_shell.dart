@@ -1347,6 +1347,8 @@ class _AppShellState extends State<AppShell> {
   /// The same, whether or not it changes what is drawn: what a release docks.
   ({DockEdge edge, int index})? _dropRaw;
   SidePanelKind? _dragKind;
+  Offset? _lastDragAt;
+  ({int x, int y}) _heading = (x: 0, y: 0);
 
   /// The name of a docked panel following the pointer, so a drag shows. The
   /// viewer is its own window while dragged and needs none.
@@ -1360,10 +1362,32 @@ class _AppShellState extends State<AppShell> {
   /// The pointer is at [global] while [kind] is dragged by its icon or title.
   void _dragTo(SidePanelKind kind, Offset global) {
     _dragKind = kind;
+    // Which way it is going: an axis counts when it carries a fair share of
+    // the move, and the heading is kept while the pointer is still.
+    final last = _lastDragAt;
+    _lastDragAt = global;
+    if (last != null) {
+      final d = global - last;
+      final m = math.max(d.dx.abs(), d.dy.abs());
+      if (m >= 1) {
+        _heading = (
+          x: d.dx.abs() >= m * .35 ? (d.dx > 0 ? 1 : -1) : 0,
+          y: d.dy.abs() >= m * .35 ? (d.dy > 0 ? 1 : -1) : 0,
+        );
+      }
+    }
     _ghost.value = kind == SidePanelKind.viewer
         ? null
         : (at: _dragAreaPoint(global), kind: kind);
-    final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
+    final window = kind == SidePanelKind.viewer && app.viewerFloating
+        ? (app.viewerLive.value ?? app.viewerRect)
+        : null;
+    // A window docks by its leading edge, so grabbing it in the middle does
+    // not mean carrying the pointer much further than the window needs.
+    final e = window == null
+        ? dockEdgeAt(_dragAreaPoint(global), _dragArea())
+        : dockEdgeForWindow(
+            window, _dragAreaPoint(global), _heading, _dragArea());
     _dropRaw = e == null
         ? null
         : (
@@ -1394,6 +1418,8 @@ class _AppShellState extends State<AppShell> {
     final d = _dropRaw;
     _dropRaw = null;
     _dragKind = null;
+    _lastDragAt = null;
+    _heading = (x: 0, y: 0);
     _ghost.value = null;
     if (_drop != null) setState(() => _drop = null);
     if (d == null) return false;

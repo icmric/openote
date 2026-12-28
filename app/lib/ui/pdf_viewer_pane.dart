@@ -58,9 +58,14 @@ class ViewerControls extends ChangeNotifier {
       if (c.isReady) zoom = c.currentZoom;
     });
     if (searching && query.text.isNotEmpty)
-      searcher!.startTextSearch(query.text);
+      searchFor(query.text);
     notifyListeners();
   }
+
+  /// Starts (or restarts) the search for [text] on this pane's pages.
+  void searchFor(String text) =>
+      searcher?.startTextSearch(viewerSearchPattern(text),
+          searchImmediately: true);
 
   /// Zooms by [factor] about the middle of what is showing.
   void zoomBy(double factor) {
@@ -193,6 +198,15 @@ class ViewerActions extends StatelessWidget {
 
 /// The find bar: the whole width, just under the toolbar, with the count and
 /// the arrows between matches (Enter goes to the next).
+/// What the find bar looks for. A PDF keeps a line break where the text
+/// wrapped, so a phrase has to match across one. Any run of spaces in what
+/// was typed matches any run of white space in the page, and case is ignored.
+Pattern viewerSearchPattern(String text) {
+  final words = text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  if (words.isEmpty) return '';
+  return RegExp(words.map(RegExp.escape).join(r'\s+'), caseSensitive: false);
+}
+
 class _FindBar extends StatelessWidget {
   const _FindBar({required this.controls});
 
@@ -227,7 +241,7 @@ class _FindBar extends StatelessWidget {
                 hintText: l.barFindOnPage,
                 border: InputBorder.none,
               ),
-              onChanged: (v) => c.searcher?.startTextSearch(v),
+              onChanged: c.searchFor,
               onSubmitted: (_) => c.searcher?.goToNextMatch(),
             ),
           ),

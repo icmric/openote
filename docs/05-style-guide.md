@@ -769,11 +769,16 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   holds the buttons (zoom out and in about the middle of the view, whole page,
   find), so the title and the tools take one row, docked or floating. Find
   opens its own full-width bar just under the row, with the count and the
-  arrows, and the keyboard goes straight into it. Dragged near the
-  right, left or bottom edge it lights that edge and docks as a panel; a docked
+  arrows, and the keyboard goes straight into it. Dragged toward the
+  right, left or bottom it lights that edge and docks as a panel, by the edge of the
+  window that leads (its right edge going right, its left going left, its bottom
+  going down) and not by where the pointer is, so a window grabbed in the middle
+  docks as soon as its edge arrives; a docked
   viewer dragged out by its top bar becomes a window under the pointer at
-  once, as in Windows 11. Moving or resizing it moves one finished layer and
-  never rebuilds the app or redraws the pages. Only one copy of the pages is
+  once, as in Windows 11. Moving it moves one finished layer and
+  never rebuilds the app or redraws the pages. Resizing it redraws the pages at
+  once, as the window changes, with no stretch and no redraw on release. Find
+  looks for a typed phrase across a line break too, and starts as it is typed. Only one copy of the pages is
   ever on screen.
   Where it floats is for the sitting, not saved. Narrower than 720 px it opens
   as the bottom sheet.

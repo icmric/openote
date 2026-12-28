@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdfrx/pdfrx.dart' show PdfViewer;
 
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
@@ -147,6 +148,55 @@ void main() {
     await t.pumpAndSettle();
     expect(title, findsNothing);
     expect(app.viewer, isNull);
+    await done(t);
+  });
+
+  testWidgets('a window docks by its leading edge, not by the pointer',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final area = t.getRect(find.byType(FloatingViewer));
+    final g = await t.startGesture(t.getCenter(title));
+    var at = t.getCenter(title);
+    // Grabbed in the middle and moved right until the window's right edge is
+    // well inside the dock zone while the pointer is still far from it.
+    double edge() => t.getTopRight(title).dx - area.left;
+    while (edge() < area.width - 20 && at.dx < area.right - 400) {
+      at += const Offset(30, 0);
+      await g.moveTo(at);
+      await t.pump();
+    }
+    expect(at.dx, lessThan(area.right - 220),
+        reason: 'the pointer itself is outside the zone');
+    expect(edge(), greaterThan(area.width - 220));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.dock.edgeOf(SidePanelKind.viewer), DockEdge.right);
+    await done(t);
+  });
+
+  testWidgets('the pages are redrawn live while the window is resized',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    final win =
+        find.ancestor(of: title, matching: find.byType(ClipRRect)).first;
+    final height = t.getSize(win).height;
+    final pages = find.byType(PdfViewer);
+    final w0 = t.getSize(pages).width;
+    final grip = t.getTopRight(title) + Offset(-3, height - 3);
+    final g = await t.startGesture(grip);
+    await g.moveBy(const Offset(-90, 0));
+    await t.pump();
+    // Still held: the viewer is already laid out at the new size.
+    expect(t.getSize(pages).width, closeTo(w0 - 90, 1));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(t.getSize(pages).width, closeTo(w0 - 90, 1));
     await done(t);
   });
 

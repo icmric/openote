@@ -74,4 +74,33 @@ void main() {
     expect(dockEdgeAt(const Offset(700, 300), area), isNull);
     expect(dockZone(DockEdge.right, area).right, 1000);
   });
+
+  test('a window docks by its leading edge, wherever it was grabbed', () {
+    const area = Size(1000, 600);
+    // Grabbed in the middle: the pointer is 300 from the right, far from the
+    // zone, but the window's right edge is already in it.
+    const window = Rect.fromLTWH(560, 100, 400, 300);
+    const pointer = Offset(760, 250);
+    expect(dockEdgeAt(pointer, area), isNull);
+    expect(
+        dockEdgeForWindow(window, pointer, (x: 1, y: 0), area), DockEdge.right);
+    // Going the other way the right edge means nothing; the left one leads.
+    expect(dockEdgeForWindow(window, pointer, (x: -1, y: 0), area), isNull);
+    expect(
+        dockEdgeForWindow(const Rect.fromLTWH(40, 100, 400, 300),
+            const Offset(240, 250), (x: -1, y: 0), area),
+        DockEdge.left);
+    // Dragged down, the bottom edge leads.
+    expect(
+        dockEdgeForWindow(const Rect.fromLTWH(300, 250, 400, 300),
+            const Offset(500, 400), (x: 0, y: 1), area),
+        DockEdge.bottom);
+    // Not leaning either way: the pointer decides, as for a panel.
+    expect(dockEdgeForWindow(window, pointer, (x: 0, y: 0), area), isNull);
+    // Going up gives no top dock to reach for.
+    expect(
+        dockEdgeForWindow(const Rect.fromLTWH(300, 250, 400, 300),
+            const Offset(500, 400), (x: 0, y: -1), area),
+        isNull);
+  });
 }

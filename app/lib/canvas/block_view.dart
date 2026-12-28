@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../ui/touch_long_press.dart';
 import '../editor/chart_block_view.dart';
 import '../state/chart_ops.dart';
@@ -67,6 +68,12 @@ class BlockView extends StatefulWidget {
 /// Floored at [TextBlockView.minAutoW]: a box created hard against the edge
 /// still gets a usable width and pokes past rather than collapsing to a
 /// sliver, which is the lesser of the two wrongs.
+/// How far short of the viewport edge an auto-width box stops, in page units:
+/// 40 screen pixels (clear of the 12 pixel scroll bar) when zoomed out, and
+/// never less than the 24 units a box always kept, so zooming in cannot let a
+/// box run closer to the edge than it used to.
+double autoWidthBuffer(double scale) => math.max(24, 40 / scale);
+
 double? autoWidthEdgeCap({
   required double blockX,
   required double viewportRightPage,
@@ -880,7 +887,7 @@ class _BlockViewState extends State<BlockView> {
           // Clear of the page's scroll bar, which is 12 screen pixels wide
           // whatever the zoom: so the room is counted in screen pixels, and a
           // panel beside the page never leaves a box under the bar.
-          buffer: 40 / widget.controller.scale,
+          buffer: autoWidthBuffer(widget.controller.scale),
         );
         if (cap != null && displayW > cap) {
           displayW = cap;

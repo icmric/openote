@@ -34,6 +34,14 @@ void main() {
           1000 - 24 - 600);
     });
 
+    test('zoomed in, the buffer never drops below the 24 units it always was',
+        () {
+      expect(autoWidthBuffer(1), 40);
+      expect(autoWidthBuffer(0.5), 80, reason: '40 screen pixels when zoomed out');
+      expect(autoWidthBuffer(2), 24);
+      expect(autoWidthBuffer(4), 24);
+    });
+
     test('hard against the edge, a usable minimum beats a sliver', () {
       expect(autoWidthEdgeCap(blockX: 990, viewportRightPage: 1000),
           TextBlockView.minAutoW,
