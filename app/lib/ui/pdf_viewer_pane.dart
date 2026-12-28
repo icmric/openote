@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -258,6 +259,11 @@ class _FindBar extends StatelessWidget {
 class PdfViewerPane extends StatefulWidget {
   const PdfViewerPane({super.key, required this.controls});
 
+  /// Off, the viewer's own pinch handling is back (what it was before the
+  /// Windows touchpad fix), for a test that shows the fix is the cause.
+  @visibleForTesting
+  static bool readsPinch = true;
+
   final ViewerControls controls;
 
   @override
@@ -329,6 +335,7 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
     // towards the bottom right as it grew. The viewer drops pinches when its
     // own scaling is off, and two-finger scrolling still moves it. A touch
     // screen's pinch is read here too, so it keeps working.
+    if (!PdfViewerPane.readsPinch) return _viewer(wide: wide);
     return Listener(
       // Fingers on a touch screen pinch about the point between them.
       onPointerDown: (e) {
@@ -338,6 +345,7 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
           _touchFrom = controls.controller.isReady
               ? controls.controller.currentZoom
               : null;
+          _touchFocal = _touch.focal;
         }
       },
       onPointerMove: (e) {
@@ -345,12 +353,32 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
         _touch.move(e.pointer, e.localPosition);
         final c = controls.controller;
         final from = _touchFrom;
-        if (!_touch.active || from == null || !c.isReady) return;
-        c.zoomOnLocalPosition(
-          localPosition: _touch.focal,
+        final before = _touchFocal;
+        if (!_touch.active || from == null || before == null || !c.isReady) {
+          return;
+        }
+        final focal = _touch.focal;
+        _touchFocal = focal;
+        // Fingers that have not changed their distance are an ordinary
+        // two-finger drag, which the viewer already follows.
+        if ((_touch.scale - 1).abs() < 1e-9) return;
+        // Zoom about where the fingers were, then carry the page along by how
+        // far the middle between them moved, so both fingers dragging
+        // together drag the page.
+        c
+            .zoomOnLocalPosition(
+          localPosition: before,
           newZoom: (from * _touch.scale).clamp(c.minScale, 8.0),
           duration: Duration.zero,
-        );
+        )
+            .then((_) {
+          if (focal == before) return;
+          c.goTo(
+              Matrix4.translationValues(
+                      focal.dx - before.dx, focal.dy - before.dy, 0) *
+                  c.value,
+              duration: Duration.zero);
+        });
       },
       onPointerUp: (e) => _touch.up(e.pointer),
       onPointerCancel: (e) => _touch.up(e.pointer),
@@ -379,6 +407,7 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
   double? _pinchFrom;
   final TouchPinch _touch = TouchPinch();
   double? _touchFrom;
+  Offset? _touchFocal;
 
   Widget _viewer({required bool wide}) {
     return PdfViewer(
@@ -386,7 +415,7 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
       controller: _controller,
       initialPageNumber: controls.session.page + 1,
       params: PdfViewerParams(
-        scaleEnabled: false,
+        scaleEnabled: !PdfViewerPane.readsPinch,
         onViewerReady: (document, controller) {
           controls.attach(controller);
         },
