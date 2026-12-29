@@ -1657,6 +1657,11 @@ mouse as it was, where a pen changes what the mouse does.
   leaves pinned shapes where they are. One undo takes it all back. Pressed
   again on a diagram that is tidy, it turns it on its side. The button is there
   for a shape, a line or several of them, and only where it does something.
+- **A chart with a loop is lined up around what goes on**: what follows the loop
+  is straight under its question, what is in the loop stands beside it and the
+  way back runs outside. A step that one answer skips is straight under its
+  question too. No two ways use one corner of a question, arrows into one shape
+  turn at one height and words cover no other line.
 - **Tidy keeps clear of what can be seen on the page** (owner, 28 December): words,
   pictures and strokes, with 16 px round them. The empty part of a box does not
   count. All of the diagram moves together. Where there is no room near by it
@@ -1736,6 +1741,14 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   a focus each move the rest as the light would, and the line between them
   moves all of it. The thing goes onto a focus, or twice as far out, when it is
   near. Ctrl leaves it free.
+- **Its arrows have one handle, at the tip**, to pull them taller or shorter
+  (owner, 29 December). They stay where they stand. The lens or mirror grows when
+  light would miss it and goes back to its own size after. Light meets a curved
+  mirror on its drawn face. An image that would be off the page is left out and
+  its dashed lines go to the edge.
+- **Light is *coral* on its way to the lens or mirror and *brass* after it**
+  (owner, 29 December), dashed lines too. The line through the middle is as long
+  as it was made, and longer only while something on it is further out.
 - **A ruler on its bar measures a ray diagram**, and takes that away again (owner,
   26 December). Distances are thin lines under it, the shortest first. Beside the
   image are *Real* or *Virtual*, how many times as large it is and how tall. Angles
@@ -1783,12 +1796,18 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   and the line goes with it, and a line given a colour of its own keeps that.
   Lines into the first gates stay grey. Logic gates only: other diagrams have
   few enough lines to follow.
-- **The + on the right of a gate gives it an ending** (owner, 29 December),
-  named *Q* and then *R*, *S*. The + on its left gives it an input, named *A*,
-  *B*, *C*, while it has a way in with nothing on it. After that they add a gate.
-  The name is chosen and not open, so typing replaces it and the arrow keys
-  still go round. *Input or output* is among the shapes too, so any gate can be
-  made one. Its box is as wide as its name.
+- **An input is a switch and an output is a lamp** (owner, 29 December): a
+  rounded square and a circle, 30 px, in the text colour, with the name in it.
+  Never plain letters. They grow as wide as the name. On, a switch is lit in the
+  primary colour and a lamp in *brass*.
+- **Every open end shows a dotted +** while the diagram is pointed at or any of
+  it is chosen: a dotted square for a way in, a dotted circle for a way out, in
+  the primary colour with a dotted line to the gate. Nothing has to be chosen
+  first. A press puts a switch or a lamp there, named *A*, *B*, *C* or *Q*, *R*,
+  *S*. The name is chosen and not open, so typing replaces it. The solid + of a
+  chosen gate always adds a gate.
+- **An input's own letter turns it on and off** when it is a single letter, and
+  so does its number.
 - **Tidy lines gates up from input to output**, with or without an ending and
   where lines loop back. It never turns them on their side. Each line gets a
   lane of its own, does not go through a gate, and keeps the way in it was on.

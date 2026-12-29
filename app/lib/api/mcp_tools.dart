@@ -27,11 +27,16 @@ import '../export/markdown_export.dart';
 import '../markdown/md_blocks.dart';
 import '../model/block_schema.dart';
 import '../diagram/mermaid.dart';
+import '../model/arrow_sorts.dart';
+import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../state/chart_ops.dart' show chartBlock;
 import '../state/diagram_blocks.dart';
+import '../state/diagram_follow.dart';
+import 'diagram_data.dart';
 import 'diagram_image.dart';
 import 'diagram_report.dart';
 import '../state/flowchart_ops.dart' show kFlowGap;
@@ -389,23 +394,37 @@ final List<Map<String, Object>> mcpToolDefinitions = [
   },
   {
     'name': 'create_diagram',
-    'description': 'Draw a diagram on a page: a flowchart, mind map, org '
-        'chart, family tree, cycle, state, class or database diagram, or with '
-        'mermaid a sequence diagram, timeline or the others it has. Give '
-        'either mermaid, or shapes and arrows. Say only what joins what: '
-        'Openote places everything, and the result is ordinary shapes the '
-        'person can move. mermaid takes flowchart, mindmap, stateDiagram, '
+    'description': 'Draw a diagram on a page. kind is any of those Openote '
+        'has, from a flowchart to logic gates, a circuit or a Punnett square, '
+        'and diagram_kinds says how to give each one. Give one of: shapes and '
+        'arrows, data, or mermaid. Say only what is in it and what joins '
+        'what: Openote places everything, and the result is ordinary shapes '
+        'the person can move. mermaid takes flowchart, mindmap, stateDiagram, '
         'erDiagram, classDiagram, sequenceDiagram, gantt, timeline, '
         'journey, gitGraph, quadrantChart, architecture, C4, block, pie, '
         'xychart, sankey and radar. For any other chart of numbers use '
         'append_blocks with a block of type "chart". Keep the words in a '
         'shape short, and label the arrows out of a decision. The answer '
-        'has a picture of the diagram: look at it.',
+        'gives the block id of each shape under your own name for it, says '
+        'of a flowchart whether the person can have it worked out, and has a '
+        'picture of the diagram: look at it.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'pageId': _pageIdProp,
+        'kind': {
+          'type': 'string',
+          'enum': [for (final k in DiagramKind.values) k.name],
+        },
+        'title': {'type': 'string', 'description': 'Written over it.'},
         'mermaid': {'type': 'string'},
+        'data': {
+          'type': 'object',
+          'description': 'For the kinds with facts of their own: ${[
+            for (final e in diagramForms.entries)
+              if (e.value.way == DiagramWay.data) e.key.name
+          ].join(', ')}. diagram_kinds has the form of each.'
+        },
         'shapes': {
           'type': 'array',
           'items': {
@@ -419,7 +438,13 @@ final List<Map<String, Object>> mcpToolDefinitions = [
               'shape': {
                 'type': 'string',
                 'enum': [for (final s in FlowShape.values) s.wire],
-                'description': 'Default step.'
+                'description': 'Default: the usual one for the kind.'
+              },
+              'part': {
+                'type': 'string',
+                'enum': [for (final p in _parts) p.name],
+                'description': 'A symbol in place of a shape: a logic gate, '
+                    'something on a network, where a state diagram starts.'
               },
               'color': {
                 'type': 'string',
@@ -428,10 +453,10 @@ final List<Map<String, Object>> mcpToolDefinitions = [
               },
               'in': {
                 'type': 'string',
-                'description': 'The id of the frame it is in.'
+                'description': 'The id of the frame or the lane it is in.'
               },
             },
-            'required': ['id', 'text'],
+            'required': ['id'],
           },
         },
         'arrows': {
@@ -447,6 +472,12 @@ final List<Map<String, Object>> mcpToolDefinitions = [
                 'enum': [for (final h in FlowHeads.values) h.name]
               },
               'dashed': {'type': 'boolean'},
+              'sort': {
+                'type': 'string',
+                'enum': [for (final s in ArrowSort.values) s.name],
+                'description': 'What it means in a database, class, sequence '
+                    'or process diagram.'
+              },
             },
             'required': ['from', 'to'],
           },
@@ -469,6 +500,21 @@ final List<Map<String, Object>> mcpToolDefinitions = [
         },
       },
       'required': ['pageId'],
+    },
+  },
+  {
+    'name': 'diagram_kinds',
+    'description': 'How to give each kind of diagram to create_diagram, with '
+        'an example of it that can be sent as it is. Without kind: a list of '
+        'them all.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'kind': {
+          'type': 'string',
+          'enum': [for (final k in DiagramKind.values) k.name],
+        },
+      },
     },
   },
   {
@@ -795,6 +841,19 @@ Future<String> callMcpTool(
             {for (final b in made['blocks'] as List) (b as Map)['id'] as String});
       }
       return jsonEncode(made);
+
+    case 'diagram_kinds':
+      final kind = _kindArg(args);
+      return jsonEncode(kind == null
+          ? {
+              for (final e in diagramForms.entries)
+                e.key.name: {'give': e.value.way.name, 'about': e.value.says},
+            }
+          : {
+              'kind': kind.name,
+              'about': diagramForms[kind]!.says,
+              'example': _exampleOf(kind),
+            });
 
     case 'diagram_image':
       final (nb, pageId) = _pageOf(app, args, pageOnly: true);
@@ -1384,16 +1443,26 @@ Map<String, Object?> _createDiagram(
   final at = Offset(
       (args['x'] as num?)?.toDouble() ?? AppState.pageLeftMargin,
       (args['y'] as num?)?.toDouble() ?? pw.nextTop());
-  final mermaid = args['mermaid'], shapes = args['shapes'];
-  if ((mermaid == null) == (shapes == null)) {
-    throw McpToolError('give either mermaid, or shapes and arrows');
+  final mermaid = args['mermaid'], shapes = args['shapes'], data = args['data'];
+  final kind = _kindArg(args);
+  Never form(String why) => throw McpToolError(kind == null
+      ? why
+      : '$why. ${kind.name} is given like this: ${jsonEncode(_exampleOf(kind))}. '
+          '${diagramForms[kind]!.says}');
+  if ([mermaid, shapes, data].nonNulls.length != 1) {
+    form('give one of shapes (with arrows), data or mermaid');
   }
-  final List<Block> made;
+  final title = '${args['title'] ?? ''}'.trim();
+  DiagramPlan titled(DiagramPlan p) =>
+      title.isEmpty || p.isEmpty ? p : p.titled(title);
+  List<Block> made;
+  // Each shape under the name it was given.
+  Map<String, String>? names;
   if (mermaid != null) {
     final read = readMermaid('$mermaid');
     switch (read) {
       case DiagramPlan p:
-        made = blocksOfPlan(p, (all) => _onPage(all, at));
+        made = blocksOfPlan(titled(p), (all) => _onPage(all, at));
       case PlanChart c:
         final b = chartBlock(c.kind, c.cells, _onPage([at & Size.zero], at) + at);
         if (c.title.isNotEmpty) b.content['title'] = c.title;
@@ -1406,17 +1475,97 @@ Map<String, Object?> _createDiagram(
             'xychart, sankey, radar');
     }
   } else {
-    made = blocksOfPlan(_planArg(args), (all) => _onPage(all, at));
+    try {
+      final DiagramPlan plan;
+      if (data != null) {
+        if (kind == null) throw McpToolError('data needs a kind');
+        if (data is! Map) form('data must be an object');
+        final l = pw.app.strings;
+        plan = diagramOfData(kind, data, swot: [
+          l.swotStrengths, l.swotWeaknesses, l.swotOpportunities, l.swotThreats, //
+        ]);
+      } else {
+        if (kind != null && diagramForms[kind]!.way == DiagramWay.data) {
+          form('${kind.name} takes data and not shapes');
+        }
+        final said = _planArg(args, kind);
+        plan = kind == DiagramKind.logicGates || kind == DiagramKind.process
+            ? placedAs(kind!, said)
+            : said;
+      }
+      made = blocksOfPlan(titled(plan), (all) => _onPage(all, at), named: (all) {
+        if (shapes is! List) return;
+        names = {
+          for (final (i, s) in shapes.indexed) '${(s as Map)['id']}': all[i].id
+        };
+      });
+    } on DiagramDataError catch (e) {
+      form(e.message);
+    }
+    if (kind == DiagramKind.logicGates) {
+      final gates = [
+        for (final b in made)
+          if (b.type == BlockType.connector || b.content['symbol'] != null) b
+      ];
+      for (final b in gates) {
+        widenGateLetter(b, gates);
+      }
+      tidyBlocks(gates, gates,
+          rectOf: pw.rectOf,
+          place: _onPage,
+          move: (b, dx, dy) => _shift(b, dx, dy),
+          settle: (_) {});
+    }
   }
   if (made.length > 2000) throw McpToolError('that is too many shapes');
   pw.stand(made);
   pw.exact = true;
   pw.add(made);
   pw.commit();
-  return _placed(pw, made, const []);
+  // One that works itself out can have more in it now, or less.
+  final wholes = {for (final b in made) b.content['whole']}..remove(null);
+  final ids = {for (final b in made) b.id};
+  made = [
+    for (final b in pw.now)
+      if (ids.contains(b.id) || wholes.contains(b.content['whole'])) b
+  ];
+  final reads = kind == null || kind == DiagramKind.flowchart
+      ? sumsIn(made)
+      : null;
+  return {
+    if (names != null) 'ids': names,
+    if (reads != null) 'run': reads,
+    ..._placed(pw, made, const []),
+  };
 }
 
-DiagramPlan _planArg(Map<String, Object?> args) {
+/// The symbols a shape can be. The ones in a wire come in a circuit's data.
+final List<FlowPart> _parts = [
+  for (final p in FlowPart.values)
+    if (p.isSymbol && !p.wired && !kOptics.contains(p)) p
+];
+
+DiagramKind? _kindArg(Map<String, Object?> args) {
+  final v = args['kind'];
+  if (v == null) return null;
+  return DiagramKind.of(v) ??
+      (throw McpToolError('kind: "$v" is not one of '
+          '${DiagramKind.values.map((k) => k.name).join(', ')}'));
+}
+
+/// What to call create_diagram with for a [kind], but the page.
+Map<String, Object?> _exampleOf(DiagramKind kind) {
+  final form = diagramForms[kind]!;
+  return {
+    'kind': kind.name,
+    ...switch (form.way) {
+      DiagramWay.shapes => form.example as Map<String, Object?>,
+      _ => {form.way.name: form.example},
+    },
+  };
+}
+
+DiagramPlan _planArg(Map<String, Object?> args, DiagramKind? kind) {
   final raw = args['shapes'], joins = args['arrows'] ?? const [];
   if (raw is! List || raw.isEmpty) {
     throw McpToolError('shapes must be a non-empty array');
@@ -1455,31 +1604,60 @@ DiagramPlan _planArg(Map<String, Object?> args) {
       if (n > raw.length) throw McpToolError('a frame is inside itself');
     }
   }
-  return DiagramPlan([
-    for (final (i, s) in raw.cast<Map>().indexed)
-      PlanShape(
-          within.containsValue(i)
-              ? FlowShape.frame
-              : named(FlowShape.values, s['shape'], 'shapes[$i].shape',
-                      (e) => e.wire) ??
-                  FlowShape.step,
-          '${s['text'] ?? ''}',
-          color: s['color'] as String?,
-          within: within[i]),
-  ], [
+  final arrows = [
     for (final (i, a) in joins.indexed)
       if (a is Map)
         PlanArrow(find(a['from'], 'arrows[$i].from'),
             find(a['to'], 'arrows[$i].to'),
             words: '${a['text'] ?? ''}',
             dashed: a['dashed'] == true,
-            heads: named(FlowHeads.values, a['heads'], 'arrows[$i].heads')?.name)
+            heads: named(FlowHeads.values, a['heads'], 'arrows[$i].heads')?.name,
+            extra: named(ArrowSort.values, a['sort'], 'arrows[$i].sort')?.fresh)
       else
         throw McpToolError('arrows[$i] is not an object'),
+  ];
+  final from = List<int?>.filled(raw.length, null);
+  for (final a in arrows) {
+    if (a.from != a.to) from[a.to!] ??= a.from;
+  }
+  PlanShape shape(int i, Map s) {
+    final part = named(_parts, s['part'], 'shapes[$i].part');
+    final color = s['color'] as String?, words = '${s['text'] ?? ''}';
+    if (part != null) {
+      return PlanShape(part.kind, words,
+          color: color ?? part.color,
+          size: part.sizeAt(),
+          extra: part.look(color ?? part.color),
+          within: within[i]);
+    }
+    if (within.containsValue(i)) {
+      return PlanShape(FlowShape.frame, words, color: color, within: within[i]);
+    }
+    final said = named(FlowShape.values, s['shape'], 'shapes[$i].shape', (e) => e.wire);
+    final usual = kind == null || kind == DiagramKind.flowchart || kind.isPlaced
+        ? FlowShape.step
+        : kind.shapes.last;
+    return PlanShape(said ?? usual, words,
+        // A shape that was chosen keeps the colour that goes with it.
+        color: color ??
+            (kind == null || said != null && said != usual
+                ? null
+                : kindColour(kind, i, from)),
+        within: within[i]);
+  }
+
+  final way = named(DiagramLayout.values, args['layout'], 'layout');
+  return DiagramPlan([
+    for (final (i, s) in raw.cast<Map>().indexed) shape(i, s),
+  ], [
+    for (final a in arrows) kind == null ? a : kindArrow(kind, a),
   ],
-      layout: named(DiagramLayout.values, args['layout'], 'layout') ??
-          DiagramLayout.down,
-      keep: args['layout'] != null);
+      layout: way ??
+          (kind == DiagramKind.system
+              ? DiagramLayout.right
+              : kind?.layout ?? DiagramLayout.down),
+      keep: way != null || kind != null && kind != DiagramKind.flowchart,
+      kind: kind);
 }
 
 // ── Writing a page ───────────────────────────────────────────────────────
@@ -1514,6 +1692,10 @@ class _PageWrite {
   late final List<Block> blocks;
   late final PageProps props;
   final List<Block> _added = [];
+
+  /// The whole page once written. A diagram can have put more on it.
+  List<Block> get now => onScreen ? app.blocks : _written ?? [...blocks, ..._added];
+  List<Block>? _written;
 
   /// Put down where they say, not on the nearest line of the grid.
   bool exact = false;
@@ -1633,9 +1815,13 @@ class _PageWrite {
   void commit({List<Block> changed = const [], bool contentChanged = false}) {
     begin();
     if (onScreen) {
+      // A diagram works itself out once all of it is there.
+      final held = app.diagramsHeld;
+      app.diagramsHeld = true;
       for (final b in _added) {
         app.addBlock(b, recordUndo: false, exact: exact);
       }
+      app.diagramsHeld = held;
       // Every block widget is keyed by `docRevision`; a content change made
       // from outside the editor reaches a live text box only by rebuilding it.
       if (contentChanged) app.docRevision++;
@@ -1648,7 +1834,10 @@ class _PageWrite {
       for (final b in changed) {
         b.updatedAt = now;
       }
-      app.importPage(nb, pageId, [...blocks, ..._added], props);
+      final all = [...blocks, ..._added];
+      app.followDiagramsOn(all);
+      _written = all;
+      app.importPage(nb, pageId, all, props);
       if (nb == app.notebookId) app.bumpNodes();
     }
   }

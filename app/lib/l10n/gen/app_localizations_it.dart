@@ -11264,4 +11264,10 @@ class LIt extends L {
 
   @override
   String get viewerPrevious => 'Precedente';
+
+  @override
+  String get partGateIn => 'Ingresso';
+
+  @override
+  String get partGateOut => 'Uscita';
 }

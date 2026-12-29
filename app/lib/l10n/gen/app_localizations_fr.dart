@@ -11297,4 +11297,10 @@ class LFr extends L {
 
   @override
   String get viewerPrevious => 'Précédent';
+
+  @override
+  String get partGateIn => 'Entrée';
+
+  @override
+  String get partGateOut => 'Sortie';
 }

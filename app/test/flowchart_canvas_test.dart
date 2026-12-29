@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/flow_view.dart';
@@ -126,6 +127,61 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await t.pump();
   }
+
+  drawing('pointing at logic gates offers every open end, and a letter key plays '
+      'it', (t) async {
+    await pump(t);
+    app.insertDiagram(DiagramKind.logicGates, const Offset(300, 250));
+    Block called(String s) => shapes().firstWhere((b) => b.content['text'] == s);
+    app.selectMany({called('B').id, called('Q').id});
+    app.removeSelected();
+    app.select(null);
+    await t.pump();
+    final ends = find.byWidgetPredicate(
+        (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('gate-end-'));
+    expect(ends, findsNothing);
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(1150, 850));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(mid(called('A')));
+    await t.pump();
+    await t.pump();
+    expect(ends, findsNWidgets(2));
+    await click(t, t.getCenter(ends.first));
+    expect(called('B').content['symbol'], 'gateIn');
+    expect(ends, findsOneWidget, reason: 'it is chosen, so the other still shows');
+    await click(t, t.getCenter(ends.first));
+    expect(called('Q').content['symbol'], 'gateOut');
+
+    app.walkDiagram([called('A')]);
+    await t.pump();
+    await t.pump();
+    expect(app.logicPlay.value!.on, isEmpty);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+    await t.sendKeyEvent(LogicalKeyboardKey.digit2, character: '2');
+    await t.pump();
+    expect(app.logicPlay.value!.on, {called('A').id, called('B').id});
+    await t.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+    expect(app.logicPlay.value!.on, {called('B').id});
+    app.logicPlay.value = null;
+    await t.pump();
+  });
+
+  drawing('the arrow of a ray diagram is pulled taller by its tip', (t) async {
+    await pump(t);
+    app.insertDiagram(DiagramKind.rays, const Offset(300, 350));
+    Block thing() => shapes().firstWhere((b) => b.content['ray'] == 'object');
+    app.select(thing().id);
+    await t.pump();
+    final was = app.blockRect(thing());
+    final tip = t.getCenter(find.byKey(const ValueKey('ray-tip')));
+    await pull(t, tip, tip - const Offset(0, 60));
+    final now = app.blockRect(thing());
+    expect(now.height, greaterThan(was.height + 35));
+    expect(now.bottom, closeTo(was.bottom, .1));
+    expect(now.width, was.width);
+    expect(now.left, closeTo(was.left, .1));
+  });
 
   drawing('insert, type, then + makes the next shape joined and ready to '
       'type in', (t) async {

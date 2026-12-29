@@ -11150,4 +11150,10 @@ class LEn extends L {
 
   @override
   String get viewerPrevious => 'Previous';
+
+  @override
+  String get partGateIn => 'Input';
+
+  @override
+  String get partGateOut => 'Output';
 }

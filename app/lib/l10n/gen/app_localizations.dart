@@ -17747,6 +17747,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Previous'**
   String get viewerPrevious;
+
+  /// A switch that goes in to logic gates
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get partGateIn;
+
+  /// A lamp for what comes out of logic gates
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get partGateOut;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

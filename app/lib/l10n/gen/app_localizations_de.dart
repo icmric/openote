@@ -11285,4 +11285,10 @@ class LDe extends L {
 
   @override
   String get viewerPrevious => 'Vorherige';
+
+  @override
+  String get partGateIn => 'Eingang';
+
+  @override
+  String get partGateOut => 'Ausgang';
 }

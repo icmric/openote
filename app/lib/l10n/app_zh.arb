@@ -2956,5 +2956,7 @@
   "panelEdgeBottom": "底部",
   "viewerZoomIn": "放大",
   "viewerZoomOut": "缩小",
-  "viewerPrevious": "上一个"
+  "viewerPrevious": "上一个",
+  "partGateIn": "输入",
+  "partGateOut": "输出"
 }
