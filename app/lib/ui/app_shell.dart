@@ -2668,11 +2668,8 @@ class _TagsPanel extends StatelessWidget {
                     onTap: () => app.toggleTagOnSelection(TagKind.todo)),
               ],
             )
-          : ListView(
-                padding: const EdgeInsets.only(bottom: 8),
-                children: [
-                  for (final kind in byKind.keys)
-                    Column(
+          : LayoutBuilder(builder: (context, box) {
+              Widget group(TagKind kind) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
@@ -2680,12 +2677,15 @@ class _TagsPanel extends StatelessWidget {
                           child: Row(children: [
                             Icon(kind.icon, size: OnoteIcon.sm, color: kind.color),
                             const SizedBox(width: 5),
-                            Text(
-                                L.of(context).shellTagGroup(
-                                    kind.label(L.of(context)),
-                                    byKind[kind]!.length),
-                                style: OnoteType.caption.copyWith(
-                                        fontWeight: FontWeight.w600)),
+                            Flexible(
+                              child: Text(
+                                  L.of(context).shellTagGroup(
+                                      kind.label(L.of(context)),
+                                      byKind[kind]!.length),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: OnoteType.caption.copyWith(
+                                      fontWeight: FontWeight.w600)),
+                            ),
                           ]),
                         ),
                         for (final e in byKind[kind]!)
@@ -2703,12 +2703,12 @@ class _TagsPanel extends StatelessWidget {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: OnoteType.small.copyWith(
-                                              decoration: (e.tag.checked ?? false)
-                                                  ? TextDecoration.lineThrough
-                                                  : null,
-                                              color: (e.tag.checked ?? false)
-                                                  ? context.surfaces.textSecondary
-                                                  : null)),
+                                          decoration: (e.tag.checked ?? false)
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                          color: (e.tag.checked ?? false)
+                                              ? context.surfaces.textSecondary
+                                              : null)),
                                   Text(e.pageTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -2718,9 +2718,28 @@ class _TagsPanel extends StatelessWidget {
                             ),
                           ),
                       ],
-                    ),
-                ],
-              ),
+                    );
+              // Along the bottom each tag is a column of its own.
+              if (byKind.length > 1 && box.maxWidth / byKind.length >= 220) {
+                return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final kind in byKind.keys) ...[
+                        if (kind != byKind.keys.first)
+                          VerticalDivider(
+                              width: 1, color: context.surfaces.border),
+                        Expanded(
+                            child: ListView(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                children: [group(kind)])),
+                      ],
+                    ]);
+              }
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 8),
+                children: [for (final kind in byKind.keys) group(kind)],
+              );
+            }),
     );
   }
 }
@@ -2775,29 +2794,57 @@ class _TocPanel extends StatelessWidget {
               headline: L.of(context).shellNoHeadings,
               body: L.of(context).shellHeadingsHint,
             )
-          : ListView.builder(
+          : LayoutBuilder(builder: (context, box) {
+              Widget line(int i) {
+                final it = items[i];
+                return InkWell(
+                  mouseCursor: WidgetStateMouseCursor.clickable,
+                  onTap: () => app.jumpToBlock(it.blockId),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        12.0 + (it.level - 1) * 14.0, 5, 12, 5),
+                    child: Text(
+                      it.text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: it.level == 1
+                          ? OnoteType.uiStrong
+                          : OnoteType.small,
+                    ),
+                  ),
+                );
+              }
+
+              // Along the bottom the headings flow into columns, in order,
+              // instead of one long list.
+              final cols = math.min(4, (box.maxWidth / 240).floor());
+              if (cols > 1 && items.length > cols) {
+                final per = (items.length / cols).ceil();
+                return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var c = 0; c * per < items.length; c++) ...[
+                        if (c > 0)
+                          VerticalDivider(
+                              width: 1, color: context.surfaces.border),
+                        Expanded(
+                            child: ListView(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                children: [
+                              for (var i = c * per;
+                                  i < math.min(items.length, (c + 1) * per);
+                                  i++)
+                                line(i)
+                            ])),
+                      ],
+                    ]);
+              }
+              return ListView.builder(
                 padding: const EdgeInsets.only(bottom: 8),
                 itemCount: items.length,
-                itemBuilder: (_, i) {
-                  final it = items[i];
-                  return InkWell(
-                    mouseCursor: WidgetStateMouseCursor.clickable,
-                    onTap: () => app.jumpToBlock(it.blockId),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                          12.0 + (it.level - 1) * 14.0, 5, 12, 5),
-                      child: Text(
-                        it.text,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: it.level == 1
-                              ? OnoteType.uiStrong
-                              : OnoteType.small,
-                      ),
-                    ),
-                  );
-                },
-              ),
+                itemBuilder: (_, i) => line(i),
+              );
+            }),
     );
   }
 }
@@ -2869,15 +2916,25 @@ class _LinksPanel extends StatelessWidget {
       icon: Icons.account_tree_outlined,
       actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
-      child: ListView(
-        children: [
-          section(L.of(context).shellLinkedFrom, Icons.call_received,
-              backlinks, L.of(context).shellNoBacklinks),
+      child: LayoutBuilder(builder: (context, box) {
+        final from = section(L.of(context).shellLinkedFrom, Icons.call_received,
+            backlinks, L.of(context).shellNoBacklinks);
+        final to = section(L.of(context).shellLinksTo, Icons.call_made,
+            outgoing, L.of(context).shellNoLinks);
+        // Along the bottom the two lists sit side by side.
+        if (box.maxWidth >= 520) {
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: ListView(children: [from])),
+            VerticalDivider(width: 1, color: context.surfaces.border),
+            Expanded(child: ListView(children: [to])),
+          ]);
+        }
+        return ListView(children: [
+          from,
           const SizedBox(height: OnoteSpace.x4),
-          section(L.of(context).shellLinksTo, Icons.call_made, outgoing,
-              L.of(context).shellNoLinks),
-        ],
-      ),
+          to,
+        ]);
+      }),
     );
   }
 }

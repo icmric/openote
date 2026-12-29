@@ -15,6 +15,35 @@ import 'icon_tap.dart';
 /// What the viewer's toolbar and its pages share: the pages' controller, the
 /// page being read, and the search. Lives above the pane so the buttons can sit
 /// in the window's or panel's title row and still drive the pages below.
+/// Pages in rows of [cols], each row centred, a [margin] round every page.
+/// One column is the viewer's own layout, so this is only used for more.
+PdfPageLayout viewerGridLayout(List<PdfPage> pages, double margin, int cols) {
+  final rects = <Rect>[];
+  final rows = <List<PdfPage>>[
+    for (var i = 0; i < pages.length; i += cols)
+      pages.sublist(i, i + cols > pages.length ? pages.length : i + cols)
+  ];
+  double rowWidth(List<PdfPage> r) =>
+      r.fold<double>(margin, (w, p) => w + p.width + margin);
+  final width =
+      rows.fold<double>(0, (w, r) => rowWidth(r) > w ? rowWidth(r) : w);
+  var y = margin;
+  for (final r in rows) {
+    final h = r.fold<double>(0, (m, p) => p.height > m ? p.height : m);
+    var x = (width - rowWidth(r)) / 2 + margin;
+    for (final p in r) {
+      rects.add(Rect.fromLTWH(x, y + (h - p.height) / 2, p.width, p.height));
+      x += p.width + margin;
+    }
+    y += h + margin;
+  }
+  return PdfPageLayout(pageLayouts: rects, documentSize: Size(width, y));
+}
+
+/// How many pages fit side by side in [width]: none narrower than [_minPage].
+int viewerColumns(double width) => (width / _minPage).floor().clamp(1, 6);
+const _minPage = 340.0;
+
 class ViewerControls extends ChangeNotifier {
   ViewerControls(this.session, Uint8List bytes)
       : ref = pdfBytesRef(bytes, sourceName: session.hash),
@@ -62,9 +91,25 @@ class ViewerControls extends ChangeNotifier {
         manualZoom = true;
       }
       zoom = c.currentZoom;
+      _checkFocus(c);
     });
     if (searching && query.text.isNotEmpty) searchFor(query.text);
     notifyListeners();
+  }
+
+  /// Zoomed well past fitting the row of pages: show one page. Zoomed back out
+  /// well past fitting that one page: let the row come back. The two limits are
+  /// apart, so the change of layout cannot undo itself.
+  void _checkFocus(PdfViewerController c) {
+    if (c.documentSize.width <= 0) return;
+    final ratio = c.currentZoom / (c.viewSize.width / c.documentSize.width);
+    if (!focusOne && columns > 1 && manualZoom && ratio > 1.25) {
+      focusOne = true;
+      notifyListeners();
+    } else if (focusOne && manualZoom && ratio < .7) {
+      focusOne = false;
+      notifyListeners();
+    }
   }
 
   /// True once the person has zoomed by hand: the pages then keep their zoom
@@ -72,13 +117,18 @@ class ViewerControls extends ChangeNotifier {
   bool manualZoom = false;
   bool _refitting = false;
 
+  /// Pages across (see [viewerColumns]) and whether the person has zoomed in
+  /// far enough that one page is shown instead.
+  int columns = 1;
+  bool focusOne = false;
+
   /// Fits the pages to the width of the panel, unless the person has zoomed.
   Future<void> refit() async {
     final c = controller;
     if (manualZoom || !c.isReady) return;
-    final pages = c.layout.pageLayouts;
-    if (pages.isEmpty) return;
-    final to = (c.viewSize.width / pages.first.width).clamp(c.minScale, 8.0);
+    final doc = c.documentSize;
+    if (doc.width <= 0) return;
+    final to = (c.viewSize.width / doc.width).clamp(c.minScale, 8.0);
     if ((to - c.currentZoom).abs() < .002) return;
     _refitting = true;
     try {
@@ -126,6 +176,10 @@ class ViewerControls extends ChangeNotifier {
 
   void wholePage() {
     manualZoom = false;
+    if (focusOne) {
+      focusOne = false;
+      notifyListeners();
+    }
     controller.goToPage(pageNumber: page.value, anchor: PdfPageAnchor.all);
   }
 
@@ -347,7 +401,9 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
             ? _FindBar(controls: controls)
             : const SizedBox.shrink(),
       ),
-      Expanded(child: _panes()),
+      Expanded(
+          child: ListenableBuilder(
+              listenable: controls, builder: (context, _) => _panes())),
     ]);
   }
 
@@ -356,18 +412,26 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
   Widget _panes() {
     return LayoutBuilder(builder: (context, c) {
       final strip = c.maxWidth >= _stripFrom;
+      final readerWidth = c.maxWidth - (strip ? _stripWidth : 0);
+      // Pages side by side where there is room (up to six), one when zoomed in.
+      final cols = controls.focusOne ? 1 : viewerColumns(readerWidth);
+      final relayout = cols != controls.columns;
+      controls.columns = cols;
       // Resized: the pages follow the width, as they would on first opening,
-      // unless the person has set the zoom themselves. A short wide space (the
-      // bottom) fits the whole page and is left alone.
-      final wide = c.maxWidth > c.maxHeight * 1.2;
-      if (_lastWidth != null &&
-          (c.maxWidth - _lastWidth!).abs() > .5 &&
-          !wide) {
+      // unless the person has set the zoom themselves.
+      final resized =
+          _lastWidth != null && (c.maxWidth - _lastWidth!).abs() > .5;
+      _lastWidth = c.maxWidth;
+      if (relayout || resized) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) controls.refit();
+          if (!mounted) return;
+          if (relayout && controls.controller.isReady) {
+            controls.controller.invalidate();
+          }
+          if (relayout && controls.focusOne) controls.manualZoom = false;
+          controls.refit();
         });
       }
-      _lastWidth = c.maxWidth;
       return Row(children: [
         if (strip)
           SizedBox(
@@ -377,21 +441,19 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
                 current: controls.page,
                 controller: _controller),
           ),
-        Expanded(child: _reader(wide: c.maxWidth > c.maxHeight * 1.2)),
+        Expanded(child: _reader()),
       ]);
     });
   }
 
-  /// [wide]: a short, wide space (the bottom dock), where fitting the width
-  /// would show a sliver of a page, so the whole page is fitted instead.
-  Widget _reader({required bool wide}) {
+  Widget _reader() {
     // A touchpad pinch is read here, not by the viewer. On Windows the pinch
     // arrives with a shift that already stands for zooming about the cursor,
     // and the viewer zooms about the cursor as well, so the page slid away
     // towards the bottom right as it grew. The viewer drops pinches when its
     // own scaling is off, and two-finger scrolling still moves it. A touch
     // screen's pinch is read here too, so it keeps working.
-    if (!PdfViewerPane.readsPinch) return _viewer(wide: wide);
+    if (!PdfViewerPane.readsPinch) return _viewer();
     return Listener(
       // Fingers on a touch screen pinch about the point between them.
       onPointerDown: (e) {
@@ -455,7 +517,7 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
           duration: Duration.zero,
         );
       },
-      child: _viewer(wide: wide),
+      child: _viewer(),
     );
   }
 
@@ -465,7 +527,7 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
   double? _touchFrom;
   Offset? _touchFocal;
 
-  Widget _viewer({required bool wide}) {
+  Widget _viewer() {
     return PdfViewer(
       controls.ref,
       controller: _controller,
@@ -481,9 +543,11 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
         ],
         calculateInitialZoom: controls.zoom != null
             ? (document, controller, fitZoom, coverZoom) => controls.zoom!
-            : wide
-                ? (document, controller, fitZoom, coverZoom) => fitZoom
-                : null,
+            : null,
+        layoutPages: controls.columns > 1
+            ? (pages, params) =>
+                viewerGridLayout(pages, params.margin, controls.columns)
+            : null,
         onPageChanged: (n) {
           controls.session.page = (n ?? 1) - 1;
           controls.page.value = n ?? 1;

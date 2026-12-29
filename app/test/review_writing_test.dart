@@ -689,6 +689,10 @@ void main() {
           window: const Size(1000, 1100));
       await look(t);
       await t.pump();
+      // Tabs are what a window too narrow for columns shows.
+      final was = ReviewBodyColumns.from;
+      ReviewBodyColumns.from = 5000;
+      addTearDown(() => ReviewBodyColumns.from = was);
       await t.tap(find.byType(ReviewChip));
       await t.pumpAndSettle();
 
@@ -719,6 +723,35 @@ void main() {
       final bar = t.getRect(find.textContaining('Sav').first);
       expect(sheetRect.bottom, lessThanOrEqualTo(bar.top + 1),
           reason: 'the sheet sits on the status bar, not under it');
+    });
+
+    tw('with room across, the kinds are columns, each with its own heading',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await start(
+          t,
+          [
+            box('a', 100, 'Cells recieve signals. Their are three.'),
+            box('b', 300, 'Done ,really.'),
+          ],
+          mount: true,
+          window: const Size(1000, 1100));
+      await look(t);
+      await t.pump();
+      await t.tap(find.byType(ReviewChip));
+      await t.pumpAndSettle();
+
+      expect(sheetBar, findsOneWidget);
+      // No tabs: every kind with something in it has a column and a heading.
+      expect(find.text('Spelling 1'), findsNothing);
+      expect(find.text('SPELLING · 1'), findsOneWidget);
+      expect(find.text('PUNCTUATION · 1'), findsOneWidget);
+      final spelling = t.getTopLeft(find.text('SPELLING · 1'));
+      final punctuation = t.getTopLeft(find.text('PUNCTUATION · 1'));
+      expect(punctuation.dx, greaterThan(spelling.dx),
+          reason: 'side by side');
+      expect((punctuation.dy - spelling.dy).abs(), lessThan(2),
+          reason: 'on one line, not stacked');
     });
 
     tw('the grey bar on the sheet drags it taller and shorter, and is remembered',
