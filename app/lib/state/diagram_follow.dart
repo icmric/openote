@@ -29,6 +29,18 @@ import 'number_line_ops.dart';
 const kCriticalColour = 'coral';
 
 extension DiagramFollow on AppState {
+  /// The same for the boxes of a page that is not the open one, which are
+  /// about to be written.
+  void followDiagramsOn(List<Block> page) {
+    final open = blocks;
+    blocks = page;
+    try {
+      followDiagrams();
+    } finally {
+      blocks = open;
+    }
+  }
+
   void followDiagrams() {
     if (diagramsHeld) return;
     var critical = false;

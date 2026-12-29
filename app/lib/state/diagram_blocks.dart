@@ -30,8 +30,10 @@ Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 /// all of them move from where they were worked out, and [said] what a shape
 /// says, for one with a picture to store. An arrow's own box is not worked
 /// out: that takes the page it is on ([framedArrow]).
+/// [named] is given the box of each of the plan's shapes, in the plan's order.
 List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
-    {String Function(PlanShape) said = _words}) {
+    {String Function(PlanShape) said = _words,
+    void Function(List<Block>)? named}) {
   final groups = <int, String>{};
   // One with parts that nothing joins still is one diagram.
   final whole = plan.placed && plan.shapes.length > 1 ? newId() : null;
@@ -39,7 +41,7 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
   final made = [
     for (final s in plan.shapes)
       (s.asIs ? _asIs : _fitted)(s, flowShapeBlock(s.kind, s.box ?? Offset.zero & (s.size ??
-              (s.round ? _roundFor(s.words) : _sizeFor(s.kind, s.words))))
+              (s.round ? _roundFor(s.words) : flowSizeFor(s.kind, s.words))))
         ..content.addAll({
           'text': said(s),
           if (s.color != null) 'color': s.color,
@@ -51,6 +53,7 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
         }))
         ..groupId = s.group == null ? null : groups[s.group!] ??= newId()
   ];
+  named?.call([...made]);
   if (!plan.placed) {
     final round = {for (final s in plan.shapes) s.within};
     final rects = layOutFramed({
@@ -78,7 +81,7 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     }
     if (plan.title.isNotEmpty) {
       final all = rects.values.reduce((a, b) => a.expandToInclude(b));
-      final size = _sizeFor(FlowShape.words, plan.title);
+      final size = flowSizeFor(FlowShape.words, plan.title);
       made.add(flowShapeBlock(
           FlowShape.words,
           Rect.fromLTWH(all.center.dx - size.width / 2,
@@ -189,6 +192,14 @@ Map<(String, String), Size> _labelSizes(Iterable<(String, String, String)> said)
     out[(a, b)] = Size(math.max(was.width, s.width), was.height + s.height);
   }
   return out;
+}
+
+/// How big [words] are where a line is at most [room] long.
+Size flowWordsSize(String words, double room) {
+  final t = _written(words, kFlowFontPx)..layout(maxWidth: room);
+  final size = Size(t.width, t.height);
+  t.dispose();
+  return size;
 }
 
 Size _labelSize(String words) {
@@ -889,7 +900,7 @@ Block? _inkOf(PlanLine l, Offset by) {
 
 /// How big a shape has to be for what it says: as it arrives if that will
 /// do, else wider, up to twice, before it is made taller.
-Size _sizeFor(FlowShape kind, String words) {
+Size flowSizeFor(FlowShape kind, String words) {
   final size = kind.size;
   if (words.trim().isEmpty) return size;
   final text = _written(words, kFlowFontPx);

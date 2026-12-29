@@ -1655,6 +1655,11 @@ mouse as it was, where a pen changes what the mouse does.
   leaves pinned shapes where they are. One undo takes it all back. Pressed
   again on a diagram that is tidy, it turns it on its side. The button is there
   for a shape, a line or several of them, and only where it does something.
+- **A chart with a loop is lined up around what goes on**: what follows the loop
+  is straight under its question, what is in the loop stands beside it and the
+  way back runs outside. A step that one answer skips is straight under its
+  question too. No two ways use one corner of a question, arrows into one shape
+  turn at one height and words cover no other line.
 - **Tidy keeps clear of what can be seen on the page** (owner, 28 December): words,
   pictures and strokes, with 16 px round them. The empty part of a box does not
   count. All of the diagram moves together. Where there is no room near by it

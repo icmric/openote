@@ -11,17 +11,22 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   a table as you type in it. Press the + beside a shape for the next one,
   already joined. Arrows follow when a shape moves, and Ctrl with the arrow keys
   draws one without the mouse, or at 45 degrees with two of them at once. Two people can draw in one diagram at once. Move a lens and
-  its rays follow, with distances and angles if you want them, drag a point along a number line, and a critical path finds
+  its rays follow, with distances and angles if you want them, pull an arrow
+  taller by its tip, drag a point along a number line, and a critical path finds
   itself. Databases, classes and sequences have arrows of their own. Pull the end of a bar or a
   point on a chart to change its number.
 - **Step through, run and study a diagram.** Go through it one step at a time,
   work out the sums in a flowchart and copy it as Python, or make flashcards
   that ask for the words in the diagram itself. Logic gates can be played with:
   turn an input on and see what lights up, with the truth table. Each line has
-  the colour of the gate it comes out of, so it is easy to follow. Press the +
-  on the right of a gate for an ending of your own. *Tidy* lines gates up too.
-- **An AI helper can see its diagrams.** A picture comes back with each one it
-  makes or tidies, and it can ask for one of any diagram or chart on a page.
+  the colour of the gate it comes out of, so it is easy to follow. Every open
+  end of a gate has a dotted + that puts an input or an output there. An input's
+  own letter turns it on and off. *Tidy* lines gates up too.
+- **An AI helper can draw every kind of diagram.** Logic gates, circuits, ray
+  diagrams, pedigrees, Punnett squares and the rest, and it is shown how to ask
+  for each. A picture comes back with each one it makes or tidies, and it can ask
+  for one of any diagram or chart on a page. It is told whether a flowchart can
+  be worked out, but cannot run it.
 - **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
   canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
   right-click menu writes PNG, SVG, PDF, draw.io, Excalidraw, Obsidian and Mermaid.

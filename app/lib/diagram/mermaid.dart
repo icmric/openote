@@ -145,7 +145,23 @@ Object? readMermaid(String text) {
       final k when k.startsWith('C4') => _c4(lines),
       _ => _xy(lines),
     };
-    return read is DiagramPlan && title.isNotEmpty ? read.titled(title) : read;
+    if (read is! DiagramPlan) return read;
+    // What is offered for one of its parts goes by which kind it is.
+    final kind = switch (m.group(1)!) {
+      'stateDiagram' || 'stateDiagram-v2' => DiagramKind.state,
+      'erDiagram' => DiagramKind.database,
+      'classDiagram' || 'classDiagram-v2' => DiagramKind.classes,
+      'sequenceDiagram' => DiagramKind.sequence,
+      'gitGraph' => DiagramKind.git,
+      'timeline' => DiagramKind.timeline,
+      'journey' => DiagramKind.journey,
+      'quadrantChart' => DiagramKind.quadrant,
+      'architecture' || 'architecture-beta' => DiagramKind.system,
+      final k when k.startsWith('C4') => DiagramKind.system,
+      _ => read.kind,
+    };
+    final of = read.copyAs(kind);
+    return title.isNotEmpty ? of.titled(title) : of;
   } on _NotRead {
     return null;
   }
