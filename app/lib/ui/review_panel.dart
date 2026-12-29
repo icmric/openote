@@ -337,7 +337,9 @@ class _ReviewBodyState extends State<ReviewBody> {
                   }
                   // Room for the kinds side by side: each is a column with its own
                   // heading and colour, so nothing is hidden behind a tab or stacked.
-                  final columns = box.maxWidth >= ReviewBodyColumns.from;
+                  // Only along the bottom: beside the page the kinds stay stacked.
+                  final columns =
+                      widget.narrow && box.maxWidth >= ReviewBodyColumns.from;
                   final tabbed = widget.narrow && !columns;
                   // The card that is open belongs to what is on show.
                   review.focusCategory = tabbed ? _tab : null;
@@ -395,7 +397,7 @@ class _ReviewBodyState extends State<ReviewBody> {
                                     children: [
                                       _categoryHeader(
                                           context, c, byCat[c]!.length,
-                                          tabbed: false),
+                                          tabbed: false, bar: true),
                                       Expanded(child: _itemList(byCat[c]!)),
                                     ],
                                   ),
@@ -509,7 +511,7 @@ class _ReviewBodyState extends State<ReviewBody> {
   }
 
   Widget _categoryHeader(BuildContext context, ReviewCategory c, int n,
-      {required bool tabbed}) {
+      {required bool tabbed, bool bar = false}) {
     final l = L.of(context);
     final s = context.surfaces;
     final fixable = review.itemsOf(c).any((i) => i.canFix);
@@ -519,8 +521,7 @@ class _ReviewBodyState extends State<ReviewBody> {
       decoration: BoxDecoration(
           border: Border(
               top: BorderSide(
-                  color: tabbed ? s.border : reviewColor(c),
-                  width: tabbed ? 1 : 3))),
+                  color: bar ? reviewColor(c) : s.border, width: bar ? 3 : 1))),
       child: LayoutBuilder(builder: (context, box) {
         final tight = box.maxWidth < 230;
         return Row(children: [
