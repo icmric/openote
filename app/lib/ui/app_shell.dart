@@ -1371,8 +1371,8 @@ class _AppShellState extends State<AppShell> {
       final m = math.max(d.dx.abs(), d.dy.abs());
       if (m >= 1) {
         _heading = (
-          x: d.dx.abs() >= m * .35 ? (d.dx > 0 ? 1 : -1) : 0,
-          y: d.dy.abs() >= m * .35 ? (d.dy > 0 ? 1 : -1) : 0,
+          x: d.dx.abs() >= m * .6 ? (d.dx > 0 ? 1 : -1) : 0,
+          y: d.dy.abs() >= m * .6 ? (d.dy > 0 ? 1 : -1) : 0,
         );
       }
     }
