@@ -5336,6 +5336,55 @@ class LEn extends L {
   String get graphPageBack => 'You can close this tab and go back to Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'That isn’t a OneNote link. Paste the whole link.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft couldn’t open that link. It may have expired or you may not have access.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'That link needs a different kind of account. Use another account.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Links to personal notebooks aren’t ready yet. Use a file instead.';
+
+  @override
+  String get graphLinkNotPublic =>
+      'That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'This device is missing the browser part Openote needs for links. Use a file instead.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.';
+
+  @override
+  String get linkStageOpening => 'Opening the link…';
+
+  @override
+  String get linkStageWaiting => 'Waiting for Microsoft to show the notebook…';
+
+  @override
+  String get linkStageListing => 'Listing the notebook’s files…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Bringing in file $done of $total…';
+  }
+
+  @override
+  String get graphNoBrowserLinux =>
+      'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.';
+
+  @override
+  String get oneNoteLinkHint => 'Or paste a notebook link';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft said: $reason';
   }
@@ -5815,6 +5864,12 @@ class LEn extends L {
 
   @override
   String get fileMissing => 'The file is missing.';
+
+  @override
+  String get fileTooBigToImport => 'This file is too big to bring across.';
+
+  @override
+  String get fileNotReadableToImport => 'This file could not be read.';
 
   @override
   String get fileNoApp =>

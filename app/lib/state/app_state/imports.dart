@@ -112,6 +112,35 @@ extension AppImports on AppState {
     return changed;
   }
 
+  /// Settle the OneNote page links of a freshly imported `.one` notebook:
+  /// `[label](onenote:…)` in the pages named by [linkPages] becomes a link to the
+  /// page it was imported as (`[[label|id]]`), or the label with its address.
+  /// Run once, after every page exists, for the reason given on
+  /// [relinkImportedPages]. Returns how many pages changed.
+  int settleImportedLinks(
+      String nb, Map<String, String> pageGuids, List<String> linkPages) {
+    var changed = 0;
+    for (final pageId in linkPages) {
+      final data = _repo.readPage(nb, pageId);
+      var touched = false;
+      final blocks = <Block>[];
+      for (final b in data.blocks) {
+        final text = b.content['text'] as String?;
+        final next = text == null ? null : settleOneNoteLinks(text, pageGuids);
+        if (text == null || next == text) {
+          blocks.add(b);
+          continue;
+        }
+        touched = true;
+        blocks.add(b..content['text'] = next);
+      }
+      if (!touched) continue;
+      importPage(nb, pageId, blocks, data.props);
+      changed++;
+    }
+    return changed;
+  }
+
   /// Bring a notebook over from OneNote, over the internet.
   ///
   /// Starts a background job and returns immediately: the import writes a

@@ -7084,6 +7084,62 @@
   "@graphPageBack": {
     "description": "The browser page after signing in."
   },
+  "graphLinkNotUnderstood": "That isn’t a OneNote link. Paste the whole link.",
+  "@graphLinkNotUnderstood": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkNotOpenable": "Microsoft couldn’t open that link. It may have expired or you may not have access.",
+  "@graphLinkNotOpenable": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphWrongAccountKind": "That link needs a different kind of account. Use another account.",
+  "@graphWrongAccountKind": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkPersonalSoon": "Links to personal notebooks aren’t ready yet. Use a file instead.",
+  "@graphLinkPersonalSoon": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkNotPublic": "That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.",
+  "@graphLinkNotPublic": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphNoBrowserComponent": "This device is missing the browser part Openote needs for links. Use a file instead.",
+  "@graphNoBrowserComponent": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "oneNoteLinkPartHidden": "Some of this notebook isn’t shared through the link. Ask the owner to share all of it.",
+  "@oneNoteLinkPartHidden": {
+    "description": "Shown after a link import when part of the notebook is not shared through the link."
+  },
+  "linkStageOpening": "Opening the link…",
+  "@linkStageOpening": {
+    "description": "Shown while a pasted OneNote link is being opened."
+  },
+  "linkStageWaiting": "Waiting for Microsoft to show the notebook…",
+  "@linkStageWaiting": {
+    "description": "Shown while Microsoft\u2019s page for the pasted link loads."
+  },
+  "linkStageListing": "Listing the notebook’s files…",
+  "@linkStageListing": {
+    "description": "Shown while the notebook\u2019s files are being listed."
+  },
+  "linkStageDownloading": "Bringing in file {done} of {total}…",
+  "@linkStageDownloading": {
+    "description": "Shown while the notebook\u2019s files are brought in one by one.",
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "graphNoBrowserLinux": "Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.",
+  "@graphNoBrowserLinux": {
+    "description": "A reason a OneNote link import did not work, on Linux."
+  },
+  "oneNoteLinkHint": "Or paste a notebook link",
+  "@oneNoteLinkHint": {
+    "description": "OneNote window: hint in the field for a pasted notebook link."
+  },
   "graphMicrosoftSaid": "Microsoft said: {reason}",
   "@graphMicrosoftSaid": {
     "description": "A failed Microsoft sign-in, in Microsoft’s own words.",
@@ -7766,6 +7822,14 @@
   "fileMissing": "The file is missing.",
   "@fileMissing": {
     "description": "A file box on the page."
+  },
+  "fileTooBigToImport": "This file is too big to bring across.",
+  "@fileTooBigToImport": {
+    "description": "A file box on a page, for an attached file that was too big to bring across when a notebook was imported."
+  },
+  "fileNotReadableToImport": "This file could not be read.",
+  "@fileNotReadableToImport": {
+    "description": "A file box on a page, for an attached file that could not be read when a notebook was imported."
   },
   "fileNoApp": "No app on this device opens this kind of file. Save a copy instead.",
   "@fileNoApp": {

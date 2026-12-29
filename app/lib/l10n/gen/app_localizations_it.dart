@@ -5392,6 +5392,55 @@ class LIt extends L {
       'Puoi chiudere questa scheda e tornare a Openote.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Non è un link di OneNote. Incolla il link completo.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft non ha potuto aprire il link. Potrebbe essere scaduto o potresti non avere accesso.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Questo link richiede un altro tipo di account. Usa un altro account.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'I link ai quaderni personali non sono ancora pronti. Usa un file.';
+
+  @override
+  String get graphLinkNotPublic =>
+      'Questo link richiede un accesso. Chiedi a chi lo possiede di condividerlo con chiunque abbia il link, poi incollalo di nuovo.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'A questo dispositivo manca la parte di browser che Openote usa per i link. Usa invece un file.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Una parte di questo quaderno non è condivisa tramite il link. Chiedi a chi lo possiede di condividere tutto.';
+
+  @override
+  String get linkStageOpening => 'Apertura del link…';
+
+  @override
+  String get linkStageWaiting => 'In attesa che Microsoft mostri il quaderno…';
+
+  @override
+  String get linkStageListing => 'Elenco dei file del quaderno…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Recupero del file $done di $total…';
+  }
+
+  @override
+  String get graphNoBrowserLinux =>
+      'I link richiedono WebKitGTK. Installa «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora), poi riprova.';
+
+  @override
+  String get oneNoteLinkHint => 'Oppure incolla il link di un quaderno';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft ha risposto: $reason';
   }
@@ -5876,6 +5925,14 @@ class LIt extends L {
 
   @override
   String get fileMissing => 'Il file manca.';
+
+  @override
+  String get fileTooBigToImport =>
+      'Questo file è troppo grande per essere importato.';
+
+  @override
+  String get fileNotReadableToImport =>
+      'Non è stato possibile leggere questo file.';
 
   @override
   String get fileNoApp =>

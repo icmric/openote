@@ -162,6 +162,16 @@ class ImportJob extends ChangeNotifier {
     return job;
   }
 
+  /// Begin importing sections that were already read, as a new notebook.
+  ///
+  /// [packageJson] has the shape the `.onepkg` reader produces. Used where the
+  /// sections came from somewhere other than one package file (a shared
+  /// notebook's `.one` files). [fileName] only names the notebook.
+  static ImportJob? startFromParsed(
+          AppState app, String fileName, String packageJson) =>
+      start(app, fileName, fileName,
+          debugOverrides: ImportWriterOverrides(preparsedJson: packageJson));
+
   /// Begin importing a notebook straight out of OneNote over the internet.
   ///
   /// Shares every field, the progress card, and cancel with the `.onepkg`
@@ -608,6 +618,14 @@ class ImportJob extends ChangeNotifier {
       // because it is written down.
       app.rememberImportedSeq(nb, result.lastSeq);
       app.endExclusiveImport(nb);
+      // Pages the source no longer lists go to the recycle bin: nothing is
+      // lost, and the notebook looks as it does in OneNote.
+      for (final id in result.binnedPageIds) {
+        await app.deleteNodeIn(nb, id);
+      }
+      // Links to OneNote pages become links to the pages they now are; the
+      // rest keep their address after the label.
+      app.settleImportedLinks(nb, result.pageGuids, result.linkPageIds);
       app.reloadNodes();
       app.refresh();
 

@@ -8183,6 +8183,84 @@ abstract class L {
   /// **'You can close this tab and go back to Openote.'**
   String get graphPageBack;
 
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t a OneNote link. Paste the whole link.'**
+  String get graphLinkNotUnderstood;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft couldn’t open that link. It may have expired or you may not have access.'**
+  String get graphLinkNotOpenable;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That link needs a different kind of account. Use another account.'**
+  String get graphWrongAccountKind;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Links to personal notebooks aren’t ready yet. Use a file instead.'**
+  String get graphLinkPersonalSoon;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.'**
+  String get graphLinkNotPublic;
+
+  /// A reason a OneNote link import did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is missing the browser part Openote needs for links. Use a file instead.'**
+  String get graphNoBrowserComponent;
+
+  /// Shown after a link import when part of the notebook is not shared through the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.'**
+  String get oneNoteLinkPartHidden;
+
+  /// Shown while a pasted OneNote link is being opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the link…'**
+  String get linkStageOpening;
+
+  /// Shown while Microsoft’s page for the pasted link loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Microsoft to show the notebook…'**
+  String get linkStageWaiting;
+
+  /// Shown while the notebook’s files are being listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing the notebook’s files…'**
+  String get linkStageListing;
+
+  /// Shown while the notebook’s files are brought in one by one.
+  ///
+  /// In en, this message translates to:
+  /// **'Bringing in file {done} of {total}…'**
+  String linkStageDownloading(int done, int total);
+
+  /// A reason a OneNote link import did not work, on Linux.
+  ///
+  /// In en, this message translates to:
+  /// **'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.'**
+  String get graphNoBrowserLinux;
+
+  /// OneNote window: hint in the field for a pasted notebook link.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste a notebook link'**
+  String get oneNoteLinkHint;
+
   /// A failed Microsoft sign-in, in Microsoft’s own words.
   ///
   /// In en, this message translates to:
@@ -9052,6 +9130,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The file is missing.'**
   String get fileMissing;
+
+  /// A file box on a page, for an attached file that was too big to bring across when a notebook was imported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too big to bring across.'**
+  String get fileTooBigToImport;
+
+  /// A file box on a page, for an attached file that could not be read when a notebook was imported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read.'**
+  String get fileNotReadableToImport;
 
   /// A file box on the page.
   ///
