@@ -295,7 +295,14 @@ pub struct ImportedImage {
     pub in_flow: bool,
     /// PNG bytes, base64-encoded (so the whole result is a JSON string).
     pub data_base64: String,
+    /// The page has a picture here but the file holds no pixels for it. It
+    /// still takes its place and size, so the importer can say so.
+    pub missing: bool,
 }
+
+/// What a missing picture takes when the file does not even say its size.
+const MISSING_PICTURE_W: f32 = 160.0;
+const MISSING_PICTURE_H: f32 = 48.0;
 
 /// A tag on one line of a box: [ParaTag] plus where it landed.
 #[derive(Serialize)]
@@ -989,17 +996,27 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
                     })
                 });
             let png = match best {
-                Some(k) => &mut pngs[k],
+                Some(k) => {
+                    pngs[k].used = true;
+                    Some(&pngs[k])
+                }
                 None => {
                     // A live image object whose pixels we did not recover. The
                     // only evidence that an unclaimed blob might still belong on
-                    // a page — see the leftover pass after the loop.
+                    // a page — see the leftover pass after the loop. It still
+                    // takes its place, at its size, marked missing: a picture
+                    // that was there must not vanish without a trace.
                     unmatched_images += 1;
-                    continue;
+                    None
                 }
             };
-            png.used = true;
-            let (mut dw, mut dh) = (png.w as f32, png.h as f32);
+            let (mut dw, mut dh) = match png {
+                Some(p) => (p.w as f32, p.h as f32),
+                None if nw_u * UNIT_PX > 1.0 && nh_u * UNIT_PX > 1.0 => {
+                    (nw_u * UNIT_PX, nh_u * UNIT_PX)
+                }
+                None => (MISSING_PICTURE_W, MISSING_PICTURE_H),
+            };
             if let Some(v) = ps.f32(PID_IMG_DISPW).filter(|v| *v * UNIT_PX > 1.0) {
                 dw = v * UNIT_PX;
             }
@@ -1029,8 +1046,8 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
                     abs_offset(canon),
                     dw.round(),
                     dh.round(),
-                    png.w,
-                    png.h
+                    png.map_or(0, |p| p.w),
+                    png.map_or(0, |p| p.h)
                 );
             }
             // In-flow placeholder carries the DISPLAY size (` =WxH`) so the
@@ -1048,15 +1065,16 @@ fn import_walked(bytes: &[u8], mut wo: WalkOut) -> ImportedSection {
             images.push(ImportedImage {
                 // Extension follows the real type: the Dart side derives the
                 // blob mime from it, and a JPEG named .png renders as nothing.
-                name: format!("onenote-image-{img_counter}.{}", ext_of(png.mime)),
+                name: format!("onenote-image-{img_counter}.{}", png.map_or("png", |p| ext_of(p.mime))),
                 x,
                 y,
                 disp_w: dw,
                 disp_h: dh,
-                width: png.w,
-                height: png.h,
+                width: png.map_or(0, |p| p.w),
+                height: png.map_or(0, |p| p.h),
                 in_flow,
-                data_base64: base64_encode(&png.bytes),
+                data_base64: png.map_or_else(String::new, |p| base64_encode(&p.bytes)),
+                missing: png.is_none(),
             });
         }
 
@@ -1664,6 +1682,7 @@ kind: "table".into(),
                     height: p.h,
                     in_flow: false,
                     data_base64: base64_encode(&p.bytes),
+                    missing: false,
                 });
                 fy += p.h as f32 + 24.0;
             }
@@ -8642,6 +8661,25 @@ mod tests {
                 ],
             )],
         )
+    }
+
+    /// A picture object whose pixels are not in the file still takes its place
+    /// at its size, marked missing, so the page does not silently lose it.
+    #[test]
+    fn a_picture_with_no_pixels_keeps_its_place_and_size() {
+        let mut f = OneFile::new(); // no picture data at all
+        let (space, page) = ([0xB5; 16], [0x25; 16]);
+        let sp = picture_page(&mut f, space, page, "Alpha");
+        let dir_guid = [0xDB; 16];
+        let dir = dir_space(&mut f, dir_guid, &[(space, page, "Alpha")], &[0]);
+        let root = f.root(&[(dir, dir_guid), (sp, space)]);
+        let section = import_one(&f.finish(root));
+        assert!(section.ok, "{:?}", section.error);
+        let imgs = &section.pages[0].images;
+        assert_eq!(imgs.len(), 1, "the picture is not dropped");
+        assert!(imgs[0].missing);
+        assert!(imgs[0].data_base64.is_empty());
+        assert_eq!((imgs[0].disp_w.round(), imgs[0].disp_h.round()), (120.0, 60.0));
     }
 
     /// Online-packaged files keep an older version of a page as a cell of its

@@ -5130,6 +5130,12 @@ class LZh extends L {
   }
 
   @override
+  String get pictureMissing => '图片缺失';
+
+  @override
+  String get pictureMissingWhy => '文件中没有这张图片。';
+
+  @override
   String get graphNoBrowserLinux =>
       '链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。';
 
@@ -5640,9 +5646,6 @@ class LZh extends L {
 
   @override
   String get pdfNotHereYet => '还没到。可能仍在同步。';
-
-  @override
-  String get pictureMissing => '图片缺失';
 
   @override
   String get videoDefaultName => '录像';

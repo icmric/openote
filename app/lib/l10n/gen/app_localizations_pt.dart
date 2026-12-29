@@ -5419,6 +5419,12 @@ class LPt extends L {
   }
 
   @override
+  String get pictureMissing => 'Imagem faltando';
+
+  @override
+  String get pictureMissingWhy => 'Esta imagem não está no ficheiro.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Os links precisam do WebKitGTK. Instale «libwebkit2gtk-4.1-0» (Debian, Ubuntu) ou «webkit2gtk4.1» (Fedora) e tente de novo.';
 
@@ -5946,9 +5952,6 @@ class LPt extends L {
 
   @override
   String get pdfNotHereYet => 'Ainda não chegou. Pode estar sincronizando.';
-
-  @override
-  String get pictureMissing => 'Imagem faltando';
 
   @override
   String get videoDefaultName => 'Gravação';

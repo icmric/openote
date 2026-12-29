@@ -1359,6 +1359,8 @@
   "linkStageListing": "A listar os ficheiros do caderno…",
   "linkStageDownloading": "A trazer o ficheiro {done} de {total}…",
   "oneNoteLinkHint": "Ou cole o link de um caderno",
+  "pictureMissing": "Imagem em falta",
+  "pictureMissingWhy": "Esta imagem não está no ficheiro.",
   "graphMicrosoftSaid": "A Microsoft disse: {reason}",
   "pdfViewerKeys": "Page Up e Page Down passam as páginas. Arraste para selecionar, {keys} para copiar.",
   "updateDownloadBroken": "O download não terminou ou está danificado, então nada foi instalado. Verifique sua internet e tente de novo.",

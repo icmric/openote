@@ -1359,6 +1359,8 @@
   "linkStageListing": "正在列出笔记本的文件…",
   "linkStageDownloading": "正在导入第 {done} 个文件，共 {total} 个…",
   "oneNoteLinkHint": "或粘贴笔记本链接",
+  "pictureMissing": "缺少图片",
+  "pictureMissingWhy": "文件中没有这张图片。",
   "graphMicrosoftSaid": "Microsoft 回复：{reason}",
   "pdfViewerKeys": "Page Up 和 Page Down 翻页。拖动以选择，{keys} 复制。",
   "updateDownloadBroken": "下载未完成或已损坏，因此没有安装任何内容。请检查网络后重试。",

@@ -87,4 +87,29 @@ void main() {
     expect(sink.blobMimes, ['application/pdf'], reason: 'only the file that came is stored');
     expect(blocks.map((b) => b.y), [144, 200, 256]);
   });
+
+  test('a picture the file holds no pixels for keeps its place: a card, or words in the text', () {
+    final sink = _Sink();
+    resetImportReport();
+    importPagesForTest(sink, 'sec', [
+      {
+        'title': 'Missing',
+        'boxes': [
+          {'kind': 'text', 'x': 60, 'y': 144, 'w': 600, 'markdown': 'Before\n\n![image](onote-img://1 =200x80)\n\nAfter'},
+        ],
+        'images': [
+          {'missing': true, 'in_flow': false, 'x': 700.0, 'y': 300.0, 'disp_w': 120.0, 'disp_h': 60.0, 'width': 0, 'height': 0, 'data_base64': ''},
+          {'missing': true, 'in_flow': true, 'x': 0.0, 'y': 0.0, 'disp_w': 200.0, 'disp_h': 80.0, 'width': 0, 'height': 0, 'data_base64': ''},
+        ],
+        'ink': [],
+      },
+    ]);
+    final blocks = sink.pages.values.single;
+    final card = blocks.singleWhere((b) => b.type == BlockType.file);
+    expect(card.content['notImported'], 'noPicture');
+    expect((card.x, card.y, card.w, card.h), (700.0, 300.0, 120.0, 60.0));
+    final text = blocks.singleWhere((b) => b.type == BlockType.text);
+    expect(text.content['text'], contains(kMissingPictureToken));
+    expect(lastLinkPageIds, isNotEmpty, reason: 'the page is settled once the words are known');
+  });
 }

@@ -1359,6 +1359,8 @@
   "linkStageListing": "Die Dateien des Notizbuchs werden aufgelistet…",
   "linkStageDownloading": "Datei {done} von {total} wird geholt…",
   "oneNoteLinkHint": "Oder füge einen Notizbuch-Link ein",
+  "pictureMissing": "Bild fehlt",
+  "pictureMissingWhy": "Dieses Bild ist nicht in der Datei.",
   "graphMicrosoftSaid": "Microsoft meldet: {reason}",
   "pdfViewerKeys": "Bild auf und Bild ab blättern. Zum Auswählen ziehen, {keys} zum Kopieren.",
   "updateDownloadBroken": "Der Download wurde nicht fertig oder ist beschädigt, daher wurde nichts installiert. Prüfe deine Internetverbindung und versuche es erneut.",

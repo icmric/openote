@@ -1359,6 +1359,8 @@
   "linkStageListing": "Listando los archivos del cuaderno…",
   "linkStageDownloading": "Trayendo el archivo {done} de {total}…",
   "oneNoteLinkHint": "O pega un enlace de cuaderno",
+  "pictureMissing": "Falta la imagen",
+  "pictureMissingWhy": "Esta imagen no está en el archivo.",
   "graphMicrosoftSaid": "Microsoft dijo: {reason}",
   "pdfViewerKeys": "Re Pág y Av Pág pasan las páginas. Arrastra para seleccionar, {keys} para copiar.",
   "updateDownloadBroken": "La descarga no terminó o está dañada, así que no se instaló nada. Revisa tu conexión y vuelve a intentarlo.",
