@@ -1437,6 +1437,7 @@ class _AppShellState extends State<AppShell> {
       {required double room,
       bool forceSheet = false}) {
     final h = MediaQuery.sizeOf(context).height;
+    app.windowWidth = MediaQuery.sizeOf(context).width;
     // A floor that still shows a few rows, a ceiling that leaves the page its
     // top.
     final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
@@ -1461,7 +1462,7 @@ class _AppShellState extends State<AppShell> {
     // a few rows down a side, and enough width to read along the bottom.
     final bottomH = onEdge[DockEdge.bottom]!.isEmpty
         ? 0.0
-        : (h * app.panelSheetShare).clamp(160.0, top).toDouble();
+        : (h * app.panelSheetShare).clamp(110.0, top).toDouble();
     final sideRoom = h - kPanelMinCanvasHeight - bottomH;
     final bottomRoom = room - need;
     final crowded = [DockEdge.left, DockEdge.right]
@@ -1477,12 +1478,12 @@ class _AppShellState extends State<AppShell> {
         grouped: !sheet,
         edge: edge,
         width: app.panelWidth(first),
-        minWidth: kPanelMin,
+        minWidth: app.panelMinW,
         maxWidth: maxW,
         // Read live from the app at each report, never from this build.
         onWidthBy: (dx) => app.dragPanelWidth(
-            first, (app.panelWidth(first) + dx).clamp(kPanelMin, maxW)),
-        sheetHeight: (h * app.panelSheetShare).clamp(160.0, top).toDouble(),
+            first, (app.panelWidth(first) + dx).clamp(app.panelMinW, maxW)),
+        sheetHeight: (h * app.panelSheetShare).clamp(110.0, top).toDouble(),
         onSheetShareBy: (d) =>
             app.dragPanelSheetShare(app.panelSheetShare + d),
         onResizeEnd: () {
@@ -1530,7 +1531,7 @@ class _AppShellState extends State<AppShell> {
         left: null,
         right: null,
         bottom: placement(edge, k,
-            sheet: true, maxW: kPanelMax, child: content(k)),
+            sheet: true, maxW: app.panelMaxW, child: content(k)),
       );
     }
 
@@ -1540,12 +1541,12 @@ class _AppShellState extends State<AppShell> {
           ? 0.0
           : app.panelWidth(onEdge[other]!.first);
       final left = room - kPanelMinCanvas - otherW;
-      return left < kPanelMin ? kPanelMin : left;
+      return left < app.panelMinW ? app.panelMinW : left;
     }
 
     Widget group(DockEdge edge) {
       final kinds = onEdge[edge]!;
-      final maxW = edge == DockEdge.bottom ? kPanelMax : maxFor(edge);
+      final maxW = edge == DockEdge.bottom ? app.panelMaxW : maxFor(edge);
       final dropHere = _drop != null && _drop!.edge == edge;
       Widget? g;
       if (kinds.isNotEmpty || dropHere) {
@@ -1563,7 +1564,7 @@ class _AppShellState extends State<AppShell> {
               ? 320
               : edge == DockEdge.bottom
                   ? p.sheetHeight
-                  : p.width.clamp(kPanelMin, maxW).toDouble(),
+                  : p.width.clamp(app.panelMinW, maxW).toDouble(),
           dropIndex: dropHere ? _drop!.index : null,
           items: [
             for (final k in kinds)

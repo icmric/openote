@@ -199,6 +199,11 @@ double kPanelDefaultWidth(SidePanelKind k) => switch (k) {
       SidePanelKind.viewer => 460,
       _ => 320,
     };
+
+/// The same starting widths as a share of the window's width, which is what
+/// is kept: on a small screen a panel is small and on a big one it is big.
+/// (The pixel values above are what they come to on a 1440 pixel window.)
+double kPanelDefaultShare(SidePanelKind k) => kPanelDefaultWidth(k) / 1440;
 const double kPanelMin = 220;
 const double kPanelMax = 560;
 
@@ -214,7 +219,7 @@ const double kPanelMinAcross = 260;
 
 /// A panel sheet's height as a share of the window, where it starts and how
 /// far it can be dragged. Never so tall that the page above it goes.
-const double kPanelSheetDefault = 0.5;
+const double kPanelSheetDefault = 0.3;
 const double kPanelSheetMin = 0.15;
 const double kPanelSheetMax = 0.8;
 
@@ -5962,20 +5967,33 @@ class AppState extends ChangeNotifier
 
   /// How wide each right-hand panel is, remembered per panel. Each is dragged
   /// by its left edge, like the navigator's columns (see `SidePanel`).
+  /// Kept as a share of the window's width (see [kPanelDefaultShare]).
   final Map<SidePanelKind, double> _panelW = {};
 
-  double panelWidth(SidePanelKind k) => _panelW[k] ?? kPanelDefaultWidth(k);
+  /// The window's width, as the shell last laid it out. Panel widths are
+  /// shares of it, so they follow the screen.
+  double windowWidth = 1440;
+
+  /// The narrowest and widest a side panel can be at this window width: never
+  /// below what its buttons need, and never so wide the page is lost.
+  double get panelMinW => math.max(kPanelMin, windowWidth * .13);
+  double get panelMaxW => math.max(kPanelMax, windowWidth * .45);
+
+  double panelWidth(SidePanelKind k) => ((_panelW[k] ?? kPanelDefaultShare(k)) *
+          windowWidth)
+      .clamp(panelMinW, panelMaxW)
+      .toDouble();
 
   /// While dragging: follows the pointer, nothing written yet.
   void dragPanelWidth(SidePanelKind k, double v) {
-    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
+    _panelW[k] = v.clamp(panelMinW, panelMaxW) / windowWidth;
     refresh();
   }
 
   /// The drag has ended: remember where it stopped.
   void setPanelWidth(SidePanelKind k, double v) {
-    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
-    _repo.setSetting('panelW.${k.name}', _panelW[k]);
+    _panelW[k] = v.clamp(panelMinW, panelMaxW) / windowWidth;
+    _repo.setSetting('panelWs.${k.name}', _panelW[k]);
     refresh();
   }
 
@@ -9171,10 +9189,16 @@ class AppState extends ChangeNotifier
     for (final k in SidePanelKind.values) {
       // Review writing was the first panel that could be resized, and kept its
       // width under a name of its own; read that if there is nothing newer.
+      final share = _repo.getSetting('panelWs.${k.name}');
+      if (share is num) {
+        _panelW[k] = share.toDouble().clamp(.1, .6).toDouble();
+        continue;
+      }
+      // Widths were once kept in pixels: read as shares of a 1440 window.
       final w = _repo.getSetting('panelW.${k.name}') ??
           (k == SidePanelKind.review ? _repo.getSetting('reviewPanelW') : null);
       if (w is num) {
-        _panelW[k] = w.toDouble().clamp(kPanelMin, kPanelMax).toDouble();
+        _panelW[k] = (w.toDouble() / 1440).clamp(.1, .6).toDouble();
       }
     }
     for (final k in SidePanelKind.values) {

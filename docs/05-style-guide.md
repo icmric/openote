@@ -721,8 +721,11 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   start; opening one closes the current one.
 - **Every panel is resized and placed the same way** *(added 2026-11-24; Review
   writing did it first)*. Beside the page, its left edge is a handle that drags
-  it between 220 and 560px (never so wide the page keeps under 460), and each
-  panel remembers its own width. When the page would keep less than 460px, the
+  it between 13% and 45% of the window's width (never under 220px, never so wide
+  the page keeps under 460). Each panel remembers its own width as a **share of
+  the window**, not pixels, so it is big on a big screen and small on a small one
+  (a panel starts at about 22% of the width, the viewer 32%). The bottom starts at 30% of the window's height, and
+  goes down to 15%. When the page would keep less than 460px, the
   panel becomes a sheet along the bottom of the window instead, with a grab bar
   that drags its height (one remembered share for all panels). The shell decides
   and provides `PanelPlacement`; `SidePanel` draws the edge or the sheet, so a
