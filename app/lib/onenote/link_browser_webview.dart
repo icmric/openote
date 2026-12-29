@@ -150,6 +150,11 @@ class WebviewPublicLink implements PublicLinkSession {
     _note('window ready');
     await view.setOnUrlRequestCallback((url) {
       final u = Uri.tryParse(url);
+      if (u != null && u.scheme == 'http' && isAllowedPublicLinkUri(u)) {
+        // stays-english: technical detail, under Details (advanced)
+        _note('to test address');
+        return true;
+      }
       if (u == null || u.scheme != 'https') {
         // stays-english: technical detail, under Details (advanced)
         _note('blocked ${u?.scheme ?? 'unreadable'}');
@@ -169,7 +174,10 @@ class WebviewPublicLink implements PublicLinkSession {
     view.addJavaScriptMessageHandler('onote', (m) {
       // Only Microsoft's own pages may speak to us.
       final host = m.url?.host ?? Uri.tryParse(m.origin)?.host ?? '';
-      if (!isAllowedPublicLinkHost(host)) return;
+      if (!isAllowedPublicLinkHost(host) &&
+          !isAllowedPublicLinkUri(Uri(scheme: 'http', host: host))) {
+        return;
+      }
       final d = m.data;
       if (d is! String || d.length > 2 * 1024 * 1024) return;
       try {

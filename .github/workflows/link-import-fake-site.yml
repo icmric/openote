@@ -1,0 +1,46 @@
+# Runs the whole link-import path (hidden browser window, listing, download) against a made-up site, on each
+# desktop system the link import supports. No real link is used.
+name: link import fake site
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/link-import-mac-probe']
+permissions:
+  contents: read
+jobs:
+  fake:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest, key: 'no' }
+          - { name: macOS with network key, os: macos-latest, key: 'yes' }
+          - { name: Windows, os: windows-latest, key: 'no' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - name: Debug entitlements get the network key (this run only)
+        if: matrix.key == 'yes'
+        shell: bash
+        working-directory: app
+        run: |
+          python3 - <<'EOF'
+          p='macos/Runner/DebugProfile.entitlements'
+          s=open(p).read()
+          s=s.replace('<key>com.apple.security.network.server</key>','<key>com.apple.security.network.client</key>\n\t<true/>\n\t<key>com.apple.security.network.server</key>',1)
+          open(p,'w').write(s)
+          EOF
+      - name: Run it
+        shell: pwsh
+        working-directory: app
+        run: |
+          $d = if ($IsMacOS) { 'macos' } else { 'windows' }
+          flutter test integration_test/link_import_fake_site_test.dart -d $d --dart-define=SHOW_STEPS=1 2>&1 | Tee-Object run.txt | Select-String -Pattern 'STEP|REPORT|Exception|rror' | ForEach-Object { $_.Line }
