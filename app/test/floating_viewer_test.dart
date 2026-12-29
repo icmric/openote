@@ -232,6 +232,36 @@ void main() {
     await done(t);
   });
 
+  testWidgets(
+      'pulled off the bottom and dragged sideways, it docks to the side',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('no sqlite');
+    await start(t);
+    app.openViewer(ViewerSession(hash: hash, title: 'Lecture'));
+    await t.pumpAndSettle();
+    app.movePanel(SidePanelKind.viewer, DockEdge.bottom);
+    await t.pumpAndSettle();
+    final bar =
+        t.getTopLeft(find.byType(PanelHeader).first) + const Offset(150, 14);
+    final area = t.getRect(find.byType(AppShell));
+    final g = await t.startGesture(bar);
+    // Up a little, then along: the pointer stays low down, still inside the
+    // bottom's ordinary reach but past the shorter reach it has just after.
+    var at = bar + const Offset(0, -100);
+    await g.moveTo(at);
+    await t.pump();
+    while (at.dx < area.right - 40) {
+      at += const Offset(40, 0);
+      await g.moveTo(at);
+      await t.pump();
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(app.dock.edgeOf(SidePanelKind.viewer), DockEdge.right,
+        reason: 'the bottom it left does not catch it again');
+    await done(t);
+  });
+
   testWidgets('a viewer that moves gets a controller of its own pane',
       (t) async {
     if (!haveSqlite) return markTestSkipped('no sqlite');

@@ -1457,7 +1457,7 @@ class LFr extends L {
   String get shellNoMatches => 'Aucun résultat';
 
   @override
-  String get shellNoTags => 'Pas encore d\'étiquette dans ce carnet.';
+  String get shellNoTags => 'Pas encore d’étiquette dans ce carnet.';
 
   @override
   String get shellNothingReplaced => 'Rien n\'a été remplacé.';
@@ -2508,7 +2508,7 @@ class LFr extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Prochaine carte dans $delay.';
+    return 'Prochaine fiche dans $delay.';
   }
 
   @override
@@ -11321,4 +11321,10 @@ class LFr extends L {
 
   @override
   String get viewerPrevious => 'Précédent';
+
+  @override
+  String get partGateIn => 'Entrée';
+
+  @override
+  String get partGateOut => 'Sortie';
 }

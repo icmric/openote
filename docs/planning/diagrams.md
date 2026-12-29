@@ -37,6 +37,8 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | draw.io, Excalidraw, Obsidian canvas and Mermaid, in and out | `diagram/` |
 | Visio (`.vsdx`, `.vsdm`), in only, and the metafiles in it | `diagram/visio.dart`, `core/emf.dart` |
 | AI helpers, and the picture they get back | `api/mcp_tools.dart`, `api/diagram_report.dart`, `api/diagram_image.dart` |
+| Every kind from a few plain facts, for an AI helper | `api/diagram_data.dart` |
+| The dotted + on the open ends of gates | `canvas/gate_ends.dart` |
 
 ## Rules for reading other tools' files
 

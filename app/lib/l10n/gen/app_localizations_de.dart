@@ -2510,7 +2510,7 @@ class LDe extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Nächste Karte in $delay.';
+    return 'Nächste Karteikarte in $delay.';
   }
 
   @override
@@ -6002,7 +6002,7 @@ class LDe extends L {
 
   @override
   String get pdfNotHereYet =>
-      'Noch nicht da. Vielleicht wird noch abgeglichen.';
+      'Noch nicht da. Vielleicht wird noch synchronisiert.';
 
   @override
   String get videoDefaultName => 'Aufnahme';
@@ -11308,4 +11308,10 @@ class LDe extends L {
 
   @override
   String get viewerPrevious => 'Vorherige';
+
+  @override
+  String get partGateIn => 'Eingang';
+
+  @override
+  String get partGateOut => 'Ausgang';
 }

@@ -2381,7 +2381,7 @@ class LZh extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return '下一张卡片 $delay后到期。';
+    return '下一张记忆卡 $delay后到期。';
   }
 
   @override
@@ -10677,4 +10677,10 @@ class LZh extends L {
 
   @override
   String get viewerPrevious => '上一个';
+
+  @override
+  String get partGateIn => '输入';
+
+  @override
+  String get partGateOut => '输出';
 }

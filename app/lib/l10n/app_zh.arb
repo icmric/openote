@@ -644,7 +644,7 @@
   "studyReviewedCards": "{count, plural, other{回顾了 {count} 张记忆卡。}}",
   "studyStillDue": "这个卡组还有 {count} 张待复习。",
   "studyNothingElseDue": "没有其他待复习的了。",
-  "studyNextCardIn": "下一张卡片 {delay}后到期。",
+  "studyNextCardIn": "下一张记忆卡 {delay}后到期。",
   "studyNeedAnotherLook": "{count, plural, other{有 {count} 张需要再看一遍。}}",
   "studyDeadlineTodayDot": "今天截止。",
   "studyUntilDeadline": "距离截止：{countdown}。",
@@ -2963,5 +2963,7 @@
   "panelEdgeBottom": "底部",
   "viewerZoomIn": "放大",
   "viewerZoomOut": "缩小",
-  "viewerPrevious": "上一个"
+  "viewerPrevious": "上一个",
+  "partGateIn": "输入",
+  "partGateOut": "输出"
 }

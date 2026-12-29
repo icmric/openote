@@ -13,6 +13,9 @@
 //   compare_import --fp <fingerprint.json or .json.gz> <notebook.onepkg>
 //
 // Floats within a pixel count as equal; text is compared as given.
+
+// A throwaway developer tool kept for private comparisons, not shipped code.
+#![allow(clippy::all, dead_code)]
 use onote_core::onenote::import_one_json;
 use onote_core::onepkg::import_onepkg_json;
 use serde_json::Value;

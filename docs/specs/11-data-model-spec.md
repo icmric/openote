@@ -296,7 +296,7 @@ it keeps them:
 | shape | `symbol`, `quarter` | What it is a drawing of (`resistor`, `and`, `convexLens`), and how many quarter turns it has had. How it looks is written out in full beside it, so a reader that does not know the name draws it all the same |
 | both | `diagram` | The kind of diagram it was made for, by the name of the kind |
 | both | `whole` | The same for everything put on the page as one diagram. It moves together even where no arrow joins it. Copies get a new one |
-| both | `ray`, `optics` | Its part in a ray diagram (`object`, `image`, `optic`, `axis`, `in0`…), and on the axis, the numbers its rays were last worked out from. What is measured has parts that begin with `mark.` |
+| both | `ray`, `optics` | Its part in a ray diagram (`object`, `image`, `optic`, `axis`, `in0`…), and on the axis, the numbers its rays were last worked out from. `glass` and `line` there are how tall the lens and how long the line were before the light needed more, so they go back. What is measured has parts that begin with `mark.` |
 | shape | `measure` | On a ray diagram's `axis`: `true` while its distances and angles are shown |
 | both | `said`, `key` | On what is measured: what Openote wrote there, and the same in no language. Where `text` says something else, somebody has written there |
 | both | `line` | Its part in a number line: `axis`, `number`, `point`, `value` (over a point between two numbers), or `span` for the arrow between two points. Where a point is is what it says |

@@ -12,6 +12,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import '../core/onote_text.dart';
@@ -230,6 +231,13 @@ class ReviewPanel extends StatelessWidget {
 
 // ── The content, shared ──────────────────────────────────────────────────────
 
+/// Below this width the kinds stack (or are tabs, on a touch sheet); from it
+/// they are side by side. A variable only so a test can show the tabs.
+@visibleForTesting
+class ReviewBodyColumns {
+  static double from = 540.0;
+}
+
 class ReviewBody extends StatefulWidget {
   const ReviewBody({super.key, required this.app, required this.narrow});
   final AppState app;
@@ -313,85 +321,137 @@ class _ReviewBodyState extends State<ReviewBody> {
     return Focus(
       focusNode: _focus,
       onKeyEvent: _key,
-      child: ListenableBuilder(
-        listenable: review,
-        builder: (context, _) {
-          final items = review.items;
-          final byCat = {
-            for (final c in ReviewCategory.values) c: review.itemsOf(c)
-          };
-          // A tab that has emptied gives way to one that has not.
-          if (byCat[_tab]!.isEmpty) {
-            final next =
-                ReviewCategory.values.where((c) => byCat[c]!.isNotEmpty);
-            if (next.isNotEmpty) _tab = next.first;
-          }
-          // The card that is open belongs to what is on show.
-          review.focusCategory = widget.narrow ? _tab : null;
-          final sub = Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 12, 8),
-            child: Text(
-                l.reviewSubtitle(
-                    items.length, _dialectName(l, app.writingDialect)),
-                style: OnoteType.caption.copyWith(color: s.textSecondary)),
-          );
-          if (items.isEmpty) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              sub,
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Row(children: [
-                  Icon(Icons.check_circle_outline,
-                      size: OnoteIcon.sm, color: context.surfaces.success),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(l.reviewAllClear,
+      child: LayoutBuilder(
+          builder: (context, box) => ListenableBuilder(
+                listenable: review,
+                builder: (context, _) {
+                  final items = review.items;
+                  final byCat = {
+                    for (final c in ReviewCategory.values) c: review.itemsOf(c)
+                  };
+                  // A tab that has emptied gives way to one that has not.
+                  if (byCat[_tab]!.isEmpty) {
+                    final next = ReviewCategory.values
+                        .where((c) => byCat[c]!.isNotEmpty);
+                    if (next.isNotEmpty) _tab = next.first;
+                  }
+                  // Room for the kinds side by side: each is a column with its own
+                  // heading and colour, so nothing is hidden behind a tab or stacked.
+                  // Only along the bottom: beside the page the kinds stay stacked.
+                  final columns =
+                      widget.narrow && box.maxWidth >= ReviewBodyColumns.from;
+                  final tabbed = widget.narrow && !columns;
+                  // The card that is open belongs to what is on show.
+                  review.focusCategory = tabbed ? _tab : null;
+                  final sub = Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 12, 8),
+                    child: Text(
+                        l.reviewSubtitle(
+                            items.length, _dialectName(l, app.writingDialect)),
                         style:
-                            OnoteType.small.copyWith(color: s.textSecondary)),
-                  ),
-                ]),
-              ),
-            ]);
-          }
-          final cats = widget.narrow
-              ? [_tab]
-              : [
-                  for (final c in ReviewCategory.values)
-                    if (byCat[c]!.isNotEmpty) c
-                ];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              sub,
-              if (widget.narrow) _tabs(context, byCat),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  children: [
-                    for (final c in cats) ...[
-                      _categoryHeader(context, c, byCat[c]!.length),
-                      for (final it in byCat[c]!)
-                        it.key == review.current?.key
-                            ? _ItemCard(
-                                key: ValueKey('card-${it.key}'),
-                                item: it,
-                                review: review,
-                                narrow: widget.narrow)
-                            : _ItemRow(
-                                key: ValueKey('row-${it.key}'),
-                                item: it,
-                                review: review,
-                                narrow: widget.narrow),
+                            OnoteType.caption.copyWith(color: s.textSecondary)),
+                  );
+                  if (items.isEmpty) {
+                    return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          sub,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                            child: Row(children: [
+                              Icon(Icons.check_circle_outline,
+                                  size: OnoteIcon.sm,
+                                  color: context.surfaces.success),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(l.reviewAllClear,
+                                    style: OnoteType.small
+                                        .copyWith(color: s.textSecondary)),
+                              ),
+                            ]),
+                          ),
+                        ]);
+                  }
+                  final cats = tabbed
+                      ? [_tab]
+                      : [
+                          for (final c in ReviewCategory.values)
+                            if (byCat[c]!.isNotEmpty) c
+                        ];
+                  if (columns) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        sub,
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final c in cats) ...[
+                                if (c != cats.first)
+                                  VerticalDivider(width: 1, color: s.border),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _categoryHeader(
+                                          context, c, byCat[c]!.length,
+                                          tabbed: false, bar: true),
+                                      Expanded(child: _itemList(byCat[c]!)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      sub,
+                      if (tabbed) _tabs(context, byCat),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          children: [
+                            for (final c in cats) ...[
+                              _categoryHeader(context, c, byCat[c]!.length,
+                                  tabbed: tabbed),
+                              ..._itemWidgets(byCat[c]!),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+                  );
+                },
+              )),
     );
   }
+
+  /// Below this the kinds stack (or are tabs, on a touch sheet).
+
+  List<Widget> _itemWidgets(List<ReviewItem> list) => [
+        for (final it in list)
+          it.key == review.current?.key
+              ? _ItemCard(
+                  key: ValueKey('card-${it.key}'),
+                  item: it,
+                  review: review,
+                  narrow: widget.narrow)
+              : _ItemRow(
+                  key: ValueKey('row-${it.key}'),
+                  item: it,
+                  review: review,
+                  narrow: widget.narrow),
+      ];
+
+  Widget _itemList(List<ReviewItem> list) => ListView(
+      padding: const EdgeInsets.only(bottom: 12), children: _itemWidgets(list));
 
   Widget _tabs(BuildContext context, Map<ReviewCategory, List<ReviewItem>> by) {
     final l = L.of(context);
@@ -417,9 +477,10 @@ class _ReviewBodyState extends State<ReviewBody> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: OnoteRadius.lgAll,
-                  border: Border.all(
-                      color: _tab == c ? scheme.primary : s.border),
-                  color: _tab == c ? scheme.primary.withValues(alpha: .12) : null,
+                  border:
+                      Border.all(color: _tab == c ? scheme.primary : s.border),
+                  color:
+                      _tab == c ? scheme.primary.withValues(alpha: .12) : null,
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(
@@ -433,10 +494,12 @@ class _ReviewBodyState extends State<ReviewBody> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: OnoteType.small.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: by[c]!.isEmpty
-                                    ? s.textDisabled
-                                    : _tab == c ? s.textPrimary : s.textSecondary)),
+                            fontWeight: FontWeight.w600,
+                            color: by[c]!.isEmpty
+                                ? s.textDisabled
+                                : _tab == c
+                                    ? s.textPrimary
+                                    : s.textSecondary)),
                   ),
                 ]),
               ),
@@ -447,36 +510,40 @@ class _ReviewBodyState extends State<ReviewBody> {
     );
   }
 
-  Widget _categoryHeader(BuildContext context, ReviewCategory c, int n) {
+  Widget _categoryHeader(BuildContext context, ReviewCategory c, int n,
+      {required bool tabbed, bool bar = false}) {
     final l = L.of(context);
     final s = context.surfaces;
     final fixable = review.itemsOf(c).any((i) => i.canFix);
     return Container(
       height: widget.narrow ? 38 : 34,
       padding: const EdgeInsets.only(left: 16, right: 8),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: s.border))),
+      decoration: BoxDecoration(
+          border: Border(
+              top: BorderSide(
+                  color: bar ? reviewColor(c) : s.border, width: bar ? 3 : 1))),
       child: LayoutBuilder(builder: (context, box) {
         final tight = box.maxWidth < 230;
         return Row(children: [
-        if (!widget.narrow) ...[
-          Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                  color: reviewColor(c), shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-        ],
-        Expanded(
-          child: Text('${_categoryName(l, c).toUpperCase()} · $n',
-              style: OnoteType.overline.copyWith(color: s.textSecondary)),
-        ),
-        _FixAllButton(
-            tight: tight,
-            narrow: widget.narrow,
-            enabled: fixable,
-            label: l.reviewFixAll,
-            onPressed: () => _fixAll(c)),
-      ]);
+          if (!tabbed) ...[
+            Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                    color: reviewColor(c), shape: BoxShape.circle)),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text('${_categoryName(l, c).toUpperCase()} · $n',
+                style: OnoteType.overline.copyWith(color: s.textSecondary)),
+          ),
+          _FixAllButton(
+              tight: tight,
+              narrow: widget.narrow,
+              enabled: fixable,
+              label: l.reviewFixAll,
+              onPressed: () => _fixAll(c)),
+        ]);
       }),
     );
   }
@@ -518,8 +585,7 @@ class _ItemRow extends StatelessWidget {
                         decorationColor: reviewColor(item.category))),
                 if (fix != null) ...[
                   TextSpan(
-                      text: '  →  ',
-                      style: TextStyle(color: s.textSecondary)),
+                      text: '  →  ', style: TextStyle(color: s.textSecondary)),
                   TextSpan(
                       text: fix.isEmpty ? l.reviewRemove : fix,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -652,52 +718,56 @@ class _ItemCard extends StatelessWidget {
                       minimumSize: Size(0, chipH),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: const StadiumBorder(),
-                      side: BorderSide(
-                          color: i == 0 ? scheme.primary : s.border),
-                      foregroundColor:
-                          i == 0 ? scheme.primary : s.textPrimary,
+                      side:
+                          BorderSide(color: i == 0 ? scheme.primary : s.border),
+                      foregroundColor: i == 0 ? scheme.primary : s.textPrimary,
                     ),
                     onPressed: () => review.accept(item, choice: c),
                     child: Text(c.isEmpty ? l.reviewRemove : c,
-                        style: (narrow ? OnoteType.ui : OnoteType.small).copyWith(
-                            fontWeight:
-                                i == 0 ? FontWeight.w600 : FontWeight.w400)),
+                        style: (narrow ? OnoteType.ui : OnoteType.small)
+                            .copyWith(
+                                fontWeight: i == 0
+                                    ? FontWeight.w600
+                                    : FontWeight.w400)),
                   ),
                 ),
             ]),
           ),
-        Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          if (item.canFix)
-            FilledButton(
-              style: FilledButton.styleFrom(
-                  minimumSize: Size(0, narrow ? 36 : 28),
-                  padding: const EdgeInsets.symmetric(horizontal: 14)),
-              onPressed: () => review.accept(item),
-              child: Text(l.reviewAccept,
-                  style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
-            ),
-          TextButton(
-            style: TextButton.styleFrom(
-                minimumSize: Size(0, narrow ? 36 : 28),
-                foregroundColor: s.textSecondary),
-            onPressed: () => review.ignore(item),
-            child: Text(l.reviewIgnore, style: OnoteType.small),
-          ),
-          if (item.category == ReviewCategory.spelling)
-            TextButton(
-              style: TextButton.styleFrom(
-                  minimumSize: Size(0, narrow ? 36 : 28),
-                  foregroundColor: s.textSecondary),
-              onPressed: () => review.addToDictionary(item),
-              child: Text(l.reviewAddToDictionary,
-                  style: OnoteType.small),
-            ),
-        ]),
+        Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (item.canFix)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: Size(0, narrow ? 36 : 28),
+                      padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: () => review.accept(item),
+                  child: Text(l.reviewAccept,
+                      style: OnoteType.small
+                          .copyWith(fontWeight: FontWeight.w600)),
+                ),
+              TextButton(
+                style: TextButton.styleFrom(
+                    minimumSize: Size(0, narrow ? 36 : 28),
+                    foregroundColor: s.textSecondary),
+                onPressed: () => review.ignore(item),
+                child: Text(l.reviewIgnore, style: OnoteType.small),
+              ),
+              if (item.category == ReviewCategory.spelling)
+                TextButton(
+                  style: TextButton.styleFrom(
+                      minimumSize: Size(0, narrow ? 36 : 28),
+                      foregroundColor: s.textSecondary),
+                  onPressed: () => review.addToDictionary(item),
+                  child: Text(l.reviewAddToDictionary, style: OnoteType.small),
+                ),
+            ]),
       ]),
     );
   }
 }
-
 
 /// "Fix all", as icon and words, or as the icon alone when the panel is too
 /// narrow for both (the words are then its tooltip).

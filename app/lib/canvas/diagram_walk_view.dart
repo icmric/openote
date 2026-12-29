@@ -18,6 +18,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
 import '../editor/code_cell.dart' show codeIsDark;
 import '../editor/code_highlight.dart';
+import '../editor/key_chords.dart' show isShortcutChord;
 import '../l10n/l10n.dart';
 import '../markdown/md_render.dart' show MarkdownView;
 import '../model/diagram_walk.dart';
@@ -122,13 +123,11 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
   /// A new step: the keys go to the card, and the shape comes into view.
   void _moved() {
     _between = null;
+    _follow = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final walk = app.diagramWalk.value;
       if (!mounted || walk == null) return;
-      final asks = walk.states == null
-          ? null
-          : _programOf(walk)?.waitsFor(walk.at, walk.state!);
-      (asks == null ? _focus : _typing).requestFocus();
+      _takeKeys(walk);
       final b = app.blockById(walk.at);
       if (b == null) return;
       final card = _card.currentContext?.size?.height ?? 0;
@@ -146,6 +145,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       c.glideTo(app.blockRect(b).center + Offset(0, card / 2 / c.scale));
     });
   }
+
+  /// The keys are the card's: its answer's, where it waits for one.
+  void _takeKeys(DiagramWalk walk) =>
+      (_asks(walk) == null ? _focus : _typing).requestFocus();
+
+  FlowAsk? _asks(DiagramWalk walk) => walk.states == null
+      ? null
+      : _programOf(walk)?.waitsFor(walk.at, walk.state!);
 
   Rect _onScreen(Rect r) =>
       Rect.fromPoints(c.pageToScreen(r.topLeft), c.pageToScreen(r.bottomRight));
@@ -264,6 +271,19 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
   KeyEventResult _onKey(KeyEvent e, DiagramWalk walk, List<WayOn> ways) {
     if (e is! KeyDownEvent || _typing.hasFocus) return KeyEventResult.ignored;
     final k = e.logicalKey;
+    // Words picked out of what was shown have the keys: an answer typed then
+    // still goes into its field.
+    final ch = e.character ?? '';
+    if (_asks(walk) != null &&
+        ch.trim().isNotEmpty &&
+        ch.codeUnitAt(0) >= 0x20 &&
+        !isShortcutChord(e)) {
+      _typed.value = TextEditingValue(
+          text: '${_typed.text}$ch',
+          selection: TextSelection.collapsed(offset: _typed.text.length + 1));
+      _typing.requestFocus();
+      return KeyEventResult.handled;
+    }
     final key = switch (k) {
       LogicalKeyboardKey.arrowLeft => FlowSide.left,
       LogicalKeyboardKey.arrowRight => FlowSide.right,
@@ -386,6 +406,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       onKeyEvent: (_, e) => _onKey(e, walk, ways),
       child: Listener(
         onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+        // Pressed in the card, and nothing in it took the keys.
+        onPointerUp: (_) => WidgetsBinding.instance.addPostFrameCallback((_) {
+          final walk = app.diagramWalk.value;
+          if (mounted && walk != null && !_focus.hasFocus) _takeKeys(walk);
+        }),
+        // Two fingers on a trackpad scroll what is in the card, not the page.
+        onPointerPanZoomStart: (e) => app.claimedPointers.add(e.pointer),
+        onPointerPanZoomEnd: (e) => app.claimedPointers.remove(e.pointer),
         child: Material(
           key: _card,
           elevation: 3,
@@ -439,7 +467,10 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                         icon: const Icon(Icons.code, size: OnoteIcon.lg),
                         isSelected: _showCode,
                         tooltip: l.insertCode,
-                        onPressed: () => setState(() => _showCode = !_showCode),
+                        onPressed: () => setState(() {
+                          _showCode = !_showCode;
+                          _follow = true;
+                        }),
                       ),
                     IconButton(
                       icon: const Icon(Icons.close, size: OnoteIcon.lg),
@@ -561,6 +592,8 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
               controller: _typed,
               focusNode: _typing,
               autocorrect: false,
+              // It stays ready to type in while the code is looked at.
+              onTapOutside: (_) {},
               decoration: InputDecoration(
                   isDense: true, labelText: asks.asked ?? asks.name),
               onSubmitted: (_) => _tell(run),
@@ -665,6 +698,10 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
 
   final _line = GlobalKey();
 
+  /// The code goes to its line when that changes, and is otherwise left where
+  /// it was scrolled to.
+  bool _follow = true;
+
   Widget _codeOf(BuildContext context, DiagramWalk walk) {
     final l = L.of(context);
     final mono = _mono(context);
@@ -674,7 +711,8 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     final first = here.isEmpty ? -1 : here.reduce(math.min);
     SchedulerBinding.instance.addPostFrameCallback((_) {
       final at = _line.currentContext;
-      if (at != null && at.mounted) {
+      if (_follow && at != null && at.mounted) {
+        _follow = false;
         Scrollable.ensureVisible(at, alignment: .4);
       }
     });
