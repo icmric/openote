@@ -3185,7 +3185,7 @@
   "@studyPracticeAll": {
     "description": "Study panel button: go through every flashcard without changing the schedule."
   },
-  "studyPracticeNote": "Practice doesn't change your schedule.",
+  "studyPracticeNote": "Practice doesn’t change your schedule.",
   "@studyPracticeNote": {
     "description": "Under the practice button."
   },
@@ -3353,7 +3353,7 @@
   "@studyNothingElseDue": {
     "description": "Session summary: nothing else is due."
   },
-  "studyNextCardIn": "Next card in {delay}.",
+  "studyNextCardIn": "Next flashcard in {delay}.",
   "@studyNextCardIn": {
     "description": "Session summary: when the next card is due.",
     "placeholders": {
@@ -3933,7 +3933,7 @@
       }
     }
   },
-  "planCouldNotOpenLink": "Couldn't open that link: {url}",
+  "planCouldNotOpenLink": "Couldn’t open that link: {url}",
   "@planCouldNotOpenLink": {
     "description": "Toast.",
     "placeholders": {

@@ -2499,7 +2499,7 @@ class LEs extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Próxima tarjeta en $delay.';
+    return 'La próxima ficha, en $delay.';
   }
 
   @override

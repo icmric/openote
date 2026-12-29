@@ -644,7 +644,7 @@
   "studyReviewedCards": "{count, plural, =1{1 ficha repasada.} other{{count} fichas repasadas.}}",
   "studyStillDue": "{count} aún pendientes en este mazo.",
   "studyNothingElseDue": "No queda nada pendiente.",
-  "studyNextCardIn": "Próxima tarjeta en {delay}.",
+  "studyNextCardIn": "La próxima ficha, en {delay}.",
   "studyNeedAnotherLook": "{count, plural, =1{1 necesita otro vistazo.} other{{count} necesitan otro vistazo.}}",
   "studyDeadlineTodayDot": "Fecha límite hoy.",
   "studyUntilDeadline": "{countdown} para la fecha límite.",
