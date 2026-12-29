@@ -9521,10 +9521,10 @@ class LDe extends L {
       'Brainstorming, Ideen, Gedankenkarte, Thema';
 
   @override
-  String get diagramOrgChart => 'Hierarchie';
+  String get diagramOrgChart => 'Organigramm';
 
   @override
-  String get diagramOrgChartWords => 'Organigramm, Organisation, Team, Baum';
+  String get diagramOrgChartWords => 'Hierarchie, Organisation, Team, Baum';
 
   @override
   String get diagramDecisionTree => 'Entscheidungsbaum';
@@ -9627,11 +9627,11 @@ class LDe extends L {
   String get chartPieWords => 'Kreisdiagramm, Tortendiagramm, Anteil, Prozent';
 
   @override
-  String get chartScatter => 'Punktwolke';
+  String get chartScatter => 'Streudiagramm';
 
   @override
   String get chartScatterWords =>
-      'Streudiagramm, Punkte, Korrelation, Ausgleichsgerade, xy';
+      'Punktwolke, Punkte, Korrelation, Ausgleichsgerade, xy';
 
   @override
   String get chartStacked => 'Gestapelt';

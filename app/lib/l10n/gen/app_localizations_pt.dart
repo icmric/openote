@@ -10633,13 +10633,13 @@ class LPt extends L {
   String get partLamp => 'Lâmpada';
 
   @override
-  String get partDiode => 'Díodo';
+  String get partDiode => 'Diodo';
 
   @override
   String get partLed => 'LED';
 
   @override
-  String get partCapacitor => 'Condensador';
+  String get partCapacitor => 'Capacitor';
 
   @override
   String get partInductor => 'Indutor';
@@ -10738,13 +10738,13 @@ class LPt extends L {
   String get partPerson => 'Pessoa';
 
   @override
-  String get partComputer => 'Computador de secretária';
+  String get partComputer => 'Computador de mesa';
 
   @override
-  String get partLaptop => 'Portátil';
+  String get partLaptop => 'Notebook';
 
   @override
-  String get partPhone => 'Telemóvel';
+  String get partPhone => 'Celular';
 
   @override
   String get partPrinter => 'Impressora';
@@ -10753,7 +10753,7 @@ class LPt extends L {
   String get partServer => 'Servidor';
 
   @override
-  String get partRouter => 'Router';
+  String get partRouter => 'Roteador';
 
   @override
   String get partSwitch => 'Switch';

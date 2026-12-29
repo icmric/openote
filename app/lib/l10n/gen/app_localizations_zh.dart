@@ -10203,7 +10203,7 @@ class LZh extends L {
   String get flowTurn => '旋转';
 
   @override
-  String get flowMoveAll => '移动整个图表';
+  String get flowMoveAll => '移动整个图示';
 
   @override
   String get logicTable => '真值表';

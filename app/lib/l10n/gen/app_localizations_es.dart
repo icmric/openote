@@ -9645,10 +9645,10 @@ class LEs extends L {
   String get chartHeatmapWords => 'cuadrícula, matriz, intensidad';
 
   @override
-  String get chartTreemap => 'Rectángulos';
+  String get chartTreemap => 'Treemap';
 
   @override
-  String get chartTreemapWords => 'treemap, bloques, partes, presupuesto';
+  String get chartTreemapWords => 'rectángulos, bloques, partes, presupuesto';
 
   @override
   String get chartSankey => 'Flujos';
