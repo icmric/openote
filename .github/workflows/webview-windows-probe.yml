@@ -1,0 +1,28 @@
+# Temporary probe: the hidden browser window on Windows.
+name: webview windows probe
+on:
+  push:
+    branches: ['claude/profile-start-*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - name: Probe
+        shell: pwsh
+        working-directory: app
+        run: flutter test integration_test/webview_windows_probe_test.dart -d windows 2>&1 | Tee-Object probe.txt
+      - name: Steps
+        if: always()
+        shell: pwsh
+        working-directory: app
+        run: Select-String -Path probe.txt -Pattern 'STEP|Exception|FAILED|Some tests|All tests' | ForEach-Object { $_.Line }
