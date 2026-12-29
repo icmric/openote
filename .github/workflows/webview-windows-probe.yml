@@ -25,4 +25,4 @@ jobs:
         if: always()
         shell: pwsh
         working-directory: app
-        run: Select-String -Path probe.txt -Pattern 'STEP|Exception|FAILED|Some tests|All tests' | ForEach-Object { $_.Line }
+        run: Get-Content probe_steps.txt

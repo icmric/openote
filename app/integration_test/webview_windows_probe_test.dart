@@ -13,7 +13,7 @@ void main() {
 
   test('hidden browser window on this system', () async {
     final sw = Stopwatch()..start();
-    void say(String s) => stdout.writeln('STEP ${sw.elapsedMilliseconds} ms: $s');
+    void say(String s) => File('probe_steps.txt').writeAsStringSync('STEP ${sw.elapsedMilliseconds} ms: $s\n', mode: FileMode.append, flush: true);
 
     final server = await HttpServer.bind('127.0.0.1', 0);
     server.listen((req) {
