@@ -1,0 +1,90 @@
+// A page the source no longer lists comes across marked `in_bin`; the import
+// remembers its id so the job can put it in the recycle bin. Listed pages are
+// never named.
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart' show Locale;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/export/import_sink.dart';
+import 'package:openote/export/onenote_import.dart';
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/models.dart';
+
+class _Sink implements ImportSink {
+  @override
+  final L words = lookupL(const Locale('en'));
+  final List<TreeNode> written = [];
+
+  @override
+  List<TreeNode> nodes() => const [];
+  @override
+  TreeNode node(TreeNode n) {
+    written.add(n);
+    return n;
+  }
+
+  final Map<String, List<Block>> pages = {};
+  final List<String> blobMimes = [];
+  @override
+  void page(String pageId, List<Block> blocks, PageProps props) =>
+      pages[pageId] = blocks;
+  @override
+  String blob(dynamic bytes, String mime) {
+    blobMimes.add(mime);
+    return 'HASH${blobMimes.length}';
+  }
+  @override
+  T batch<T>(T Function() body) => body();
+  @override
+  void purgeNode(String id) {}
+}
+
+void main() {
+  test('only the pages marked in_bin are remembered for the recycle bin', () {
+    final sink = _Sink();
+    resetImportReport();
+    importPagesForTest(sink, 'sec', [
+      {'title': 'Listed', 'boxes': [], 'images': [], 'ink': []},
+      {'title': 'Gone', 'in_bin': true, 'boxes': [], 'images': [], 'ink': []},
+    ]);
+    final pages = sink.written.where((n) => n.kind == NodeKind.page).toList();
+    expect(pages.length, 2);
+    final gone = pages.firstWhere((n) => n.title == 'Gone');
+    expect(lastBinnedPageIds, [gone.id]);
+  });
+
+  test('an attached file becomes a file block; one too big keeps its name and says so', () {
+    final sink = _Sink();
+    resetImportReport();
+    final pdf = utf8.encode('%PDF-1.4 made up');
+    importPagesForTest(sink, 'sec', [
+      {
+        'title': 'With files',
+        'boxes': [
+          {'kind': 'file', 'x': 60, 'y': 144, 'file': 0},
+          {'kind': 'file', 'x': 60, 'y': 200, 'file': 1},
+          {'kind': 'file', 'x': 60, 'y': 256, 'file': 2},
+        ],
+        'images': [],
+        'ink': [],
+        'files': [
+          {'name': 'Notes.pdf', 'size': pdf.length, 'data_base64': base64Encode(pdf)},
+          {'name': 'Huge.zip', 'size': 99999999, 'problem': 'too_big'},
+          {'name': 'Gone.bin', 'size': 0, 'problem': 'unreadable'},
+        ],
+      },
+    ]);
+    final blocks = sink.pages.values.single.where((b) => b.type == BlockType.file).toList();
+    expect(blocks.length, 3);
+    expect(blocks[0].content['name'], 'Notes.pdf');
+    expect(blocks[0].content['mime'], 'application/pdf');
+    expect((blocks[0].content['blob'] as String).startsWith('sha256:'), isTrue);
+    expect(blocks[1].content['name'], 'Huge.zip');
+    expect(blocks[1].content['notImported'], 'tooBig');
+    expect(blocks[1].content.containsKey('blob'), isFalse);
+    expect(blocks[2].content['notImported'], 'unreadable');
+    expect(sink.blobMimes, ['application/pdf'], reason: 'only the file that came is stored');
+    expect(blocks.map((b) => b.y), [144, 200, 256]);
+  });
+}

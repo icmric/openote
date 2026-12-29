@@ -5403,6 +5403,56 @@ class LDe extends L {
       'Du kannst diesen Tab schließen und zu Openote zurückkehren.';
 
   @override
+  String get graphLinkNotUnderstood =>
+      'Das ist kein OneNote-Link. Füge den ganzen Link ein.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft konnte den Link nicht öffnen. Er ist vielleicht abgelaufen oder du hast keinen Zugriff.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Dieser Link braucht eine andere Art von Konto. Nimm ein anderes Konto.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Links zu privaten Notizbüchern sind noch nicht möglich. Nimm stattdessen eine Datei.';
+
+  @override
+  String get graphLinkNotPublic =>
+      'Dieser Link verlangt eine Anmeldung. Bitte die Besitzerin oder den Besitzer, ihn für alle mit dem Link freizugeben, und füge ihn dann erneut ein.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'Auf diesem Gerät fehlt der Browser-Teil, den Openote für Links braucht. Nimm stattdessen eine Datei.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Ein Teil dieses Notizbuchs ist über den Link nicht freigegeben. Bitte die Besitzerin oder den Besitzer, alles freizugeben.';
+
+  @override
+  String get linkStageOpening => 'Der Link wird geöffnet…';
+
+  @override
+  String get linkStageWaiting => 'Warten, bis Microsoft das Notizbuch zeigt…';
+
+  @override
+  String get linkStageListing =>
+      'Die Dateien des Notizbuchs werden aufgelistet…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Datei $done von $total wird geholt…';
+  }
+
+  @override
+  String get graphNoBrowserLinux =>
+      'Für Links braucht Openote WebKitGTK. Installiere „libwebkit2gtk-4.1-0“ (Debian, Ubuntu) oder „webkit2gtk4.1“ (Fedora) und versuche es dann erneut.';
+
+  @override
+  String get oneNoteLinkHint => 'Oder füge einen Notizbuch-Link ein';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft meldet: $reason';
   }
@@ -5889,6 +5939,13 @@ class LDe extends L {
 
   @override
   String get fileMissing => 'Die Datei fehlt.';
+
+  @override
+  String get fileTooBigToImport => 'Diese Datei ist zu groß zum Übernehmen.';
+
+  @override
+  String get fileNotReadableToImport =>
+      'Diese Datei konnte nicht gelesen werden.';
 
   @override
   String get fileNoApp =>

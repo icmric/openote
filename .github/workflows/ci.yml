@@ -106,10 +106,12 @@ jobs:
           # libmpv-dev and libepoxy-dev are media_kit_video's: its Linux plugin
           # links against both through pkg-config, so without them the plugin
           # silently drops out of the build and video does not exist.
+          # libwebkit2gtk-4.1-dev and libsoup-3.0-dev are desktop_webview_window's: the
+          # hidden browser that opens a pasted OneNote link (WebKitGTK on Linux).
           # --no-install-recommends: libgtk-3-dev alone drags in tens of
           # recommended packages nothing here links against. The explicit
           # list IS the dependency set, so recommends are pure download time.
-          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libmpv-dev libepoxy-dev
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libmpv-dev libepoxy-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
 
       # The CMake hook now builds the Rust core during `flutter build` when
       # cargo is present (it is, on all GitHub runners) — cache it or every

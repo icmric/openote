@@ -32,7 +32,7 @@ flutter run -d windows      # or -d linux / -d macos
 > working desktop build for a `web/` folder. Write the platform files by hand.
 
 Linux desktop needs the usual toolchain (`clang`, `cmake`, `ninja-build`,
-`libgtk-3-dev`); `flutter doctor` names whatever is missing.
+`libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`); `flutter doctor` names whatever is missing.
 
 ### The Rust core
 

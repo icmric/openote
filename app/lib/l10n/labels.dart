@@ -193,6 +193,13 @@ String graphProblemIn(L l, String stored, {String? details}) =>
       GraphProblem.notebookGone => l.graphNotebookGone,
       GraphProblem.stopped => l.graphStopped,
       GraphProblem.microsoftSaid => l.graphMicrosoftSaid(details ?? ''),
+      GraphProblem.linkNotUnderstood => l.graphLinkNotUnderstood,
+      GraphProblem.linkNotOpenable => l.graphLinkNotOpenable,
+      GraphProblem.wrongAccountKind => l.graphWrongAccountKind,
+      GraphProblem.linkPersonalSoon => l.graphLinkPersonalSoon,
+      GraphProblem.linkNotPublic => l.graphLinkNotPublic,
+      GraphProblem.noBrowserComponent => l.graphNoBrowserComponent,
+      GraphProblem.noBrowserLinux => l.graphNoBrowserLinux,
       null => stored,
     };
 
