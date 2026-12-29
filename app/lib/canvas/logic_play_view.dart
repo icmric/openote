@@ -222,6 +222,8 @@ class _LogicPlayViewState extends State<LogicPlayView> {
       },
       child: Listener(
         onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+        onPointerPanZoomStart: (e) => app.claimedPointers.add(e.pointer),
+        onPointerPanZoomEnd: (e) => app.claimedPointers.remove(e.pointer),
         child: Material(
           elevation: 3,
           color: s.raised,

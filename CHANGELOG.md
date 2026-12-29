@@ -27,6 +27,9 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   for each. A picture comes back with each one it makes or tidies, and it can ask
   for one of any diagram or chart on a page. It is told whether a flowchart can
   be worked out, but cannot run it.
+- **Type straight away.** What you insert is ready to be typed in, also after
+  pressing a page in the sidebar. A flowchart that is run keeps its answer field
+  ready, and its code scrolls with a trackpad.
 - **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
   canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
   right-click menu writes PNG, SVG, PDF, draw.io, Excalidraw, Obsidian and Mermaid.

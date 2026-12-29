@@ -129,11 +129,30 @@ class _AppShellState extends State<AppShell> {
             : SnackBarAction(label: l.markingShow, onPressed: app.showMarksBack)));
   }
 
+  String? _writing;
+
+  /// A box was opened to be written in: the keys come to the page, and the box
+  /// takes them from there. It asks only for keys nobody else has
+  /// ([keyboardIsGoingSpare]), and a page pressed in the sidebar, or the title,
+  /// still had them, so what was just inserted had to be clicked to type in.
+  void _keysToWriting() {
+    final id = app.editingBlockId;
+    if (id == _writing) return;
+    _writing = id;
+    if (id != null &&
+        (!_canvasFocus.hasFocus ||
+            app.titleEditing ||
+            app.diagramWalk.value != null)) {
+      _canvasFocus.requestFocus();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
     app.addListener(_marksBackSays);
+    app.addListener(_keysToWriting);
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
@@ -252,6 +271,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _resumeTimer?.cancel();
     app.removeListener(_marksBackSays);
+    app.removeListener(_keysToWriting);
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
     app.leaveWords = null;
@@ -1106,7 +1126,9 @@ class _AppShellState extends State<AppShell> {
           behavior: HitTestBehavior.translucent,
           onPointerDown: (e) {
             app.flowJoin.value = null;
-            if (app.editingBlockId == null) {
+            if (app.diagramWalk.value != null || app.logicPlay.value != null) {
+              // What is being gone through keeps the keys.
+            } else if (app.editingBlockId == null) {
               _canvasFocus.requestFocus();
             } else if (_inWords(e.localPosition)) {
               // Pressed in the words: gone into them.
