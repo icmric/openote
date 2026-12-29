@@ -2941,5 +2941,7 @@
   "panelEdgeBottom": "Bas",
   "viewerZoomIn": "Zoom avant",
   "viewerZoomOut": "Zoom arrière",
-  "viewerPrevious": "Précédent"
+  "viewerPrevious": "Précédent",
+  "partGateIn": "Entrée",
+  "partGateOut": "Sortie"
 }

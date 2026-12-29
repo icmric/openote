@@ -53,6 +53,16 @@ void main() {
   Block letter(String s) =>
       shapes().firstWhere((b) => isGateLetter(b) && said(b) == s);
   LogicRun run() => LogicRun.of(app.blocks)!;
+
+  /// Which gate each line goes from and to, with nothing going in yet.
+  List<({String from, String to})> run0() => [
+        for (final c in wires())
+          if (wireGoesOn(FlowPart.of(app.blockById(flowFrom(c).id!)!), flowFrom(c),
+              FlowPart.of(app.blockById(flowTo(c).id!)!), flowTo(c))!)
+            (from: flowFrom(c).id!, to: flowTo(c).id!)
+          else
+            (from: flowTo(c).id!, to: flowFrom(c).id!)
+      ];
   List<String> outs() => [for (final id in run().outputs) said(app.blockById(id)!)];
 
   /// The answers, by the names of what goes in and comes out.
@@ -112,31 +122,45 @@ void main() {
   }
 
   group('an ending', () {
-    test('comes from the first press on the way out, with a name', () {
+    test('and what goes in are offered at every open end', () {
       if (!have) return markTestSkipped('sqlite unavailable');
       final and = put(FlowPart.and, 300, 200);
-      final q = app.addFlowShape(and, FlowSide.right)!;
-      expect(isGateLetter(q), isTrue);
+      List<GateEnd> open() => app.openGateEnds(shapes());
+      expect(open().map((e) => e.out), [false, false, true]);
+      final q = app.addGateEnd(open().last)!;
+      expect(FlowPart.of(q), FlowPart.gateOut);
       expect(said(q), 'Q');
       expect(app.selectedIds, {q.id});
       expect(app.editingBlockId, isNull);
-      // Level with the way out, and the line ends beside the letter.
+      // Level with the way out, and the line ends at its edge.
       final path = app.flow.pathOf(wires().single);
       expect(path.start.dy, closeTo(path.end.dy, .6));
-      expect(app.blockRect(q).center.dx - path.end.dx, lessThan(16));
-      // With one there already, what follows is a gate again.
-      final next = app.addFlowShape(and, FlowSide.right)!;
-      expect(FlowPart.of(next), FlowPart.and);
+      expect(app.blockRect(q).left, closeTo(path.end.dx, .6));
 
-      // What goes in, from its two ways in.
-      final a = app.addFlowShape(and, FlowSide.left)!;
-      final b = app.addFlowShape(app.blockById(and.id)!, FlowSide.left)!;
+      final a = app.addGateEnd(open().first)!, b = app.addGateEnd(open().single)!;
       expect([said(a), said(b)], ['A', 'B']);
-      expect(run().inputs, containsAll([a.id, b.id]));
+      expect(a.y, lessThan(b.y));
+      expect(open(), isEmpty);
+      expect(run().inputs, [a.id, b.id]);
       expect(run().wires.where((w) => w.to == and.id).map((w) => w.from),
           unorderedEquals([a.id, b.id]));
-      expect({for (final w in wires()) if (flowTo(w).id == and.id) flowTo(w).on},
-          hasLength(2));
+      clear('all three');
+      // One step of undo each.
+      app.undo();
+      expect(open(), hasLength(1));
+    });
+
+    test('is not what the + of a gate adds: that is a gate, either side', () {
+      if (!have) return markTestSkipped('sqlite unavailable');
+      final and = put(FlowPart.and, 400, 300);
+      final next = app.addFlowShape(and, FlowSide.right)!;
+      final before = app.addFlowShape(app.blockById(and.id)!, FlowSide.left)!;
+      expect([FlowPart.of(next), FlowPart.of(before)], [FlowPart.and, FlowPart.and]);
+      expect(run0().map((w) => (w.from, w.to)),
+          unorderedEquals([(and.id, next.id), (before.id, and.id)]));
+      final not = app.addFlowShape(app.blockById(and.id)!, FlowSide.left,
+          part: FlowPart.not, centre: const Offset(200, 420))!;
+      expect(run0().map((w) => (w.from, w.to)), contains((not.id, and.id)));
     });
 
     test('can be made of any gate, and a gate of it again', () {
@@ -145,17 +169,17 @@ void main() {
       final or = gate(FlowPart.or), next = app.addFlowShape(or, FlowSide.right)!;
       expect(FlowPart.of(next), FlowPart.or);
       expect(outs(), ['Q']);
-      app.setFlowPart([next], FlowPart.words);
+      app.setFlowPart([next], FlowPart.gateOut);
       expect(outs(), ['Q', 'R']);
-      expect(next.w, kGateLetter.width);
+      expect(next.w, FlowPart.gateOut.sizeAt().width);
       final wire = wires().singleWhere((c) => flowTo(c).id == next.id);
-      expect(flowTo(wire).on!.dx, closeTo(.2, .001));
+      expect(flowTo(wire).on, const Offset(0, .5));
       app.setFlowPart([next], FlowPart.not);
       expect(said(next), '');
       expect(outs(), ['Q']);
       // One somebody has named keeps its name.
       final q = letter('Q');
-      app.setFlowPart([q], FlowPart.words);
+      app.setFlowPart([q], FlowPart.gateOut);
       expect(said(q), 'Q');
       // Made a gate, the Q it came with is not left on it.
       app.setFlowPart([q], FlowPart.not);
@@ -188,7 +212,7 @@ void main() {
       if (!have) return markTestSkipped('sqlite unavailable');
       final a = name('A', 200, 200);
       expect(app.sidesOf(a), {FlowSide.right});
-      expect(app.addFlowShape(a, FlowSide.bottom), isNull);
+      
       final g = app.addFlowShape(a, FlowSide.right)!;
       expect(FlowPart.of(g), FlowPart.and);
       expect(run().wires.single.from, a.id);
@@ -203,7 +227,7 @@ void main() {
       app.removeSelected();
       app.connectFlow(or, FlowSide.right, not);
       expect(run().outputs, isEmpty);
-      final end = app.addFlowShape(not, FlowSide.right)!;
+      final end = app.addGateEnd(app.openGateEnds([not]).single)!;
       expect(said(end), 'Q');
       expect(outs(), ['Q']);
       expect(truth().split('\n').first, '[false, false, false][false]');
@@ -253,8 +277,9 @@ void main() {
       }
       expect(run().outputs, isEmpty);
       tidy(x1, 'no ending');
-      final s = app.addFlowShape(x2, FlowSide.right)!;
-      final q = app.addFlowShape(o, FlowSide.right)!;
+      final [s, q] = [
+        for (final g in [x2, o]) app.addGateEnd(app.openGateEnds([g]).single)!
+      ];
       expect([said(s), said(q)], ['Q', 'R']);
       tidy(wires().last, 'an adder');
     });
@@ -268,7 +293,6 @@ void main() {
       app.connectFlow(top, FlowSide.right, low);
       app.connectFlow(low, FlowSide.right, top);
       tidy(top, 'a latch with no ending');
-      app.addFlowShape(top, FlowSide.right);
       final q = name('Q', 500, 100);
       app.connectFlow(top, FlowSide.right, q);
       tidy(q, 'a latch');

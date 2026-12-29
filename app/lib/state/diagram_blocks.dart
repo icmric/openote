@@ -595,7 +595,8 @@ bool _goesBack(Block c, Map<String, Block> by) {
 bool widenGateLetter(Block b, List<Block> page) {
   if (!isGateLetter(b) || b.locked) return false;
   final t = _written('${b.content['text'] ?? ''}', kFlowFontPx)..layout();
-  final w = math.min(320.0, t.width + 40);
+  final bare = FlowPart.of(b) == FlowPart.words;
+  final w = math.min(320.0, t.width + (bare ? 40 : 18));
   t.dispose();
   if (w <= b.w + .5) return false;
   final wires = [
@@ -621,7 +622,7 @@ bool widenGateLetter(Block b, List<Block> page) {
               id: b.id,
               side: e.side,
               at: e.at,
-              on: gateLetterEnd(left: e.on!.dx < .5, w: w))
+              on: gateLetterEnd(b, left: e.on!.dx < .5, w: w))
           .toJson(c.content[k]),
     };
   }
@@ -699,7 +700,7 @@ void _wireUp(List<Block> arrows, Map<String, Block> by, Rect Function(Block) rec
               at: Offset.zero,
               side: leaving ? FlowSide.right : FlowSide.left,
               on: isGateLetter(s)
-                  ? gateLetterEnd(left: !leaving, w: s.w)
+                  ? gateLetterEnd(s, left: !leaving)
                   : ports == null
                       ? null
                       : leaving

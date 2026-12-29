@@ -10,11 +10,13 @@ import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
 import '../model/logic_run.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
 import '../state/flowchart_ops.dart';
+import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
 import '../ui/keyboard_map.dart' show keysIn;
 import 'canvas_controller.dart';
@@ -102,6 +104,9 @@ class _LogicPlayViewState extends State<LogicPlayView> {
     return said.isEmpty ? '${i + 1}' : said;
   }
 
+  /// How far off [b] the 1 or 0 for it is: clear of an outline.
+  double _clear(Block b) => FlowPart.of(b) == FlowPart.words ? 8 : 17;
+
   Rect _onScreen(Rect r) =>
       Rect.fromPoints(c.pageToScreen(r.topLeft), c.pageToScreen(r.bottomRight));
 
@@ -165,9 +170,14 @@ class _LogicPlayViewState extends State<LogicPlayView> {
         for (final b in all)
           if (at[b.id] == true &&
               b.type == BlockType.shape &&
-              !run.inputs.contains(b.id) &&
-              !run.outputs.contains(b.id))
-            (FlowLook.of(b).outline(app.blockRect(b)), lit(b)),
+              FlowPart.of(b) != FlowPart.words)
+            (
+              FlowLook.of(b).outline(app.blockRect(b)),
+              // A lamp that is on is lit up.
+              FlowPart.of(b) == FlowPart.gateOut
+                  ? flowGlow(context, b) ?? sectionColorIn(context, 'brass')
+                  : lit(b),
+            ),
       ],
       color: primary,
       signs: [
@@ -175,8 +185,8 @@ class _LogicPlayViewState extends State<LogicPlayView> {
           for (final id in ids)
             (
               at: left
-                  ? app.blockRect(by[id]!).centerLeft - const Offset(8, 0)
-                  : app.blockRect(by[id]!).centerRight + const Offset(8, 0),
+                  ? app.blockRect(by[id]!).centerLeft - Offset(_clear(by[id]!), 0)
+                  : app.blockRect(by[id]!).centerRight + Offset(_clear(by[id]!), 0),
               on: at[id],
             ),
       ],
@@ -193,12 +203,21 @@ class _LogicPlayViewState extends State<LogicPlayView> {
     return Focus(
       focusNode: _focus,
       onKeyEvent: (_, e) {
-        // The number of an input turns it over.
-        final n = e is KeyDownEvent ? int.tryParse(e.character ?? e.logicalKey.keyLabel) : null;
-        if (n == null || n < 1 || n > run.inputs.length) {
+        // An input's own letter turns it over, and so does its number.
+        if (e is! KeyDownEvent ||
+            HardwareKeyboard.instance.isControlPressed ||
+            HardwareKeyboard.instance.isMetaPressed ||
+            HardwareKeyboard.instance.isAltPressed) {
           return KeyEventResult.ignored;
         }
-        _turn(app.logicPlay.value ?? play, run, run.inputs[n - 1]);
+        final key = (e.character ?? e.logicalKey.keyLabel).toUpperCase();
+        final named = key.trim().isEmpty
+            ? -1
+            : [for (final (i, id) in run.inputs.indexed) _nameOf(id, i).toUpperCase()]
+                .indexOf(key);
+        final n = named >= 0 ? named : (int.tryParse(key) ?? 0) - 1;
+        if (n < 0 || n >= run.inputs.length) return KeyEventResult.ignored;
+        _turn(app.logicPlay.value ?? play, run, run.inputs[n]);
         return KeyEventResult.handled;
       },
       child: Listener(

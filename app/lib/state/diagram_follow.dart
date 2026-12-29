@@ -252,6 +252,8 @@ extension DiagramFollow on AppState {
             role[r] == null ? 0 : (mid(role[r]!) - line.left).roundToDouble(),
           for (final r in const ['object', 'image'])
             role[r] == null ? 0 : blockRect(role[r]!).height.roundToDouble(),
+          blockRect(optic).height.roundToDouble(),
+          blockRect(axis).width.roundToDouble(),
         ];
     final at = now(), before = had['at'];
     final measured = axis.content['measure'] == true;
@@ -282,6 +284,7 @@ extension DiagramFollow on AppState {
     bool moved(int i) =>
         before is List && before.length == at.length && before[i] != at[i];
     if (before is List &&
+        before.length == at.length &&
         !measured &&
         marks.isEmpty &&
         had['with'] == part.name &&
@@ -323,7 +326,11 @@ extension DiagramFollow on AppState {
     }
     away = math.max(10, away);
     tall = tall.clamp(8.0, 600.0);
-    final half = glass.height / 2;
+    // As tall as somebody made it, and more where light would miss it.
+    final own = moved(7) || had['glass'] is! num
+        ? glass.height
+        : (had['glass'] as num).toDouble();
+    final half = math.max(own / 2, tall + 14);
     final seen = raysThrough(part, away: away, tall: tall, focus: f, half: half);
 
     // ── And everything put where that says ──
@@ -354,7 +361,7 @@ extension DiagramFollow on AppState {
       if (b != null) gone.add(b.id);
     }
 
-    _box(optic, Rect.fromCenter(center: Offset(x, y), width: glass.width, height: glass.height));
+    _box(optic, Rect.fromCenter(center: Offset(x, y), width: glass.width, height: half * 2));
     final path = part.pathAt();
     final facing = right > 0
         ? path
@@ -369,7 +376,10 @@ extension DiagramFollow on AppState {
     _box(thing, Rect.fromLTWH(on(-away, 0).dx - wide / 2, y - tall, wide, tall));
 
     final there = seen.image;
-    if (there == null) {
+    // Not off the page, where nobody would find it: the light still says where.
+    final outside = there != null &&
+        (on(there.along, 0).dx < wide / 2 || y - there.tall < AppState.contentTop);
+    if (there == null || outside) {
       none('image');
     } else if (one('image', thing) case final b?) {
       final down = there.tall < 0, h = math.max(2.0, there.tall.abs());
@@ -398,9 +408,13 @@ extension DiagramFollow on AppState {
             return on(d, 0).dx;
           }(),
     ];
-    // The line is as long as it has to be.
+    // The line is as long as somebody made it, and longer while it has to be.
+    final longer = moved(8) ? null : had['line'];
+    final [ownLeft, ownRight] = longer is List && longer.length == 2 && longer.every((v) => v is num)
+        ? [for (final v in longer) line.left + (v as num)]
+        : [line.left, line.right];
     final reach = [
-      line.left, line.right, on(-away, 0).dx - 60, x - f - 30, x + f + 30, //
+      ownLeft, ownRight, on(-away, 0).dx - 60, x - f - 30, x + f + 30, //
       if (there != null) ...[on(there.along, 0).dx - 60, on(there.along, 0).dx + 60],
     ];
     final left = math.max(0.0, reach.reduce(math.min)), stop = reach.reduce(math.max);
@@ -418,6 +432,22 @@ extension DiagramFollow on AppState {
 
     Map<String, dynamic> end(Block b, Offset p, Offset? where) =>
         FlowEnd(id: where == null ? null : b.id, at: p, on: where).toJson();
+    // As much of the way from [a] to [to] as is on the page.
+    Offset inside(Offset a, Offset to) {
+      var t = 1.0;
+      if (to.dx < 4 && to.dx < a.dx) t = math.min(t, (a.dx - 4) / (a.dx - to.dx));
+      if (to.dy < 4 && to.dy < a.dy) t = math.min(t, (a.dy - 4) / (a.dy - to.dy));
+      return Offset.lerp(a, to, math.max(0, t))!;
+    }
+
+    // One from before what goes on had a colour of its own.
+    if (had['two'] != true) {
+      for (final MapEntry(key: r, value: c) in role.entries) {
+        if ((r.startsWith('out') || r.startsWith('back')) && c.content['color'] == kRayTo) {
+          _set(c, {'color': kRayOn});
+        }
+      }
+    }
     for (var i = 0; i < 3; i++) {
       final ray = i < seen.rays.length ? seen.rays[i] : null;
       if (ray == null) {
@@ -426,21 +456,19 @@ extension DiagramFollow on AppState {
         }
         continue;
       }
-      final hit = on(0, ray.meets);
-      final onGlass = Offset(.5, (hit.dy - (y - half)) / glass.height);
+      final down = (half - ray.meets) / (2 * half);
+      final across = part.surfaceAt(down);
+      final hit = on((across - .5) * glass.width, ray.meets);
+      final onGlass = Offset(right > 0 ? across : 1 - across, down);
       if (one('in$i', role['in0']) case final c?) {
         ends(c, end(thing, on(-away, tall), const Offset(.5, 0)),
             end(optic, hit, onGlass));
       }
-      final tip = there == null || role['image'] == null
+      final tip = there == null || outside || role['image'] == null
           ? null
           : (role['image']!, Offset(.5, there.tall < 0 ? 1 : 0));
-      if (one('out$i', role['in0']) case final c?) {
-        var to = on(ray.to.dx, ray.to.dy);
-        // Not off the edge of the page.
-        if (to.dx < 4 && to.dx < hit.dx) {
-          to = Offset.lerp(hit, to, (hit.dx - 4) / (hit.dx - to.dx))!;
-        }
+      if (one('out$i', role['out0'] ?? role['in0']) case final c?) {
+        final to = inside(hit, on(ray.to.dx, ray.to.dy));
         ends(
             c,
             end(optic, hit, onGlass),
@@ -448,12 +476,13 @@ extension DiagramFollow on AppState {
                 ? end(tip.$1, to, tip.$2)
                 : end(optic, to, null));
       }
-      if (ray.back == null || tip == null) {
+      if (ray.back == null || tip == null && !outside) {
         none('back$i');
-      } else if (one('back$i', role['in0']) case final c?) {
+      } else if (one('back$i', role['out0'] ?? role['in0']) case final c?) {
         if (c.content['dash'] != true) _set(c, {'dash': true, 'lineWidth': 1.2});
+        final from = on(ray.back!.dx, ray.back!.dy);
         ends(c, end(optic, hit, onGlass),
-            end(tip.$1, on(ray.back!.dx, ray.back!.dy), tip.$2));
+            tip == null ? end(optic, inside(hit, from), null) : end(tip.$1, from, tip.$2));
       }
     }
     if (measured) {
@@ -492,7 +521,13 @@ extension DiagramFollow on AppState {
             v == null ? 0.0 : v.roundToDouble(),
           for (final r in const ['object', 'image'])
             role[r] == null ? 0.0 : blockRect(role[r]!).height.roundToDouble(),
+          blockRect(optic).height.roundToDouble(),
+          blockRect(axis).width.roundToDouble(),
         ],
+        'two': true,
+        if (left != ownLeft || stop != ownRight)
+          'line': [ownLeft - left, ownRight - left],
+        if (blockRect(optic).height > own) 'glass': own,
         'put': put,
     };
     if ('${axis.content['optics']}' != '$optics') _set(axis, {'optics': optics});
@@ -583,6 +618,25 @@ extension DiagramFollow on AppState {
       if ('${b.content['path']}' != '$path') _set(b, {'path': path});
       _box(b, box);
     }
+  }
+
+  /// Whether [b], an arrow in a ray diagram, hangs from its line.
+  bool rayPointsDown(Block b) {
+    final axis = rayAxisOf([b]);
+    return axis != null && blockRect(b).center.dy > blockRect(axis).center.dy;
+  }
+
+  /// Make [b], an arrow in a ray diagram, [tall], from the line it stands on.
+  /// Where distances are shown it goes in halves of a centimetre, unless [free].
+  void setRayHeight(Block b, double tall, {bool free = false}) {
+    final down = rayPointsDown(b), r = blockRect(b);
+    const half = kRayCm / 2;
+    if (!free && b.content['ray'] == 'object' && rayAxisOf([b])?.content['measure'] == true) {
+      tall = math.max(1, (tall / half).round()) * half;
+    }
+    b.h = tall.clamp(8.0, 600.0);
+    if (!down) b.y = r.bottom - b.h!;
+    updateBlock(b);
   }
 
   /// The line of the ray diagram [chosen] is in. Null for anything else.

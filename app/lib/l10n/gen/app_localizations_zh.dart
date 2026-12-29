@@ -10607,4 +10607,10 @@ class LZh extends L {
 
   @override
   String get viewerPrevious => '上一个';
+
+  @override
+  String get partGateIn => '输入';
+
+  @override
+  String get partGateOut => '输出';
 }

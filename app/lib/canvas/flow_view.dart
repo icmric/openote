@@ -875,6 +875,8 @@ String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
     FlowPart.nor => l.partNor,
     FlowPart.xor => l.partXor,
     FlowPart.xnor => l.partXnor,
+    FlowPart.gateIn => l.partGateIn,
+    FlowPart.gateOut => l.partGateOut,
     FlowPart.convexLens => l.partConvexLens,
     FlowPart.concaveLens => l.partConcaveLens,
     FlowPart.concaveMirror => l.partConcaveMirror,

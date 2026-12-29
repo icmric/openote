@@ -62,6 +62,9 @@ enum FlowPart {
   nor.symbol(_gate, FlowShape.step, 'brass'),
   xor.symbol(_gate, FlowShape.step, 'orchid'),
   xnor.symbol(_gate, FlowShape.step, 'rose'),
+  // What goes in to them, a switch, and what comes out, a lamp.
+  gateIn.symbol(_signal, FlowShape.step),
+  gateOut.symbol(_signal, FlowShape.step),
 
   // ── What light goes through, or comes back from ──
   convexLens.symbol(Size(32, 220), FlowShape.step, 'sky'),
@@ -150,8 +153,10 @@ enum FlowPart {
 
   /// Whether a line's [end] on it is on its way out, and not on one of its ways
   /// in. [first] is the end the line was drawn from, for one that does not say.
-  /// Null for anything but a gate, which has no ways in and out of its own.
+  /// A switch has only a way out, and a lamp only a way in. Null for anything
+  /// that has no ways in and out of its own.
   bool? isWayOut(FlowEnd end, {required bool first}) {
+    if (this == gateIn || this == gateOut) return this == gateIn;
     if (!isGate) return null;
     if (end.on case final on?) return on.dx > .6;
     return switch (end.side) {
@@ -160,13 +165,6 @@ enum FlowPart {
       _ => first,
     };
   }
-
-  /// How big it comes in a diagram of a [kind]. What goes in and out of logic
-  /// gates is a letter at the end of a line, and not a box of words.
-  Size sizeIn(DiagramKind? kind, [int turn = 0]) =>
-      this == words && kind == DiagramKind.logicGates
-          ? kGateLetter
-          : sizeAt(turn);
 
   /// How many quarters round [b] is.
   static int turnOf(Block b) =>
@@ -187,6 +185,8 @@ enum FlowPart {
           Offset(0, .28), Offset(0, .72), Offset(1, .5), //
         ],
       not => const [Offset(0, .5), Offset(1, .5)],
+      gateIn => const [Offset(1, .5)],
+      gateOut => const [Offset(0, .5)],
       junction => const [Offset(.5, .5)],
       _ => null,
     };
@@ -208,11 +208,21 @@ enum FlowPart {
             : const {'align': 'left', 'pad': [46, 0]},
         male || maleHas => const {'radius': 0},
         pointOut => const {'lineWidth': 2.4},
+        gateIn => const {'radius': 7, 'pad': [2, 0]},
+        gateOut => const {'radius': 15, 'pad': [2, 0]},
         _ when _size == _thing => const {'valign': 'bottom', 'pad': [2, 2]},
         _ => const {},
       },
     };
   }
+
+  /// Where light meets it [t] of the way down, across its box: a curved mirror's
+  /// front, and the middle of anything else.
+  double surfaceAt(double t) => switch (this) {
+        concaveMirror => .5 - .25 * (2 * t - 1) * (2 * t - 1),
+        convexMirror => .5 + .25 * (2 * t - 1) * (2 * t - 1),
+        _ => .5,
+      };
 
   /// How it is filled when it is [color].
   Map<String, dynamic> filling(String color) => switch (this) {
@@ -221,7 +231,9 @@ enum FlowPart {
             'fill': 'none', 'lineWidth': 2, //
           },
         convexLens || concaveLens => {'fill': color, 'fillAlpha': .2},
-        male || female || pointOut || merge => const {'fill': 'page'},
+        male || female || pointOut || merge || gateIn || gateOut => const {
+            'fill': 'page', //
+          },
         maleCarrier || femaleCarrier || maleHas || femaleHas || pointIn || pointOn => {
             'fill': color.isEmpty ? 'text' : color,
           },
@@ -242,7 +254,17 @@ enum FlowPart {
 
   /// It drawn small: the part of it that tells it from the others. Null for
   /// its [kind]'s own.
-  Path? get icon => wired
+  Path? get icon => this == gateIn || this == gateOut
+      ? (Path()
+        ..addRRect(RRect.fromRectAndRadius(
+            Rect.fromLTWH(this == gateIn ? 0 : 14, 0, 30, 30),
+            Radius.circular(this == gateIn ? 7 : 15)))
+        ..addPolygon(
+            this == gateIn
+                ? const [Offset(30, 15), Offset(44, 15)]
+                : const [Offset(0, 15), Offset(14, 15)],
+            false))
+      : wired
       ? _wiredBody().$2
       : _body(kOptics.contains(this) ? const Size(32, 74) : sizeAt());
 
@@ -487,9 +509,9 @@ enum FlowPart {
       case planeMirror:
         mirror((t) => w / 2);
       case concaveMirror:
-        mirror((t) => w / 2 - 14 * (2 * t - 1) * (2 * t - 1));
+        mirror((t) => surfaceAt(t) * w);
       case convexMirror:
-        mirror((t) => w / 2 + 8 * (2 * t - 1) * (2 * t - 1));
+        mirror((t) => surfaceAt(t) * w);
       // Smaller than what there is to take hold of.
       case pointIn || pointOut:
         p.addOval(Rect.fromCircle(center: Offset(w / 2, h / 2), radius: 7));
@@ -580,6 +602,7 @@ enum FlowPart {
 }
 
 const _gate = Size(70, 50);
+const _signal = Size(30, 30);
 const _person = Size(46, 46);
 const _thing = Size(110, 84);
 
@@ -611,7 +634,7 @@ const _circuit = [
 ];
 const _gates = [
   FlowPart.and, FlowPart.or, FlowPart.not, FlowPart.nand, //
-  FlowPart.nor, FlowPart.xor, FlowPart.xnor, FlowPart.words,
+  FlowPart.nor, FlowPart.xor, FlowPart.xnor, FlowPart.gateIn, FlowPart.gateOut,
 ];
 const kOptics = [
   FlowPart.convexLens, FlowPart.concaveLens, FlowPart.concaveMirror, //
@@ -628,18 +651,19 @@ const _network = [
   FlowPart.words, FlowPart.frame,
 ];
 
-/// How big a letter beside logic gates is.
-const kGateLetter = Size(48, 33);
+/// Where a line ends on [b], one of [isGateLetter] that is [w] wide: at the edge
+/// of a switch or a lamp. In one that is only words, near them.
+Offset gateLetterEnd(Block b, {required bool left, double? w}) {
+  final in_ = FlowPart.of(b) == FlowPart.words ? 9.6 / (w ?? b.w) : 0.0;
+  return Offset(left ? in_ : 1 - in_, .5);
+}
 
-/// Where a line ends in one [w] wide: near the letter, on the side it is from.
-Offset gateLetterEnd({required bool left, double w = 48}) =>
-    Offset(left ? 9.6 / w : 1 - 9.6 / w, .5);
-
-/// Whether [b] is what goes in or comes out of a diagram of logic gates.
+/// Whether [b] is what goes in or comes out of a diagram of logic gates: a
+/// switch, a lamp or, as they were first drawn, a letter by itself.
 bool isGateLetter(Block b) =>
     b.type == BlockType.shape &&
     diagramKindOf(b) == DiagramKind.logicGates &&
-    FlowPart.of(b) == FlowPart.words;
+    const {FlowPart.words, FlowPart.gateIn, FlowPart.gateOut}.contains(FlowPart.of(b));
 
 /// Whether what a line carries goes the way it was drawn, from [a] to [b],
 /// which are the parts its ends are on. Null where it joins two ways out, or
@@ -711,7 +735,7 @@ List<FlowPart> partsFor(Block b) {
     _ => _boxes,
   };
   // The line, the scale, a letter: not one of what can be chosen between.
-  return all.contains(part) ? all : const [];
+  return all.contains(part) || isGateLetter(b) ? all : const [];
 }
 
 /// The places on [b], in page units, that an arrow can be joined at, and the

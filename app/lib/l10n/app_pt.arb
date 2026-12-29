@@ -2941,5 +2941,7 @@
   "panelEdgeBottom": "Em baixo",
   "viewerZoomIn": "Ampliar",
   "viewerZoomOut": "Reduzir",
-  "viewerPrevious": "Anterior"
+  "viewerPrevious": "Anterior",
+  "partGateIn": "Entrada",
+  "partGateOut": "Saída"
 }

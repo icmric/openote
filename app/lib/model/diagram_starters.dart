@@ -286,21 +286,23 @@ DiagramPlan systemStarter() {
 DiagramPlan logicGatesStarter() {
   final p = _Put(DiagramKind.logicGates);
   // Names to type over, as those are that come with a letter put in later.
-  int letter(String s, double x, double y) => p.words(s, x, y, look: {'auto': s});
-  final a = letter('A', 16, 26), b = letter('B', 16, 48), c = letter('C', 16, 122);
+  int signal(FlowPart part, String s, double x, double y) =>
+      p.part(part, x, y - 15, words: s, look: {'auto': s});
+  final a = signal(FlowPart.gateIn, 'A', 0, 17), b = signal(FlowPart.gateIn, 'B', 0, 57);
+  final c = signal(FlowPart.gateIn, 'C', 0, 122);
   final g1 = p.part(FlowPart.and, 90, 12), g2 = p.part(FlowPart.not, 90, 97);
   final g3 = p.part(FlowPart.or, 230, 54);
-  final q = letter('Q', 362, 79);
+  final q = signal(FlowPart.gateOut, 'Q', 348, 79);
   void wire(int a, int b, Offset out, Offset into) =>
       p.join(a, b, out: out, into: into, route: 'elbow',
           leaves: FlowSide.right, arrives: FlowSide.left);
   const top = Offset(0, .28), foot = Offset(0, .72), end = Offset(1, .5);
-  wire(a, g1, const Offset(.8, .5), top);
-  wire(b, g1, const Offset(.8, .5), foot);
-  wire(c, g2, const Offset(.8, .5), const Offset(0, .5));
+  wire(a, g1, end, top);
+  wire(b, g1, end, foot);
+  wire(c, g2, end, const Offset(0, .5));
   wire(g1, g3, end, top);
   wire(g2, g3, end, foot);
-  wire(g3, q, end, const Offset(.2, .5));
+  wire(g3, q, end, const Offset(0, .5));
   return p.plan;
 }
 
@@ -373,6 +375,9 @@ List<List<double>> standingPath({bool down = false}) => [
       down ? const [0, 82, 50, 100, 100, 82] : const [0, 18, 50, 0, 100, 18],
     ];
 
+/// The colour of light on its way to a lens or a mirror, and on from there.
+const kRayTo = 'coral', kRayOn = 'brass';
+
 /// Light from a thing at twice the focal length, through a lens.
 DiagramPlan raysStarter() {
   final p = _Put(DiagramKind.rays);
@@ -382,7 +387,7 @@ DiagramPlan raysStarter() {
   final axis = p.symbol(axisPath(wide, const [lens - f, lens + f]), 0, y - 7, wide, 14,
       look: const {
         'dash': true, 'dashes': [6, 5], 'lineWidth': 1.2, 'ray': 'axis', //
-        'optics': {'f': f},
+        'optics': {'f': f, 'two': true},
       });
   final glass = p.part(FlowPart.convexLens, lens - 16, 0, look: const {'ray': 'optic'});
   final (thing, image) = (
@@ -399,8 +404,8 @@ DiagramPlan raysStarter() {
   for (final (i, h) in const [high, 0.0, -high].indexed) {
     final on = Offset(.5, (y - h) / (2 * y));
     p
-      ..join(thing, glass, out: const Offset(.5, 0), into: on, color: 'coral', look: {'ray': 'in$i'})
-      ..join(glass, image, out: on, into: const Offset(.5, 1), color: 'coral', look: {'ray': 'out$i'});
+      ..join(thing, glass, out: const Offset(.5, 0), into: on, color: kRayTo, look: {'ray': 'in$i'})
+      ..join(glass, image, out: on, into: const Offset(.5, 1), color: kRayOn, look: {'ray': 'out$i'});
   }
   return p.plan;
 }
