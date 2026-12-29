@@ -5447,7 +5447,7 @@ class LPt extends L {
 
   @override
   String get graphNoBrowserLinux =>
-      'Os links precisam do WebKitGTK. Instale «libwebkit2gtk-4.1-0» (Debian, Ubuntu) ou «webkit2gtk4.1» (Fedora) e tente de novo.';
+      'Os links precisam do WebKitGTK. Instale “libwebkit2gtk-4.1-0” (Debian, Ubuntu) ou “webkit2gtk4.1” (Fedora) e tente de novo.';
 
   @override
   String get oneNoteLinkHint => 'Ou cole o link de um caderno';
