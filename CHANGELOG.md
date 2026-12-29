@@ -68,6 +68,10 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- **Better translations.** Portuguese is Brazilian throughout, where parts were
+  European. French always says *vous* and German *du*, each language has one
+  kind of quote mark, and one thing has one name. The server's own web pages are
+  corrected too, and a server shows them from its next version.
 - **A shorter right-click menu.** Copy, cut, duplicate, front, back, pin and
   delete are one row of icons at the top, and the rest is only what that box
   can do.

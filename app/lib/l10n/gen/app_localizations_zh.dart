@@ -7107,7 +7107,7 @@ class LZh extends L {
   String get serverSetupNameHelp => '他人加入时看到的名称';
 
   @override
-  String get serverRecoveryTitle => '你的恢复代码';
+  String get serverRecoveryTitle => '你的恢复码';
 
   @override
   String get serverRecoveryBody =>
@@ -7764,7 +7764,7 @@ class LZh extends L {
 
   @override
   String get serverUpdatesSetUpAgain =>
-      '此服务器是在服务器能自动更新之前设置的。请用同一个 Cloudflare 帐户再使用一次“设置服务器”。它的笔记本和人员都会保留。';
+      '此服务器是在服务器能自动更新之前设置的。请用同一个 Cloudflare 账户再使用一次“设置服务器”。它的笔记本和人员都会保留。';
 
   @override
   String get serverUpdatesCannot => '此服务器无法在其运行的位置自行更新。请在那里更新它。';
@@ -8043,7 +8043,7 @@ class LZh extends L {
   String get serverSetUpAgain => '重新设置';
 
   @override
-  String get serverSetUpAgainTip => '用同一个 Cloudflare 帐户装上此应用自带的服务器。笔记本和人员都会保留。';
+  String get serverSetUpAgainTip => '用同一个 Cloudflare 账户装上此应用自带的服务器。笔记本和人员都会保留。';
 
   @override
   String get cfErrNewer => '此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。';
@@ -8803,7 +8803,7 @@ class LZh extends L {
 
   @override
   String serverBlockRecovery(int tries, String network) {
-    return '有 $tries 个错误的恢复代码来自 $network。';
+    return '有 $tries 个错误的恢复码来自 $network。';
   }
 
   @override
@@ -8896,7 +8896,7 @@ class LZh extends L {
   String get serverMailTip => '有人攻击此服务器时收到邮件';
 
   @override
-  String get serverMailBody => '当服务器阻止错误代码、恢复代码被使用，或有人成为管理员时，它会通过你自己的邮箱给你发邮件。';
+  String get serverMailBody => '当服务器阻止错误代码、恢复码被使用，或有人成为管理员时，它会通过你自己的邮箱给你发邮件。';
 
   @override
   String get serverMailAddress => '发件邮箱';

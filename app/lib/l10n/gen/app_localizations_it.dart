@@ -735,7 +735,7 @@ class LIt extends L {
   String get navRecentTip => 'Pagine recenti e preferiti';
 
   @override
-  String get navLinkCopied => 'Collegamento copiato.';
+  String get navLinkCopied => 'Link copiato.';
 
   @override
   String navLockedCannotDelete(String title) {
@@ -746,7 +746,7 @@ class LIt extends L {
   String get navMenuAddFavourite => 'Aggiungi ai preferiti';
 
   @override
-  String get navMenuCopyLink => 'Copia collegamento';
+  String get navMenuCopyLink => 'Copia link';
 
   @override
   String get navMenuDuplicate => 'Duplica';
@@ -776,7 +776,7 @@ class LIt extends L {
   String get navMenuPrintSection => 'Stampa la sezione';
 
   @override
-  String get navMenuRemoveDeadline => 'Togli il termine';
+  String get navMenuRemoveDeadline => 'Rimuovi il termine';
 
   @override
   String get navMenuRemoveFavourite => 'Togli dai preferiti';
@@ -924,7 +924,7 @@ class LIt extends L {
 
   @override
   String get nbImportBusy =>
-      'C\'è già un\'importazione in corso — una alla volta.';
+      'C’è già un’importazione in corso — una alla volta.';
 
   @override
   String get nbImportGit => 'Indirizzo git';
@@ -934,7 +934,7 @@ class LIt extends L {
 
   @override
   String get nbImportStarted =>
-      'Importazione in corso in secondo piano — continua pure; la scheda nell\'angolo avviserà quando ha finito.';
+      'Importazione in corso in secondo piano — continua pure; la scheda nell’angolo avviserà quando ha finito.';
 
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
@@ -973,8 +973,7 @@ class LIt extends L {
   String get nbNewTitle => 'Nuovo quaderno';
 
   @override
-  String get nbNoMarkdown =>
-      'In quella cartella non c\'è nessun file Markdown.';
+  String get nbNoMarkdown => 'In quella cartella non c’è nessun file Markdown.';
 
   @override
   String get nbNothingToRepair => 'Niente da riparare.';
@@ -1242,7 +1241,7 @@ class LIt extends L {
   String get settingsAbout => 'Informazioni';
 
   @override
-  String get settingsAi => 'Accesso dell\'IA';
+  String get settingsAi => 'Accesso dell’IA';
 
   @override
   String get settingsAiOff =>
@@ -1268,10 +1267,10 @@ class LIt extends L {
   String get settingsHelp => 'Aiuto';
 
   @override
-  String get settingsUiScale => 'Dimensione dell\'interfaccia';
+  String get settingsUiScale => 'Dimensione dell’interfaccia';
 
   @override
-  String get settingsUiScaleHint => 'Ingrandisce o riduce l\'intera finestra.';
+  String get settingsUiScaleHint => 'Ingrandisce o riduce l’intera finestra.';
 
   @override
   String settingsUiScaleLimited(String size) {
@@ -1322,7 +1321,7 @@ class LIt extends L {
   String get settingsShortcuts => 'Scorciatoie da tastiera';
 
   @override
-  String get settingsReportProblem => 'Segnala un problema o proponi un\'idea';
+  String get settingsReportProblem => 'Segnala un problema o proponi un’idea';
 
   @override
   String get settingsReportProblemHint =>
@@ -1774,7 +1773,7 @@ class LIt extends L {
 
   @override
   String get openFolderAndroidHint =>
-      'Scegli la cartella dei tuoi quaderni. In Google Drive di solito è “Openote”. Poi tocca “Usa questa cartella”.';
+      'Scegli la cartella dei tuoi quaderni. In Google Drive di solito è «Openote». Poi tocca «Usa questa cartella».';
 
   @override
   String get openFolderFound => 'Quaderni trovati';
@@ -1889,7 +1888,7 @@ class LIt extends L {
 
   @override
   String fileLinkTitle(String name) {
-    return 'Aprire “$name”?';
+    return 'Aprire «$name»?';
   }
 
   @override
@@ -1899,7 +1898,7 @@ class LIt extends L {
 
   @override
   String fileLinkMissing(String name) {
-    return '“$name” non è su questo dispositivo.';
+    return '«$name» non è su questo dispositivo.';
   }
 
   @override
@@ -4032,7 +4031,7 @@ class LIt extends L {
 
   @override
   String copyArrived(String title) {
-    return '“$title” è stato aperto come nuovo quaderno.';
+    return '«$title» è stato aperto come nuovo quaderno.';
   }
 
   @override
@@ -7077,7 +7076,7 @@ class LIt extends L {
 
   @override
   String navBinItemKept(String kind) {
-    return '$kind · tenuto perché è stato modificato dopo l\'eliminazione';
+    return '$kind · tenuto perché è stato modificato dopo l’eliminazione';
   }
 
   @override
@@ -7128,7 +7127,7 @@ class LIt extends L {
 
   @override
   String serverJoinNamed(String name) {
-    return 'Unisciti a “$name”';
+    return 'Unisciti a «$name»';
   }
 
   @override
@@ -7175,7 +7174,7 @@ class LIt extends L {
 
   @override
   String serverAskedAt(String what, String time) {
-    return 'Hai chiesto di unirti a “$what” alle $time.';
+    return 'Hai chiesto di unirti a «$what» alle $time.';
   }
 
   @override
@@ -7187,17 +7186,17 @@ class LIt extends L {
 
   @override
   String serverJoined(String name) {
-    return 'Ti sei unito a “$name”';
+    return 'Ti sei unito a «$name»';
   }
 
   @override
   String serverDeclined(String name) {
-    return 'La tua richiesta di unirti a “$name” è stata rifiutata.';
+    return 'La tua richiesta di unirti a «$name» è stata rifiutata.';
   }
 
   @override
   String serverExpired(String name) {
-    return 'La tua richiesta di unirti a “$name” è scaduta. Chiedi di nuovo con il codice.';
+    return 'La tua richiesta di unirti a «$name» è scaduta. Chiedi di nuovo con il codice.';
   }
 
   @override
@@ -7254,7 +7253,7 @@ class LIt extends L {
 
   @override
   String serverOn(String org) {
-    return 'Su “$org”';
+    return 'Su «$org»';
   }
 
   @override
@@ -7303,7 +7302,7 @@ class LIt extends L {
 
   @override
   String serverFileHeld(String page) {
-    return 'Un file in “$page” è troppo grande per lo spazio sul server. Resta su questo dispositivo e tutto il resto si sincronizza.';
+    return 'Un file in «$page» è troppo grande per lo spazio sul server. Resta su questo dispositivo e tutto il resto si sincronizza.';
   }
 
   @override
@@ -7330,12 +7329,12 @@ class LIt extends L {
 
   @override
   String serverMoveTitle(String name) {
-    return 'Spostare “$name” sul tuo server?';
+    return 'Spostare «$name» sul tuo server?';
   }
 
   @override
   String serverMoveBody(String org) {
-    return 'Si sincronizzerà tramite “$org”. Resta anche su questo dispositivo e non viene eliminato nulla.';
+    return 'Si sincronizzerà tramite «$org». Resta anche su questo dispositivo e non viene eliminato nulla.';
   }
 
   @override
@@ -7348,7 +7347,7 @@ class LIt extends L {
 
   @override
   String serverMoved(String name) {
-    return '“$name” è stato spostato sul tuo server';
+    return '«$name» è stato spostato sul tuo server';
   }
 
   @override
@@ -7360,7 +7359,7 @@ class LIt extends L {
 
   @override
   String shareTitle(String name) {
-    return 'Condividi “$name”';
+    return 'Condividi «$name»';
   }
 
   @override
@@ -7414,7 +7413,7 @@ class LIt extends L {
 
   @override
   String joinAskTitle(String name, String notebook) {
-    return '$name ha chiesto di unirsi a “$notebook”';
+    return '$name ha chiesto di unirsi a «$notebook»';
   }
 
   @override
@@ -7454,7 +7453,7 @@ class LIt extends L {
 
   @override
   String shareStopTitle(String name) {
-    return 'Interrompere la condivisione di “$name”?';
+    return 'Interrompere la condivisione di «$name»?';
   }
 
   @override
@@ -7522,7 +7521,7 @@ class LIt extends L {
 
   @override
   String serverSetupDone(String name) {
-    return '“$name” è pronto';
+    return '«$name» è pronto';
   }
 
   @override
@@ -7553,7 +7552,7 @@ class LIt extends L {
 
   @override
   String serversForgetTitle(String name) {
-    return 'Dimenticare “$name” su questo dispositivo?';
+    return 'Dimenticare «$name» su questo dispositivo?';
   }
 
   @override
@@ -7562,7 +7561,7 @@ class LIt extends L {
 
   @override
   String serversForgotten(String name) {
-    return '“$name” dimenticato. I suoi quaderni sono ancora qui.';
+    return '«$name» dimenticato. I suoi quaderni sono ancora qui.';
   }
 
   @override
@@ -7577,17 +7576,17 @@ class LIt extends L {
 
   @override
   String addDeviceReplaces(String device) {
-    return 'Hai raggiunto il limite di dispositivi, quindi “$device” uscirà quando si unirà quello nuovo.';
+    return 'Hai raggiunto il limite di dispositivi, quindi «$device» uscirà quando si unirà quello nuovo.';
   }
 
   @override
   String serverConnectedTo(String org) {
-    return 'Connesso a “$org”';
+    return 'Connesso a «$org»';
   }
 
   @override
   String serverSyncsWhenOpen(String org) {
-    return 'Si sincronizza con “$org” quando è aperto';
+    return 'Si sincronizza con «$org» quando è aperto';
   }
 
   @override
@@ -7630,14 +7629,14 @@ class LIt extends L {
   String get cfOpen => 'Apri Cloudflare';
 
   @override
-  String get cfPasteKey => 'Incollala qui';
+  String get cfPasteKey => 'Incollalo qui';
 
   @override
   String get cfKey => 'Token API';
 
   @override
   String cfKeyWorks(String name) {
-    return 'Funziona con l’account “$name”';
+    return 'Funziona con l’account «$name»';
   }
 
   @override
@@ -7946,7 +7945,7 @@ class LIt extends L {
 
   @override
   String serverRestoreDone(String name) {
-    return '$name è tornato. Tutti accedono di nuovo dai dispositivi che già usano. Se questo server ha un nuovo indirizzo, prima accede un admin con il codice di recupero, poi tutti si uniscono di nuovo con un nuovo codice.';
+    return '$name è tornato. Tutti accedono di nuovo dai dispositivi che già usano. Se questo server ha un nuovo indirizzo, prima accede un amministratore con il codice di recupero, poi tutti si uniscono di nuovo con un nuovo codice.';
   }
 
   @override
@@ -8257,7 +8256,7 @@ class LIt extends L {
   String get serverNoNotebooks => 'Ancora nessuno.';
 
   @override
-  String get serverRailAdmins => 'Per gli admin';
+  String get serverRailAdmins => 'Per gli amministratori';
 
   @override
   String get serverPageSignIn => 'Accesso';
@@ -8336,7 +8335,7 @@ class LIt extends L {
 
   @override
   String serverAddedToDevice(String title) {
-    return '“$title” ora è su questo dispositivo';
+    return '«$title» ora è su questo dispositivo';
   }
 
   @override
@@ -8369,12 +8368,12 @@ class LIt extends L {
 
   @override
   String nbdRemoveServerBody(String server) {
-    return 'Resta su “$server” e sugli altri tuoi dispositivi. Aggiungilo di nuovo qui da Server.';
+    return 'Resta su «$server» e sugli altri tuoi dispositivi. Aggiungilo di nuovo qui da Server.';
   }
 
   @override
   String nbdRefuseUnsentServer(String server) {
-    return 'Le tue ultime modifiche non sono ancora su “$server”, quindi il quaderno non è stato rimosso. Riprova quando sei online.';
+    return 'Le tue ultime modifiche non sono ancora su «$server», quindi il quaderno non è stato rimosso. Riprova quando sei online.';
   }
 
   @override
@@ -8873,7 +8872,7 @@ class LIt extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'Questo account ha già qualcosa chiamato “$name” che non è un server Openote. Openote non lo modificherà.';
+    return 'Questo account ha già qualcosa chiamato «$name» che non è un server Openote. Openote non lo modificherà.';
   }
 
   @override
@@ -8882,7 +8881,7 @@ class LIt extends L {
 
   @override
   String cfErrNameTaken(String name) {
-    return 'Questo account ha già qualcosa chiamato “$name”.';
+    return 'Questo account ha già qualcosa chiamato «$name».';
   }
 
   @override
@@ -8901,7 +8900,7 @@ class LIt extends L {
 
   @override
   String cfUpdateServer(String name) {
-    return 'Aggiorna “$name”';
+    return 'Aggiorna «$name»';
   }
 
   @override
@@ -10026,7 +10025,7 @@ class LIt extends L {
 
   @override
   String viewerAskTitle(String what) {
-    return 'Chiedi di vedere “$what”';
+    return 'Chiedi di vedere «$what»';
   }
 
   @override
@@ -10154,12 +10153,12 @@ class LIt extends L {
 
   @override
   String addDeviceActs(String server) {
-    return 'Agirà come te su “$server”.';
+    return 'Agirà come te su «$server».';
   }
 
   @override
   String addDeviceActsAdmin(String server) {
-    return 'Agirà come te su “$server”, anche come amministratore.';
+    return 'Agirà come te su «$server», anche come amministratore.';
   }
 
   @override
@@ -10174,12 +10173,12 @@ class LIt extends L {
 
   @override
   String addDeviceDone(String device) {
-    return '“$device” è tuo';
+    return '«$device» è tuo';
   }
 
   @override
   String addDeviceDoneBody(String server) {
-    return 'I tuoi quaderni su “$server” stanno arrivando lì.';
+    return 'I tuoi quaderni su «$server» stanno arrivando lì.';
   }
 
   @override
@@ -10200,7 +10199,7 @@ class LIt extends L {
 
   @override
   String joinActsAs(String name, String server) {
-    return 'Questo dispositivo agirà come $name su “$server”, con tutti i quaderni di $name che sono lì.';
+    return 'Questo dispositivo agirà come $name su «$server», con tutti i quaderni di $name che sono lì.';
   }
 
   @override
@@ -10214,17 +10213,17 @@ class LIt extends L {
 
   @override
   String joinWaitTitle(String device) {
-    return 'In attesa di “$device”';
+    return 'In attesa di «$device»';
   }
 
   @override
   String joinWaitBody(String device) {
-    return 'Scegli È mio su “$device”.';
+    return 'Scegli È mio su «$device».';
   }
 
   @override
   String joinNotYours(String device) {
-    return '“$device” non ha accettato. Ottieni lì un nuovo codice e riprova.';
+    return '«$device» non ha accettato. Ottieni lì un nuovo codice e riprova.';
   }
 
   @override
@@ -10299,27 +10298,27 @@ class LIt extends L {
 
   @override
   String yourDevicesAddTo(String server) {
-    return 'Aggiungi a “$server”';
+    return 'Aggiungi a «$server»';
   }
 
   @override
   String yourDevicesSignOut(String server) {
-    return 'Disconnetti da “$server”';
+    return 'Disconnetti da «$server»';
   }
 
   @override
   String yourDevicesSignOutTitle(String device, String server) {
-    return 'Disconnettere “$device” da “$server”?';
+    return 'Disconnettere «$device» da «$server»?';
   }
 
   @override
   String yourDevicesMenu(String device) {
-    return 'Altro per “$device”';
+    return 'Altro per «$device»';
   }
 
   @override
   String yourDevicesRemoveTitle(String device) {
-    return 'Rimuovere “$device”?';
+    return 'Rimuovere «$device»?';
   }
 
   @override
@@ -10333,12 +10332,12 @@ class LIt extends L {
 
   @override
   String yourDevicesRemoveAlso(String device) {
-    return 'Rimuovi anche “$device”, aggiunto da esso';
+    return 'Rimuovi anche «$device», aggiunto da esso';
   }
 
   @override
   String yourDevicesRemoved(String device) {
-    return '“$device” è stato rimosso';
+    return '«$device» è stato rimosso';
   }
 
   @override
@@ -10360,7 +10359,7 @@ class LIt extends L {
 
   @override
   String ownAskTitle(String device, String server) {
-    return 'Lasciare che “$device” si unisca a “$server”?';
+    return 'Lasciare che «$device» si unisca a «$server»?';
   }
 
   @override
@@ -10370,7 +10369,7 @@ class LIt extends L {
 
   @override
   String ownAskReplaces(String device) {
-    return 'Lì hai raggiunto il limite di dispositivi, quindi “$device” verrà disconnesso. Scegli di nuovo Consenti se va bene.';
+    return 'Lì hai raggiunto il limite di dispositivi, quindi «$device» verrà disconnesso. Scegli di nuovo Consenti se va bene.';
   }
 
   @override
@@ -10383,7 +10382,7 @@ class LIt extends L {
 
   @override
   String ownOfferTitle(String devices, String server) {
-    return '$devices è anche su “$server”';
+    return '$devices è anche su «$server»';
   }
 
   @override
@@ -10391,7 +10390,7 @@ class LIt extends L {
 
   @override
   String ownAddedTitle(String device) {
-    return '“$device” è stato aggiunto ai tuoi dispositivi';
+    return '«$device» è stato aggiunto ai tuoi dispositivi';
   }
 
   @override
@@ -10399,17 +10398,17 @@ class LIt extends L {
 
   @override
   String ownJoinedTitle(String server) {
-    return 'Questo dispositivo si è unito a “$server”';
+    return 'Questo dispositivo si è unito a «$server»';
   }
 
   @override
   String deviceLineYours(String a, String b) {
-    return '“$a” e “$b” sono tuoi';
+    return '«$a» e «$b» sono tuoi';
   }
 
   @override
   String deviceLineAsking(String a, String b) {
-    return '“$a” e “$b”, non ancora entrambi tuoi';
+    return '«$a» e «$b», non ancora entrambi tuoi';
   }
 
   @override
@@ -10500,7 +10499,7 @@ class LIt extends L {
 
   @override
   String get serverSignInOrgsAsked =>
-      'Inviato agli altri amministratori per l\'approvazione.';
+      'Inviato agli altri amministratori per l’approvazione.';
 
   @override
   String get viewerOpenApp => 'Apri in Openote';
@@ -10575,17 +10574,17 @@ class LIt extends L {
   String get serverSignInOrganisation => 'Accedi con la tua organizzazione';
 
   @override
-  String get serverSignInCustomTitle => 'L\'accesso della tua organizzazione';
+  String get serverSignInCustomTitle => 'L’accesso della tua organizzazione';
 
   @override
   String get serverSignInCustomHelp =>
-      'Per Okta, Keycloak, un\'università o qualsiasi altro accesso OpenID Connect. Chi lo gestisce registra lì Openote come client pubblico con PKCE e l\'indirizzo di reindirizzamento http://localhost (qualsiasi porta). Le persone dei domini qui sotto entrano come membri non appena accedono.';
+      'Per Okta, Keycloak, un’università o qualsiasi altro accesso OpenID Connect. Chi lo gestisce registra lì Openote come client pubblico con PKCE e l’indirizzo di reindirizzamento http://localhost (qualsiasi porta). Le persone dei domini qui sotto entrano come membri non appena accedono.';
 
   @override
   String get serverSignInIssuer => 'Indirizzo di accesso';
 
   @override
-  String get serverSignInCustomSave => 'Salva l\'accesso dell\'organizzazione';
+  String get serverSignInCustomSave => 'Salva l’accesso dell’organizzazione';
 
   @override
   String get serverSignInCustomClient => 'ID client registrato per Openote';
@@ -10808,22 +10807,22 @@ class LIt extends L {
   String get chartAxisAcross => 'Asse orizzontale';
 
   @override
-  String get serverRecoverUse => 'Usa un codice di ripristino';
+  String get serverRecoverUse => 'Usa un codice di recupero';
 
   @override
   String get serverRecoverBody =>
-      'Rientra in un server quando nessuno dei tuoi dispositivi ci riesce. Openote accede da questo dispositivo e il server ti dà un nuovo codice di ripristino. Quello vecchio smette di funzionare.';
+      'Rientra in un server quando nessuno dei tuoi dispositivi ci riesce. Openote accede da questo dispositivo e il server ti dà un nuovo codice di recupero. Quello vecchio smette di funzionare.';
 
   @override
   String get serverRecoverGo => 'Rientra';
 
   @override
   String get serverRecoveryNewBody =>
-      'Questo nuovo codice di ripristino sostituisce il vecchio. Quello vecchio non funziona più. Conservalo in un posto sicuro e lontano da questo dispositivo.';
+      'Questo nuovo codice di recupero sostituisce il vecchio. Quello vecchio non funziona più. Conservalo in un posto sicuro e lontano da questo dispositivo.';
 
   @override
   String get serverErrRecoveryCode =>
-      'Quel codice di ripristino non è corretto. Controlla ogni carattere.';
+      'Quel codice di recupero non è corretto. Controlla ogni carattere.';
 
   @override
   String get serverNotFinished => 'Non terminato';
@@ -10844,7 +10843,7 @@ class LIt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
+      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di recupero del file che hai salvato.';
 
   @override
   String get markingTitle => 'Valutazione';

@@ -21,7 +21,7 @@ class LFr extends L {
   String get atomUpdateToView => 'Mettez Openote à jour pour l’afficher';
 
   @override
-  String get barBackToEquation => 'Revenir aux outils d\'équation';
+  String get barBackToEquation => 'Revenir aux outils d’équation';
 
   @override
   String barBadgeCount(int count) {
@@ -144,12 +144,12 @@ class LFr extends L {
 
   @override
   String barPlannerOverdue(int count) {
-    return 'Agenda : $count pour aujourd\'hui ou en retard';
+    return 'Agenda : $count pour aujourd’hui ou en retard';
   }
 
   @override
   String barPlannerToday(int count) {
-    return 'Agenda : $count pour aujourd\'hui';
+    return 'Agenda : $count pour aujourd’hui';
   }
 
   @override
@@ -319,7 +319,7 @@ class LFr extends L {
   }
 
   @override
-  String get importCancelledLabel => 'Importation annulée.';
+  String get importCancelledLabel => 'Import annulé';
 
   @override
   String importDone(int count) {
@@ -533,7 +533,7 @@ class LFr extends L {
   String get insertTable => 'Tableau';
 
   @override
-  String get insertTableFromFile => 'D\'un fichier';
+  String get insertTableFromFile => 'D’un fichier';
 
   @override
   String get insertTableFromFileTip => 'CSV ou Excel';
@@ -992,7 +992,7 @@ class LFr extends L {
 
   @override
   String nbReadFolderFailed(String reason) {
-    return 'Impossible d\'importer ce dossier : $reason';
+    return 'Impossible d’importer ce dossier : $reason';
   }
 
   @override
@@ -1241,7 +1241,7 @@ class LFr extends L {
   String get settingsAbout => 'À propos';
 
   @override
-  String get settingsAi => 'Accès de l\'IA';
+  String get settingsAi => 'Accès de l’IA';
 
   @override
   String get settingsAiOff =>
@@ -1267,7 +1267,7 @@ class LFr extends L {
   String get settingsHelp => 'Aide';
 
   @override
-  String get settingsUiScale => 'Taille de l\'interface';
+  String get settingsUiScale => 'Taille de l’interface';
 
   @override
   String get settingsUiScaleHint => 'Agrandit ou réduit toute la fenêtre.';
@@ -1457,10 +1457,10 @@ class LFr extends L {
   String get shellNoMatches => 'Aucun résultat';
 
   @override
-  String get shellNoTags => 'Pas encore d\'étiquette dans ce carnet.';
+  String get shellNoTags => 'Pas encore d’étiquette dans ce carnet.';
 
   @override
-  String get shellNothingReplaced => 'Rien n\'a été remplacé.';
+  String get shellNothingReplaced => 'Rien n’a été remplacé.';
 
   @override
   String shellPreviousMatch(String keys) {
@@ -5901,7 +5901,7 @@ class LFr extends L {
 
   @override
   String insertImportingPage(int done, int total) {
-    return 'Importation de la page $done sur $total…';
+    return 'Import de la page $done sur $total…';
   }
 
   @override
@@ -7610,7 +7610,7 @@ class LFr extends L {
 
   @override
   String get serverReadyOrg =>
-      'Cet appareil l’a rejoint en tant que premier admin.';
+      'Cet appareil l’a rejoint en tant que premier administrateur.';
 
   @override
   String get serverReadyOpen => 'Ouvrir les carnets';
@@ -7648,7 +7648,7 @@ class LFr extends L {
   String get cfOpen => 'Ouvrir Cloudflare';
 
   @override
-  String get cfPasteKey => 'Collez-la ici';
+  String get cfPasteKey => 'Collez-le ici';
 
   @override
   String get cfKey => 'Jeton d’API';
@@ -7742,7 +7742,7 @@ class LFr extends L {
   }
 
   @override
-  String get teamWaiting => 'En attente d\'admission';
+  String get teamWaiting => 'En attente d’admission';
 
   @override
   String get teamEnded => 'Terminée. Vous pouvez encore la lire.';
@@ -7913,7 +7913,7 @@ class LFr extends L {
 
   @override
   String get serverArchiveBody =>
-      'Un fichier verrouillé avec tout ce que contient ce serveur, pour en configurer un nouveau. Enregistres-en un de temps en temps, avant d’en avoir besoin.';
+      'Un fichier verrouillé avec tout ce que contient ce serveur, pour en configurer un nouveau. Enregistrez-en un de temps en temps, avant d’en avoir besoin.';
 
   @override
   String get serverArchiveSave => 'Enregistrer une archive';
@@ -7941,7 +7941,7 @@ class LFr extends L {
 
   @override
   String get serverRestoreRowBody =>
-      'Amène tout le monde et tout sur ce serveur au lieu de repartir de zéro.';
+      'Amenez tout le monde et tout sur ce serveur au lieu de repartir de zéro.';
 
   @override
   String get serverRestoreButton => 'Restaurer';
@@ -7965,7 +7965,7 @@ class LFr extends L {
 
   @override
   String serverRestoreDone(String name) {
-    return '$name est de retour. Chacun se reconnecte sur les appareils qu’il utilise déjà. Si ce serveur a une nouvelle adresse, un admin se connecte d’abord avec son code de récupération, puis chacun rejoint de nouveau avec un nouveau code.';
+    return '$name est de retour. Chacun se reconnecte sur les appareils qu’il utilise déjà. Si ce serveur a une nouvelle adresse, un administrateur se connecte d’abord avec son code de récupération, puis chacun rejoint de nouveau avec un nouveau code.';
   }
 
   @override
@@ -8278,7 +8278,7 @@ class LFr extends L {
   String get serverNoNotebooks => 'Aucun pour l’instant.';
 
   @override
-  String get serverRailAdmins => 'Pour les admins';
+  String get serverRailAdmins => 'Pour les administrateurs';
 
   @override
   String get serverPageSignIn => 'Connexion';
@@ -8400,7 +8400,7 @@ class LFr extends L {
   }
 
   @override
-  String get serverRoleAdmin => 'Admin';
+  String get serverRoleAdmin => 'Administrateur';
 
   @override
   String get serverRoleLead => 'Responsable';
@@ -8472,16 +8472,16 @@ class LFr extends L {
 
   @override
   String serverMakeAdminTitle(String name) {
-    return 'Faire de $name un admin ?';
+    return 'Faire de $name un administrateur ?';
   }
 
   @override
   String get serverMakeAdminBody =>
-      'Les admins peuvent laisser entrer des personnes, changer leurs rôles, et modifier et mettre à jour tout le serveur.';
+      'Les administrateurs peuvent laisser entrer des personnes, changer leurs rôles, et modifier et mettre à jour tout le serveur.';
 
   @override
   String serverUnmakeAdminTitle(String name) {
-    return 'Retirer à $name son rôle d’admin ?';
+    return 'Retirer à $name son rôle d’administrateur ?';
   }
 
   @override
@@ -8960,7 +8960,7 @@ class LFr extends L {
       'Connectez-vous à Cloudflare dans votre navigateur. Openote installe le serveur pour vous et ne garde rien.';
 
   @override
-  String get cfSignInOr => 'Ou utilisez plutôt un jeton d\'API';
+  String get cfSignInOr => 'Ou utilisez plutôt un jeton d’API';
 
   @override
   String cfSignInSaid(String said) {
@@ -10119,7 +10119,7 @@ class LFr extends L {
 
   @override
   String get serverDevicesSelfAdd =>
-      'Autoriser l\'ajout de ses propres appareils';
+      'Autoriser l’ajout de ses propres appareils';
 
   @override
   String get serverDevicesSelfAddHint =>
@@ -10459,7 +10459,7 @@ class LFr extends L {
   String get handoutWho => 'Qui reçoit une copie';
 
   @override
-  String get handoutEveryone => 'Toute l\'équipe';
+  String get handoutEveryone => 'Toute l’équipe';
 
   @override
   String get handoutChosen => 'Membres choisis';
@@ -10472,7 +10472,7 @@ class LFr extends L {
 
   @override
   String get handoutDone =>
-      'Distribué. L\'appareil de chaque membre récupère sa propre copie.';
+      'Distribué. L’appareil de chaque membre récupère sa propre copie.';
 
   @override
   String get navMenuHandIn => 'Rendre';
@@ -10509,7 +10509,7 @@ class LFr extends L {
 
   @override
   String get handoutUpdateNote =>
-      'Seuls les membres qui n\'ont pas commencé reçoivent la nouvelle version.';
+      'Seuls les membres qui n’ont pas commencé reçoivent la nouvelle version.';
 
   @override
   String handoutProgress(int done, int total) {
@@ -10522,7 +10522,7 @@ class LFr extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d\'annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu\'elles se connectent avec Microsoft.';
+      'Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d’annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu’elles se connectent avec Microsoft.';
 
   @override
   String get serverSignInOrgsSave => 'Enregistrer les organisations';
@@ -10559,11 +10559,11 @@ class LFr extends L {
 
   @override
   String get handoutNotOnDevice =>
-      'Cette copie n\'est pas encore sur cet appareil.';
+      'Cette copie n’est pas encore sur cet appareil.';
 
   @override
   String get handoutNothingLater =>
-      'Rien n\'a été ajouté ni modifié depuis le rendu.';
+      'Rien n’a été ajouté ni modifié depuis le rendu.';
 
   @override
   String get handoutAdded => 'Ajouté';
@@ -10601,7 +10601,7 @@ class LFr extends L {
   String get handoutNowLabel => 'Maintenant';
 
   @override
-  String get handoutNowGone => 'N\'est plus sur la page';
+  String get handoutNowGone => 'N’est plus sur la page';
 
   @override
   String get serverSignInOrganisation => 'Se connecter avec votre organisation';
@@ -10611,22 +10611,21 @@ class LFr extends L {
 
   @override
   String get serverSignInCustomHelp =>
-      'Pour Okta, Keycloak, une université ou toute autre connexion OpenID Connect. La personne qui la gère y enregistre Openote comme client public avec PKCE et l\'adresse de redirection http://localhost (n\'importe quel port). Les personnes des domaines ci-dessous rejoignent en tant que membres dès qu\'elles se connectent.';
+      'Pour Okta, Keycloak, une université ou toute autre connexion OpenID Connect. La personne qui la gère y enregistre Openote comme client public avec PKCE et l’adresse de redirection http://localhost (n’importe quel port). Les personnes des domaines ci-dessous rejoignent en tant que membres dès qu’elles se connectent.';
 
   @override
   String get serverSignInIssuer => 'Adresse de connexion';
 
   @override
   String get serverSignInCustomSave =>
-      'Enregistrer la connexion de l\'organisation';
+      'Enregistrer la connexion de l’organisation';
 
   @override
-  String get serverSignInCustomClient =>
-      'Identifiant client enregistré pour Openote';
+  String get serverSignInCustomClient => 'ID client enregistré pour Openote';
 
   @override
   String get serverSignInCustomDomains =>
-      'Domaines de courriel autorisés à rejoindre';
+      'Domaines e-mail autorisés à rejoindre';
 
   @override
   String get shareCopyCode => 'Copier le code';
@@ -11024,7 +11023,7 @@ class LFr extends L {
 
   @override
   String get shareWebNoViewer =>
-      'Ce serveur n’a pas encore de visionneuse web, donc ces liens ne s’ouvrent que dans Openote.';
+      'Ce serveur n’a pas encore la vue web, donc ces liens ne s’ouvrent que dans Openote.';
 
   @override
   String viewerOpenTitle(String what) {
@@ -11088,7 +11087,7 @@ class LFr extends L {
 
   @override
   String get shareFindOld =>
-      'Ce serveur doit être mis à jour pour trouver des personnes. Mets-le à jour dans Serveurs.';
+      'Ce serveur doit être mis à jour pour trouver des personnes. Mettez-le à jour dans Serveurs.';
 
   @override
   String get shareAddAs => 'Ajouter comme';

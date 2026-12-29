@@ -787,7 +787,7 @@ class LEs extends L {
   String get navMenuRename => 'Renombrar';
 
   @override
-  String get navMenuSetDeadline => 'Poner la fecha límite';
+  String get navMenuSetDeadline => 'Fijar la fecha límite';
 
   @override
   String get navMenuSortAZ => 'Ordenar por nombre';
@@ -7114,7 +7114,7 @@ class LEs extends L {
 
   @override
   String serverJoinNamed(String name) {
-    return 'Unirse a “$name”';
+    return 'Unirse a «$name»';
   }
 
   @override
@@ -7161,7 +7161,7 @@ class LEs extends L {
 
   @override
   String serverAskedAt(String what, String time) {
-    return 'Pediste unirte a “$what” a las $time.';
+    return 'Pediste unirte a «$what» a las $time.';
   }
 
   @override
@@ -7173,17 +7173,17 @@ class LEs extends L {
 
   @override
   String serverJoined(String name) {
-    return 'Te uniste a “$name”';
+    return 'Te uniste a «$name»';
   }
 
   @override
   String serverDeclined(String name) {
-    return 'Tu solicitud para unirte a “$name” fue rechazada.';
+    return 'Tu solicitud para unirte a «$name» fue rechazada.';
   }
 
   @override
   String serverExpired(String name) {
-    return 'Tu solicitud para unirte a “$name” caducó. Vuelve a pedirlo con el código.';
+    return 'Tu solicitud para unirte a «$name» caducó. Vuelve a pedirlo con el código.';
   }
 
   @override
@@ -7195,7 +7195,7 @@ class LEs extends L {
       'Un código tiene 7 dígitos. Revísalo e inténtalo de nuevo.';
 
   @override
-  String get serverTryAgain => 'Volver a intentarlo';
+  String get serverTryAgain => 'Reintentar';
 
   @override
   String get serverErrOffline =>
@@ -7243,7 +7243,7 @@ class LEs extends L {
 
   @override
   String serverOn(String org) {
-    return 'En “$org”';
+    return 'En «$org»';
   }
 
   @override
@@ -7618,7 +7618,7 @@ class LEs extends L {
   String get cfOpen => 'Abrir Cloudflare';
 
   @override
-  String get cfPasteKey => 'Pégala aquí';
+  String get cfPasteKey => 'Pégalo aquí';
 
   @override
   String get cfKey => 'Token de API';
@@ -7933,7 +7933,7 @@ class LEs extends L {
 
   @override
   String serverRestoreDone(String name) {
-    return '$name ha vuelto. Todos inician sesión de nuevo en los dispositivos que ya usan. Si este servidor tiene otra dirección, primero entra un admin con su código de recuperación y luego todos se unen otra vez con un código nuevo.';
+    return '$name ha vuelto. Todos inician sesión de nuevo en los dispositivos que ya usan. Si este servidor tiene otra dirección, primero entra un administrador con su código de recuperación y luego todos se unen otra vez con un código nuevo.';
   }
 
   @override
@@ -7948,7 +7948,7 @@ class LEs extends L {
       'Esta copia termina demasiado pronto. Elige el archivo completo.';
 
   @override
-  String get serverBackupRestoreTitle => 'Restaurar una copia';
+  String get serverBackupRestoreTitle => 'Restaurar una copia de seguridad';
 
   @override
   String get serverBackupRestoreBody =>
@@ -8321,7 +8321,7 @@ class LEs extends L {
 
   @override
   String serverAddedToDevice(String title) {
-    return '“$title” ya está en este dispositivo';
+    return '«$title» ya está en este dispositivo';
   }
 
   @override
@@ -8354,12 +8354,12 @@ class LEs extends L {
 
   @override
   String nbdRemoveServerBody(String server) {
-    return 'Sigue en “$server” y en tus otros dispositivos. Vuelve a añadirlo aquí desde Servidores.';
+    return 'Sigue en «$server» y en tus otros dispositivos. Vuelve a añadirlo aquí desde Servidores.';
   }
 
   @override
   String nbdRefuseUnsentServer(String server) {
-    return 'Tus últimos cambios aún no están en “$server”, así que el cuaderno no se quitó. Vuelve a intentarlo cuando tengas conexión.';
+    return 'Tus últimos cambios aún no están en «$server», así que el cuaderno no se quitó. Vuelve a intentarlo cuando tengas conexión.';
   }
 
   @override
@@ -8458,7 +8458,7 @@ class LEs extends L {
   String get serverSuspend => 'Suspender';
 
   @override
-  String get serverResume => 'Reanudar';
+  String get serverResume => 'Reactivar';
 
   @override
   String get serverSuspended => 'Suspendido';
@@ -8470,7 +8470,7 @@ class LEs extends L {
 
   @override
   String get serverSuspendBody =>
-      'No podrá iniciar sesión ni sincronizar hasta que la reanudes. No se elimina nada suyo.';
+      'No podrá iniciar sesión ni sincronizar hasta que la reactives. No se elimina nada suyo.';
 
   @override
   String get serverYouOwn => 'Es tuyo';
@@ -9247,14 +9247,14 @@ class LEs extends L {
   String get flowNo => 'No';
 
   @override
-  String get serverUnblockJoin => 'Desbloquear unirse';
+  String get serverUnblockJoin => 'Desbloquear el acceso';
 
   @override
   String get serverUnblockJoinTip =>
       'Permite que quienes escribieron un código incorrecto demasiadas veces vuelvan a intentarlo';
 
   @override
-  String get serverUnblockedJoin => 'Unirse desbloqueado';
+  String get serverUnblockedJoin => 'Acceso desbloqueado';
 
   @override
   String get serverFinishTitle => 'Terminar un servidor';
@@ -9279,7 +9279,7 @@ class LEs extends L {
 
   @override
   String serverBlockTitle(String server) {
-    return 'Se bloqueó unirse a $server';
+    return 'Se bloqueó el acceso a $server';
   }
 
   @override
@@ -9327,7 +9327,7 @@ class LEs extends L {
 
   @override
   String get serverActBlocked =>
-      'Se bloqueó unirse tras demasiados códigos incorrectos';
+      'Se bloqueó el acceso tras demasiados códigos incorrectos';
 
   @override
   String get serverActBlockedRecovery =>
@@ -9335,7 +9335,7 @@ class LEs extends L {
 
   @override
   String serverActUnblocked(String who) {
-    return '$who desbloqueó unirse';
+    return '$who desbloqueó el acceso';
   }
 
   @override

@@ -790,7 +790,7 @@ class LDe extends L {
   String get navMenuRename => 'Umbenennen';
 
   @override
-  String get navMenuSetDeadline => 'Frist setzen';
+  String get navMenuSetDeadline => 'Frist festlegen';
 
   @override
   String get navMenuSortAZ => 'Nach Name sortieren';
@@ -907,7 +907,7 @@ class LDe extends L {
   }
 
   @override
-  String get nbCreate => 'Anlegen';
+  String get nbCreate => 'Erstellen';
 
   @override
   String get nbDuplicate => 'Duplizieren';
@@ -1598,7 +1598,7 @@ class LDe extends L {
       'Lade es herunter und installiere es selbst.';
 
   @override
-  String get updateNotNow => 'Jetzt nicht';
+  String get updateNotNow => 'Nicht jetzt';
 
   @override
   String get updateNow => 'Jetzt aktualisieren';
@@ -2068,19 +2068,19 @@ class LDe extends L {
 
   @override
   String get mcpNeverUsed =>
-      'Seit dem Start von Openote hat noch kein KI-Assistent darauf zugegriffen.';
+      'Seit dem Start von Openote hat noch kein KI-Helfer darauf zugegriffen.';
 
   @override
   String get mcpUsedJustNow =>
-      'Zuletzt gerade eben von einem KI-Assistenten verwendet.';
+      'Zuletzt gerade eben von einem KI-Helfer verwendet.';
 
   @override
   String mcpUsedMinutesAgo(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Zuletzt vor $minutes Minuten von einem KI-Assistenten verwendet.',
-      one: 'Zuletzt vor 1 Minute von einem KI-Assistenten verwendet.',
+      other: 'Zuletzt vor $minutes Minuten von einem KI-Helfer verwendet.',
+      one: 'Zuletzt vor 1 Minute von einem KI-Helfer verwendet.',
     );
     return '$_temp0';
   }
@@ -2090,15 +2090,15 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: 'Zuletzt vor $hours Stunden von einem KI-Assistenten verwendet.',
-      one: 'Zuletzt vor 1 Stunde von einem KI-Assistenten verwendet.',
+      other: 'Zuletzt vor $hours Stunden von einem KI-Helfer verwendet.',
+      one: 'Zuletzt vor 1 Stunde von einem KI-Helfer verwendet.',
     );
     return '$_temp0';
   }
 
   @override
   String get mcpUsedOverADay =>
-      'Zuletzt vor mehr als einem Tag von einem KI-Assistenten verwendet.';
+      'Zuletzt vor mehr als einem Tag von einem KI-Helfer verwendet.';
 
   @override
   String get mcpRestartHint =>
@@ -8400,7 +8400,7 @@ class LDe extends L {
   String get serverRoleMember => 'Mitglied';
 
   @override
-  String get serverRoleOwner => 'Inhaber';
+  String get serverRoleOwner => 'Eigentümer';
 
   @override
   String get serverRoleGuest => 'Mit dir geteilt';
@@ -8458,7 +8458,7 @@ class LDe extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit einem Code beitreten, und gib $address und $code ein.';
+    return 'Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit Code beitreten, und gib $address und $code ein.';
   }
 
   @override
@@ -8483,17 +8483,17 @@ class LDe extends L {
   String get serverChangeRole => 'Ändern';
 
   @override
-  String get serverSuspend => 'Aussetzen';
+  String get serverSuspend => 'Sperren';
 
   @override
-  String get serverResume => 'Fortsetzen';
+  String get serverResume => 'Entsperren';
 
   @override
-  String get serverSuspended => 'Ausgesetzt';
+  String get serverSuspended => 'Gesperrt';
 
   @override
   String serverSuspendTitle(String name) {
-    return '$name aussetzen?';
+    return '$name sperren?';
   }
 
   @override
@@ -8697,7 +8697,7 @@ class LDe extends L {
 
   @override
   String get serverApprovalServerExport =>
-      'Eine Kopie des ganzen Servers sichern';
+      'Eine Kopie des ganzen Servers speichern';
 
   @override
   String get serverApprovalServerUpdate => 'Den Server aktualisieren';
@@ -8765,10 +8765,10 @@ class LDe extends L {
       'Das Protokoll ist nicht mit dem eigenen Schlüssel dieses Servers signiert. Sag es den anderen Admins.';
 
   @override
-  String get serverActivitySave => 'Eine Kopie des Protokolls sichern';
+  String get serverActivitySave => 'Eine Kopie des Protokolls speichern';
 
   @override
-  String get serverActivitySaved => 'Gesichert.';
+  String get serverActivitySaved => 'Gespeichert.';
 
   @override
   String get serverActivityEmpty => 'Noch nichts.';
@@ -8793,7 +8793,7 @@ class LDe extends L {
 
   @override
   String serverActSuspend(String who) {
-    return '$who hat jemanden ausgesetzt';
+    return '$who hat jemanden gesperrt';
   }
 
   @override
@@ -8838,7 +8838,7 @@ class LDe extends L {
 
   @override
   String serverActExport(String who) {
-    return '$who hat eine Kopie des ganzen Servers gesichert';
+    return '$who hat eine Kopie des ganzen Servers gespeichert';
   }
 
   @override
@@ -10046,7 +10046,7 @@ class LDe extends L {
 
   @override
   String viewerAskTitle(String what) {
-    return '„$what“ ansehen anfragen';
+    return 'Zugriff auf „$what“ anfragen';
   }
 
   @override
@@ -10081,7 +10081,7 @@ class LDe extends L {
       'Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.';
 
   @override
-  String get viewerTryAgain => 'Noch einmal';
+  String get viewerTryAgain => 'Erneut versuchen';
 
   @override
   String get shareWebTitle => 'Auch im Browser öffnen';
@@ -10141,7 +10141,7 @@ class LDe extends L {
 
   @override
   String get addrNoDomains =>
-      'Um deine eigene Domain zu nutzen, erstelle den Token mit „Cloudflare öffnen“ neu, damit er deine Domains sehen kann.';
+      'Um deine eigene Domain zu nutzen, erstelle das Token mit „Cloudflare öffnen“ neu, damit es deine Domains sehen kann.';
 
   @override
   String addrTakenTry(String address) {
@@ -10832,18 +10832,18 @@ class LDe extends L {
 
   @override
   String get serverRecoverBody =>
-      'Kommen Sie wieder auf einen Server, wenn kein Gerät mehr hineinkommt. Openote meldet dieses Gerät an und der Server gibt Ihnen einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.';
+      'Komm wieder auf einen Server, wenn keines deiner Geräte mehr hineinkommt. Openote meldet dieses Gerät an und der Server gibt dir einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.';
 
   @override
   String get serverRecoverGo => 'Wieder hineinkommen';
 
   @override
   String get serverRecoveryNewBody =>
-      'Dieser neue Wiederherstellungscode ersetzt den alten. Der alte funktioniert nicht mehr. Bewahren Sie ihn sicher und nicht auf diesem Gerät auf.';
+      'Dieser neue Wiederherstellungscode ersetzt den alten. Der alte funktioniert nicht mehr. Bewahre ihn sicher und nicht auf diesem Gerät auf.';
 
   @override
   String get serverErrRecoveryCode =>
-      'Dieser Wiederherstellungscode stimmt nicht. Prüfen Sie jedes Zeichen.';
+      'Dieser Wiederherstellungscode stimmt nicht. Prüfe jedes Zeichen.';
 
   @override
   String get serverNotFinished => 'Nicht fertig';
@@ -10860,11 +10860,11 @@ class LDe extends L {
 
   @override
   String get serverNotFinishedRemoveBody =>
-      'Was in Ihrem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.';
+      'Was in deinem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.';
 
   @override
   String get serverNotFinishedLost =>
-      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
+      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwende den Wiederherstellungscode aus der gespeicherten Datei.';
 
   @override
   String get markingTitle => 'Bewerten';
@@ -10913,7 +10913,7 @@ class LDe extends L {
   String get markingSendAll => 'Alle senden';
 
   @override
-  String get markingBack => 'Ihre Punkte und Rückmeldungen sind da';
+  String get markingBack => 'Deine Punkte und Rückmeldungen sind da';
 
   @override
   String get markingNotSent => 'Noch nicht gesendet';
@@ -11012,7 +11012,7 @@ class LDe extends L {
 
   @override
   String get shareWebNoViewer =>
-      'Dieser Server hat noch keinen Web-Viewer, daher öffnen sich diese Links nur in Openote.';
+      'Dieser Server hat noch keine Browser-Ansicht, daher öffnen sich diese Links nur in Openote.';
 
   @override
   String viewerOpenTitle(String what) {
@@ -11185,7 +11185,7 @@ class LDe extends L {
 
   @override
   String get layoutClassTeamLine =>
-      'Jedes Mitglied hat seine eigene Meine Arbeit';
+      'Jedes Mitglied hat seinen eigenen Bereich „Meine Arbeit“';
 
   @override
   String get layoutProjectTeamLine => 'Alle arbeiten gemeinsam';
