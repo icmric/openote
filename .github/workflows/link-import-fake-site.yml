@@ -43,4 +43,6 @@ jobs:
         working-directory: app
         run: |
           $d = if ($IsMacOS) { 'macos' } else { 'windows' }
-          flutter test integration_test/link_import_fake_site_test.dart -d $d --dart-define=SHOW_STEPS=1 2>&1 | Tee-Object run.txt | Select-String -Pattern 'STEP|REPORT|Exception|rror' | ForEach-Object { $_.Line }
+          flutter test integration_test/link_import_fake_site_test.dart -d $d --dart-define=SHOW_STEPS=1 *> run.txt
+          Write-Host '----- test output -----'
+          Get-Content run.txt | Where-Object { $_ -notmatch '^\s+[a-z_0-9]+ [0-9]' } | Select-Object -Last 80
