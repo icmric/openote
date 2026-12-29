@@ -5398,31 +5398,31 @@ class LFr extends L {
 
   @override
   String get graphLinkNotUnderstood =>
-      'Ce n’est pas un lien OneNote. Colle le lien entier.';
+      'Ce n’est pas un lien OneNote. Collez le lien entier.';
 
   @override
   String get graphLinkNotOpenable =>
-      'Microsoft n’a pas pu ouvrir ce lien. Il a peut-être expiré ou tu n’y as pas accès.';
+      'Microsoft n’a pas pu ouvrir ce lien. Il a peut-être expiré ou vous n’y avez pas accès.';
 
   @override
   String get graphWrongAccountKind =>
-      'Ce lien demande un autre type de compte. Utilise un autre compte.';
+      'Ce lien demande un autre type de compte. Utilisez un autre compte.';
 
   @override
   String get graphLinkPersonalSoon =>
-      'Les liens vers des carnets personnels ne sont pas encore prêts. Utilise un fichier.';
+      'Les liens vers des carnets personnels ne sont pas encore prêts. Utilisez un fichier.';
 
   @override
   String get graphLinkNotPublic =>
-      'Ce lien demande une connexion. Demande au propriétaire de le partager avec toute personne qui a le lien, puis colle-le à nouveau.';
+      'Ce lien demande une connexion. Demandez au propriétaire de le partager avec toute personne qui a le lien, puis collez-le à nouveau.';
 
   @override
   String get graphNoBrowserComponent =>
-      'Il manque à cet appareil la partie navigateur dont Openote a besoin pour les liens. Utilise plutôt un fichier.';
+      'Il manque à cet appareil la partie navigateur dont Openote a besoin pour les liens. Utilisez plutôt un fichier.';
 
   @override
   String get oneNoteLinkPartHidden =>
-      'Une partie de ce carnet n’est pas partagée par le lien. Demande au propriétaire de tout partager.';
+      'Une partie de ce carnet n’est pas partagée par le lien. Demandez au propriétaire de tout partager.';
 
   @override
   String get linkStageOpening => 'Ouverture du lien…';
@@ -5435,8 +5435,29 @@ class LFr extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Récupération du fichier $done sur $total…';
+    return 'Téléchargement du fichier $done sur $total…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Lecture de la section $done sur $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done sur $total Mo';
+  }
+
+  @override
+  String get linkStageSlow =>
+      'Toujours en cours. Microsoft met du temps à répondre.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft ne répond plus. Vérifiez votre connexion, puis réessayez.';
+
+  @override
+  String get linkTryAgain => 'Réessayer';
 
   @override
   String get pictureMissing => 'Image manquante';
@@ -5446,10 +5467,10 @@ class LFr extends L {
 
   @override
   String get graphNoBrowserLinux =>
-      'Les liens ont besoin de WebKitGTK. Installe « libwebkit2gtk-4.1-0 » (Debian, Ubuntu) ou « webkit2gtk4.1 » (Fedora), puis réessaie.';
+      'Les liens ont besoin de WebKitGTK. Installez « libwebkit2gtk-4.1-0 » (Debian, Ubuntu) ou « webkit2gtk4.1 » (Fedora), puis réessayez.';
 
   @override
-  String get oneNoteLinkHint => 'Ou colle un lien de carnet';
+  String get oneNoteLinkHint => 'Ou collez un lien de carnet';
 
   @override
   String graphMicrosoftSaid(String reason) {

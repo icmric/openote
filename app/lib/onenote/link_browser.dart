@@ -38,10 +38,15 @@ class PublicNotebook {
 
 /// Where a link import has got to, so the window can say what it is doing
 /// instead of one line for a minute or two.
-enum PublicLinkStage { opening, waiting, listing, downloading }
+enum PublicLinkStage { opening, waiting, listing, downloading, reading }
 
+/// [done] and [total] count files (or sections, while reading); [bytes] and
+/// [totalBytes] count what has come across of what the link lists.
 typedef PublicLinkStageCallback = void Function(PublicLinkStage stage,
-    {int done, int total});
+    {int done, int total, int bytes, int totalBytes});
+
+/// How long a step may go without anything coming before it is called stuck.
+const Duration kLinkStallLimit = Duration(seconds: 45);
 
 /// A way to list and fetch a public link. The app uses [WebviewPublicLink];
 /// tests use a stand-in.
@@ -49,8 +54,13 @@ abstract class PublicLinkSession {
   Future<PublicNotebook> open(Uri link, {PublicLinkStageCallback? onStage});
 
   /// Fetch every file of [nb] into [into], at the same relative paths.
+  ///
+  /// [onFile] is told as each file is complete, so the next step can begin on
+  /// it while the others are still coming. [onBytes] gets the running total.
   Future<void> download(PublicNotebook nb, Directory into,
-      {void Function(int done, int total)? onProgress});
+      {void Function(int done, int total)? onProgress,
+      void Function(ShareFile file, File saved)? onFile,
+      void Function(int bytes)? onBytes});
 
   /// Close the window and delete its private profile. Safe to call twice.
   Future<void> close();

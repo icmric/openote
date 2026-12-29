@@ -5419,8 +5419,28 @@ class LEs extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Trayendo el archivo $done de $total…';
+    return 'Descargando el archivo $done de $total…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Leyendo la sección $done de $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done de $total MB';
+  }
+
+  @override
+  String get linkStageSlow => 'Sigue en marcha. Microsoft tarda en responder.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft dejó de responder. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get linkTryAgain => 'Reintentar';
 
   @override
   String get pictureMissing => 'Falta la imagen';

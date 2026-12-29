@@ -73,6 +73,9 @@ enum GraphProblem {
   /// The link asks for a sign-in, so it is not shared with anyone who has it.
   linkNotPublic,
 
+  /// A step of the link import stopped getting anything for too long.
+  linkStalled,
+
   /// This device has no browser part to open a link with.
   noBrowserComponent,
 

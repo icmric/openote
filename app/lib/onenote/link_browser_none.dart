@@ -19,7 +19,9 @@ class _NoBrowser implements PublicLinkSession {
 
   @override
   Future<void> download(PublicNotebook nb, Directory into,
-          {void Function(int done, int total)? onProgress}) =>
+          {void Function(int done, int total)? onProgress,
+      void Function(ShareFile file, File saved)? onFile,
+      void Function(int bytes)? onBytes}) =>
       Future.error(ShareFilesException(GraphProblem.noBrowserComponent));
 
   @override

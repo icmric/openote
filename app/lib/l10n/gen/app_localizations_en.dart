@@ -5374,8 +5374,28 @@ class LEn extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Bringing in file $done of $total…';
+    return 'Downloading file $done of $total…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Reading section $done of $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done of $total MB';
+  }
+
+  @override
+  String get linkStageSlow => 'Still working. Microsoft is slow to answer.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft stopped answering. Check your connection, then try again.';
+
+  @override
+  String get linkTryAgain => 'Try again';
 
   @override
   String get pictureMissing => 'Picture missing';

@@ -5442,8 +5442,28 @@ class LDe extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Datei $done von $total wird geholt…';
+    return 'Datei $done von $total wird heruntergeladen…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Abschnitt $done von $total wird gelesen…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done von $total MB';
+  }
+
+  @override
+  String get linkStageSlow => 'Es läuft noch. Microsoft antwortet langsam.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft antwortet nicht mehr. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get linkTryAgain => 'Erneut versuchen';
 
   @override
   String get pictureMissing => 'Bild fehlt';

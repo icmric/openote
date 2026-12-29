@@ -40,8 +40,6 @@ void main() {
         'sess(?:ão|ões) iniciada|iniciar sessão|início de sessão|terminar sessão|'
         'aceites?|carácter|hífenes|foste|podes|já não|à espera',
       ),
-      // The words of importing by link, which the import work is correcting.
-      skip: '^(graph|oneNote|linkStage)',
     );
   });
 
@@ -49,15 +47,16 @@ void main() {
     none(
       'fr',
       word('tu|toi|tes|te|mets|enregistres|réessaies?'),
-      skip: '^(graph|oneNote|linkStage|saveProblem)',
+      skip: '^(saveProblem)',
     );
-    none('de', word('verwenden Sie|prüfen Sie|bewahren Sie|kommen Sie|wählen Sie'));
+    none('de',
+        word('verwenden Sie|prüfen Sie|bewahren Sie|kommen Sie|wählen Sie'));
   });
 
   test('one kind of quote mark in each language', () {
     none('es', '[“”]');
     none('it', '[“”]');
-    none('pt', '[«»]', skip: '^graph');
+    none('pt', '[«»]');
     none('fr', "[“”]|(?<=\\p{L})'(?=\\p{L})");
   });
 }
