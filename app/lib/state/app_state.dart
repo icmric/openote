@@ -205,7 +205,7 @@ double kPanelDefaultWidth(SidePanelKind k) => switch (k) {
 /// is kept: on a small screen a panel is small and on a big one it is big.
 /// (The pixel values above are what they come to on a 1440 pixel window.)
 double kPanelDefaultShare(SidePanelKind k) => kPanelDefaultWidth(k) / 1440;
-const double kPanelMin = 220;
+const double kPanelMin = 96;
 const double kPanelMax = 560;
 
 /// The least width the page keeps beside a panel. Narrower than this and the
@@ -215,13 +215,13 @@ const double kPanelMinCanvas = 460;
 /// Height the window spends above and below the page area (toolbar,
 /// status bar), and the least a panel needs down a side or along the bottom.
 const double kPanelMinCanvasHeight = 180;
-const double kPanelMinStack = 110;
-const double kPanelMinAcross = 260;
+const double kPanelMinStack = 60;
+const double kPanelMinAcross = 120;
 
 /// A panel sheet's height as a share of the window, where it starts and how
 /// far it can be dragged. Never so tall that the page above it goes.
 const double kPanelSheetDefault = 0.3;
-const double kPanelSheetMin = 0.15;
+const double kPanelSheetMin = 0.10;
 const double kPanelSheetMax = 0.8;
 
 /// The panels that can occupy the right-hand slot (style guide §7c).
@@ -5977,7 +5977,7 @@ class AppState extends ChangeNotifier
 
   /// The narrowest and widest a side panel can be at this window width: never
   /// below what its buttons need, and never so wide the page is lost.
-  double get panelMinW => math.max(kPanelMin, windowWidth * .13);
+  double get panelMinW => math.max(kPanelMin, windowWidth * .10);
   double get panelMaxW => math.max(kPanelMax, windowWidth * .45);
 
   double panelWidth(SidePanelKind k) => ((_panelW[k] ?? kPanelDefaultShare(k)) *

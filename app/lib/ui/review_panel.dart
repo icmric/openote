@@ -455,7 +455,9 @@ class _ReviewBodyState extends State<ReviewBody> {
       height: widget.narrow ? 38 : 34,
       padding: const EdgeInsets.only(left: 16, right: 8),
       decoration: BoxDecoration(border: Border(top: BorderSide(color: s.border))),
-      child: Row(children: [
+      child: LayoutBuilder(builder: (context, box) {
+        final tight = box.maxWidth < 230;
+        return Row(children: [
         if (!widget.narrow) ...[
           Container(
               width: 8,
@@ -468,16 +470,14 @@ class _ReviewBodyState extends State<ReviewBody> {
           child: Text('${_categoryName(l, c).toUpperCase()} · $n',
               style: OnoteType.overline.copyWith(color: s.textSecondary)),
         ),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-              minimumSize: Size(0, widget.narrow ? 32 : 26),
-              padding: const EdgeInsets.symmetric(horizontal: 10)),
-          icon: const Icon(Icons.done_all, size: OnoteIcon.sm),
-          label: Text(l.reviewFixAll,
-              style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
-          onPressed: fixable ? () => _fixAll(c) : null,
-        ),
-      ]),
+        _FixAllButton(
+            tight: tight,
+            narrow: widget.narrow,
+            enabled: fixable,
+            label: l.reviewFixAll,
+            onPressed: () => _fixAll(c)),
+      ]);
+      }),
     );
   }
 }
@@ -694,6 +694,45 @@ class _ItemCard extends StatelessWidget {
             ),
         ]),
       ]),
+    );
+  }
+}
+
+
+/// "Fix all", as icon and words, or as the icon alone when the panel is too
+/// narrow for both (the words are then its tooltip).
+class _FixAllButton extends StatelessWidget {
+  const _FixAllButton(
+      {required this.tight,
+      required this.narrow,
+      required this.enabled,
+      required this.label,
+      required this.onPressed});
+
+  final bool tight;
+  final bool narrow;
+  final bool enabled;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tight) {
+      return IconButton(
+        visualDensity: VisualDensity.compact,
+        tooltip: label,
+        icon: const Icon(Icons.done_all, size: OnoteIcon.sm),
+        onPressed: enabled ? onPressed : null,
+      );
+    }
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+          minimumSize: Size(0, narrow ? 32 : 26),
+          padding: const EdgeInsets.symmetric(horizontal: 10)),
+      icon: const Icon(Icons.done_all, size: OnoteIcon.sm),
+      label: Text(label,
+          style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
+      onPressed: enabled ? onPressed : null,
     );
   }
 }

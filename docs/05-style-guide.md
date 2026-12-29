@@ -721,11 +721,11 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   start; opening one closes the current one.
 - **Every panel is resized and placed the same way** *(added 2026-11-24; Review
   writing did it first)*. Beside the page, its left edge is a handle that drags
-  it between 13% and 45% of the window's width (never under 220px, never so wide
+  it between 10% and 45% of the window's width (never under 96px, never so wide
   the page keeps under 460). Each panel remembers its own width as a **share of
   the window**, not pixels, so it is big on a big screen and small on a small one
   (a panel starts at about 22% of the width, the viewer 32%). The bottom starts at 30% of the window's height, and
-  goes down to 15%. When the page would keep less than 460px, the
+  goes down to 10%. A very narrow panel drops its title and then puts its tools on a row of their own; a very short one shows only its header. When the page would keep less than 460px, the
   panel becomes a sheet along the bottom of the window instead, with a grab bar
   that drags its height (one remembered share for all panels). The shell decides
   and provides `PanelPlacement`; `SidePanel` draws the edge or the sheet, so a
@@ -756,7 +756,7 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   resize cursor, and it takes the ink colour on hover; the shares are
   remembered), and the handle on
   the edge facing the page sets the whole group's width (sides) or height
-  (bottom). When there is no room for what is open (a panel needs about 110 px down a side or 260 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
+  (bottom). When there is no room for what is open (a panel needs about 60 px down a side or 120 across the bottom) the window shows the one in use as the bottom sheet and closes nothing. Everything is resizable in all three places and scrolls rather than
   overflows when it is short. A panel opens where it was last put, the right at
   first. The whole top bar is the handle, apart from the buttons on it: drag it
   toward an edge, or click the icon for Left, Right and Bottom (the panel's name follows the pointer while it is dragged, and an edge counts as reached within about 14% of the width, or 22% of the height for the bottom, so it need not be touched); a slot of the right size opens exactly where it will land (before, between or

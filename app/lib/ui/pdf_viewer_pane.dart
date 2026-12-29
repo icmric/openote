@@ -170,9 +170,8 @@ class ViewerActions extends StatelessWidget {
       listenable: controls,
       builder: (context, _) {
         final c = controls;
-        return Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.end,
+        return Wrap(
+            alignment: WrapAlignment.end,
             children: [
               IconTap(
                   icon: Icons.remove,

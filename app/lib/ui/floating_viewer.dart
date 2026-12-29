@@ -290,6 +290,7 @@ class DockedViewer extends StatelessWidget {
         title: session.title ?? L.of(context).expPdf,
         icon: Icons.picture_as_pdf_outlined,
         actions: [actions],
+        actionsWidth: 4 * 30,
         compact: true,
         onClose: app.closeViewer,
         child: pane,
