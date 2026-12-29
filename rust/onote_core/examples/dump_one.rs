@@ -11,6 +11,11 @@ fn main() {
     let mode = args.next();
     let bytes = std::fs::read(&path).expect("read file");
 
+    if mode.as_deref() == Some("--alt-report") {
+        println!("{}", onote_core::onenote::alt_report(&bytes).unwrap_or_else(|| "not readable as online layout".into()));
+        return;
+    }
+
     if mode.as_deref() == Some("--timing") {
         // Phase timing for .onepkg: cabinet extraction vs per-section parse.
         use std::io::Read;

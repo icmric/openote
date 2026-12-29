@@ -1,7 +1,7 @@
 # Import a OneNote notebook from a share link
 
 [#36](https://github.com/icmric/openote/issues/36), investigated on 6–8 November 2026 against the
-owner's own old notebook. **Status: open. A way exists; the route is not chosen.** Nothing here is
+owner's own old notebook. **Status: first version built on branch `claude/onenote-link-import` (27 Dec 2026), not merged, not yet tried against a real account.** Nothing here is
 built, and nothing is promised for a release — the owner's call on 8 November was to settle the
 v1.0.3 scope first and work out the route afterwards.
 
@@ -128,3 +128,14 @@ if the browser route fails or Linux cannot carry it.
   184 MB is a long download.
 - Failure messages are specific and in plain words — *"This link needs you to be signed in"*, *"Your
   school has turned off sharing by link"*, *"This link has expired"* — never a status code.
+
+
+## First version (27 December 2026)
+
+Built against stand-ins for Microsoft's documented answers. No real account has been tried.
+
+- **Work or school links** (`*.sharepoint.com`): paste the link in the OneNote window, sign in with the existing `Notes.Read` sign-in, `POST /me/onenote/notebooks/GetNotebookFromWebUrl`, then the ordinary import (ink, pictures, attachments). `share_link.dart`, `GraphClient.notebookFromWebUrl`. Microsoft documents this call as not supported for personal accounts.
+- **Personal links** (`1drv.ms`, `onedrive.live.com`): `share_files.dart` lists and downloads the `.one` files through `/shares/{id}/driveItem`. It asks for its own read-only `Files.Read` (a separate, unremembered sign-in), never asked by the work route. `share_import.dart` joins it to the ordinary import: the files are read and handed over as a new notebook.
+- If Microsoft says no notebook at the pasted address, the address without its query and the `onenote:` form are tried too. A refusal shows Microsoft's own code (`notebook call: HTTP 404 itemNotFound`) and a sign-in refusal shows `sign-in step: …` with its AADSTS code, so one real run says which side refused.
+- Failures named: link not understood, link cannot be opened, wrong kind of account, expired sign-in.
+- **Unverified** (needs a real account): whether `GetNotebookFromWebUrl` accepts the share link as pasted or needs the notebook's own address, and the exact error Microsoft gives a personal account.

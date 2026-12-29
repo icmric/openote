@@ -12,6 +12,10 @@ import 'package:openote/core/secret_store.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/onenote/graph_client.dart';
+import 'package:openote/onenote/graph_problem.dart';
+import 'package:openote/onenote/link_browser.dart';
+import 'package:openote/onenote/share_files.dart';
+import 'package:openote/onenote/share_import.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/onenote_cloud_dialog.dart';
@@ -351,4 +355,97 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> paste(WidgetTester tester, String text) async {
+    await tester.enterText(find.byKey(const ValueKey('onenote-link')), text);
+    await tester.tap(find.byKey(const ValueKey('onenote-link-go')));
+    await tester.pumpAndSettle();
+  }
+
+  tearDown(() => debugLinkSession = null);
+
+  testWidgets('a pasted link that is not a OneNote link is said plainly',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await open(tester);
+    await paste(tester, 'hello');
+    expect(find.textContaining('isn’t a OneNote link'), findsOneWidget);
+  });
+
+  testWidgets('a link that asks for a sign-in is refused, not worked around',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    debugLinkSession = () => _FakeLink(fail: GraphProblem.linkNotPublic);
+    await open(tester);
+    await paste(tester, 'https://x.sharepoint.com/:o:/g/a/b');
+    expect(find.textContaining('asks for a sign-in'), findsOneWidget);
+  });
+
+  testWidgets('a device with no browser part says so and offers the file',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    debugLinkSession = () => _FakeLink(fail: GraphProblem.noBrowserComponent);
+    await open(tester);
+    await paste(tester, 'https://1drv.ms/o/c/abc/def');
+    expect(find.textContaining('missing the browser part'), findsOneWidget);
+  });
+
+  testWidgets('a link with parts hidden still imports and says what is missing',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    debugParseOne = (bytes) async => {'ok': true, 'pages': <Object>[]};
+    addTearDown(() => debugParseOne = null);
+    final fake = _FakeLink(hidden: 4);
+    debugLinkSession = () => fake;
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('onenote-link')),
+        'https://x.sharepoint.com/:o:/g/a/b');
+    await tester.tap(find.byKey(const ValueKey('onenote-link-go')));
+    // Real file reads happen outside the test clock.
+    for (var i = 0; i < 200 && !fake.finished.isCompleted; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(fake.finished.isCompleted, isTrue);
+    await tester.pumpAndSettle();
+    expect(fake.closed, isTrue, reason: 'the browser window is always closed');
+    expect(find.byKey(const ValueKey('onenote-link')), findsNothing,
+        reason: 'the window closes once the import has started');
+    expect(find.textContaining('isn’t shared through the link'), findsOneWidget);
+  });
+}
+
+class _FakeLink implements PublicLinkSession {
+  _FakeLink({this.fail, this.hidden = 0});
+  final GraphProblem? fail;
+  final int hidden;
+  bool closed = false;
+  int closes = 0;
+  final finished = Completer<void>();
+
+  @override
+  Future<PublicNotebook> open(Uri link, {PublicLinkStageCallback? onStage}) async {
+    if (fail != null) throw ShareFilesException(fail!);
+    return PublicNotebook(
+        name: 'Physics',
+        hiddenItems: hidden,
+        files: const [
+          ShareFile(path: 'Intro.one', size: 3, downloadUrl: '')
+        ]);
+  }
+
+  @override
+  Future<void> download(PublicNotebook nb, Directory into,
+      {void Function(int done, int total)? onProgress}) async {
+    for (final f in nb.files) {
+      File('${into.path}/${f.path}').writeAsBytesSync([1, 2, 3]);
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    // The import closes once after the files are fetched and once at the end.
+    if (++closes >= 2 && !finished.isCompleted) finished.complete();
+  }
 }

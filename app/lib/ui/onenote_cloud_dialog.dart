@@ -37,6 +37,11 @@ import '../l10n/l10n.dart';
 import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
+import '../onenote/link_browser.dart';
+import '../onenote/link_browser_factory.dart';
+import '../onenote/share_files.dart';
+import '../onenote/share_import.dart';
+import '../onenote/share_link.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
@@ -57,6 +62,10 @@ Future<void> showOneNoteCloudDialog(BuildContext context, AppState app) =>
       builder: (_) => _OneNoteDialog(app: app),
     );
 
+/// A browser stand-in for tests.
+@visibleForTesting
+PublicLinkSession Function()? debugLinkSession;
+
 class _OneNoteDialog extends StatefulWidget {
   const _OneNoteDialog({required this.app});
   final AppState app;
@@ -69,6 +78,10 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   // The page the browser shows after signing in speaks the reader's language.
   late final _auth = GraphAuth(words: L.of(context));
   bool _busy = false;
+  PublicLinkStage _stage = PublicLinkStage.opening;
+  int _stageDone = 0;
+  int _stageTotal = 0;
+  bool _linkBusy = false;
   String? _error;
   String? _errorDetail;
 
@@ -84,6 +97,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   /// start with, so nothing is merged unless asked.
   bool _asOne = false;
   final _mergeName = TextEditingController();
+  final _link = TextEditingController();
 
   @override
   void initState() {
@@ -98,6 +112,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     // the browser (an import started from here) is not touched.
     _auth.cancelSignIn();
     _mergeName.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -158,11 +173,20 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     }
   }
 
+  String _linkStageText(L l) => switch (_stage) {
+        PublicLinkStage.opening => l.linkStageOpening,
+        PublicLinkStage.waiting => l.linkStageWaiting,
+        PublicLinkStage.listing => l.linkStageListing,
+        PublicLinkStage.downloading =>
+          l.linkStageDownloading(_stageDone + 1, _stageTotal),
+      };
+
   /// [problem] is a `GraphProblem`'s name; the sentence is the reader's.
   void _fail(String problem, String? detail) {
     if (!mounted) return;
     setState(() {
       _busy = false;
+      _linkBusy = false;
       _error = graphProblemIn(L.of(context), problem, details: detail);
       _errorDetail = detail;
     });
@@ -179,6 +203,61 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       return;
     }
     await _signIn();
+  }
+
+  /// **Import from a pasted link.** No sign-in: the link is opened as a guest
+  /// in a hidden browser window (see `link_browser.dart`), the notebook's
+  /// files come back, and the ordinary import takes over. A link that asks
+  /// for a sign-in is refused, never worked around. The link is never logged
+  /// or kept.
+  Future<void> _importLink() async {
+    final link = parseShareLink(_link.text);
+    if (link == null) {
+      _fail(GraphProblem.linkNotUnderstood.name, null);
+      return;
+    }
+    final app = widget.app;
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _linkBusy = true;
+      _stage = PublicLinkStage.opening;
+      _error = null;
+      _errorDetail = null;
+    });
+    final session = (debugLinkSession ?? newPublicLinkSession)();
+    try {
+      final done = await importPublicLinkNotebook(app, session, link,
+          onStage: (stage, {int done = 0, int total = 0}) {
+        if (!mounted) return;
+        setState(() {
+          _stage = stage;
+          _stageDone = done;
+          _stageTotal = total;
+        });
+      });
+      if (!mounted) return;
+      if (done.job == null) {
+        setState(() {
+          _busy = false;
+          _linkBusy = false;
+        });
+        messenger?.showToast(SnackBar(content: Text(l.nbImportBusy)));
+        return;
+      }
+      if (root.mounted) Navigator.of(context).pop();
+      if (done.hidden > 0) {
+        messenger?.showToast(SnackBar(content: Text(l.oneNoteLinkPartHidden)));
+      }
+    } on ShareFilesException catch (e) {
+      _linkBusy = false;
+      // stays-english: technical detail, under Details (advanced) and in logs
+      _fail(e.problem.name, e.step);
+    } finally {
+      await session.close();
+    }
   }
 
   void _useAnotherAccount() {
@@ -379,7 +458,28 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
             enabled: !_busy,
             onTap: _continue,
           ),
-          if (_busy) _working(l.oneNoteCloudSigningIn),
+          const SizedBox(height: OnoteSpace.x3),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('onenote-link'),
+                controller: _link,
+                enabled: !_busy,
+                onSubmitted: (_) => _importLink(),
+                decoration: InputDecoration(
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                    hintText: l.oneNoteLinkHint),
+              ),
+            ),
+            const SizedBox(width: OnoteSpace.x3),
+            OutlinedButton(
+              key: const ValueKey('onenote-link-go'),
+              onPressed: _busy ? null : _importLink,
+              child: Text(l.oneNoteImport),
+            ),
+          ]),
+          if (_busy) _working(_linkBusy ? _linkStageText(l) : l.oneNoteCloudSigningIn),
           if (_error != null) _problem(),
         ],
       );

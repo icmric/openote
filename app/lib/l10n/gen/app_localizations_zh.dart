@@ -5095,6 +5095,48 @@ class LZh extends L {
   String get graphPageBack => '你可以关闭此标签页并返回 Openote。';
 
   @override
+  String get graphLinkNotUnderstood => '这不是 OneNote 链接。请粘贴完整的链接。';
+
+  @override
+  String get graphLinkNotOpenable => 'Microsoft 无法打开该链接。它可能已过期，或你没有访问权限。';
+
+  @override
+  String get graphWrongAccountKind => '该链接需要另一种账户。请换一个账户。';
+
+  @override
+  String get graphLinkPersonalSoon => '暂不支持个人笔记本的链接。请改用文件。';
+
+  @override
+  String get graphLinkNotPublic => '该链接需要登录。请让所有者将其共享给任何拥有链接的人，然后再粘贴一次。';
+
+  @override
+  String get graphNoBrowserComponent => '此设备缺少 Openote 打开链接所需的浏览器组件。请改用文件。';
+
+  @override
+  String get oneNoteLinkPartHidden => '此笔记本的一部分没有通过链接共享。请让所有者共享全部内容。';
+
+  @override
+  String get linkStageOpening => '正在打开链接…';
+
+  @override
+  String get linkStageWaiting => '正在等待 Microsoft 显示笔记本…';
+
+  @override
+  String get linkStageListing => '正在列出笔记本的文件…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return '正在导入第 $done 个文件，共 $total 个…';
+  }
+
+  @override
+  String get graphNoBrowserLinux =>
+      '链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。';
+
+  @override
+  String get oneNoteLinkHint => '或粘贴笔记本链接';
+
+  @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft 回复：$reason';
   }
@@ -5565,6 +5607,12 @@ class LZh extends L {
 
   @override
   String get fileMissing => '文件不见了。';
+
+  @override
+  String get fileTooBigToImport => '此文件太大，无法导入。';
+
+  @override
+  String get fileNotReadableToImport => '无法读取此文件。';
 
   @override
   String get fileNoApp => '此设备上没有可以打开此类文件的应用。请改为保存副本。';
