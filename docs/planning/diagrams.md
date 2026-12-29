@@ -26,6 +26,7 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | A number line | `model/number_line.dart`, `state/number_line_ops.dart` |
 | Going into line, and one outline becoming another | `state/flow_magnet.dart`, `canvas/flow_morph.dart` |
 | Tidy and every other layout | `model/diagram_layout.dart` |
+| Lanes for the lines between logic gates | `state/wire_lanes.dart` |
 | A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
 | Step through | `model/diagram_walk.dart`, `canvas/diagram_walk_view.dart` |
 | Run: a flowchart's sums, and its Python | `model/flow_code.dart`, `model/flow_python.dart`, `canvas/diagram_walk_view.dart` |

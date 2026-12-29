@@ -843,6 +843,7 @@ String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
   final box = kind != null && kind != DiagramKind.flowchart && kind != DiagramKind.process;
   return switch (part) {
     FlowPart.step when box => l.partBox,
+    FlowPart.words when kind == DiagramKind.logicGates => l.flowInput,
     FlowPart.start when box => l.partRounded,
     FlowPart.jump when box => l.partCircle,
     FlowPart.decision when box && kind != DiagramKind.decisionTree => l.partDiamond,

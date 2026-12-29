@@ -75,7 +75,8 @@ void main() {
         // Half off the page, where a click near its corner would put it.
         final first = app.insertDiagram(kind, const Offset(-60, -40));
         if (kind.isPlaced) {
-          expect(app.canTidy([first]), isFalse, reason: 'its places mean something');
+          expect(app.canTidy([first]), kind == DiagramKind.logicGates,
+              reason: 'where its parts are means something, but for gates');
           expect(shapes(), isNotEmpty);
           for (final b in shapes()) {
             final r = app.blockRect(b);

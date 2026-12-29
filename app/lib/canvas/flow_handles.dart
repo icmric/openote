@@ -712,14 +712,14 @@ class _FlowHandlesState extends State<FlowHandles>
     // The point let go of is where the arrow arrives, so the shape goes on
     // from there, the way the arrow was heading.
     final r = app.blockRect(from), by = d.at - r.center;
+    final size = part.sizeIn(diagramKindOf(from));
     final along = by.dx.abs() / r.width > by.dy.abs() / r.height
         ? Offset(by.dx.sign, 0)
         : Offset(0, by.dy.sign);
     app.addFlowShape(from, d.side,
         part: part,
         centre: d.at +
-            Offset(along.dx * part.sizeAt().width / 2,
-                along.dy * part.sizeAt().height / 2));
+            Offset(along.dx * size.width / 2, along.dy * size.height / 2));
   }
 
   // ── An arrow ───────────────────────────────────────────────────────────

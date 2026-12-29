@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 import '../ui/dock_layout.dart';
+import 'diagram_blocks.dart' show widenGateLetter;
 import 'viewer_session.dart';
 import 'diagram_follow.dart';
 import 'flow_magnet.dart';
@@ -13075,6 +13076,7 @@ class AppState extends ChangeNotifier
   /// What is round stays as round as it was, and grows every way from its
   /// middle, as does one with an arrow into its side: those stay straight.
   void fitShape(Block b, double height) {
+    if (widenGateLetter(b, blocks)) return notifyListeners();
     final had = b.h, more = had == null || b.locked ? 0.0 : height - had;
     if (more > 0) {
       if (const {FlowShape.jump, FlowShape.ellipse, FlowShape.decision}

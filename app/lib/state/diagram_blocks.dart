@@ -22,6 +22,7 @@ import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../theme/onote_theme.dart' show onoteFontFallback;
 import 'diagram_room.dart';
+import 'wire_lanes.dart';
 
 Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 
@@ -393,9 +394,15 @@ Set<String> wholeIds(List<Block> page, Iterable<Block> from) {
 /// Where [b] is means something: a day along a line, a wire in a circuit.
 bool isPlaced(Block b) => kPlacedLayouts.contains(b.content['layout']);
 
+/// Whether [all] are logic gates and what is joined to them. Where one is means
+/// nothing. Which way in each line is on does, so Tidy keeps those.
+bool _areGates(List<Block> all) =>
+    all.any((b) => b.type == BlockType.shape && (FlowPart.of(b)?.isGate ?? false)) &&
+    all.every((b) => !isPlaced(b) || diagramKindOf(b) == DiagramKind.logicGates);
+
 /// Whether the diagram [all] has anything in it that Tidy could move.
 bool canTidyBlocks(List<Block> all) {
-  if (all.any(isPlaced)) return false;
+  if (all.any(isPlaced) && !_areGates(all)) return false;
   final shapes = all.where((b) => b.type == BlockType.shape);
   return shapes.length > 1 && !shapes.every((b) => b.locked);
 }
@@ -442,10 +449,17 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   });
   final rects = {for (final b in shapes) b.id: rectOf(b)};
   final arrows = [for (final b in all) if (b.type == BlockType.connector) b];
+  final gates = _areGates(all);
+  final byId = {for (final b in shapes) b.id: b};
   final joins = [
-    for (final c in arrows) (flowFrom(c).id!, flowTo(c).id!)
+    for (final c in arrows)
+      if (gates && _goesBack(c, byId))
+        (flowTo(c).id!, flowFrom(c).id!)
+      else
+        (flowFrom(c).id!, flowTo(c).id!)
   ];
-  final how = as ?? _layoutOf(shapes, rects, joins);
+  final how =
+      gates ? DiagramLayout.right : as ?? _layoutOf(shapes, rects, joins);
   final tidy = layOutFramed({
     for (final b in shapes)
       b.id: pinned.isEmpty && isFrame(b)
@@ -503,7 +517,21 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
     }
   }
   final now = {for (final b in shapes) b.id: b};
-  for (final c in arrows) {
+  if (gates) {
+    double top() => shapes.map((b) => rectOf(b).top).reduce(math.min);
+    final was = top();
+    _levelLetters(arrows, byId, rectOf, move);
+    // The corner stays put, or it would creep each time.
+    if (pinned.isEmpty) {
+      final back = was - top();
+      for (final b in shapes) {
+        move(b, 0, back);
+      }
+    }
+    _wireUp(arrows, byId, rectOf);
+    changed.addAll(arrows);
+  }
+  for (final c in gates ? const <Block>[] : arrows) {
     // Which side an arrow leaves by was right for where things were.
     final a = now[flowFrom(c).id]!, b = now[flowTo(c).id]!;
     final (out, into) = c.content['route'] == 'straight'
@@ -518,7 +546,7 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
       ..remove('label');
     changed.add(c);
   }
-  _toldApart(page.where((b) => b.type == BlockType.shape).toList(), arrows);
+  if (!gates) _toldApart(page.where((b) => b.type == BlockType.shape).toList(), arrows);
   if (pinned.isEmpty) {
     final ours = {for (final b in changed) b.id};
     final scene = FlowScene.of(page, rectOf);
@@ -552,6 +580,184 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
     }
   }
   return changed;
+}
+
+/// Whether what the line [c] carries goes the other way from how it was drawn.
+bool _goesBack(Block c, Map<String, Block> by) {
+  FlowPart? part(FlowEnd e) => by[e.id] == null ? null : FlowPart.of(by[e.id]!);
+  final a = flowFrom(c), b = flowTo(c);
+  return wireGoesOn(part(a), a, part(b), b) == false;
+}
+
+/// Make [b] wide enough for its words on one line, where it is a letter beside
+/// logic gates. The side its line is on stays where it is. False when it is
+/// anything else, or is wide enough.
+bool widenGateLetter(Block b, List<Block> page) {
+  if (!isGateLetter(b) || b.locked) return false;
+  final t = _written('${b.content['text'] ?? ''}', kFlowFontPx)..layout();
+  final w = math.min(320.0, t.width + 40);
+  t.dispose();
+  if (w <= b.w + .5) return false;
+  final wires = [
+    for (final c in page) if (c.type == BlockType.connector && flowTouches(c, b.id)) c
+  ];
+  Iterable<(Block, String, FlowEnd)> ends() sync* {
+    for (final c in wires) {
+      for (final (k, e) in [('from', flowFrom(c)), ('to', flowTo(c))]) {
+        if (e.id == b.id && e.on != null) yield (c, k, e);
+      }
+    }
+  }
+
+  final all = ends().toList();
+  if (all.isNotEmpty && all.every((e) => e.$3.on!.dx > .5)) {
+    b.x = math.max(0, b.x + b.w - w);
+  }
+  b.w = w;
+  for (final (c, k, e) in all) {
+    c.content = {
+      ...c.content,
+      k: FlowEnd(
+              id: b.id,
+              side: e.side,
+              at: e.at,
+              on: gateLetterEnd(left: e.on!.dx < .5, w: w))
+          .toJson(c.content[k]),
+    };
+  }
+  return true;
+}
+
+/// Move the letters of a diagram of logic gates up or down a little, to be
+/// level with where their line goes. Where there is no room for that, not so
+/// nearly level with another's line that the two would look like one.
+void _levelLetters(List<Block> arrows, Map<String, Block> by,
+    Rect Function(Block) rectOf, void Function(Block, double, double) move) {
+  // How high each way in and out is, and what it is on.
+  final ways = [
+    for (final b in by.values)
+      if (FlowPart.of(b) case final part? when part.isGate)
+        for (final p in part.ports()!) (b.id, rectOf(b).top + p.dy * rectOf(b).height)
+  ];
+  for (final b in by.values) {
+    if (b.locked || !isGateLetter(b)) continue;
+    final to = {
+      for (final c in arrows)
+        for (final (e, o) in [(flowFrom(c), flowTo(c)), (flowTo(c), flowFrom(c))])
+          if (e.id == b.id) o
+    };
+    final r = rectOf(b), own = <double>[];
+    for (final o in to) {
+      final on = by[o.id]!, part = FlowPart.of(on), at = rectOf(on);
+      if (part == null || !part.isGate) continue;
+      final out = part.isWayOut(o, first: true)!;
+      own.addAll([
+        for (final p in part.ports()!)
+          if ((p.dx > .5) == out) at.top + p.dy * at.height
+      ]);
+    }
+    own.sort((x, y) => (x - r.center.dy).abs().compareTo((y - r.center.dy).abs()));
+    final others = [
+      for (final o in by.values) if (o.id != b.id && !isFrame(o)) rectOf(o)
+    ];
+    final tries = [
+      if (to.length == 1)
+        for (final y in own) if ((y - r.center.dy).abs() < 40) y - r.center.dy,
+      for (final d in const [0.0, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 24.0, -24.0]) d
+    ];
+    for (final (i, d) in tries.indexed) {
+      final at = r.shift(Offset(0, d));
+      if (at.top < 0 || others.any(at.overlaps)) continue;
+      final level = i < tries.length - 9;
+      if (!level &&
+          ways.any((w) {
+            final far = (w.$2 - at.center.dy).abs();
+            return far < 8 && far > .1;
+          })) {
+        continue;
+      }
+      if (d != 0) move(b, 0, d);
+      break;
+    }
+  }
+}
+
+/// Put the ends of [arrows] where gates have them, and each line in a lane of
+/// its own. Of the two that go in one gate, the higher goes in the higher way:
+/// it is the same gate either way about.
+void _wireUp(List<Block> arrows, Map<String, Block> by, Rect Function(Block) rectOf) {
+  final into = <String, List<(Block, String, double)>>{};
+  for (final c in arrows) {
+    final back = _goesBack(c, by);
+    final (out, to) = back ? ('to', 'from') : ('from', 'to');
+    final a = FlowEnd.of(c.content[out]), b = FlowEnd.of(c.content[to]);
+    final source = by[a.id]!, target = by[b.id]!;
+    Map<String, dynamic> end(Block s, FlowEnd e, {required bool leaving}) {
+      final ports = FlowPart.of(s)?.ports(FlowPart.turnOf(s));
+      return FlowEnd(
+              id: s.id,
+              at: Offset.zero,
+              side: leaving ? FlowSide.right : FlowSide.left,
+              on: isGateLetter(s)
+                  ? gateLetterEnd(left: !leaving, w: s.w)
+                  : ports == null
+                      ? null
+                      : leaving
+                          ? ports.last
+                          : e.on ?? ports.first)
+          .toJson();
+    }
+
+    c.content = {
+      ...c.content,
+      out: end(source, a, leaving: true),
+      to: end(target, b, leaving: false),
+    }
+      ..remove('bends')
+      ..remove('label');
+    (into[target.id] ??= []).add((c, to, rectOf(source).center.dy));
+  }
+  for (final MapEntry(key: id, value: run) in into.entries) {
+    final ports = FlowPart.of(by[id]!)?.ports();
+    if (ports == null || ports.length != 3 || run.length != 2) continue;
+    if (!FlowPart.of(by[id]!)!.isGate) continue;
+    run.sort((a, b) => a.$3.compareTo(b.$3));
+    for (final (i, (c, k, _)) in run.indexed) {
+      c.content = {
+        ...c.content,
+        k: FlowEnd(id: id, side: FlowSide.left, at: Offset.zero, on: ports[i]).toJson(),
+      };
+    }
+  }
+  final own = [
+    for (final c in arrows)
+      if (FlowRoute.of(c.content['route']) == FlowRoute.elbow) c
+  ];
+  final scene = FlowScene.of(by.values, rectOf);
+  final lanes = wireLanes([
+    for (final c in own)
+      () {
+        final path = scene.pathOf(c), back = _goesBack(c, by);
+        final a = back ? flowTo(c) : flowFrom(c), b = back ? flowFrom(c) : flowTo(c);
+        return (
+          net: a.id!,
+          a: a.id!,
+          b: b.id!,
+          from: back ? path.end : path.start,
+          to: back ? path.start : path.end
+        );
+      }()
+  ], {
+    for (final b in by.values) if (!isFrame(b)) b.id: rectOf(b)
+  });
+  for (final (i, c) in own.indexed) {
+    final way = lanes[i];
+    if (way == null || way.length < 3) continue;
+    c.content = {
+      ...c.content,
+      'bends': flowBends(_goesBack(c, by) ? way.reversed.toList() : way),
+    };
+  }
 }
 
 /// A new [part] in [r], [turn] quarters round.

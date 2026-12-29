@@ -56,8 +56,10 @@ class _Put {
   }
 
   /// Letters by themselves.
-  int words(String s, double x, double y, {double w = 48, int? group}) =>
-      shape(FlowShape.words, x - w / 2, y - 16.5, w, 33, words: s, color: '', group: group);
+  int words(String s, double x, double y,
+          {double w = 48, int? group, Map<String, dynamic>? look}) =>
+      shape(FlowShape.words, x - w / 2, y - 16.5, w, 33,
+          words: s, color: '', group: group, look: look);
 
   /// A symbol made of [lines], in hundredths of its box, filled only if [fill].
   int symbol(List<List<double>> lines, double x, double y, double w, double h,
@@ -283,10 +285,12 @@ DiagramPlan systemStarter() {
 /// (A and B) or not C.
 DiagramPlan logicGatesStarter() {
   final p = _Put(DiagramKind.logicGates);
-  final a = p.words('A', 16, 26), b = p.words('B', 16, 48), c = p.words('C', 16, 122);
+  // Names to type over, as those are that come with a letter put in later.
+  int letter(String s, double x, double y) => p.words(s, x, y, look: {'auto': s});
+  final a = letter('A', 16, 26), b = letter('B', 16, 48), c = letter('C', 16, 122);
   final g1 = p.part(FlowPart.and, 90, 12), g2 = p.part(FlowPart.not, 90, 97);
   final g3 = p.part(FlowPart.or, 230, 54);
-  final q = p.words('Q', 362, 79);
+  final q = letter('Q', 362, 79);
   void wire(int a, int b, Offset out, Offset into) =>
       p.join(a, b, out: out, into: into, route: 'elbow',
           leaves: FlowSide.right, arrives: FlowSide.left);
