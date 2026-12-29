@@ -1346,7 +1346,22 @@ kind: "table".into(),
             Some(a) => Some(a.clone()),
             None => (!root_is.is_empty()).then(|| reachable_canons(&r, &res, &root_is)),
         };
-        for i in live_ink_containers(&res, idxs, ink_live.as_ref()) {
+        // Paint order is the page tree's order (the last child is on top), not
+        // the order the file happens to declare the containers in: that differs
+        // between the two file layouts, and overlapping ink such as highlighter
+        // must stack the way OneNote draws it.
+        let mut ink_containers = live_ink_containers(&res, idxs, ink_live.as_ref());
+        if let Some(a) = &anchor {
+            let ranks = tree_ranks(&r, &res, idxs, a);
+            ink_containers.sort_by_key(|&i| {
+                let o = res.obj(i);
+                ranks
+                    .get(&res.canon(o.own_oid, o.rev))
+                    .copied()
+                    .unwrap_or(usize::MAX)
+            });
+        }
+        for i in ink_containers {
             let o = &objs[i];
             let cps = read_propset(&r, o.stp, o.cb);
             // Ink-space → half-inch page units. When the container carries no
@@ -4439,6 +4454,44 @@ fn live_objects(
 /// entirely: with no live tree to test against we have no evidence either way,
 /// and failing to identify a page's root must not silently delete all of its
 /// ink.
+/// Where each object a page's root reaches comes first in a depth-first walk
+/// of the page tree, children in the order the node lists them: the order
+/// OneNote paints in. Empty when the page's root cannot be found.
+fn tree_ranks(
+    r: &Reader,
+    res: &Resolver,
+    idxs: &[usize],
+    live: &HashSet<u32>,
+) -> HashMap<u32, usize> {
+    let mut ranks: HashMap<u32, usize> = HashMap::new();
+    let root = idxs.iter().copied().find(|&i| {
+        let o = res.obj(i);
+        o.jcid == JCID_PAGE_NODE
+            && live.contains(&res.canon(o.own_oid, o.rev))
+            && res.by_canon.get(&res.canon(o.own_oid, o.rev)) == Some(&i)
+    });
+    let Some(root) = root else { return ranks };
+    let mut stack = vec![root];
+    while let Some(i) = stack.pop() {
+        let o = res.obj(i);
+        let (_text, kids) = parse_obj(r, o.stp, o.cb);
+        for k in kids.iter().rev() {
+            let c = res.canon(*k, o.rev);
+            if ranks.contains_key(&c) {
+                continue;
+            }
+            if let Some(ki) = res.get(*k, o.rev) {
+                stack.push(ki);
+            }
+        }
+        // Rank on first visit in preorder: the node itself, then its kids.
+        let c = res.canon(o.own_oid, o.rev);
+        let next = ranks.len();
+        ranks.entry(c).or_insert(next);
+    }
+    ranks
+}
+
 fn live_ink_containers(
     res: &Resolver,
     idxs: &[usize],
@@ -8810,6 +8863,31 @@ mod tests {
             p.ink.iter().map(|s| s.color.as_str()).collect::<Vec<_>>(),
             ["#FF0000"],
             "the erased container must not come back, and the live one must stay"
+        );
+    }
+
+    /// Ink is painted in the page tree's order, not the order the file happens
+    /// to declare the containers in (the two file layouts differ there), so
+    /// overlapping ink such as highlighter stacks the way OneNote draws it.
+    #[test]
+    fn ink_is_painted_in_the_page_trees_order_not_declaration_order() {
+        let mut f = OneFile::new();
+        let (space_guid, page_guid, dir_guid) = ([0xC3; 16], [0x51; 16], [0xDE; 16]);
+        // The page lists the blue container first, but the file declares the
+        // red one first.
+        let mut live = vec![decl(1, JCID_PAGE_NODE, kids_blob(&[10, 4]))];
+        live.extend(ink_chain(4, 0x0000_00FF)); // red
+        live.extend(ink_chain(10, 0x00FF_0000)); // blue
+        live.push(decl(9, JCID_PAGE_METADATA, page_id_blob(&page_guid)));
+        let page = f.space(space_guid, &[Rev::live(&[1], live)]);
+        let dir = dir_space(&mut f, dir_guid, &[(space_guid, page_guid, "Order")], &[0]);
+        let root = f.root(&[(dir, dir_guid), (page, space_guid)]);
+        let section = import_one(&f.finish(root));
+        assert!(section.ok, "{:?}", section.error);
+        assert_eq!(
+            section.pages[0].ink.iter().map(|s| s.color.as_str()).collect::<Vec<_>>(),
+            ["#0000FF", "#FF0000"],
+            "the page lists blue first, so blue is painted first"
         );
     }
 
