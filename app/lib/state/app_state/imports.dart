@@ -124,15 +124,29 @@ extension AppImports on AppState {
       final data = _repo.readPage(nb, pageId);
       var touched = false;
       final blocks = <Block>[];
+      String settle(String t) => settleOneNoteLinks(t, pageGuids)
+          .replaceAll(kMissingPictureToken, '*${strings.pictureMissing}*');
       for (final b in data.blocks) {
         final text = b.content['text'] as String?;
-        final next = text == null ? null : settleOneNoteLinks(text, pageGuids);
-        if (text == null || next == text) {
-          blocks.add(b);
+        final next = text == null ? null : settle(text);
+        if (text != null && next != text) {
+          touched = true;
+          blocks.add(b..content['text'] = next);
           continue;
         }
-        touched = true;
-        blocks.add(b..content['text'] = next);
+        final cells = b.content['cells'];
+        if (cells is List) {
+          final settled = [
+            for (final row in cells)
+              [for (final c in (row as List)) c is String ? settle(c) : c]
+          ];
+          if (jsonEncode(settled) != jsonEncode(cells)) {
+            touched = true;
+            blocks.add(b..content['cells'] = settled);
+            continue;
+          }
+        }
+        blocks.add(b);
       }
       if (!touched) continue;
       importPage(nb, pageId, blocks, data.props);

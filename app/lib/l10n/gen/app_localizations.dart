@@ -8249,6 +8249,18 @@ abstract class L {
   /// **'Bringing in file {done} of {total}…'**
   String linkStageDownloading(int done, int total);
 
+  /// A picture box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture missing'**
+  String get pictureMissing;
+
+  /// Second line of the card shown in place of a picture the file does not hold.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture is not in the file.'**
+  String get pictureMissingWhy;
+
   /// A reason a OneNote link import did not work, on Linux.
   ///
   /// In en, this message translates to:
@@ -9196,12 +9208,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not here yet. It may still be syncing.'**
   String get pdfNotHereYet;
-
-  /// A picture box on the page.
-  ///
-  /// In en, this message translates to:
-  /// **'Picture missing'**
-  String get pictureMissing;
 
   /// The name of a video that has none.
   ///

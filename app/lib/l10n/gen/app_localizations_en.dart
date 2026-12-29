@@ -5378,6 +5378,12 @@ class LEn extends L {
   }
 
   @override
+  String get pictureMissing => 'Picture missing';
+
+  @override
+  String get pictureMissingWhy => 'This picture is not in the file.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.';
 
@@ -5899,9 +5905,6 @@ class LEn extends L {
 
   @override
   String get pdfNotHereYet => 'Not here yet. It may still be syncing.';
-
-  @override
-  String get pictureMissing => 'Picture missing';
 
   @override
   String get videoDefaultName => 'Recording';

@@ -1359,6 +1359,8 @@
   "linkStageListing": "Elenco dei file del quaderno…",
   "linkStageDownloading": "Recupero del file {done} di {total}…",
   "oneNoteLinkHint": "Oppure incolla il link di un quaderno",
+  "pictureMissing": "Immagine mancante",
+  "pictureMissingWhy": "Questa immagine non è nel file.",
   "graphMicrosoftSaid": "Microsoft ha risposto: {reason}",
   "pdfViewerKeys": "Pag su e Pag giù sfogliano le pagine. Trascina per selezionare, {keys} per copiare.",
   "updateDownloadBroken": "Il download non è terminato o è danneggiato, quindi non è stato installato nulla. Controlla la connessione e riprova.",

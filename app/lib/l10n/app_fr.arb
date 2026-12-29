@@ -1359,6 +1359,8 @@
   "linkStageListing": "Liste des fichiers du carnet…",
   "linkStageDownloading": "Récupération du fichier {done} sur {total}…",
   "oneNoteLinkHint": "Ou colle un lien de carnet",
+  "pictureMissing": "Image manquante",
+  "pictureMissingWhy": "Cette image n’est pas dans le fichier.",
   "graphMicrosoftSaid": "Microsoft a répondu : {reason}",
   "pdfViewerKeys": "Page préc. et Page suiv. tournent les pages. Faites glisser pour sélectionner, {keys} pour copier.",
   "updateDownloadBroken": "Le téléchargement n’a pas abouti ou est endommagé : rien n’a donc été installé. Vérifiez votre connexion et réessayez.",

@@ -5434,6 +5434,12 @@ class LIt extends L {
   }
 
   @override
+  String get pictureMissing => 'Immagine mancante';
+
+  @override
+  String get pictureMissingWhy => 'Questa immagine non è nel file.';
+
+  @override
   String get graphNoBrowserLinux =>
       'I link richiedono WebKitGTK. Installa «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora), poi riprova.';
 
@@ -5964,9 +5970,6 @@ class LIt extends L {
   @override
   String get pdfNotHereYet =>
       'Non è ancora qui. Potrebbe essere in sincronizzazione.';
-
-  @override
-  String get pictureMissing => 'Immagine mancante';
 
   @override
   String get videoDefaultName => 'Registrazione';
