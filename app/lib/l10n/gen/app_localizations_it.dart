@@ -2381,7 +2381,7 @@ class LIt extends L {
 
   @override
   String get studyPracticeNote =>
-      'Esercitarsi non cambia la tua programmazione.';
+      'Esercitarsi non cambia la tua pianificazione.';
 
   @override
   String get studyThisSection => 'Ripassa questa sezione';

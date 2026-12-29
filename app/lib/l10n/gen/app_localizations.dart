@@ -3818,7 +3818,7 @@ abstract class L {
   /// Under the practice button.
   ///
   /// In en, this message translates to:
-  /// **'Practice doesn\'t change your schedule.'**
+  /// **'Practice doesn’t change your schedule.'**
   String get studyPracticeNote;
 
   /// Banner action: study the section with the next exam.
@@ -3974,7 +3974,7 @@ abstract class L {
   /// Session summary: when the next card is due.
   ///
   /// In en, this message translates to:
-  /// **'Next card in {delay}.'**
+  /// **'Next flashcard in {delay}.'**
   String studyNextCardIn(String delay);
 
   /// Session summary: cards graded Again.
@@ -4628,7 +4628,7 @@ abstract class L {
   /// Toast.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t open that link: {url}'**
+  /// **'Couldn’t open that link: {url}'**
   String planCouldNotOpenLink(String url);
 
   /// Tooltip.

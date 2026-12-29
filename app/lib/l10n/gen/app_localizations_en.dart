@@ -2361,7 +2361,7 @@ class LEn extends L {
   String get studyPracticeAll => 'Practise all';
 
   @override
-  String get studyPracticeNote => 'Practice doesn\'t change your schedule.';
+  String get studyPracticeNote => 'Practice doesn’t change your schedule.';
 
   @override
   String get studyThisSection => 'Recap this section';
@@ -2482,7 +2482,7 @@ class LEn extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Next card in $delay.';
+    return 'Next flashcard in $delay.';
   }
 
   @override
@@ -2898,7 +2898,7 @@ class LEn extends L {
 
   @override
   String planCouldNotOpenLink(String url) {
-    return 'Couldn\'t open that link: $url';
+    return 'Couldn’t open that link: $url';
   }
 
   @override

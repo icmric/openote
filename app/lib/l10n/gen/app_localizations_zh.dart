@@ -2381,7 +2381,7 @@ class LZh extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return '下一张卡片 $delay后到期。';
+    return '下一张记忆卡 $delay后到期。';
   }
 
   @override

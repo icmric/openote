@@ -618,7 +618,7 @@
   "studyAllCaughtUp": "Tudo em dia.",
   "studyAllCaughtUpNext": "Tudo em dia. Próximo cartão em {delay}.",
   "studyPracticeAll": "Praticar todos",
-  "studyPracticeNote": "Praticar não muda seu agendamento.",
+  "studyPracticeNote": "Praticar não muda sua programação.",
   "studyThisSection": "Recapitular esta seção",
   "studyDeadlineWhen": "Prazo {when}",
   "studyKeepSchedule": "Estes cartões mantêm a programação.",
@@ -2953,7 +2953,7 @@
   "panelMove": "Mover",
   "panelEdgeLeft": "Esquerda",
   "panelEdgeRight": "Direita",
-  "panelEdgeBottom": "Em baixo",
+  "panelEdgeBottom": "Embaixo",
   "viewerZoomIn": "Ampliar",
   "viewerZoomOut": "Reduzir",
   "viewerPrevious": "Anterior"

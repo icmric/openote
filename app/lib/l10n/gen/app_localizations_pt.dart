@@ -2375,7 +2375,7 @@ class LPt extends L {
   String get studyPracticeAll => 'Praticar todos';
 
   @override
-  String get studyPracticeNote => 'Praticar não muda seu agendamento.';
+  String get studyPracticeNote => 'Praticar não muda sua programação.';
 
   @override
   String get studyThisSection => 'Recapitular esta seção';
@@ -11224,7 +11224,7 @@ class LPt extends L {
   String get panelEdgeRight => 'Direita';
 
   @override
-  String get panelEdgeBottom => 'Em baixo';
+  String get panelEdgeBottom => 'Embaixo';
 
   @override
   String get viewerZoomIn => 'Ampliar';
