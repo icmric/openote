@@ -1372,6 +1372,10 @@ class _AppShellState extends State<AppShell> {
   Offset? _lastDragAt;
   ({int x, int y}) _heading = (x: 0, y: 0);
 
+  /// The edge a panel was pulled away from, until it has been out in the
+  /// middle: that edge is then slow to catch it again.
+  DockEdge? _pulledFrom;
+
   /// The name of a docked panel following the pointer, so a drag shows. The
   /// viewer is its own window while dragged and needs none.
   final ValueNotifier<({Offset at, SidePanelKind kind})?> _ghost =
@@ -1383,6 +1387,8 @@ class _AppShellState extends State<AppShell> {
 
   /// The pointer is at [global] while [kind] is dragged by its icon or title.
   void _dragTo(SidePanelKind kind, Offset global) {
+    // The first move of a drag: where it came from.
+    if (_dragKind == null) _pulledFrom ??= app.dock.edgeOf(kind);
     _dragKind = kind;
     // Which way it is going: an axis counts when it carries a fair share of
     // the move, and the heading is kept while the pointer is still.
@@ -1406,10 +1412,14 @@ class _AppShellState extends State<AppShell> {
         : null;
     // A window docks by its leading edge, so grabbing it in the middle does
     // not mean carrying the pointer much further than the window needs.
-    final e = window == null
-        ? dockEdgeAt(_dragAreaPoint(global), _dragArea())
+    DockEdge? edgeAt({DockEdge? reluctant}) => window == null
+        ? dockEdgeAt(_dragAreaPoint(global), _dragArea(), reluctant: reluctant)
         : dockEdgeForWindow(
-            window, _dragAreaPoint(global), _heading, _dragArea());
+            window, _dragAreaPoint(global), _heading, _dragArea(),
+            reluctant: reluctant);
+    // Out in the middle once: the edge it came from is ordinary again.
+    if (_pulledFrom != null && edgeAt() == null) _pulledFrom = null;
+    final e = edgeAt(reluctant: _pulledFrom);
     _dropRaw = e == null
         ? null
         : (
@@ -1441,6 +1451,7 @@ class _AppShellState extends State<AppShell> {
     _dropRaw = null;
     _dragKind = null;
     _lastDragAt = null;
+    _pulledFrom = null;
     _heading = (x: 0, y: 0);
     _ghost.value = null;
     if (_drop != null) setState(() => _drop = null);
@@ -1517,6 +1528,8 @@ class _AppShellState extends State<AppShell> {
         onDragMove: sheet
             ? null
             : (p, delta) {
+                // Before the viewer leaves its edge: that is where it came from.
+                if (_dragKind == null) _pulledFrom = app.dock.edgeOf(kind);
                 if (kind == SidePanelKind.viewer) {
                   if (app.dock.edgeOf(kind) != null) {
                     // Pulled out of its edge: it becomes a window under the

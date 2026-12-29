@@ -103,4 +103,24 @@ void main() {
             const Offset(500, 400), (x: 0, y: -1), area),
         isNull);
   });
+
+  test('the edge a window was just pulled from is slow to catch it again', () {
+    const area = Size(1600, 800);
+    // Low down, 120 px up from the bottom, and 300 px in from the right.
+    const p = Offset(1300, 680);
+    expect(dockEdgeAt(p, area), DockEdge.bottom);
+    expect(dockEdgeAt(p, area, reluctant: DockEdge.bottom), isNull,
+        reason: 'the bottom no longer reaches this far up');
+    // Near a corner the side wins over the bottom it came from.
+    expect(
+        dockEdgeAt(const Offset(1500, 700), area, reluctant: DockEdge.bottom),
+        DockEdge.right);
+    // Right at the bottom it still docks.
+    expect(dockEdgeAt(const Offset(800, 795), area, reluctant: DockEdge.bottom),
+        DockEdge.bottom);
+    // Other edges are as they were.
+    expect(
+        dockEdgeAt(const Offset(1500, 400), area, reluctant: DockEdge.bottom),
+        DockEdge.right);
+  });
 }
