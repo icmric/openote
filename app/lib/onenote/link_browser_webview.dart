@@ -22,11 +22,12 @@ PublicLinkSession newPublicLinkSession() => WebviewPublicLink();
 /// (same-origin `_api/v2.0`), keeps the download addresses in the page, and
 /// sends every answer back as one JSON message named `onote`.
 ///
-/// On Windows the answers are not pushed: WebView2 never delivers a message
-/// from the notebook page (Doc.aspx) to the window's host, though every other
-/// page, including onedrive.live.com's own, does. There the page keeps the
-/// answers in a queue and Openote collects them with `drain()`, a few chunks
-/// at a time, so a big file is never queued whole.
+/// The answers are not pushed: WebView2 never delivers a message from the
+/// notebook page (Doc.aspx) to the window's host, though every other page
+/// does. So on every system the page keeps the answers in a queue and Openote
+/// collects them with `drain()`, a few chunks at a time, so a big file is
+/// never queued whole. One way for all three engines, and the one that was
+/// proved on a real notebook.
 const String _pageScript = r'''
 (function () {
   if (window.__onote) return;
@@ -225,7 +226,7 @@ class WebviewPublicLink implements PublicLinkSession {
     final first = _messages.stream
         .firstWhere((m) => m['k'] == 'list' || m['k'] == 'error')
         .timeout(listTimeout);
-    if (Platform.isWindows) _startPull(view);
+    _startPull(view);
     await view.evaluateJavaScript(
         '$_script\nwindow.__onote.list(${jsonEncode(sourcedoc)}); null;');
     final Map<String, dynamic> answer;
@@ -256,19 +257,15 @@ class WebviewPublicLink implements PublicLinkSession {
     return _readListing(answer);
   }
 
-  /// Windows only: collects what the page has queued (see [_pageScript]).
-  /// Only a Microsoft page on the https address the window is on is read.
+  /// Collects what the page has queued (see [_pageScript]). Only a Microsoft
+  /// page on the address the window is on is read.
   void _startPull(Webview view) {
     _pull = Timer.periodic(const Duration(milliseconds: 150), (_) async {
       if (_pulling || _closed) return;
       _pulling = true;
       try {
         final u = Uri.tryParse(view.navigationState.value.url ?? '');
-        if (u == null ||
-            u.scheme != 'https' ||
-            !isAllowedPublicLinkHost(u.host)) {
-          return;
-        }
+        if (u == null || !isAllowedPublicLinkUri(u)) return;
         final r = await view.evaluateJavaScript(
             // stays-english: script for the page, not text for the reader
             "(window.__onote && window.__onote.drain) ? window.__onote.drain() : '[]'");
@@ -289,7 +286,7 @@ class WebviewPublicLink implements PublicLinkSession {
   /// The script, with the Windows setting in front of it.
   String get _script =>
       // stays-english: script for the page, not text for the reader
-      '${Platform.isWindows ? 'window.__onotePull = true;\n' : ''}$_pageScript';
+      'window.__onotePull = true;\n$_pageScript';
 
   /// The address can change before the page has loaded. Wait until the
   /// notebook page is really the document, with the message channel in it.
