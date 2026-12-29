@@ -67,6 +67,23 @@ bool isAllowedPublicLinkHost(String host) {
       (h.endsWith('.sharepoint.com') && h.length > '.sharepoint.com'.length);
 }
 
+/// Addresses a test may add to stand in for Microsoft's, read only inside an
+/// `assert`, so a released Openote can never be pointed anywhere else.
+@visibleForTesting
+final Set<String> debugPublicLinkHosts = <String>{};
+
+/// Whether the window may go to [u]: Microsoft's addresses over https. (A test
+/// may add a plain local address; see [debugPublicLinkHosts].)
+bool isAllowedPublicLinkUri(Uri u) {
+  if (u.scheme == 'https' && isAllowedPublicLinkHost(u.host)) return true;
+  var test = false;
+  assert(() {
+    test = debugPublicLinkHosts.contains(u.host.toLowerCase());
+    return true;
+  }());
+  return test;
+}
+
 /// A Microsoft sign-in page: the link is not public.
 bool isSignInHost(String host) {
   final h = host.toLowerCase();

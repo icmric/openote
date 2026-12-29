@@ -47,7 +47,7 @@ import '../editor/live_markdown_controller.dart' show LiveMarkdownController;
 import '../editor/onote_text_editor.dart';
 import '../export/block_clipboard.dart' show writeBlocksToSystemClipboard;
 import '../export/md_common.dart' show plainLine;
-import '../export/onenote_import.dart' show oneNoteLineHeight;
+import '../export/onenote_import.dart' show kMissingPictureToken, oneNoteLineHeight;
 import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
 import '../model/diagram_walk.dart';

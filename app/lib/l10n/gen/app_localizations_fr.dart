@@ -2508,7 +2508,7 @@ class LFr extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Prochaine carte dans $delay.';
+    return 'Prochaine fiche dans $delay.';
   }
 
   @override
@@ -5439,6 +5439,12 @@ class LFr extends L {
   }
 
   @override
+  String get pictureMissing => 'Image manquante';
+
+  @override
+  String get pictureMissingWhy => 'Cette image n’est pas dans le fichier.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Les liens ont besoin de WebKitGTK. Installe « libwebkit2gtk-4.1-0 » (Debian, Ubuntu) ou « webkit2gtk4.1 » (Fedora), puis réessaie.';
 
@@ -5973,9 +5979,6 @@ class LFr extends L {
   @override
   String get pdfNotHereYet =>
       'Pas encore là. La synchronisation est peut-être en cours.';
-
-  @override
-  String get pictureMissing => 'Image manquante';
 
   @override
   String get videoDefaultName => 'Enregistrement';

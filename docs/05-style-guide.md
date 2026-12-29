@@ -786,6 +786,8 @@ which zeroes the canvas on a 1366px laptop. The pattern is now fixed:
   Where it floats is for the sitting, not saved. Narrower than 720 px it opens
   as the bottom sheet.
 
+**Layouts by room (approved 29 Dec).** A panel lays itself out for the room it has, not for one shape stretched. Along the bottom (wide and short) the parts sit in columns: Study is deck and deadline, then the count and progress, then the buttons; Planner is Overdue and Later; Tags is one column per tag; Outline flows its headings into up to four columns; Links is Linked from beside Links to; Review is one column per kind, each with its name as the heading, its colour (the same as its underline on the page) and its own Fix all. Beside the page they stack, and at 10% only the title row stays. A column is never narrower than about 220 px, and below that the parts stack. In the Planner's narrow rows the date goes under the title so the title is not cut. Pulling a panel off an edge makes that edge slow to catch it again: its dock zone is about a third of its usual size until the panel has been out in the middle, so the other edges are easy to reach from there. The PDF viewer shows pages side by side when there is room (none narrower than 340 px, up to six) and one page once zoomed in about a quarter past fitting the row; it comes back to the row when zoomed out well below fitting one page, or on Fit. The page count is automatic: there is no button for it.
+
 ## 7d. The shell's fixed regions *(added 2026-08-05 — normative)*
 
 Four regions frame the canvas. They were each designed independently and

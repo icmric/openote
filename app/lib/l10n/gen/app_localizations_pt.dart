@@ -2375,7 +2375,7 @@ class LPt extends L {
   String get studyPracticeAll => 'Praticar todos';
 
   @override
-  String get studyPracticeNote => 'Praticar não muda seu agendamento.';
+  String get studyPracticeNote => 'Praticar não muda sua programação.';
 
   @override
   String get studyThisSection => 'Recapitular esta seção';
@@ -5419,6 +5419,12 @@ class LPt extends L {
   }
 
   @override
+  String get pictureMissing => 'Imagem faltando';
+
+  @override
+  String get pictureMissingWhy => 'Esta imagem não está no arquivo.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Os links precisam do WebKitGTK. Instale «libwebkit2gtk-4.1-0» (Debian, Ubuntu) ou «webkit2gtk4.1» (Fedora) e tente de novo.';
 
@@ -5946,9 +5952,6 @@ class LPt extends L {
 
   @override
   String get pdfNotHereYet => 'Ainda não chegou. Pode estar sincronizando.';
-
-  @override
-  String get pictureMissing => 'Imagem faltando';
 
   @override
   String get videoDefaultName => 'Gravação';
@@ -11224,7 +11227,7 @@ class LPt extends L {
   String get panelEdgeRight => 'Direita';
 
   @override
-  String get panelEdgeBottom => 'Em baixo';
+  String get panelEdgeBottom => 'Embaixo';
 
   @override
   String get viewerZoomIn => 'Ampliar';

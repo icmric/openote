@@ -2499,7 +2499,7 @@ class LEs extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Próxima tarjeta en $delay.';
+    return 'La próxima ficha, en $delay.';
   }
 
   @override
@@ -5423,6 +5423,12 @@ class LEs extends L {
   }
 
   @override
+  String get pictureMissing => 'Falta la imagen';
+
+  @override
+  String get pictureMissingWhy => 'Esta imagen no está en el archivo.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Los enlaces necesitan WebKitGTK. Instala «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora) y vuelve a intentarlo.';
 
@@ -5952,9 +5958,6 @@ class LEs extends L {
   @override
   String get pdfNotHereYet =>
       'Aún no está aquí. Puede que se esté sincronizando.';
-
-  @override
-  String get pictureMissing => 'Falta la imagen';
 
   @override
   String get videoDefaultName => 'Grabación';

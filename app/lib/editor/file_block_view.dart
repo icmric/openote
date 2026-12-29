@@ -82,22 +82,28 @@ class FileBlockView extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.attach_file,
-                size: OnoteIcon.lg, color: context.surfaces.textDisabled),
+            Icon(
+                notImported == 'noPicture'
+                    ? Icons.image_not_supported_outlined
+                    : Icons.attach_file,
+                size: OnoteIcon.lg,
+                color: context.surfaces.textDisabled),
             const SizedBox(width: 8),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(name,
+                  Text(notImported == 'noPicture' ? l.pictureMissing : name,
                       overflow: TextOverflow.ellipsis,
                       style:
                           OnoteType.ui.copyWith(fontWeight: FontWeight.w500)),
                   Text(
-                      notImported == 'tooBig'
-                          ? l.fileTooBigToImport
-                          : l.fileNotReadableToImport,
+                      switch (notImported) {
+                        'tooBig' => l.fileTooBigToImport,
+                        'noPicture' => l.pictureMissingWhy,
+                        _ => l.fileNotReadableToImport,
+                      },
                       style: OnoteType.caption
                           .copyWith(color: context.surfaces.textDisabled)),
                 ],

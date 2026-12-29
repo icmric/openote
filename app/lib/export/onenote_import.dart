@@ -539,6 +539,8 @@ Future<int?> importOneNoteFile(AppState app,
             message.value = app.strings.importPageOf(done, total));
     imported = count;
     firstPageId = first;
+    // Words that stand for something in the reader's language are written now.
+    app.settleImportedLinks(app.notebookId!, lastPageGuids, lastLinkPageIds);
   });
   // Nothing usable in the file — the three `return`s above. Same answer, and
   // same early exit, as before the dialog was widened to cover the write.
@@ -576,6 +578,11 @@ List<String> lastBinnedPageIds = [];
 /// page exists, because a link on the first page points at the last.
 Map<String, String> lastPageGuids = {};
 List<String> lastLinkPageIds = [];
+
+/// Stands for "picture missing" in text and table cells until the import
+/// settles, because the words come from the reader's language and the parser
+/// may run where there are none.
+const String kMissingPictureToken = '{{missing-picture}}';
 
 /// Set by the background writer, which settles page links itself afterwards.
 /// Anywhere else a link to a OneNote page is written as its label and address
@@ -985,8 +992,26 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     // images (in_flow == false) become positioned image blocks.
     final blocks = <Block>[];
     final hashByIndex = <int, String>{};
+    final missingByIndex = <int>{};
     for (var i = 0; i < images.length; i++) {
       final img = (images[i] as Map).cast<String, dynamic>();
+      // A picture the file holds no pixels for: it keeps its place and size,
+      // and says so, where it was. In a text box or a cell the words stand in
+      // the flow; a floating one becomes a card of its own.
+      if (img['missing'] == true) {
+        missingByIndex.add(i);
+        if (img['in_flow'] != true) {
+          blocks.add(Block(
+            type: BlockType.file,
+            x: (img['x'] as num?)?.toDouble() ?? 640,
+            y: (img['y'] as num?)?.toDouble() ?? AppState.contentTop,
+            w: (img['disp_w'] as num?)?.toDouble() ?? 160,
+            h: (img['disp_h'] as num?)?.toDouble() ?? 48,
+            content: {'name': '', 'size': 0, 'notImported': 'noPicture'},
+          ));
+        }
+        continue;
+      }
       // Bytes when the structured isolate already decoded them (the fast
       // path); base64 when a caller fed this parser output verbatim. Decoding
       // here is the compatibility spelling, not the intended one — on the UI
@@ -1040,7 +1065,12 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     String placePictures(String text, {double? maxW}) => text.replaceAllMapped(
             RegExp(r'!\[([^\]]*)\]\(onote-img://(\d+)(?:\s+=(\d+)x(\d+))?\)'),
             (m) {
-          final hash = hashByIndex[int.parse(m.group(2)!)];
+          final at = int.parse(m.group(2)!);
+          if (missingByIndex.contains(at)) {
+            if (!lastLinkPageIds.contains(node.id)) lastLinkPageIds.add(node.id);
+            return kMissingPictureToken;
+          }
+          final hash = hashByIndex[at];
           if (hash == null) return '';
           var w = double.tryParse(m.group(3) ?? '');
           var h = double.tryParse(m.group(4) ?? '');

@@ -2510,7 +2510,7 @@ class LDe extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Nächste Karte in $delay.';
+    return 'Nächste Karteikarte in $delay.';
   }
 
   @override
@@ -5446,6 +5446,12 @@ class LDe extends L {
   }
 
   @override
+  String get pictureMissing => 'Bild fehlt';
+
+  @override
+  String get pictureMissingWhy => 'Dieses Bild ist nicht in der Datei.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Für Links braucht Openote WebKitGTK. Installiere „libwebkit2gtk-4.1-0“ (Debian, Ubuntu) oder „webkit2gtk4.1“ (Fedora) und versuche es dann erneut.';
 
@@ -5976,10 +5982,7 @@ class LDe extends L {
 
   @override
   String get pdfNotHereYet =>
-      'Noch nicht da. Vielleicht wird noch abgeglichen.';
-
-  @override
-  String get pictureMissing => 'Bild fehlt';
+      'Noch nicht da. Vielleicht wird noch synchronisiert.';
 
   @override
   String get videoDefaultName => 'Aufnahme';

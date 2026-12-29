@@ -2361,7 +2361,7 @@ class LEn extends L {
   String get studyPracticeAll => 'Practise all';
 
   @override
-  String get studyPracticeNote => 'Practice doesn\'t change your schedule.';
+  String get studyPracticeNote => 'Practice doesn’t change your schedule.';
 
   @override
   String get studyThisSection => 'Recap this section';
@@ -2482,7 +2482,7 @@ class LEn extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Next card in $delay.';
+    return 'Next flashcard in $delay.';
   }
 
   @override
@@ -2898,7 +2898,7 @@ class LEn extends L {
 
   @override
   String planCouldNotOpenLink(String url) {
-    return 'Couldn\'t open that link: $url';
+    return 'Couldn’t open that link: $url';
   }
 
   @override
@@ -5378,6 +5378,12 @@ class LEn extends L {
   }
 
   @override
+  String get pictureMissing => 'Picture missing';
+
+  @override
+  String get pictureMissingWhy => 'This picture is not in the file.';
+
+  @override
   String get graphNoBrowserLinux =>
       'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.';
 
@@ -5899,9 +5905,6 @@ class LEn extends L {
 
   @override
   String get pdfNotHereYet => 'Not here yet. It may still be syncing.';
-
-  @override
-  String get pictureMissing => 'Picture missing';
 
   @override
   String get videoDefaultName => 'Recording';
