@@ -632,25 +632,25 @@ void main() {
       app.toggleReview();
       await t.pumpAndSettle();
       expect(t.getSize(find.byType(ReviewPanel)).width,
-          kPanelDefaultWidth(SidePanelKind.review));
+          closeTo(kPanelDefaultShare(SidePanelKind.review) * 1600, 1e-6));
+      final w0 = app.panelWidth(SidePanelKind.review);
 
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-100, 0));
       await t.pumpAndSettle();
-      expect(app.panelWidth(SidePanelKind.review),
-          kPanelDefaultWidth(SidePanelKind.review) + 100,
+      expect(app.panelWidth(SidePanelKind.review), closeTo(w0 + 100, 1e-6),
           reason: 'dragging left widens it: it is on the right');
-      expect(repo.getSetting('panelW.review'),
-          kPanelDefaultWidth(SidePanelKind.review) + 100);
+      expect(repo.getSetting('panelWs.review'),
+          closeTo((w0 + 100) / 1600, 1e-9));
 
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-900, 0));
       await t.pumpAndSettle();
-      expect(app.panelWidth(SidePanelKind.review), kPanelMax, reason: 'and stops somewhere');
+      expect(app.panelWidth(SidePanelKind.review), app.panelMaxW, reason: 'and stops somewhere');
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(900, 0));
       await t.pumpAndSettle();
-      expect(app.panelWidth(SidePanelKind.review), kPanelMin);
+      expect(app.panelWidth(SidePanelKind.review), closeTo(app.panelMinW, 1e-6));
     });
 
     tw('panel or sheet follows the room the page has, not the window',
