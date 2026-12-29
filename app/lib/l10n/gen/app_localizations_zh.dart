@@ -5126,8 +5126,27 @@ class LZh extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return '正在导入第 $done 个文件，共 $total 个…';
+    return '正在下载第 $done 个文件，共 $total 个…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return '正在读取第 $done 个分区，共 $total 个…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done / $total MB';
+  }
+
+  @override
+  String get linkStageSlow => '仍在进行。Microsoft 响应较慢。';
+
+  @override
+  String get graphLinkStalled => 'Microsoft 已停止响应。请检查网络连接后重试。';
+
+  @override
+  String get linkTryAgain => '重试';
 
   @override
   String get pictureMissing => '图片缺失';

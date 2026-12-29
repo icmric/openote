@@ -436,7 +436,9 @@ class _FakeLink implements PublicLinkSession {
 
   @override
   Future<void> download(PublicNotebook nb, Directory into,
-      {void Function(int done, int total)? onProgress}) async {
+      {void Function(int done, int total)? onProgress,
+      void Function(ShareFile file, File saved)? onFile,
+      void Function(int bytes)? onBytes}) async {
     for (final f in nb.files) {
       File('${into.path}/${f.path}').writeAsBytesSync([1, 2, 3]);
     }

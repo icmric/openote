@@ -1197,7 +1197,7 @@ class LFr extends L {
   String get oneNoteCloudEmpty => 'Aucun carnet sur ce compte.';
 
   @override
-  String get oneNoteCloudLoading => 'Recherche de vos carnets…';
+  String get oneNoteCloudLoading => 'Recherche de tes carnets…';
 
   @override
   String get oneNoteCloudOther => 'Utiliser un autre compte';
@@ -5435,8 +5435,29 @@ class LFr extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Récupération du fichier $done sur $total…';
+    return 'Téléchargement du fichier $done sur $total…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Lecture de la section $done sur $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done sur $total Mo';
+  }
+
+  @override
+  String get linkStageSlow =>
+      'Toujours en cours. Microsoft met du temps à répondre.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft ne répond plus. Vérifie ta connexion, puis réessaie.';
+
+  @override
+  String get linkTryAgain => 'Réessayer';
 
   @override
   String get pictureMissing => 'Image manquante';

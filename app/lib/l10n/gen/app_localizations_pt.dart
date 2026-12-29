@@ -5394,35 +5394,56 @@ class LPt extends L {
 
   @override
   String get graphLinkNotPublic =>
-      'Esse link pede um início de sessão. Peça a quem o criou que o partilhe com qualquer pessoa que tenha o link e cole-o de novo.';
+      'Esse link pede login. Peça a quem o criou que o compartilhe com qualquer pessoa que tenha o link e cole-o de novo.';
 
   @override
   String get graphNoBrowserComponent =>
-      'Este dispositivo não tem a parte do navegador de que o Openote precisa para links. Use um ficheiro.';
+      'Este dispositivo não tem a parte do navegador de que o Openote precisa para links. Use um arquivo.';
 
   @override
   String get oneNoteLinkPartHidden =>
-      'Uma parte deste caderno não está partilhada pelo link. Peça a quem o criou que partilhe tudo.';
+      'Uma parte deste caderno não está compartilhada pelo link. Peça a quem o criou que compartilhe tudo.';
 
   @override
-  String get linkStageOpening => 'A abrir o link…';
+  String get linkStageOpening => 'Abrindo o link…';
 
   @override
-  String get linkStageWaiting => 'A aguardar que a Microsoft mostre o caderno…';
+  String get linkStageWaiting => 'Aguardando a Microsoft mostrar o caderno…';
 
   @override
-  String get linkStageListing => 'A listar os ficheiros do caderno…';
+  String get linkStageListing => 'Listando os arquivos do caderno…';
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'A trazer o ficheiro $done de $total…';
+    return 'Baixando o arquivo $done de $total…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Lendo a seção $done de $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done de $total MB';
+  }
+
+  @override
+  String get linkStageSlow =>
+      'Ainda em andamento. A Microsoft está demorando para responder.';
+
+  @override
+  String get graphLinkStalled =>
+      'A Microsoft parou de responder. Verifique sua conexão e tente de novo.';
+
+  @override
+  String get linkTryAgain => 'Tentar novamente';
 
   @override
   String get pictureMissing => 'Imagem faltando';
 
   @override
-  String get pictureMissingWhy => 'Esta imagem não está no ficheiro.';
+  String get pictureMissingWhy => 'Esta imagem não está no arquivo.';
 
   @override
   String get graphNoBrowserLinux =>

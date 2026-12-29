@@ -8246,8 +8246,38 @@ abstract class L {
   /// Shown while the notebook’s files are brought in one by one.
   ///
   /// In en, this message translates to:
-  /// **'Bringing in file {done} of {total}…'**
+  /// **'Downloading file {done} of {total}…'**
   String linkStageDownloading(int done, int total);
+
+  /// Shown while the downloaded notebook files are read, one section at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading section {done} of {total}…'**
+  String linkStageReading(int done, int total);
+
+  /// How much of a download has come, in megabytes: 45 of 180 MB.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} MB'**
+  String linkAmountOf(int done, int total);
+
+  /// Shown under the step when nothing has moved for a while, so the person knows it is still going.
+  ///
+  /// In en, this message translates to:
+  /// **'Still working. Microsoft is slow to answer.'**
+  String get linkStageSlow;
+
+  /// The link import stopped getting anything from Microsoft for too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft stopped answering. Check your connection, then try again.'**
+  String get graphLinkStalled;
+
+  /// Quiet button under a failed link import: start it again with the same link.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get linkTryAgain;
 
   /// A picture box on the page.
   ///

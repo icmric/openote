@@ -5430,8 +5430,28 @@ class LIt extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Recupero del file $done di $total…';
+    return 'Scaricamento del file $done di $total…';
   }
+
+  @override
+  String linkStageReading(int done, int total) {
+    return 'Lettura della sezione $done di $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done di $total MB';
+  }
+
+  @override
+  String get linkStageSlow => 'Ancora in corso. Microsoft risponde lentamente.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft non risponde più. Controlla la connessione e riprova.';
+
+  @override
+  String get linkTryAgain => 'Riprova';
 
   @override
   String get pictureMissing => 'Immagine mancante';

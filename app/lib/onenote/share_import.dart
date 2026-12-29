@@ -5,6 +5,7 @@
 /// new notebook. The temporary folder is removed whatever happens.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,6 +25,42 @@ Map<String, dynamic> _parseOne(Uint8List bytes) => parseOneStructured(bytes);
 /// Reads one `.one` file. A seam so a test needs no native core.
 @visibleForTesting
 Future<Map<String, dynamic>> Function(Uint8List bytes)? debugParseOne;
+
+/// One downloaded `.one` read into its section, or null when it could not be.
+Future<Map<String, dynamic>?> _readSection(File file) async {
+  try {
+    final bytes = await file.readAsBytes();
+    final one =
+        await (debugParseOne?.call(bytes) ?? compute(_parseOne, bytes));
+    return one['ok'] == true ? one : null;
+  } on Object {
+    return null;
+  }
+}
+
+/// Lets only [limit] things run at once: each section read holds a whole file
+/// and its result, so a large notebook must not read them all together.
+class _Gate {
+  _Gate(this.limit);
+  final int limit;
+  int _running = 0;
+  final _waiting = <Completer<void>>[];
+
+  Future<T> run<T>(Future<T> Function() job) async {
+    if (_running >= limit) {
+      final c = Completer<void>();
+      _waiting.add(c);
+      await c.future;
+    }
+    _running++;
+    try {
+      return await job();
+    } finally {
+      _running--;
+      if (_waiting.isNotEmpty) _waiting.removeAt(0).complete();
+    }
+  }
+}
 
 /// Returns the job, or null when another import is running. Throws
 /// [ShareFilesException] with the plain reason.
@@ -51,24 +88,22 @@ Future<ImportJob?> importSharedPersonalNotebook(
 /// Read every downloaded `.one` under [dir] into the package JSON the writer
 /// takes. Throws [ShareFilesException] when nothing at all could be read.
 @visibleForTesting
-Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir) async {
+Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir,
+    {Map<String, Future<Map<String, dynamic>?>>? parsed,
+    void Function(int done, int total)? onProgress}) async {
   final sections = <Map<String, dynamic>>[];
   final failed = <String>[];
   var versions = 0;
   var unlisted = 0;
   var farStrokes = 0;
   var binned = 0;
+  var seen = 0;
   for (final f in nb.files) {
-    final path = p.joinAll([dir.path, ...f.path.split('/')]);
-    final bytes = await File(path).readAsBytes();
-    Map<String, dynamic> one;
-    try {
-      one = await (debugParseOne?.call(bytes) ?? compute(_parseOne, bytes));
-    } on Object {
-      failed.add(f.path);
-      continue;
-    }
-    if (one['ok'] != true) {
+    onProgress?.call(seen++, nb.files.length);
+    // A file read while the others were still coming is already done.
+    final one = await (parsed?[f.path] ??
+        _readSection(File(p.joinAll([dir.path, ...f.path.split('/')]))));
+    if (one == null) {
       failed.add(f.path);
       continue;
     }
@@ -120,14 +155,37 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
   final dir = Directory.systemTemp.createTempSync('onote_share_');
   try {
     final nb = await session.open(link.url, onStage: onStage);
+    // Each file is read the moment it has arrived, two at a time, while the
+    // next ones are still coming: the reading no longer waits for the last
+    // download.
+    final parsed = <String, Future<Map<String, dynamic>?>>{};
+    final gate = _Gate(2);
+    final totalBytes = nb.files.fold<int>(0, (a, f) => a + f.size);
+    var filesDone = 0;
+    var bytes = 0;
+    void say() => onStage?.call(PublicLinkStage.downloading,
+        done: filesDone,
+        total: nb.files.length,
+        bytes: bytes,
+        totalBytes: totalBytes);
+    say();
     await session.download(nb, dir, onProgress: (done, total) {
+      filesDone = done;
       onProgress?.call(done, total);
-      onStage?.call(PublicLinkStage.downloading, done: done, total: total);
+      say();
+    }, onBytes: (b) {
+      bytes = b;
+      say();
+    }, onFile: (f, file) {
+      parsed[f.path] = gate.run(() => _readSection(file));
     });
     await session.close();
     final String json;
     try {
-      json = await readSharedPackage(nb.asFiles, dir);
+      json = await readSharedPackage(nb.asFiles, dir,
+          parsed: parsed,
+          onProgress: (done, total) => onStage
+              ?.call(PublicLinkStage.reading, done: done, total: total));
     } on ShareFilesException {
       throw ShareFilesException(GraphProblem.readFailed,
           // stays-english: technical detail, under Details (advanced)

@@ -46,9 +46,10 @@ const String _pageScript = r'''
   };
   O.drain = () => {
     const out = O.q.splice(0);
+    if (O.got && O.got.got !== O.sent) { O.sent = O.got.got; out.push({ k: 'fetch', tag: O.got.tag, got: O.got.got }); }
     const c = O.cur;
     if (c) {
-      for (let k = 0; k < 4 && c.at < c.buf.length; k++) out.push(chunk(c));
+      for (let k = 0; k < 8 && c.at < c.buf.length; k++) out.push(chunk(c));
       if (c.at >= c.buf.length) { out.push({ k: 'done', tag: c.tag, parts: c.n, bytes: c.buf.length }); O.cur = null; }
     }
     return JSON.stringify(out);
@@ -91,7 +92,25 @@ const String _pageScript = r'''
       const f = O.files[i];
       const r = await fetch(f.url, { credentials: 'include' });
       if (!r.ok) throw new Error('status');
-      const buf = new Uint8Array(await r.arrayBuffer());
+      let buf;
+      if (r.body && r.body.getReader && f.size > 0) {
+        // Read it as it arrives, into one buffer of the listed size, so the
+        // window can say how far it has got and holds the file only once.
+        buf = new Uint8Array(f.size);
+        const reader = r.body.getReader();
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (got + value.length > buf.length) throw new Error('size');
+          buf.set(value, got);
+          got += value.length;
+          O.got = { tag: tag, got: got };
+        }
+        if (got !== buf.length) buf = buf.subarray(0, got);
+      } else {
+        buf = new Uint8Array(await r.arrayBuffer());
+      }
       const c = { tag: tag, buf: buf, at: 0, n: 0 };
       if (O.pull) { O.cur = c; return; }
       while (c.at < buf.length) send(chunk(c));
@@ -117,9 +136,25 @@ class WebviewPublicLink implements PublicLinkSession {
   bool _signInSeen = false;
   final _messages = StreamController<Map<String, dynamic>>.broadcast();
   bool _closed = false;
-  Timer? _pull;
   bool _pulling = false;
   final _clock = Stopwatch()..start();
+
+  /// When the first three steps (opening, waiting, listing) must be done by:
+  /// one limit for all of them, not one per step.
+  late DateTime _end = DateTime.now().add(listTimeout);
+  Duration _left() {
+    final d = _end.difference(DateTime.now());
+    return d < const Duration(seconds: 5) ? const Duration(seconds: 5) : d;
+  }
+
+  /// Whether the window got as far as any Microsoft page at all. If it never
+  /// did, the step is stuck (nothing answered), not a link Microsoft refused.
+  bool _reachedMicrosoft = false;
+  GraphProblem get _stuckOrRefused => _signInSeen
+      ? GraphProblem.linkNotPublic
+      : _reachedMicrosoft
+          ? GraphProblem.linkNotOpenable
+          : GraphProblem.linkStalled;
 
   /// What the window did, for the Details line when something stops: the
   /// seconds each step happened at and the kind of address each page was on,
@@ -145,6 +180,7 @@ class WebviewPublicLink implements PublicLinkSession {
   @override
   Future<PublicNotebook> open(Uri link,
       {PublicLinkStageCallback? onStage}) async {
+    _end = DateTime.now().add(listTimeout);
     onStage?.call(PublicLinkStage.opening);
     if (!publicLinkBrowserSupported ||
         !(await WebviewWindow.isWebviewAvailable())) {
@@ -225,7 +261,7 @@ class WebviewPublicLink implements PublicLinkSession {
     onStage?.call(PublicLinkStage.listing);
     final first = _messages.stream
         .firstWhere((m) => m['k'] == 'list' || m['k'] == 'error')
-        .timeout(listTimeout);
+        .timeout(_left());
     _startPull(view);
     await view.evaluateJavaScript(
         '$_script\nwindow.__onote.list(${jsonEncode(sourcedoc)}); null;');
@@ -233,10 +269,7 @@ class WebviewPublicLink implements PublicLinkSession {
     try {
       answer = await first;
     } on TimeoutException {
-      throw ShareFilesException(
-          _signInSeen
-              ? GraphProblem.linkNotPublic
-              : GraphProblem.linkNotOpenable,
+      throw ShareFilesException(_stuckOrRefused,
           // stays-english: technical detail, under Details (advanced)
           step: _why('listing: no answer from the page'));
     }
@@ -259,28 +292,49 @@ class WebviewPublicLink implements PublicLinkSession {
 
   /// Collects what the page has queued (see [_pageScript]). Only a Microsoft
   /// page on the address the window is on is read.
+  ///
+  /// It asks again at once while answers are coming, and rests a moment only
+  /// when there was nothing: a fixed pause between asks was most of the time
+  /// a big notebook took.
   void _startPull(Webview view) {
-    _pull = Timer.periodic(const Duration(milliseconds: 150), (_) async {
-      if (_pulling || _closed) return;
-      _pulling = true;
-      try {
-        final u = Uri.tryParse(view.navigationState.value.url ?? '');
-        if (u == null || !isAllowedPublicLinkUri(u)) return;
-        final r = await view.evaluateJavaScript(
-            // stays-english: script for the page, not text for the reader
-            "(window.__onote && window.__onote.drain) ? window.__onote.drain() : '[]'");
-        if (_closed || r is! String || r.length > 4 * 1024 * 1024) return;
-        final list = jsonDecode(r);
-        if (list is! List) return;
-        for (final j in list) {
-          if (j is Map<String, dynamic>) _messages.add(j);
+    if (_pulling) return;
+    _pulling = true;
+    unawaited(() async {
+      while (!_closed) {
+        var got = false;
+        try {
+          final u = Uri.tryParse(view.navigationState.value.url ?? '');
+          if (u != null && isAllowedPublicLinkUri(u)) {
+            final r = await view.evaluateJavaScript(
+                // stays-english: script for the page, not text for the reader
+                "(window.__onote && window.__onote.drain) ? window.__onote.drain() : '[]'");
+            // A reply this big never happens (8 chunks of half a megabyte,
+            // as text); one that does is refused out loud, not dropped.
+            if (!_closed && r is String) {
+              if (r.length > 24 * 1024 * 1024) {
+                _messages.add({
+                  'k': 'error',
+                  // stays-english: technical detail, under Details (advanced)
+                  'why': 'reply too big',
+                });
+              } else {
+                final list = jsonDecode(r);
+                if (list is List && list.isNotEmpty) {
+                  got = true;
+                  for (final j in list) {
+                    if (j is Map<String, dynamic>) _messages.add(j);
+                  }
+                }
+              }
+            }
+          }
+        } on Object {
+          // the page is between documents
         }
-      } on Object {
-        // the page is between documents
-      } finally {
-        _pulling = false;
+        await Future<void>.delayed(
+            got ? Duration.zero : const Duration(milliseconds: 60));
       }
-    });
+    }());
   }
 
   /// The script, with the Windows setting in front of it.
@@ -291,7 +345,7 @@ class WebviewPublicLink implements PublicLinkSession {
   /// The address can change before the page has loaded. Wait until the
   /// notebook page is really the document, with the message channel in it.
   Future<void> _waitForPageReady(Webview view) async {
-    final end = DateTime.now().add(listTimeout);
+    final end = _end;
     while (DateTime.now().isBefore(end)) {
       try {
         final r = await view.evaluateJavaScript(
@@ -303,8 +357,7 @@ class WebviewPublicLink implements PublicLinkSession {
       }
       await Future<void>.delayed(const Duration(milliseconds: 400));
     }
-    throw ShareFilesException(
-        _signInSeen ? GraphProblem.linkNotPublic : GraphProblem.linkNotOpenable,
+    throw ShareFilesException(_stuckOrRefused,
         // stays-english: technical detail, under Details (advanced)
         step: _why('opening: the notebook page never finished loading'));
   }
@@ -327,6 +380,7 @@ class WebviewPublicLink implements PublicLinkSession {
         lastHost = u.host;
         // stays-english: technical detail, under Details (advanced)
         _note('page on ${_kind(u.host)}');
+        if (isAllowedPublicLinkHost(u.host)) _reachedMicrosoft = true;
       }
       final sd = u.queryParameters['sourcedoc'];
       if (u.path.toLowerCase().endsWith('/doc.aspx') &&
@@ -339,12 +393,9 @@ class WebviewPublicLink implements PublicLinkSession {
     view.navigationState.addListener(check);
     check();
     try {
-      return await done.future.timeout(listTimeout);
+      return await done.future.timeout(_left());
     } on TimeoutException {
-      throw ShareFilesException(
-          _signInSeen
-              ? GraphProblem.linkNotPublic
-              : GraphProblem.linkNotOpenable,
+      throw ShareFilesException(_stuckOrRefused,
           // stays-english: technical detail, under Details (advanced)
           step: _signInSeen
               // stays-english: technical detail, under Details (advanced)
@@ -389,7 +440,9 @@ class WebviewPublicLink implements PublicLinkSession {
 
   @override
   Future<void> download(PublicNotebook nb, Directory into,
-      {void Function(int done, int total)? onProgress}) async {
+      {void Function(int done, int total)? onProgress,
+      void Function(ShareFile file, File saved)? onFile,
+      void Function(int bytes)? onBytes}) async {
     final view = _view;
     if (view == null) {
       throw ShareFilesException(GraphProblem.readFailed,
@@ -402,6 +455,7 @@ class WebviewPublicLink implements PublicLinkSession {
         'JSON.stringify(window.__onote.files.map(f => f.path))');
     final pageOrder = jsonDecode(order as String) as List;
     var done = 0;
+    var bytesDone = 0;
     onProgress?.call(0, nb.files.length);
     for (final f in nb.files) {
       final index = pageOrder.indexOf(f.path);
@@ -418,8 +472,29 @@ class WebviewPublicLink implements PublicLinkSession {
       var parts = -1;
       var seen = 0;
       final finished = Completer<void>();
+      var lastMove = DateTime.now();
+      var fetched = 0;
+      // A file that stops coming is a stop, said soon, not a ten minute wait.
+      final watch = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (finished.isCompleted) return;
+        if (DateTime.now().difference(lastMove) > kLinkStallLimit) {
+          finished.completeError(ShareFilesException(GraphProblem.linkStalled,
+              // stays-english: technical detail, under Details (advanced)
+              step: 'downloading: file ${index + 1} of ${nb.files.length} '
+                  // stays-english: technical detail, under Details (advanced)
+                  'stopped after $written of ${f.size} bytes'));
+        }
+      });
       final sub = _messages.stream.listen((m) {
         if (m['tag'] != tag) return;
+        if (m['k'] == 'fetch') {
+          // Bytes still coming in from Microsoft: that is movement.
+          lastMove = DateTime.now();
+          final got = (m['got'] as num?)?.toInt() ?? 0;
+          if (got > fetched) fetched = got;
+          onBytes?.call(bytesDone + (fetched > written ? fetched : written));
+          return;
+        }
         if (m['k'] == 'chunk') {
           final d = m['d'];
           if (d is! String) return;
@@ -436,6 +511,8 @@ class WebviewPublicLink implements PublicLinkSession {
           }
           out.writeFromSync(bytes);
           seen++;
+          lastMove = DateTime.now();
+          onBytes?.call(bytesDone + (fetched > written ? fetched : written));
         } else if (m['k'] == 'done') {
           parts = (m['parts'] as num?)?.toInt() ?? -1;
         } else if (m['k'] == 'error') {
@@ -456,7 +533,7 @@ class WebviewPublicLink implements PublicLinkSession {
       try {
         await view.evaluateJavaScript(
             'window.__onote.get($index, ${jsonEncode(tag)}); null;');
-        await finished.future.timeout(const Duration(minutes: 10));
+        await finished.future;
         if (written != f.size) {
           throw ShareFilesException(GraphProblem.readFailed,
               // stays-english: technical detail, under Details (advanced)
@@ -464,14 +541,14 @@ class WebviewPublicLink implements PublicLinkSession {
                   // stays-english: technical detail, under Details (advanced)
                   '$written of ${f.size} bytes');
         }
-      } on TimeoutException {
-        throw ShareFilesException(GraphProblem.unreachable,
-            // stays-english: technical detail, under Details (advanced)
-            step: 'downloading: file ${index + 1} timed out');
       } finally {
+        watch.cancel();
         await sub.cancel();
         out.closeSync();
       }
+      bytesDone += written;
+      onBytes?.call(bytesDone);
+      onFile?.call(f, dest);
       onProgress?.call(++done, nb.files.length);
     }
   }
@@ -480,7 +557,6 @@ class WebviewPublicLink implements PublicLinkSession {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
-    _pull?.cancel();
     final view = _view;
     _view = null;
     try {

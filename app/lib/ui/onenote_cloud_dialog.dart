@@ -30,6 +30,8 @@
 /// underneath the thing you already decided.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../export/onenote_queue.dart';
@@ -81,7 +83,19 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   PublicLinkStage _stage = PublicLinkStage.opening;
   int _stageDone = 0;
   int _stageTotal = 0;
+  int _stageBytes = 0;
+  int _stageTotalBytes = 0;
+
+  /// When the link import last moved: any new step, file or bytes. Past
+  /// fifteen seconds without one, the screen says it is still going but slow.
+  DateTime _lastMove = DateTime.now();
+  bool _slow = false;
+  Timer? _slowWatch;
+  PublicLinkSession? _session;
   bool _linkBusy = false;
+
+  /// The last thing tried was a link, and it failed: offer to run it again.
+  bool _linkFailed = false;
   String? _error;
   String? _errorDetail;
 
@@ -111,6 +125,11 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     // goes (it held its port open for up to five minutes). One already past
     // the browser (an import started from here) is not touched.
     _auth.cancelSignIn();
+    _slowWatch?.cancel();
+    // Closing the dialog while a link is being read stops the hidden window.
+    final linkSession = _session;
+    _session = null;
+    if (linkSession != null) unawaited(linkSession.close());
     _mergeName.dispose();
     _link.dispose();
     super.dispose();
@@ -177,9 +196,29 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
         PublicLinkStage.opening => l.linkStageOpening,
         PublicLinkStage.waiting => l.linkStageWaiting,
         PublicLinkStage.listing => l.linkStageListing,
-        PublicLinkStage.downloading =>
-          l.linkStageDownloading(_stageDone + 1, _stageTotal),
+        PublicLinkStage.downloading => l.linkStageDownloading(
+            (_stageDone + 1).clamp(1, _stageTotal < 1 ? 1 : _stageTotal),
+            _stageTotal),
+        PublicLinkStage.reading => l.linkStageReading(
+            (_stageDone + 1).clamp(1, _stageTotal < 1 ? 1 : _stageTotal),
+            _stageTotal),
       };
+
+  /// The second line under the step: how much has come, or that it is slow.
+  String? _linkStageNote(L l) {
+    if (_slow) return l.linkStageSlow;
+    if (_stage == PublicLinkStage.downloading && _stageTotalBytes > 0) {
+      const mb = 1024 * 1024;
+      return l.linkAmountOf(
+          (_stageBytes / mb).round(), (_stageTotalBytes / mb).round());
+    }
+    return null;
+  }
+
+  void _linkMoved() {
+    _lastMove = DateTime.now();
+    if (_slow) _slow = false;
+  }
 
   /// [problem] is a `GraphProblem`'s name; the sentence is the reader's.
   void _fail(String problem, String? detail) {
@@ -189,6 +228,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       _linkBusy = false;
       _error = graphProblemIn(L.of(context), problem, details: detail);
       _errorDetail = detail;
+      _linkFailed = true;
     });
   }
 
@@ -223,19 +263,37 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     setState(() {
       _busy = true;
       _linkBusy = true;
+      _linkFailed = false;
       _stage = PublicLinkStage.opening;
       _error = null;
       _errorDetail = null;
     });
     final session = (debugLinkSession ?? newPublicLinkSession)();
+    _session = session;
+    _lastMove = DateTime.now();
+    _slow = false;
+    _slowWatch?.cancel();
+    _slowWatch = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_linkBusy) return;
+      final slow = DateTime.now().difference(_lastMove) >
+          const Duration(seconds: 15);
+      if (slow != _slow) setState(() => _slow = slow);
+    });
     try {
       final done = await importPublicLinkNotebook(app, session, link,
-          onStage: (stage, {int done = 0, int total = 0}) {
+          onStage: (stage,
+              {int done = 0, int total = 0, int bytes = 0, int totalBytes = 0}) {
         if (!mounted) return;
+        final moved = stage != _stage ||
+            done != _stageDone ||
+            bytes != _stageBytes;
+        if (moved) _linkMoved();
         setState(() {
           _stage = stage;
           _stageDone = done;
           _stageTotal = total;
+          _stageBytes = bytes;
+          _stageTotalBytes = totalBytes;
         });
       });
       if (!mounted) return;
@@ -256,6 +314,8 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
       // stays-english: technical detail, under Details (advanced) and in logs
       _fail(e.problem.name, e.step);
     } finally {
+      _slowWatch?.cancel();
+      _session = null;
       await session.close();
     }
   }
@@ -479,7 +539,9 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
               child: Text(l.oneNoteImport),
             ),
           ]),
-          if (_busy) _working(_linkBusy ? _linkStageText(l) : l.oneNoteCloudSigningIn),
+          if (_busy)
+            _working(_linkBusy ? _linkStageText(l) : l.oneNoteCloudSigningIn,
+                note: _linkBusy ? _linkStageNote(l) : null),
           if (_error != null) _problem(),
         ],
       );
@@ -570,15 +632,28 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     );
   }
 
-  Widget _working(String label) => Padding(
+  Widget _working(String label, {String? note}) => Padding(
         padding: const EdgeInsets.only(top: OnoteSpace.x5),
-        child: Row(children: [
-          const WorkingRing(size: 14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: WorkingRing(size: 14),
+          ),
           const SizedBox(width: OnoteSpace.x4),
           Flexible(
-            child: Text(label,
-                style: OnoteType.small
-                    .copyWith(color: context.surfaces.textSecondary)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: OnoteType.small
+                        .copyWith(color: context.surfaces.textSecondary)),
+                if (note != null)
+                  Text(note,
+                      key: const ValueKey('onenote-link-note'),
+                      style: OnoteType.small
+                          .copyWith(color: context.surfaces.textSecondary)),
+              ],
+            ),
           ),
         ]),
       );
@@ -598,6 +673,15 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
                   style: OnoteType.caption
                       .copyWith(color: context.surfaces.textSecondary)),
             ],
+            if (_linkFailed && !_busy)
+              Padding(
+                padding: const EdgeInsets.only(top: OnoteSpace.x2),
+                child: TextButton(
+                  key: const ValueKey('onenote-link-retry'),
+                  onPressed: _importLink,
+                  child: Text(L.of(context).linkTryAgain),
+                ),
+              ),
           ],
         ),
       );
