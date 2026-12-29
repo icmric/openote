@@ -109,7 +109,7 @@ void main() {
     try {
       say('opening');
       final nb = await session.open(Uri.parse('$base/s/abc'),
-          onStage: (s, {int done = 0, int total = 0}) =>
+          onStage: (s, {int done = 0, int total = 0, int bytes = 0, int totalBytes = 0}) =>
               say('stage ${s.name} $done/$total'));
       say('listed: ${nb.name}, ${nb.files.map((f) => '${f.path}:${f.size}').toList()}');
       final dl = Stopwatch()..start();
