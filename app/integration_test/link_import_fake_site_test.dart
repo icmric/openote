@@ -26,7 +26,7 @@ void main() {
     final rnd = Random(7);
     Uint8List bytes(int n) =>
         Uint8List.fromList(List<int>.generate(n, (_) => rnd.nextInt(256)));
-    final fileA = bytes(2 * 1024 * 1024 + 123); // several chunks
+    final fileA = bytes(40 * 1024 * 1024 + 123); // many chunks, so the speed shows
     final fileB = bytes(5000);
 
     final server = await HttpServer.bind('127.0.0.1', 0);
@@ -112,8 +112,9 @@ void main() {
           onStage: (s, {int done = 0, int total = 0}) =>
               say('stage ${s.name} $done/$total'));
       say('listed: ${nb.name}, ${nb.files.map((f) => '${f.path}:${f.size}').toList()}');
+      final dl = Stopwatch()..start();
       await session.download(nb, into);
-      say('downloaded');
+      say('downloaded ${(fileA.length + fileB.length) / 1048576} MB in ${dl.elapsedMilliseconds} ms');
       final a = File(p.join(into.path, 'Maths.one')).readAsBytesSync();
       final b = File(p.join(into.path, 'Group', 'Notes.one')).readAsBytesSync();
       say('A identical: ${a.length == fileA.length && _same(a, fileA)}');
