@@ -55,17 +55,46 @@ class ViewerControls extends ChangeNotifier {
     if (!identical(controller, c)) return;
     searcher ??= PdfTextSearcher(c)..addListener(notifyListeners);
     c.addListener(() {
-      if (c.isReady) zoom = c.currentZoom;
+      if (!c.isReady) return;
+      // A zoom nobody here asked for is the person's: keep it from now on.
+      final last = zoom;
+      if (!_refitting && last != null && (c.currentZoom - last).abs() > .002) {
+        manualZoom = true;
+      }
+      zoom = c.currentZoom;
     });
-    if (searching && query.text.isNotEmpty)
-      searchFor(query.text);
+    if (searching && query.text.isNotEmpty) searchFor(query.text);
     notifyListeners();
   }
 
+  /// True once the person has zoomed by hand: the pages then keep their zoom
+  /// as the panel is resized, instead of refitting to its width.
+  bool manualZoom = false;
+  bool _refitting = false;
+
+  /// Fits the pages to the width of the panel, unless the person has zoomed.
+  Future<void> refit() async {
+    final c = controller;
+    if (manualZoom || !c.isReady) return;
+    final pages = c.layout.pageLayouts;
+    if (pages.isEmpty) return;
+    final to = (c.viewSize.width / pages.first.width).clamp(c.minScale, 8.0);
+    if ((to - c.currentZoom).abs() < .002) return;
+    _refitting = true;
+    try {
+      await c.zoomOnLocalPosition(
+          localPosition: Offset(c.viewSize.width / 2, 0),
+          newZoom: to,
+          duration: Duration.zero);
+    } finally {
+      _refitting = false;
+    }
+    zoom = c.currentZoom;
+  }
+
   /// Starts (or restarts) the search for [text] on this pane's pages.
-  void searchFor(String text) =>
-      searcher?.startTextSearch(viewerSearchPattern(text),
-          searchImmediately: true);
+  void searchFor(String text) => searcher
+      ?.startTextSearch(viewerSearchPattern(text), searchImmediately: true);
 
   /// Zooms by [factor] about the middle of what is showing.
   void zoomBy(double factor) {
@@ -95,8 +124,10 @@ class ViewerControls extends ChangeNotifier {
     notifyListeners();
   }
 
-  void wholePage() =>
-      controller.goToPage(pageNumber: page.value, anchor: PdfPageAnchor.all);
+  void wholePage() {
+    manualZoom = false;
+    controller.goToPage(pageNumber: page.value, anchor: PdfPageAnchor.all);
+  }
 
   @override
   void dispose() {
@@ -170,26 +201,24 @@ class ViewerActions extends StatelessWidget {
       listenable: controls,
       builder: (context, _) {
         final c = controls;
-        return Wrap(
-            alignment: WrapAlignment.end,
-            children: [
-              IconTap(
-                  icon: Icons.remove,
-                  label: l.viewerZoomOut,
-                  onPressed: () => c.zoomBy(1 / 1.25)),
-              IconTap(
-                  icon: Icons.add,
-                  label: l.viewerZoomIn,
-                  onPressed: () => c.zoomBy(1.25)),
-              IconTap(
-                  icon: Icons.fit_screen_outlined,
-                  label: l.windowWholePage,
-                  onPressed: c.wholePage),
-              IconTap(
-                  icon: Icons.search,
-                  label: l.barFindOnPage,
-                  onPressed: c.searching ? c.closeSearch : c.startSearch),
-            ]);
+        return Wrap(alignment: WrapAlignment.end, children: [
+          IconTap(
+              icon: Icons.remove,
+              label: l.viewerZoomOut,
+              onPressed: () => c.zoomBy(1 / 1.25)),
+          IconTap(
+              icon: Icons.add,
+              label: l.viewerZoomIn,
+              onPressed: () => c.zoomBy(1.25)),
+          IconTap(
+              icon: Icons.fit_screen_outlined,
+              label: l.windowWholePage,
+              onPressed: c.wholePage),
+          IconTap(
+              icon: Icons.search,
+              label: l.barFindOnPage,
+              onPressed: c.searching ? c.closeSearch : c.startSearch),
+        ]);
       },
     );
   }
@@ -322,9 +351,23 @@ class _PdfViewerPaneState extends State<PdfViewerPane> {
     ]);
   }
 
+  double? _lastWidth;
+
   Widget _panes() {
     return LayoutBuilder(builder: (context, c) {
       final strip = c.maxWidth >= _stripFrom;
+      // Resized: the pages follow the width, as they would on first opening,
+      // unless the person has set the zoom themselves. A short wide space (the
+      // bottom) fits the whole page and is left alone.
+      final wide = c.maxWidth > c.maxHeight * 1.2;
+      if (_lastWidth != null &&
+          (c.maxWidth - _lastWidth!).abs() > .5 &&
+          !wide) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) controls.refit();
+        });
+      }
+      _lastWidth = c.maxWidth;
       return Row(children: [
         if (strip)
           SizedBox(
