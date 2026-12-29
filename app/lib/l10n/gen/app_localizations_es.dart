@@ -11258,4 +11258,10 @@ class LEs extends L {
 
   @override
   String get viewerPrevious => 'Anterior';
+
+  @override
+  String get partGateIn => 'Entrada';
+
+  @override
+  String get partGateOut => 'Salida';
 }

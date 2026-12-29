@@ -36,6 +36,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
 import 'flow_handles.dart';
+import 'gate_ends.dart';
 import 'diagram_walk_view.dart';
 import 'logic_play_view.dart';
 import 'flow_view.dart';
@@ -2706,6 +2707,11 @@ class _PageCanvasState extends State<PageCanvas> {
                       controller: controller,
                       onClaim: app.claimedPointers.add),
                 ),
+                if (!_inkTool)
+                  Positioned.fill(
+                    key: const ValueKey('gate-ends'),
+                    child: GateEnds(app: app, controller: controller),
+                  ),
                 // A flowchart's frame, corners and + buttons.
                 if (!_inkTool)
                   Positioned.fill(

@@ -47,6 +47,10 @@ final _changed = Expando<
       Map<String, (Object?, Object?)> ends,
     })>();
 
+/// A way in or [out] of the logic gate [gate] that nothing is on: which of its
+/// ports it is, and where on the page a switch or a lamp for it goes.
+typedef GateEnd = ({String gate, Offset port, bool out, Rect at});
+
 extension FlowchartOps on AppState {
   /// A new diagram with its top-left at [at], its first shape ready to type
   /// in. One step of undo.
@@ -260,7 +264,7 @@ extension FlowchartOps on AppState {
   /// [beside] puts it next to a shape already joined to [from], that shape's
   /// [along] side, and makes it one more of the same.
   Block? addFlowShape(Block from, FlowSide side,
-      {FlowPart? part, Offset? centre, Block? beside, FlowSide? along}) {
+      {FlowPart? part, Offset? centre, Block? beside, FlowSide? along, Offset? port}) {
     if (from.type != BlockType.shape) return null;
     if (isPlaced(from) && centre == null && part == null) {
       return _onePlaced(from, side);
@@ -284,7 +288,7 @@ extension FlowchartOps on AppState {
           (FlowShape.ofBlock(from) == FlowShape.decision ? null : from);
     }
     part ??= like == null ? FlowPart.step : FlowPart.of(like) ?? FlowPart.step;
-    final turn = part.wired ? FlowPart.turnOf(from) : 0, size = part.sizeIn(diagramKindOf(from), turn);
+    final turn = part.wired ? FlowPart.turnOf(from) : 0, size = part.sizeAt(turn);
     final at = beside != null
         ? _roomBeside(size, blockRect(beside), along!)
         : centre == null
@@ -303,12 +307,15 @@ extension FlowchartOps on AppState {
       next.content['color'] = _plainOf(like.content)['color'];
     }
     addBlock(next, recordUndo: false, exact: true);
-    if (isGateLetter(next) && FlowPart.of(from)!.isGate && side == FlowSide.left) {
-      // What goes in is what the line comes from.
-      if (centre == null) _besideGate(next, from, _endOn(from, null, arriving: true).on!);
-      _join(next, FlowSide.right, from);
-    } else {
-      _join(from, side, next);
+    // What goes in is what the line comes from.
+    final into = FlowPart.of(next) == FlowPart.gateIn || _feeds(from, side, next);
+    final c = into ? _join(next, FlowSide.right, from) : _join(from, side, next);
+    if (port != null) {
+      c.content = {
+        ...c.content,
+        into ? 'to' : 'from': FlowEnd(id: from.id, at: Offset.zero, on: port).toJson(),
+      };
+      updateBlock(framedArrow(c, flow.pathOf(c)));
     }
     if (_letterFor(next) case final said?) {
       next.content = {...next.content, 'text': said, 'auto': said};
@@ -320,6 +327,13 @@ extension FlowchartOps on AppState {
     return next;
   }
 
+  /// Whether [next], put on the left of the gate [from], is a gate that goes in
+  /// to it.
+  bool _feeds(Block from, FlowSide side, Block next) =>
+      side == FlowSide.left &&
+      (FlowPart.of(from)?.isGate ?? false) &&
+      (FlowPart.of(next)?.isGate ?? false);
+
   /// One more in a diagram whose places mean something: made just as [from]
   /// is, where the next of its kind goes.
   Block? _onePlaced(Block from, FlowSide side) {
@@ -330,7 +344,6 @@ extension FlowchartOps on AppState {
           ? addFlowShape(from, side, part: FlowPart.and)
           : null;
     }
-    if (_wantsLetter(from, side)) return addFlowShape(from, side, part: FlowPart.words);
     if (from.content['layout'] == kLifelineLayout) {
       final all = _lifelinesWith(from), i = all.indexOf(from);
       if (!across) {
@@ -364,8 +377,9 @@ extension FlowchartOps on AppState {
       if (to.left >= 0 && to.top >= 0 && !taken.any(to.inflate(4).overlaps)) break;
     }
     final next = _alike(from, by, null);
+    final into = _feeds(from, side, next);
     addBlock(
-        _arrow(from, side, next, {
+        _arrow(into ? next : from, into ? FlowSide.right : side, into ? from : next, {
           for (final e in _plainOf(_arrowLike(from.id)?.content).entries)
             if (const {'route', 'heads', 'color', 'lineWidth', 'tips', 'radius'}
                 .contains(e.key))
@@ -376,21 +390,69 @@ extension FlowchartOps on AppState {
     return next;
   }
 
-  /// Whether the next thing on [side] of [b] is a letter: a gate with nothing on
-  /// its way out yet, or with a way in still free. Another gate follows one that
-  /// has its letter.
-  bool _wantsLetter(Block b, FlowSide side) {
-    final part = FlowPart.of(b);
-    if (diagramKindOf(b) != DiagramKind.logicGates || !(part?.isGate ?? false)) return false;
-    if (side.out.dx == 0) return false;
-    final out = side == FlowSide.right;
-    final on = <Offset?>{
-      for (final c in blocks)
-        if (c.type == BlockType.connector)
-          for (final (e, first) in [(flowFrom(c), true), (flowTo(c), false)])
-            if (e.id == b.id && part!.isWayOut(e, first: first) == out) e.on
-    };
-    return on.length < (out ? 1 : part!.ports()!.length - 1);
+  /// Every way in and out of the gates among [diagram] that nothing is on, and
+  /// where the switch or the lamp for it goes.
+  List<GateEnd> openGateEnds(Iterable<Block> diagram) {
+    final gates = [
+      for (final b in diagram)
+        if (b.type == BlockType.shape && !b.locked && (FlowPart.of(b)?.isGate ?? false)) b
+    ];
+    if (gates.isEmpty) return const [];
+    final on = <String, List<(FlowEnd, bool)>>{};
+    for (final c in blocks) {
+      if (c.type != BlockType.connector) continue;
+      final a = flowFrom(c), b = flowTo(c);
+      if (a.id case final id?) (on[id] ??= []).add((a, true));
+      if (b.id case final id?) (on[id] ??= []).add((b, false));
+    }
+    final taken = [
+      for (final b in blocks)
+        if (b.type != BlockType.connector && !isFrame(b)) blockRect(b)
+    ];
+    final size = FlowPart.gateIn.sizeAt(), out = <GateEnd>[];
+    for (final g in gates) {
+      final r = blockRect(g), part = FlowPart.of(g)!, ports = part.ports()!;
+      final has = on[g.id] ?? const [];
+      final ways = [
+        for (final (i, p) in ports.indexed)
+          if (!has.any((h) => h.$1.on == null
+              ? i == ports.length - 1 && part.isWayOut(h.$1, first: h.$2)!
+              : (h.$1.on! - p).distance < .05))
+            (p, i == ports.length - 1)
+      ];
+      final free = ways.where((w) => !w.$2).length;
+      for (final (i, (p, leaves)) in ways.indexed) {
+        // Two of them are further apart than the ways in they are for.
+        final aside = leaves || free < 2 ? 0.0 : i == 0 ? -9.0 : 9.0;
+        final from = r.topLeft + Offset(p.dx * r.width, p.dy * r.height);
+        Rect at(double far, double down) => Rect.fromCenter(
+            center: from +
+                Offset((leaves ? 1 : -1) * (far + size.width / 2), aside + down),
+            width: size.width,
+            height: size.height);
+        for (final (far, down) in const [
+          (60.0, 0.0), (60.0, 18.0), (60.0, -18.0), (32.0, 0.0), (90.0, 0.0), //
+          (60.0, 40.0), (60.0, -40.0), (90.0, 40.0), (90.0, -40.0),
+        ]) {
+          final to = at(far, down);
+          if (to.left < 0 || to.top < AppState.contentTop || taken.any(to.inflate(3).overlaps)) continue;
+          taken.add(to);
+          out.add((gate: g.id, port: p, out: leaves, at: to));
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Put a switch or a lamp on [end], joined and with a name to type over.
+  Block? addGateEnd(GateEnd end) {
+    final gate = blockById(end.gate);
+    if (gate == null) return null;
+    return addFlowShape(gate, end.out ? FlowSide.right : FlowSide.left,
+        part: end.out ? FlowPart.gateOut : FlowPart.gateIn,
+        centre: end.at.center,
+        port: end.port);
   }
 
   /// What the letter [b] is called when nobody has said: the next that its
@@ -416,28 +478,6 @@ extension FlowchartOps on AppState {
         .split('')
         .where((c) => !used.contains(c))
         .firstOrNull;
-  }
-
-  /// Put the letter [b] straight out from the way in of [gate] that is [at],
-  /// unless something is there.
-  void _besideGate(Block b, Block gate, Offset at) {
-    final r = blockRect(gate);
-    final to = _onPage(Rect.fromCenter(
-        center: Offset(r.left - kFlowGap - b.w / 2, r.top + at.dy * r.height),
-        width: b.w,
-        height: b.h!));
-    // The next letter can be close under it: only the letters have to be clear.
-    if (blocks.any((o) =>
-        o.id != b.id &&
-        o.type != BlockType.connector &&
-        !isFrame(o) &&
-        blockRect(o).overlaps(isGateLetter(o) ? to.deflate(6) : to))) {
-      return;
-    }
-    b
-      ..x = to.left
-      ..y = to.top;
-    updateBlock(b);
   }
 
   /// What a new shape or arrow takes from one that is [c]: how it looks, but not
@@ -940,8 +980,12 @@ extension FlowchartOps on AppState {
       return FlowEnd(
           id: b.id,
           at: Offset.zero,
-          on: gateLetterEnd(
-              w: b.w, left: side == null ? arriving : side == FlowSide.left));
+          on: gateLetterEnd(b,
+              left: switch (part) {
+                FlowPart.gateIn => false,
+                FlowPart.gateOut => true,
+                _ => side == null ? arriving : side == FlowSide.left,
+              }));
     }
     if (ports == null) return FlowEnd(id: b.id, side: side, at: Offset.zero);
     final taken = {
@@ -974,6 +1018,7 @@ extension FlowchartOps on AppState {
       };
     }
     // What goes in goes on to a gate, and so can what comes out.
+    if (FlowPart.of(b) == FlowPart.gateOut) return const {};
     if (isGateLetter(b)) return const {FlowSide.right};
     final ports = FlowPart.of(b)?.ports(FlowPart.turnOf(b));
     // What holds a drawing together, such as the line of a timeline, has
@@ -1107,18 +1152,19 @@ extension FlowchartOps on AppState {
       }
       final turn = part.wired ? FlowPart.turnOf(b) : 0;
       final back = from.was == part;
-      final letter =
-          part == FlowPart.words && diagramKindOf(b) == DiagramKind.logicGates;
+      final letter = part == FlowPart.gateIn || part == FlowPart.gateOut;
       final size = back
           ? from.rect.size
           : letter
-              ? kGateLetter
+              ? part.sizeAt()
               : _sizeAs(from.was, from.rect.size, part, turn, b);
       // A symbol is where its lines are.
-      final to = part.isSymbol && !back
-          ? Rect.fromCenter(center: from.rect.center, width: size.width, height: size.height)
-          : letter && !back
-              ? Offset(from.rect.left, from.rect.center.dy - size.height / 2) & size
+      final to = letter && !back
+          ? Offset(part == FlowPart.gateIn ? from.rect.right - size.width : from.rect.left,
+                  from.rect.center.dy - size.height / 2) &
+              size
+          : part.isSymbol && !back
+              ? Rect.fromCenter(center: from.rect.center, width: size.width, height: size.height)
               : from.rect.topLeft & size;
       final own = b.content['color'] != (old?.color ?? b.content['color']);
       final color = own
@@ -1246,7 +1292,7 @@ extension FlowchartOps on AppState {
                     _ => const Offset(1, .5),
                   };
               if (letter) {
-                return FlowEnd(id: b.id, at: e.at, on: gateLetterEnd(left: p.dx < .5));
+                return FlowEnd(id: b.id, at: e.at, on: after!.single);
               }
               if (after == null) {
                 return FlowEnd(id: b.id, side: FlowSide.nearest(p), at: e.at);

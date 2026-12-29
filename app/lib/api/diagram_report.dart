@@ -2,6 +2,9 @@
 /// to check one, instead of every box and coordinate.
 library;
 
+import '../model/diagram_walk.dart' show walkStart;
+import '../model/flow_code.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
@@ -75,6 +78,34 @@ Map<String, Object?> describeDiagrams(List<Block> page) {
   };
 }
 
+/// Whether the flowchart [all] can be worked out when somebody goes through it,
+/// and what in it could not be read as something to do, which they are then
+/// asked or told. Nothing is run to find out. Null for anything that is not a
+/// flowchart to follow.
+Map<String, Object?>? sumsIn(List<Block> all) {
+  if (all.any((b) => b.content['symbol'] != null || diagramKindOf(b) != null)) {
+    return null;
+  }
+  final start = walkStart(all);
+  if (start == null) return null;
+  final run = FlowProgram.of(all, start.id);
+  bool quiet(Block b) =>
+      const {FlowShape.start, FlowShape.jump, FlowShape.frame}.contains(FlowShape.ofBlock(b));
+  final not = [
+    for (final b in all)
+      if (b.type == BlockType.shape && !quiet(b) && _said(b).isNotEmpty)
+        if (run?.parts[b.id] case final p?
+            when p.asks == null && (p.ways.length > 1 || p.does.any((d) => d is FlowNote)))
+          _said(b)
+        else if (run == null)
+          _said(b)
+  ];
+  return {
+    'canBeWorkedOut': run != null,
+    if (not.isNotEmpty) 'couldNotRead': not,
+  };
+}
+
 String _said(Block b) => plainTextOf('${b.content['text'] ?? ''}').trim();
 
 Map<String, Object?> _describe(List<Block> all, Map<String, String> said,
@@ -91,6 +122,7 @@ Map<String, Object?> _describe(List<Block> all, Map<String, String> said,
     ];
     if (said[s.id]!.isEmpty &&
         kind != FlowShape.jump &&
+        !(FlowPart.of(s)?.isSymbol ?? true) &&
         flowPictureIn(s) == null) {
       wrong.add('${s.id} says nothing');
     }
@@ -112,12 +144,16 @@ Map<String, Object?> _describe(List<Block> all, Map<String, String> said,
       wrong.add('${c.id} joins the same two shapes as another arrow');
     }
   }
+  final kind = shapes.map(diagramKindOf).nonNulls.firstOrNull;
   return {
+    if (kind != null) 'kind': kind.name,
+    if (sumsIn(all) case final r?) 'run': r,
     'shapes': [
       for (final s in shapes)
         {
           'id': s.id,
           'shape': FlowShape.ofBlock(s).wire,
+          if (FlowPart.of(s) case final p? when p.isSymbol) 'part': p.name,
           'text': said[s.id],
         }
     ],

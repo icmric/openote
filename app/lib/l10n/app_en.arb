@@ -14693,5 +14693,13 @@
   "viewerPrevious": "Previous",
   "@viewerPrevious": {
     "description": "Viewer toolbar: go to the previous search match."
+  },
+  "partGateIn": "Input",
+  "@partGateIn": {
+    "description": "A switch that goes in to logic gates"
+  },
+  "partGateOut": "Output",
+  "@partGateOut": {
+    "description": "A lamp for what comes out of logic gates"
   }
 }

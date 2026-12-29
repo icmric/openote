@@ -583,7 +583,7 @@ void main() {
     expect(((seen['diagrams'] as List).single as Map)['shapes'], hasLength(3));
     expect((seen['charts'] as List).single['kind'], 'pie');
     for (final (args, says) in <(Map<String, Object?>, String)>[
-      ({}, 'either'),
+      ({}, 'give one of'),
       ({'mermaid': 'gantt\n x'}, 'could not be read'),
       ({'shapes': [{'id': 'a', 'text': ''}], 'arrows': [{'from': 'a', 'to': 'z'}]}, '"z"'),
       ({'shapes': [{'id': 'a', 'text': '', 'shape': 'blob'}]}, 'blob'),

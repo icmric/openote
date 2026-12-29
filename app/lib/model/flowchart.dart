@@ -758,7 +758,7 @@ FlowPath flowRoute(FlowSpot a, FlowSpot b, FlowRoute route,
         for (final r in avoid)
           if (r.overlaps(area) && !ends.contains(r)) r
       ];
-      if (near.any((r) => _crosses(pts, r))) {
+      if (near.any((r) => flowCrosses(pts, r))) {
         pts = _elbow(p0, a._out(sa), p1, b._out(sb), ends, bodies, near).$1;
       } else {
         pts = _level(a, sa, b, sb, p0, p1) ?? pts;
@@ -795,7 +795,7 @@ List<Offset>? _level(FlowSpot a, FlowSide sa, FlowSpot b, FlowSide sb,
 }
 
 /// Does the run of straight pieces [pts] pass through the inside of [r]?
-bool _crosses(List<Offset> pts, Rect r) {
+bool flowCrosses(List<Offset> pts, Rect r) {
   final box = r.deflate(1);
   for (var i = 1; i < pts.length; i++) {
     final s = Rect.fromPoints(pts[i - 1], pts[i]);
@@ -857,10 +857,10 @@ bool _crosses(List<Offset> pts, Rect r) {
       if (along(pts[i] - pts[i - 1], pts[i - 1] - pts[i - 2]) < 0) cost += 4000;
     }
     for (final r in bodies) {
-      if (_crosses(pts, r)) cost += 2000;
+      if (flowCrosses(pts, r)) cost += 2000;
     }
     for (final r in avoid) {
-      if (_crosses(pts, r)) cost += 400;
+      if (flowCrosses(pts, r)) cost += 400;
     }
     if (cost < bestCost) {
       bestCost = cost;

@@ -122,4 +122,41 @@ void main() {
     expect(w.elapsedMilliseconds, lessThan(4000));
     printOnFailure('${w.elapsedMilliseconds} ms');
   });
+
+  // A loop with two questions after it, as an assistant would ask for one.
+  const loop = [
+    ('start', 'n'), ('n', 'loop?'), ('loop?', 'add'), ('add', 'next'), //
+    ('next', 'loop?'), ('loop?', 'more?'), ('more?', 'cap?'), ('more?', 'small'),
+    ('cap?', 'cap'), ('cap?', 'out'), ('cap', 'out'), ('out', 'end'), ('small', 'end'),
+  ];
+
+  test('what is in a loop is beside it, and the rest goes straight on', () {
+    final sizes = _n({for (final (a, b) in loop) ...[a, b]});
+    final at = layOutDiagram(sizes, loop, DiagramLayout.down);
+    _clear(sizes, at);
+    for (final id in ['n', 'loop?', 'more?', 'end']) {
+      expect(at[id]!.dx, closeTo(at['start']!.dx, .5), reason: id);
+    }
+    // One under another, with the way back outside them.
+    expect(at['next']!.dx, closeTo(at['add']!.dx, .01));
+    expect(at['add']!.dx, lessThan(at['loop?']!.dx - 150));
+    // What is only passed by one of the ways is straight under the question.
+    expect(at['cap']!.dx, closeTo(at['cap?']!.dx, .01));
+    expect(at['out']!.dx, closeTo(at['cap?']!.dx, .01));
+  });
+
+  test('a way back does not push a chain out of line', () {
+    final at = layOutDiagram(_n(['a', 'b', 'c', 'd']),
+        [('a', 'b'), ('b', 'c'), ('c', 'a'), ('c', 'd'), ('d', 'c')], DiagramLayout.down);
+    expect({for (final p in at.values) p.dx.round()}, hasLength(1));
+  });
+
+  test('a child with none beside it is under its parent, however wide the next',
+      () {
+    final at = layOutDiagram(_n(['top', 'a', 'b', 'c', 'a1', 'a2', 'b1']), [
+      ('top', 'a'), ('top', 'b'), ('top', 'c'), ('a', 'a1'), ('a', 'a2'), ('b', 'b1'), //
+    ], DiagramLayout.down);
+    expect(at['b1']!.dx, closeTo(at['b']!.dx, .01));
+    expect(at['a']!.dx, closeTo((at['a1']!.dx + at['a2']!.dx) / 2, .5));
+  });
 }

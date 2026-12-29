@@ -8,6 +8,7 @@
 /// language.
 library;
 
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'arrow_sorts.dart';
@@ -37,8 +38,8 @@ const kPlacedColours = [
 ];
 
 /// Puts a diagram together, a part at a time.
-class _Put {
-  _Put(this.kind, [this.layout = kPlacedLayout]);
+class DiagramPut {
+  DiagramPut(this.kind, [this.layout = kPlacedLayout]);
   final DiagramKind kind;
   final String layout;
   final shapes = <PlanShape>[];
@@ -123,7 +124,7 @@ const _solid = {'lineWidth': 0};
 
 /// Who does what, in lanes.
 DiagramPlan processStarter() {
-  final p = _Put(DiagramKind.process);
+  final p = DiagramPut(DiagramKind.process);
   final a = p.shape(FlowShape.start, 62, 42, 110, 46, color: 'fern');
   final b = p.shape(FlowShape.step, 222, 42, 120, 46);
   final c = p.shape(FlowShape.step, 222, 172, 120, 46, color: 'sky');
@@ -139,7 +140,7 @@ DiagramPlan processStarter() {
 
 /// What happened when: each is joined to the line at its own time.
 DiagramPlan timelineStarter() {
-  final p = _Put(DiagramKind.timeline, kLineLayout);
+  final p = DiagramPut(DiagramKind.timeline, kLineLayout);
   const wide = 660.0, y = 124.0;
   final boxes = [
     for (final (i, c) in const ['ink', 'fern', 'brass', 'sky'].indexed)
@@ -158,7 +159,7 @@ DiagramPlan timelineStarter() {
 
 /// Steps, and how good or bad each of them is.
 DiagramPlan journeyStarter() {
-  final p = _Put(DiagramKind.journey);
+  final p = DiagramPut(DiagramKind.journey);
   const moods = [('brass', 120.0), ('fern', 80.0), ('coral', 176.0), ('fern', 92.0)];
   final steps = [
     for (var i = 0; i < moods.length; i++)
@@ -182,7 +183,7 @@ DiagramPlan journeyStarter() {
 
 /// Two things, and what they share.
 DiagramPlan vennStarter() {
-  final p = _Put(DiagramKind.venn);
+  final p = DiagramPut(DiagramKind.venn);
   const size = 230.0, apart = 135.0;
   p
     ..shape(FlowShape.ellipse, 0, 0, size, size,
@@ -202,7 +203,7 @@ DiagramPlan vennStarter() {
 
 /// Things put by how much of each of two things they are.
 DiagramPlan quadrantStarter() {
-  final p = _Put(DiagramKind.quadrant);
+  final p = DiagramPut(DiagramKind.quadrant);
   const w = 190.0, h = 130.0;
   for (final (i, c) in const ['sky', 'fern', 'coral', 'brass'].indexed) {
     p.shape(FlowShape.step, 24 + (i.isEven ? 0 : w + 6), i < 2 ? 0 : h + 6, w, h,
@@ -220,7 +221,7 @@ DiagramPlan quadrantStarter() {
 /// Four boxes with a name each: [names] are strengths, weaknesses,
 /// opportunities and threats.
 DiagramPlan swotStarter(List<String> names) {
-  final p = _Put(DiagramKind.swot);
+  final p = DiagramPut(DiagramKind.swot);
   for (final (i, c) in const ['fern', 'coral', 'sky', 'brass'].indexed) {
     p.shape(FlowShape.step, i.isEven ? 0 : 252, i < 2 ? 0 : 152, 240, 140,
         color: c,
@@ -233,7 +234,7 @@ DiagramPlan swotStarter(List<String> names) {
 
 /// A problem, and what leads to it.
 DiagramPlan fishboneStarter() {
-  final p = _Put(DiagramKind.fishbone, kLineLayout);
+  final p = DiagramPut(DiagramKind.fishbone, kLineLayout);
   const wide = 470.0, y = 150.0;
   final head = p.shape(FlowShape.step, wide + 34, y - 32, 140, 64, color: 'coral');
   final spine = p.symbol(const [[0, 50, 100, 50]], 0, y - 7, wide, 14);
@@ -250,7 +251,7 @@ DiagramPlan fishboneStarter() {
 /// Who says what to whom, one under another. Each has a line down from it, and
 /// what is said goes from line to line.
 DiagramPlan sequenceStarter() {
-  final p = _Put(DiagramKind.sequence, kLifelineLayout);
+  final p = DiagramPut(DiagramKind.sequence, kLifelineLayout);
   const tall = 276.0;
   final who = [
     for (final (i, c) in const ['ink', 'fern', 'brass'].indexed)
@@ -269,7 +270,7 @@ DiagramPlan sequenceStarter() {
 
 /// Somebody, and the parts of a thing they use.
 DiagramPlan systemStarter() {
-  final p = _Put(DiagramKind.system);
+  final p = DiagramPut(DiagramKind.system);
   final who = p.part(FlowPart.person, -10, 88);
   final a = p.shape(FlowShape.step, 170, 96, 120, 50);
   final b = p.shape(FlowShape.step, 350, 44, 120, 50, color: 'fern');
@@ -284,29 +285,31 @@ DiagramPlan systemStarter() {
 
 /// (A and B) or not C.
 DiagramPlan logicGatesStarter() {
-  final p = _Put(DiagramKind.logicGates);
+  final p = DiagramPut(DiagramKind.logicGates);
   // Names to type over, as those are that come with a letter put in later.
-  int letter(String s, double x, double y) => p.words(s, x, y, look: {'auto': s});
-  final a = letter('A', 16, 26), b = letter('B', 16, 48), c = letter('C', 16, 122);
+  int signal(FlowPart part, String s, double x, double y) =>
+      p.part(part, x, y - 15, words: s, look: {'auto': s});
+  final a = signal(FlowPart.gateIn, 'A', 0, 17), b = signal(FlowPart.gateIn, 'B', 0, 57);
+  final c = signal(FlowPart.gateIn, 'C', 0, 122);
   final g1 = p.part(FlowPart.and, 90, 12), g2 = p.part(FlowPart.not, 90, 97);
   final g3 = p.part(FlowPart.or, 230, 54);
-  final q = letter('Q', 362, 79);
+  final q = signal(FlowPart.gateOut, 'Q', 348, 79);
   void wire(int a, int b, Offset out, Offset into) =>
       p.join(a, b, out: out, into: into, route: 'elbow',
           leaves: FlowSide.right, arrives: FlowSide.left);
   const top = Offset(0, .28), foot = Offset(0, .72), end = Offset(1, .5);
-  wire(a, g1, const Offset(.8, .5), top);
-  wire(b, g1, const Offset(.8, .5), foot);
-  wire(c, g2, const Offset(.8, .5), const Offset(0, .5));
+  wire(a, g1, end, top);
+  wire(b, g1, end, foot);
+  wire(c, g2, end, const Offset(0, .5));
   wire(g1, g3, end, top);
   wire(g2, g3, end, foot);
-  wire(g3, q, end, const Offset(.2, .5));
+  wire(g3, q, end, const Offset(0, .5));
   return p.plan;
 }
 
 /// A branch that leaves and comes back.
 DiagramPlan gitStarter() {
-  final p = _Put(DiagramKind.git);
+  final p = DiagramPut(DiagramKind.git);
   int commit(double x, double y, String c) => p.part(FlowPart.commit, x, y, color: c);
   final main = p.shape(FlowShape.start, 0, 95.5, 90, 33, words: 'main');
   final feature = p.shape(FlowShape.start, 130, 0, 100, 33, words: 'feature', color: 'fern');
@@ -330,7 +333,7 @@ DiagramPlan gitStarter() {
 
 /// A cell, a switch, a resistor and a lamp, one after another.
 DiagramPlan circuitStarter() {
-  final p = _Put(DiagramKind.circuit);
+  final p = DiagramPut(DiagramKind.circuit);
   final resistor = p.part(FlowPart.resistor, 130, 0);
   final lamp = p.part(FlowPart.lamp, 340, 86, turn: 1);
   final cell = p.part(FlowPart.cell, 130, 190);
@@ -347,7 +350,7 @@ DiagramPlan circuitStarter() {
 
 /// Something, and what pushes and pulls on it.
 DiagramPlan forcesStarter() {
-  final p = _Put(DiagramKind.forces);
+  final p = DiagramPut(DiagramKind.forces);
   final it = p.shape(FlowShape.step, 130, 120, 110, 70);
   for (final (side, to, c) in const [
     (FlowSide.top, Offset(185, 10), 'fern'),
@@ -373,41 +376,52 @@ List<List<double>> standingPath({bool down = false}) => [
       down ? const [0, 82, 50, 100, 100, 82] : const [0, 18, 50, 0, 100, 18],
     ];
 
-/// Light from a thing at twice the focal length, through a lens.
-DiagramPlan raysStarter() {
-  final p = _Put(DiagramKind.rays);
-  const wide = 500.0, y = 110.0, lens = 250.0, f = 85.0, high = 59.5;
+/// The colour of light on its way to a lens or a mirror, and on from there.
+const kRayTo = 'coral', kRayOn = 'brass';
+
+/// Light from a thing [away] from a lens or a mirror [through] whose focus is
+/// [f] from it. All in pixels, and [measured] shows how far everything is.
+DiagramPlan raysStarter(
+    {FlowPart through = FlowPart.convexLens,
+    double f = 85,
+    double away = 170,
+    double high = 59.5,
+    bool measured = false}) {
+  final p = DiagramPut(DiagramKind.rays);
+  const y = 110.0;
+  final lens = math.max(250.0, away + 80), wide = lens * 2;
   // Where everything goes is worked out from these three once they are on the
   // page (`placeRays`): the line, the lens and the thing it is of.
-  final axis = p.symbol(axisPath(wide, const [lens - f, lens + f]), 0, y - 7, wide, 14,
-      look: const {
-        'dash': true, 'dashes': [6, 5], 'lineWidth': 1.2, 'ray': 'axis', //
-        'optics': {'f': f},
+  final axis = p.symbol(axisPath(wide, [lens - f, lens + f]), 0, y - 7, wide, 14,
+      look: {
+        'dash': true, 'dashes': const [6, 5], 'lineWidth': 1.2, 'ray': 'axis', //
+        'optics': {'f': f, 'two': true},
+        if (measured) 'measure': true,
       });
-  final glass = p.part(FlowPart.convexLens, lens - 16, 0, look: const {'ray': 'optic'});
+  final glass = p.part(through, lens - 16, 0, look: const {'ray': 'optic'});
   final (thing, image) = (
-    p.symbol(standingPath(), lens - 2 * f - 8, y - high, 16, high,
+    p.symbol(standingPath(), lens - away - 8, y - high, 16, high,
         color: 'ink', look: const {'ray': 'object', 'lineWidth': 3}),
     p.symbol(standingPath(down: true), lens + 2 * f - 8, y, 16, high,
         color: 'ink', look: const {'ray': 'image', 'lineWidth': 3}),
   );
-  for (final (x, role) in const [(lens - f, 'near'), (lens + f, 'far')]) {
+  for (final (x, role) in [(lens - f, 'near'), (lens + f, 'far')]) {
     p.shape(FlowShape.words, x - 24, y + (role == 'near' ? 8 : -40), 48, 33,
         words: 'F', color: '', look: {'ray': role});
   }
   assert(axis == 0);
-  for (final (i, h) in const [high, 0.0, -high].indexed) {
+  for (final (i, h) in [high, 0.0, -high].indexed) {
     final on = Offset(.5, (y - h) / (2 * y));
     p
-      ..join(thing, glass, out: const Offset(.5, 0), into: on, color: 'coral', look: {'ray': 'in$i'})
-      ..join(glass, image, out: on, into: const Offset(.5, 1), color: 'coral', look: {'ray': 'out$i'});
+      ..join(thing, glass, out: const Offset(.5, 0), into: on, color: kRayTo, look: {'ray': 'in$i'})
+      ..join(glass, image, out: on, into: const Offset(.5, 1), color: kRayOn, look: {'ray': 'out$i'});
   }
   return p.plan;
 }
 
 /// What an electron falls between. They crowd together towards the top.
 DiagramPlan energyLevelsStarter() {
-  final p = _Put(DiagramKind.energyLevels);
+  final p = DiagramPut(DiagramKind.energyLevels);
   final levels = [
     for (final (i, y) in const [230.0, 104.0, 48.0, 12.0].indexed)
       p.symbol(const [[0, 50, 76, 50]], 0, y, 320, 26,
@@ -425,7 +439,7 @@ DiagramPlan energyLevelsStarter() {
 
 /// Squares are male, circles female, and a filled one has it.
 DiagramPlan pedigreeStarter() {
-  final p = _Put(DiagramKind.pedigree);
+  final p = DiagramPut(DiagramKind.pedigree);
   const size = 46.0;
   final a = p.part(FlowPart.male, 60, 0), b = p.part(FlowPart.femaleHas, 200, 0);
   // Where the line to their children starts.
@@ -443,7 +457,7 @@ DiagramPlan pedigreeStarter() {
 
 /// What two parents can pass on.
 DiagramPlan punnettStarter() {
-  final p = _Put(DiagramKind.punnett);
+  final p = DiagramPut(DiagramKind.punnett);
   const size = 76.0, from = 44.0, line = 1.6;
   const cells = ['BB', 'Bb', 'Bb', 'bb'];
   for (final (i, s) in cells.indexed) {
@@ -460,7 +474,7 @@ DiagramPlan punnettStarter() {
 
 /// Everything from -1 up to 2, but not 2 itself.
 DiagramPlan numberLineStarter() {
-  final p = _Put(DiagramKind.numberLine);
+  final p = DiagramPut(DiagramKind.numberLine);
   const scale = LineScale(-3, 1, 7), wide = kLineGap * 8;
   double x(int n) => (n + 4) * kLineGap;
   p.symbol(numberLinePath(wide, kLineTall, scale.count), 0, 0, wide, kLineTall,

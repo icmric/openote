@@ -149,6 +149,10 @@ class DiagramPlan {
   /// not: it goes the way its arrows go.
   final bool keep;
 
+  /// The same diagram, being a [kind].
+  DiagramPlan copyAs(DiagramKind? kind) => DiagramPlan(shapes, arrows,
+      layout: layout, keep: keep, title: title, lines: lines, kind: kind);
+
   /// The same diagram with [title] over it.
   DiagramPlan titled(String title) {
     if (!placed) {
