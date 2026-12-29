@@ -124,12 +124,18 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
   for (final b in [...made.where((b) => !isFrame(b)), ...frames]) {
     added.add(b);
   }
+  bool finds(PlanArrow j) =>
+      !plan.placed && j.from != null && j.to != null && j.route != 'straight';
+  final sides = _allSides([
+    for (final j in plan.arrows)
+      if (finds(j)) (wayOf(j), made[j.from!], made[j.to!])
+  ], _rect).iterator;
   for (final j in plan.arrows) {
     final a = j.from == null ? null : made[j.from!];
     final b = j.to == null ? null : made[j.to!];
-    final (out, into) = plan.placed || a == null || b == null || j.route == 'straight'
-        ? (j.leaves, j.arrives)
-        : _sidesFor(wayOf(j), a, _rect(a), _rect(b));
+    final (out, into) = finds(j) && sides.moveNext()
+        ? sides.current
+        : (j.leaves, j.arrives);
     // A shape can have come out another size than it was drawn.
     Offset? where(Offset? at, int? i) {
       final box = i == null ? null : plan.shapes[i].box;
@@ -273,21 +279,44 @@ double _toldApart(List<Block> all, List<Block> arrows) {
       };
     }
   }
+  var scene = flowSceneOf(all);
+  final solid = [
+    for (final b in shapes.values) if (!isFrame(b)) _rect(b)
+  ];
+  if (arrows.length <= 400) {
+    for (final run in ends.values) {
+      _turnTogether(run, scene, solid);
+    }
+    scene = flowSceneOf(all);
+  }
   final worded = [
     for (final c in arrows) if ('${c.content['text'] ?? ''}'.trim().isNotEmpty) c
   ];
   if (worded.isEmpty || worded.length > 400) return 0;
-  final scene = flowSceneOf(all);
-  final taken = [
-    for (final b in shapes.values) if (!isFrame(b)) _rect(b)
-  ];
+  final taken = [...solid];
+  // How much of another line the words would hide, and their own corners.
+  double hides(Block c, Rect r) {
+    var n = 0.0;
+    for (final o in arrows) {
+      final pts = scene.pathOf(o).points;
+      for (var i = 1; i < pts.length; i++) {
+        if (identical(o, c)) {
+          if (i + 1 < pts.length && r.inflate(4).contains(pts[i])) n += 60;
+        } else if (r.overlaps(Rect.fromPoints(pts[i - 1], pts[i]).inflate(1))) {
+          n += 300;
+        }
+      }
+    }
+    return n;
+  }
+
   for (final c in worded) {
     final path = scene.pathOf(c), size = _labelSize('${c.content['text']}');
     var best = .5, least = double.infinity;
     for (final t in const [.5, .6, .4, .7, .3, .8, .2]) {
       final r = Rect.fromCenter(
           center: path.along(t), width: size.width, height: size.height);
-      var over = 0.0;
+      var over = hides(c, r);
       for (final o in taken) {
         final x = o.intersect(r);
         if (x.width > 0 && x.height > 0) over += x.width * x.height;
@@ -303,6 +332,41 @@ double _toldApart(List<Block> all, List<Block> arrows) {
     if (best != .5) c.content['label'] = [best, 0, 0];
   }
   return taken.fold(0.0, (m, r) => math.min(m, r.left - 4));
+}
+
+/// The arrows that all leave, or all arrive at, one side of a shape turn at
+/// one height rather than beside each other. [run] is as `_toldApart` has it,
+/// and [solid] is what no line may be moved on to.
+void _turnTogether(List<(Block, String, FlowEnd, FlowEnd)> run, FlowScene scene,
+    List<Rect> solid) {
+  if (run.length < 2) return;
+  // Each turn: which piece of the line it is, and how far from the shape.
+  final turns = <(Block, List<Offset>, int)>[];
+  for (final (c, k, _, _) in run) {
+    final path = scene.pathOf(c);
+    if (path.route != FlowRoute.elbow || path.points.length < 4) continue;
+    turns.add((c, path.points, k == 'from' ? 1 : path.points.length - 3));
+  }
+  if (turns.length < 2) return;
+  final from = run.first.$2 == 'from';
+  Offset shapeEnd((Block, List<Offset>, int) t) => from ? t.$2.first : t.$2.last;
+  final o = shapeEnd(turns.first), p = turns.first.$2[turns.first.$3 + (from ? 0 : 1)];
+  final upright = (p.dx - o.dx).abs() < .5;
+  double at((Block, List<Offset>, int) t) => upright
+      ? t.$2[t.$3].dy - shapeEnd(t).dy
+      : t.$2[t.$3].dx - shapeEnd(t).dx;
+  final least = turns.map(at).reduce((a, b) => a.abs() < b.abs() ? a : b);
+  for (final t in turns) {
+    final by = least - at(t);
+    if (by.abs() < .5 || (shapeEnd(t) - o).distance > .5) continue;
+    final (c, pts, i) = t;
+    final d = upright ? Offset(0, by) : Offset(by, 0);
+    final to = [...pts]
+      ..[i] += d
+      ..[i + 1] += d;
+    if (solid.any((r) => flowCrosses(to, r) && !flowCrosses(pts, r))) continue;
+    c.content = {...c.content, 'bends': flowBends(to)};
+  }
 }
 
 /// To the boxes named in [ids], add the frames of [page] round any of them, all
@@ -531,12 +595,17 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
     _wireUp(arrows, byId, rectOf);
     changed.addAll(arrows);
   }
+  bool finds(Block c) => c.content['route'] != 'straight';
+  final sides = _allSides([
+    if (!gates)
+      for (final c in arrows)
+        if (finds(c)) (how, now[flowFrom(c).id]!, now[flowTo(c).id]!)
+  ], rectOf).iterator;
   for (final c in gates ? const <Block>[] : arrows) {
     // Which side an arrow leaves by was right for where things were.
     final a = now[flowFrom(c).id]!, b = now[flowTo(c).id]!;
-    final (out, into) = c.content['route'] == 'straight'
-        ? (null, null)
-        : _sidesFor(how, a, rectOf(a), rectOf(b));
+    final (out, into) =
+        finds(c) && sides.moveNext() ? sides.current : (null, null);
     c.content = {
       ...c.content,
       'from': FlowEnd(id: a.id, side: out, at: Offset.zero).toJson(),
@@ -995,6 +1064,82 @@ Block _fitted(PlanShape s, Block b) {
     b.content.remove('fontSize');
   }
   return b;
+}
+
+/// [_sidesFor] for each of [arrows], and then no two ways out of a question by
+/// one corner where another is free, nor a way back round a loop by the corner
+/// something else goes out of.
+List<(FlowSide?, FlowSide?)> _allSides(
+    List<(DiagramLayout, Block, Block)> arrows, Rect Function(Block) rectOf) {
+  final out = [
+    for (final (how, a, b) in arrows) _sidesFor(how, a, rectOf(a), rectOf(b))
+  ];
+  bool asks(Block b) => FlowShape.ofBlock(b) == FlowShape.decision;
+  // Which corners of the questions are used, but not by [but].
+  Set<FlowSide> used(Block b, int but) => {
+        for (final (i, (_, x, y)) in arrows.indexed)
+          if (i != but) ...[
+            if (x.id == b.id) if (out[i].$1 case final s?) s,
+            if (y.id == b.id) if (out[i].$2 case final s?) s,
+          ]
+      };
+  bool upright(DiagramLayout l) => l == DiagramLayout.down || l == DiagramLayout.up;
+  final ways = <String, List<int>>{};
+  final back = <int>[];
+  for (final (i, (how, a, b)) in arrows.indexed) {
+    if (!upright(how) || a.id == b.id) continue;
+    if (out[i].$1 == out[i].$2 && out[i].$1 != null) {
+      back.add(i);
+      out[i] = (null, null);
+    } else if (asks(a) && out[i].$1?.out.dx == 0) {
+      (ways[a.id] ??= []).add(i);
+    }
+  }
+  FlowSide? free(Set<FlowSide> taken, double dx) {
+    final first = dx < 0 ? FlowSide.left : FlowSide.right;
+    return !taken.contains(first)
+        ? first
+        : !taken.contains(first.opposite)
+            ? first.opposite
+            : null;
+  }
+
+  double off(int i) =>
+      rectOf(arrows[i].$3).center.dx - rectOf(arrows[i].$2).center.dx;
+  for (final mine in ways.values) {
+    if (mine.length < 2) continue;
+    double far(int i) =>
+        (rectOf(arrows[i].$3).center.dy - rectOf(arrows[i].$2).center.dy).abs() +
+        off(i).abs();
+    mine.sort((x, y) {
+      final d = far(x).compareTo(far(y));
+      return d != 0 ? d : x - y;
+    });
+    // The nearest goes straight on.
+    for (final i in mine.skip(1)) {
+      final side = free(used(arrows[i].$2, i), off(i));
+      if (side != null) out[i] = (side, out[i].$2);
+    }
+  }
+  for (final i in back) {
+    final (how, a, b) = arrows[i];
+    final mine = asks(a) ? used(a, i) : const <FlowSide>{};
+    final theirs = asks(b) ? used(b, i) : const <FlowSide>{};
+    // Straight over it, the side that is free at both ends.
+    final dx = off(i).abs() > kFlowLevel
+        ? -off(i)
+        : theirs.contains(FlowSide.right) || mine.contains(FlowSide.right)
+            ? -1.0
+            : 1.0;
+    final side = free(mine, dx) ?? (dx < 0 ? FlowSide.left : FlowSide.right);
+    out[i] = (
+      side,
+      theirs.contains(side)
+          ? (how == DiagramLayout.up ? FlowSide.bottom : FlowSide.top)
+          : side
+    );
+  }
+  return out;
 }
 
 /// Which sides an arrow leaves by and arrives at, so that everything out of
