@@ -1962,8 +1962,12 @@ class _AppShellState extends State<AppShell> {
       }
       final c = ed.controller;
       final sel = c.selection;
-      final at = sel.isValid ? sel.start : c.text.length;
-      final end = sel.isValid ? sel.end : c.text.length;
+      // Over a letter it was given, and after anything somebody wrote.
+      final given = ed.block.type == BlockType.shape &&
+          c.text.isNotEmpty &&
+          ed.block.content['auto'] == c.text;
+      final at = given ? 0 : sel.isValid ? sel.start : c.text.length;
+      final end = given || !sel.isValid ? c.text.length : sel.end;
       c.value = c.value.copyWith(
         text: c.text.replaceRange(at, end, ch),
         selection: TextSelection.collapsed(offset: at + ch.length),

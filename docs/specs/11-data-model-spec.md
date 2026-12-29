@@ -243,7 +243,8 @@ with its kind's own colour, so a reader never works one out. `layout` is how
 the diagram it is in is lined up when asked: `down`, `up`, `right`, `left`,
 `mind` or `ring`. It moves nothing by itself. `placed`, `line` (things along a
 line) and `lifelines` (a sequence diagram) say that where each shape is means
-something, so it is never lined up. A reader that meets another treats it as `placed`. A picture at the start of a
+something, so it is never lined up. Logic gates are `placed` and are the one
+exception: what they mean is in their lines. A reader that meets another treats it as `placed`. A picture at the start of a
 shape's text is drawn above its words. Being in a frame is worked out from
 where the shapes are and is not stored.
 
@@ -302,6 +303,7 @@ it keeps them:
 | shape | `scale` | On the `axis`: `{from, step, n}`, the first number, the step and how many there are. `comma` is there when numbers are written with one |
 | shape | `tick`, `said` | Which number along it is, from 0, and what Openote wrote on it. Where `text` says something else, somebody has written there |
 | both | `critical`, `plain`, `byHand` | On the critical path, the colour it had before, and that somebody picked its colour, so it is left alone |
+| shape | `auto` | The name Openote gave an input or output of logic gates. While `text` says the same, typing replaces it |
 | connector | `auto` | The answer Openote wrote on it. While `text` says the same, it follows the other answer |
 
 Giving a shape another colour or kind takes away the keys that say otherwise.

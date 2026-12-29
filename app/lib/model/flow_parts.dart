@@ -161,6 +161,13 @@ enum FlowPart {
     };
   }
 
+  /// How big it comes in a diagram of a [kind]. What goes in and out of logic
+  /// gates is a letter at the end of a line, and not a box of words.
+  Size sizeIn(DiagramKind? kind, [int turn = 0]) =>
+      this == words && kind == DiagramKind.logicGates
+          ? kGateLetter
+          : sizeAt(turn);
+
   /// How many quarters round [b] is.
   static int turnOf(Block b) =>
       b.content['quarter'] is int ? (b.content['quarter'] as int) % 4 : 0;
@@ -620,6 +627,28 @@ const _network = [
   FlowPart.firewall, FlowPart.cloud, FlowPart.person, FlowPart.step,
   FlowPart.words, FlowPart.frame,
 ];
+
+/// How big a letter beside logic gates is.
+const kGateLetter = Size(48, 33);
+
+/// Where a line ends in one [w] wide: near the letter, on the side it is from.
+Offset gateLetterEnd({required bool left, double w = 48}) =>
+    Offset(left ? 9.6 / w : 1 - 9.6 / w, .5);
+
+/// Whether [b] is what goes in or comes out of a diagram of logic gates.
+bool isGateLetter(Block b) =>
+    b.type == BlockType.shape &&
+    diagramKindOf(b) == DiagramKind.logicGates &&
+    FlowPart.of(b) == FlowPart.words;
+
+/// Whether what a line carries goes the way it was drawn, from [a] to [b],
+/// which are the parts its ends are on. Null where it joins two ways out, or
+/// two ways in.
+bool? wireGoesOn(FlowPart? a, FlowEnd from, FlowPart? b, FlowEnd to) {
+  final oa = a?.isWayOut(from, first: true), ob = b?.isWayOut(to, first: false);
+  if (oa != null && oa == ob) return null;
+  return oa ?? !(ob ?? false);
+}
 
 /// What can be on a number line.
 const kLinePoints = [FlowPart.pointIn, FlowPart.pointOut, FlowPart.pointOn];

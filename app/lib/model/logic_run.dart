@@ -25,11 +25,10 @@ class LogicRun {
       if (!part.containsKey(a.id) || !part.containsKey(b.id) || a.id == b.id) {
         continue;
       }
-      final oa = part[a.id]?.isWayOut(a, first: true);
-      final ob = part[b.id]?.isWayOut(b, first: false);
       // Two ways out, or two ways in, are joined to nothing that can be known.
-      if (oa != null && oa == ob) continue;
-      wires.add((oa ?? !(ob ?? false))
+      final on = wireGoesOn(part[a.id], a, part[b.id], b);
+      if (on == null) continue;
+      wires.add(on
           ? (arrow: c.id, from: a.id!, to: b.id!)
           : (arrow: c.id, from: b.id!, to: a.id!));
     }
