@@ -8225,6 +8225,30 @@ abstract class L {
   /// **'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.'**
   String get oneNoteLinkPartHidden;
 
+  /// Shown while a pasted OneNote link is being opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the link…'**
+  String get linkStageOpening;
+
+  /// Shown while Microsoft’s page for the pasted link loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Microsoft to show the notebook…'**
+  String get linkStageWaiting;
+
+  /// Shown while the notebook’s files are being listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing the notebook’s files…'**
+  String get linkStageListing;
+
+  /// Shown while the notebook’s files are brought in one by one.
+  ///
+  /// In en, this message translates to:
+  /// **'Bringing in file {done} of {total}…'**
+  String linkStageDownloading(int done, int total);
+
   /// A reason a OneNote link import did not work, on Linux.
   ///
   /// In en, this message translates to:

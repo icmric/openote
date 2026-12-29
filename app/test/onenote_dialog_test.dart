@@ -424,7 +424,7 @@ class _FakeLink implements PublicLinkSession {
   final finished = Completer<void>();
 
   @override
-  Future<PublicNotebook> open(Uri link) async {
+  Future<PublicNotebook> open(Uri link, {PublicLinkStageCallback? onStage}) async {
     if (fail != null) throw ShareFilesException(fail!);
     return PublicNotebook(
         name: 'Physics',

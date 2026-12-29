@@ -5405,6 +5405,20 @@ class LPt extends L {
       'Uma parte deste caderno não está partilhada pelo link. Peça a quem o criou que partilhe tudo.';
 
   @override
+  String get linkStageOpening => 'A abrir o link…';
+
+  @override
+  String get linkStageWaiting => 'A aguardar que a Microsoft mostre o caderno…';
+
+  @override
+  String get linkStageListing => 'A listar os ficheiros do caderno…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'A trazer o ficheiro $done de $total…';
+  }
+
+  @override
   String get graphNoBrowserLinux =>
       'Os links precisam do WebKitGTK. Instale «libwebkit2gtk-4.1-0» (Debian, Ubuntu) ou «webkit2gtk4.1» (Fedora) e tente de novo.';
 

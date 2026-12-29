@@ -36,10 +36,17 @@ class PublicNotebook {
   SharedNotebookFiles get asFiles => SharedNotebookFiles(name: name, files: files);
 }
 
+/// Where a link import has got to, so the window can say what it is doing
+/// instead of one line for a minute or two.
+enum PublicLinkStage { opening, waiting, listing, downloading }
+
+typedef PublicLinkStageCallback = void Function(PublicLinkStage stage,
+    {int done, int total});
+
 /// A way to list and fetch a public link. The app uses [WebviewPublicLink];
 /// tests use a stand-in.
 abstract class PublicLinkSession {
-  Future<PublicNotebook> open(Uri link);
+  Future<PublicNotebook> open(Uri link, {PublicLinkStageCallback? onStage});
 
   /// Fetch every file of [nb] into [into], at the same relative paths.
   Future<void> download(PublicNotebook nb, Directory into,

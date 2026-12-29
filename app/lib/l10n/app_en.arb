@@ -7112,6 +7112,26 @@
   "@oneNoteLinkPartHidden": {
     "description": "Shown after a link import when part of the notebook is not shared through the link."
   },
+  "linkStageOpening": "Opening the link…",
+  "@linkStageOpening": {
+    "description": "Shown while a pasted OneNote link is being opened."
+  },
+  "linkStageWaiting": "Waiting for Microsoft to show the notebook…",
+  "@linkStageWaiting": {
+    "description": "Shown while Microsoft\u2019s page for the pasted link loads."
+  },
+  "linkStageListing": "Listing the notebook’s files…",
+  "@linkStageListing": {
+    "description": "Shown while the notebook\u2019s files are being listed."
+  },
+  "linkStageDownloading": "Bringing in file {done} of {total}…",
+  "@linkStageDownloading": {
+    "description": "Shown while the notebook\u2019s files are brought in one by one.",
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "graphNoBrowserLinux": "Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.",
   "@graphNoBrowserLinux": {
     "description": "A reason a OneNote link import did not work, on Linux."

@@ -5408,6 +5408,21 @@ class LEs extends L {
       'Una parte de este cuaderno no está compartida mediante el enlace. Pide a quien lo creó que lo comparta todo.';
 
   @override
+  String get linkStageOpening => 'Abriendo el enlace…';
+
+  @override
+  String get linkStageWaiting =>
+      'Esperando a que Microsoft muestre el cuaderno…';
+
+  @override
+  String get linkStageListing => 'Listando los archivos del cuaderno…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Trayendo el archivo $done de $total…';
+  }
+
+  @override
   String get graphNoBrowserLinux =>
       'Los enlaces necesitan WebKitGTK. Instala «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora) y vuelve a intentarlo.';
 

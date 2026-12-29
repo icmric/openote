@@ -5116,6 +5116,20 @@ class LZh extends L {
   String get oneNoteLinkPartHidden => '此笔记本的一部分没有通过链接共享。请让所有者共享全部内容。';
 
   @override
+  String get linkStageOpening => '正在打开链接…';
+
+  @override
+  String get linkStageWaiting => '正在等待 Microsoft 显示笔记本…';
+
+  @override
+  String get linkStageListing => '正在列出笔记本的文件…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return '正在导入第 $done 个文件，共 $total 个…';
+  }
+
+  @override
   String get graphNoBrowserLinux =>
       '链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。';
 

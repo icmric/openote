@@ -78,6 +78,9 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   // The page the browser shows after signing in speaks the reader's language.
   late final _auth = GraphAuth(words: L.of(context));
   bool _busy = false;
+  PublicLinkStage _stage = PublicLinkStage.opening;
+  int _stageDone = 0;
+  int _stageTotal = 0;
   bool _linkBusy = false;
   String? _error;
   String? _errorDetail;
@@ -170,6 +173,14 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     }
   }
 
+  String _linkStageText(L l) => switch (_stage) {
+        PublicLinkStage.opening => l.linkStageOpening,
+        PublicLinkStage.waiting => l.linkStageWaiting,
+        PublicLinkStage.listing => l.linkStageListing,
+        PublicLinkStage.downloading =>
+          l.linkStageDownloading(_stageDone + 1, _stageTotal),
+      };
+
   /// [problem] is a `GraphProblem`'s name; the sentence is the reader's.
   void _fail(String problem, String? detail) {
     if (!mounted) return;
@@ -212,12 +223,21 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     setState(() {
       _busy = true;
       _linkBusy = true;
+      _stage = PublicLinkStage.opening;
       _error = null;
       _errorDetail = null;
     });
     final session = (debugLinkSession ?? newPublicLinkSession)();
     try {
-      final done = await importPublicLinkNotebook(app, session, link);
+      final done = await importPublicLinkNotebook(app, session, link,
+          onStage: (stage, {int done = 0, int total = 0}) {
+        if (!mounted) return;
+        setState(() {
+          _stage = stage;
+          _stageDone = done;
+          _stageTotal = total;
+        });
+      });
       if (!mounted) return;
       if (done.job == null) {
         setState(() {
@@ -459,7 +479,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
               child: Text(l.oneNoteImport),
             ),
           ]),
-          if (_busy) _working(_linkBusy ? l.oneNoteCloudLoading : l.oneNoteCloudSigningIn),
+          if (_busy) _working(_linkBusy ? _linkStageText(l) : l.oneNoteCloudSigningIn),
           if (_error != null) _problem(),
         ],
       );

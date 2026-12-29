@@ -5425,6 +5425,20 @@ class LFr extends L {
       'Une partie de ce carnet n’est pas partagée par le lien. Demande au propriétaire de tout partager.';
 
   @override
+  String get linkStageOpening => 'Ouverture du lien…';
+
+  @override
+  String get linkStageWaiting => 'Attente que Microsoft affiche le carnet…';
+
+  @override
+  String get linkStageListing => 'Liste des fichiers du carnet…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Récupération du fichier $done sur $total…';
+  }
+
+  @override
   String get graphNoBrowserLinux =>
       'Les liens ont besoin de WebKitGTK. Installe « libwebkit2gtk-4.1-0 » (Debian, Ubuntu) ou « webkit2gtk4.1 » (Fedora), puis réessaie.';
 

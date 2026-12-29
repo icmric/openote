@@ -115,11 +115,15 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
   PublicLinkSession session,
   ParsedShareLink link, {
   void Function(int done, int total)? onProgress,
+  PublicLinkStageCallback? onStage,
 }) async {
   final dir = Directory.systemTemp.createTempSync('onote_share_');
   try {
-    final nb = await session.open(link.url);
-    await session.download(nb, dir, onProgress: onProgress);
+    final nb = await session.open(link.url, onStage: onStage);
+    await session.download(nb, dir, onProgress: (done, total) {
+      onProgress?.call(done, total);
+      onStage?.call(PublicLinkStage.downloading, done: done, total: total);
+    });
     await session.close();
     final String json;
     try {

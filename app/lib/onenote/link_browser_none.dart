@@ -12,7 +12,7 @@ PublicLinkSession newPublicLinkSession() => _NoBrowser();
 
 class _NoBrowser implements PublicLinkSession {
   @override
-  Future<PublicNotebook> open(Uri link) =>
+  Future<PublicNotebook> open(Uri link, {PublicLinkStageCallback? onStage}) =>
       Future.error(ShareFilesException(GraphProblem.noBrowserComponent,
           // stays-english: technical detail, under Details (advanced)
           step: 'opening: not available here'));

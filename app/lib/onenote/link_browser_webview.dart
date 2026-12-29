@@ -95,9 +95,33 @@ class WebviewPublicLink implements PublicLinkSession {
   bool _signInSeen = false;
   final _messages = StreamController<Map<String, dynamic>>.broadcast();
   bool _closed = false;
+  final _clock = Stopwatch()..start();
+
+  /// What the window did, for the Details line when something stops: the
+  /// seconds each step happened at and the kind of address each page was on,
+  /// never the address itself (it carries the organisation's name).
+  final _trace = <String>[];
+  void _note(String what) {
+    if (_trace.length < 14) _trace.add('${_clock.elapsed.inSeconds}s $what');
+  }
+
+  String _why(String what) => '$what [${_trace.join(', ')}]';
+
+  /// The kind of address, which says enough and names no one.
+  String _kind(String host) {
+    final h = host.toLowerCase();
+    if (h == '1drv.ms') return '1drv.ms';
+    if (h.endsWith('.sharepoint.com')) return 'sharepoint';
+    if (h == 'onedrive.live.com' || h.endsWith('1drv.com')) return 'onedrive';
+    if (isSignInHost(h)) return 'sign-in';
+    final parts = h.split('.');
+    return parts.length >= 2 ? parts.sublist(parts.length - 2).join('.') : h;
+  }
 
   @override
-  Future<PublicNotebook> open(Uri link) async {
+  Future<PublicNotebook> open(Uri link,
+      {PublicLinkStageCallback? onStage}) async {
+    onStage?.call(PublicLinkStage.opening);
     if (!publicLinkBrowserSupported ||
         !(await WebviewWindow.isWebviewAvailable())) {
       throw ShareFilesException(_noBrowser,
@@ -122,14 +146,25 @@ class WebviewPublicLink implements PublicLinkSession {
           step: 'opening: window ${e.runtimeType}');
     }
     _view = view;
+    // stays-english: technical detail, under Details (advanced)
+    _note('window ready');
     await view.setOnUrlRequestCallback((url) {
       final u = Uri.tryParse(url);
-      if (u == null || u.scheme != 'https') return u?.scheme == 'about';
+      if (u == null || u.scheme != 'https') {
+        // stays-english: technical detail, under Details (advanced)
+        _note('blocked ${u?.scheme ?? 'unreadable'}');
+        return u?.scheme == 'about';
+      }
       if (isSignInHost(u.host)) {
         _signInSeen = true;
+        // stays-english: technical detail, under Details (advanced)
+        _note('sign-in page refused');
         return false;
       }
-      return isAllowedPublicLinkHost(u.host);
+      final ok = isAllowedPublicLinkHost(u.host);
+      // stays-english: technical detail, under Details (advanced)
+      _note('${ok ? 'to' : 'blocked'} ${_kind(u.host)}');
+      return ok;
     });
     view.addJavaScriptMessageHandler('onote', (m) {
       // Only Microsoft's own pages may speak to us.
@@ -144,10 +179,18 @@ class WebviewPublicLink implements PublicLinkSession {
         // ignore anything that is not ours
       }
     });
+    onStage?.call(PublicLinkStage.waiting);
     await view.launch(link.toString());
+    // stays-english: technical detail, under Details (advanced)
+    _note('launched');
     // Wait for the document page that carries the notebook's address.
     final sourcedoc = await _waitForDocument(view);
+    // stays-english: technical detail, under Details (advanced)
+    _note('notebook page');
     await _waitForPageReady(view);
+    // stays-english: technical detail, under Details (advanced)
+    _note('page ready');
+    onStage?.call(PublicLinkStage.listing);
     final first = _messages.stream
         .firstWhere((m) => m['k'] == 'list' || m['k'] == 'error')
         .timeout(listTimeout);
@@ -162,7 +205,7 @@ class WebviewPublicLink implements PublicLinkSession {
               ? GraphProblem.linkNotPublic
               : GraphProblem.linkNotOpenable,
           // stays-english: technical detail, under Details (advanced)
-          step: 'listing: no answer from the page');
+          step: _why('listing: no answer from the page'));
     }
     if (answer['k'] != 'list') {
       final why =
@@ -173,9 +216,10 @@ class WebviewPublicLink implements PublicLinkSession {
           // stays-english: technical detail, under Details (advanced)
           step: refused
               // stays-english: technical detail, under Details (advanced)
-              ? 'microsoft check: the guest session was refused'
+              ? _why('microsoft check: the guest session was refused')
               // stays-english: technical detail, under Details (advanced)
-              : 'listing: ${why.length > 60 ? why.substring(0, 60) : why}');
+              : _why(
+                  'listing: ${why.length > 60 ? why.substring(0, 60) : why}'));
     }
     return _readListing(answer);
   }
@@ -198,24 +242,28 @@ class WebviewPublicLink implements PublicLinkSession {
     throw ShareFilesException(
         _signInSeen ? GraphProblem.linkNotPublic : GraphProblem.linkNotOpenable,
         // stays-english: technical detail, under Details (advanced)
-        step: 'opening: the notebook page never finished loading');
+        step: _why('opening: the notebook page never finished loading'));
   }
 
   /// Only the host of the page the window was on, for the Details line.
   String _lastHost(Webview v) {
     final h = Uri.tryParse(v.navigationState.value.url ?? '')?.host ?? '';
-    return isAllowedPublicLinkHost(h)
-        ? h.split('.').skip(1).join('.')
-        : 'other';
+    return h.isEmpty ? 'none' : _kind(h);
   }
 
   Future<String> _waitForDocument(Webview view) async {
     final done = Completer<String>();
+    var lastHost = '';
     void check() {
       final url = view.navigationState.value.url;
       if (url == null) return;
       final u = Uri.tryParse(url);
       if (u == null) return;
+      if (u.host != lastHost) {
+        lastHost = u.host;
+        // stays-english: technical detail, under Details (advanced)
+        _note('page on ${_kind(u.host)}');
+      }
       final sd = u.queryParameters['sourcedoc'];
       if (u.path.toLowerCase().endsWith('/doc.aspx') &&
           sd != null &&
@@ -236,11 +284,11 @@ class WebviewPublicLink implements PublicLinkSession {
           // stays-english: technical detail, under Details (advanced)
           step: _signInSeen
               // stays-english: technical detail, under Details (advanced)
-              ? 'microsoft check: sent to a sign-in page'
+              ? _why('microsoft check: sent to a sign-in page')
               // stays-english: technical detail, under Details (advanced)
-              : 'opening: never reached the notebook page, last page '
+              : _why('opening: never reached the notebook page, last page '
                   // stays-english: technical detail, under Details (advanced)
-                  '${_lastHost(view)}');
+                  '${_lastHost(view)}'));
     } finally {
       view.navigationState.removeListener(check);
     }

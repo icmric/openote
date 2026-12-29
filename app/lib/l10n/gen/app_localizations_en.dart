@@ -5364,6 +5364,20 @@ class LEn extends L {
       'Some of this notebook isn’t shared through the link. Ask the owner to share all of it.';
 
   @override
+  String get linkStageOpening => 'Opening the link…';
+
+  @override
+  String get linkStageWaiting => 'Waiting for Microsoft to show the notebook…';
+
+  @override
+  String get linkStageListing => 'Listing the notebook’s files…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Bringing in file $done of $total…';
+  }
+
+  @override
   String get graphNoBrowserLinux =>
       'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.';
 

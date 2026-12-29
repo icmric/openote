@@ -5431,6 +5431,21 @@ class LDe extends L {
       'Ein Teil dieses Notizbuchs ist über den Link nicht freigegeben. Bitte die Besitzerin oder den Besitzer, alles freizugeben.';
 
   @override
+  String get linkStageOpening => 'Der Link wird geöffnet…';
+
+  @override
+  String get linkStageWaiting => 'Warten, bis Microsoft das Notizbuch zeigt…';
+
+  @override
+  String get linkStageListing =>
+      'Die Dateien des Notizbuchs werden aufgelistet…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Datei $done von $total wird geholt…';
+  }
+
+  @override
   String get graphNoBrowserLinux =>
       'Für Links braucht Openote WebKitGTK. Installiere „libwebkit2gtk-4.1-0“ (Debian, Ubuntu) oder „webkit2gtk4.1“ (Fedora) und versuche es dann erneut.';
 
