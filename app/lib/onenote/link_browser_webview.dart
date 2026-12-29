@@ -21,11 +21,37 @@ PublicLinkSession newPublicLinkSession() => WebviewPublicLink();
 /// The part that runs inside the page. It lists with the guest session
 /// (same-origin `_api/v2.0`), keeps the download addresses in the page, and
 /// sends every answer back as one JSON message named `onote`.
+///
+/// On Windows the answers are not pushed: WebView2 never delivers a message
+/// from the notebook page (Doc.aspx) to the window's host, though every other
+/// page, including onedrive.live.com's own, does. There the page keeps the
+/// answers in a queue and Openote collects them with `drain()`, a few chunks
+/// at a time, so a big file is never queued whole.
 const String _pageScript = r'''
 (function () {
   if (window.__onote) return;
-  const send = (o) => window.desktopWebview.postMessage('onote', JSON.stringify(o));
-  const O = window.__onote = { files: [] };
+  const O = window.__onote = { files: [], q: [], cur: null, pull: !!window.__onotePull };
+  const send = (o) => {
+    if (O.pull) O.q.push(o);
+    else window.desktopWebview.postMessage('onote', JSON.stringify(o));
+  };
+  const step = 524288;
+  const chunk = (c) => {
+    const part = c.buf.subarray(c.at, c.at + step);
+    let s = '';
+    for (let j = 0; j < part.length; j += 8192) s += String.fromCharCode.apply(null, part.subarray(j, j + 8192));
+    c.at += step;
+    return { k: 'chunk', tag: c.tag, i: c.n++, d: btoa(s) };
+  };
+  O.drain = () => {
+    const out = O.q.splice(0);
+    const c = O.cur;
+    if (c) {
+      for (let k = 0; k < 4 && c.at < c.buf.length; k++) out.push(chunk(c));
+      if (c.at >= c.buf.length) { out.push({ k: 'done', tag: c.tag, parts: c.n, bytes: c.buf.length }); O.cur = null; }
+    }
+    return JSON.stringify(out);
+  };
   const base = location.origin + location.pathname.replace(/\/_layouts.*$/, '');
   const api = async (u) => {
     const r = await fetch(u, { credentials: 'include', headers: { Accept: 'application/json' } });
@@ -65,15 +91,10 @@ const String _pageScript = r'''
       const r = await fetch(f.url, { credentials: 'include' });
       if (!r.ok) throw new Error('status');
       const buf = new Uint8Array(await r.arrayBuffer());
-      const step = 524288;
-      let n = 0;
-      for (let at = 0; at < buf.length; at += step) {
-        const part = buf.subarray(at, at + step);
-        let s = '';
-        for (let j = 0; j < part.length; j += 8192) s += String.fromCharCode.apply(null, part.subarray(j, j + 8192));
-        send({ k: 'chunk', tag: tag, i: n++, d: btoa(s) });
-      }
-      send({ k: 'done', tag: tag, parts: n, bytes: buf.length });
+      const c = { tag: tag, buf: buf, at: 0, n: 0 };
+      if (O.pull) { O.cur = c; return; }
+      while (c.at < buf.length) send(chunk(c));
+      send({ k: 'done', tag: tag, parts: c.n, bytes: buf.length });
     } catch (e) { send({ k: 'error', tag: tag, why: String(e && e.message || e) }); }
   };
 })();
@@ -95,6 +116,8 @@ class WebviewPublicLink implements PublicLinkSession {
   bool _signInSeen = false;
   final _messages = StreamController<Map<String, dynamic>>.broadcast();
   bool _closed = false;
+  Timer? _pull;
+  bool _pulling = false;
   final _clock = Stopwatch()..start();
 
   /// What the window did, for the Details line when something stops: the
@@ -194,8 +217,9 @@ class WebviewPublicLink implements PublicLinkSession {
     final first = _messages.stream
         .firstWhere((m) => m['k'] == 'list' || m['k'] == 'error')
         .timeout(listTimeout);
+    if (Platform.isWindows) _startPull(view);
     await view.evaluateJavaScript(
-        '$_pageScript\nwindow.__onote.list(${jsonEncode(sourcedoc)}); null;');
+        '$_script\nwindow.__onote.list(${jsonEncode(sourcedoc)}); null;');
     final Map<String, dynamic> answer;
     try {
       answer = await first;
@@ -223,6 +247,41 @@ class WebviewPublicLink implements PublicLinkSession {
     }
     return _readListing(answer);
   }
+
+  /// Windows only: collects what the page has queued (see [_pageScript]).
+  /// Only a Microsoft page on the https address the window is on is read.
+  void _startPull(Webview view) {
+    _pull = Timer.periodic(const Duration(milliseconds: 150), (_) async {
+      if (_pulling || _closed) return;
+      _pulling = true;
+      try {
+        final u = Uri.tryParse(view.navigationState.value.url ?? '');
+        if (u == null ||
+            u.scheme != 'https' ||
+            !isAllowedPublicLinkHost(u.host)) {
+          return;
+        }
+        final r = await view.evaluateJavaScript(
+            // stays-english: script for the page, not text for the reader
+            "(window.__onote && window.__onote.drain) ? window.__onote.drain() : '[]'");
+        if (_closed || r is! String || r.length > 4 * 1024 * 1024) return;
+        final list = jsonDecode(r);
+        if (list is! List) return;
+        for (final j in list) {
+          if (j is Map<String, dynamic>) _messages.add(j);
+        }
+      } on Object {
+        // the page is between documents
+      } finally {
+        _pulling = false;
+      }
+    });
+  }
+
+  /// The script, with the Windows setting in front of it.
+  String get _script =>
+      // stays-english: script for the page, not text for the reader
+      '${Platform.isWindows ? 'window.__onotePull = true;\n' : ''}$_pageScript';
 
   /// The address can change before the page has loaded. Wait until the
   /// notebook page is really the document, with the message channel in it.
@@ -416,6 +475,7 @@ class WebviewPublicLink implements PublicLinkSession {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    _pull?.cancel();
     final view = _view;
     _view = null;
     try {
