@@ -13,6 +13,8 @@
 /// not is a review flag.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -54,12 +56,16 @@ class SidePanel extends StatelessWidget {
     this.banner,
     this.footer,
     this.compact = false,
+    this.actionsWidth,
     this.width = OnoteSize.panelWidth,
   });
 
   /// A slim header (the viewer's, which carries its tools): less above and
   /// below the row.
   final bool compact;
+
+  /// How much room [actions] take, when they are not one button each.
+  final double? actionsWidth;
 
   /// How wide the panel is. The standard width unless a panel lets the person
   /// resize it.
@@ -102,27 +108,51 @@ class SidePanel extends StatelessWidget {
     // Tab stop — otherwise Tab through the panel would pause on an invisible
     // wrapper before reaching the first real control.
     final entry = PanelEntryFocus.maybeOf(context);
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PanelHeader(
-            title: title,
-            icon: icon,
-            actions: actions,
-            onClose: onClose,
-            compact: compact,
-            touch: place?.sheet ?? false),
-        if (banner != null) banner!,
-        Expanded(
-            child: entry == null
-                ? child
-                : Focus(focusNode: entry, skipTraversal: true, child: child)),
-        if (footer != null) ...[
-          Divider(height: 1, color: s.border),
-          footer!,
+    final body = LayoutBuilder(builder: (context, c) {
+      // Made very short, a panel is its header: the banner and footer wait
+      // until there is room for them and the body.
+      final roomy = c.maxHeight >= 180 && c.maxWidth >= 150;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PanelHeader(
+              title: title,
+              icon: icon,
+              actions: actions,
+              onClose: onClose,
+              compact: compact,
+              actionsWidth: actionsWidth,
+              touch: place?.sheet ?? false),
+          if (banner != null && roomy) banner!,
+          Expanded(
+              child: LayoutBuilder(
+                  builder: (context, room) => room.maxWidth < 120
+                      // A panel still sliding in is a sliver: nothing to show.
+                      ? const SizedBox.shrink()
+                      : ClipRect(
+                          // Laid out at least 200 tall, so a panel made very
+                          // short shows the top of its body rather than
+                          // overflowing.
+                          child: OverflowBox(
+                        alignment: Alignment.topLeft,
+                        minHeight: room.maxHeight,
+                        maxHeight: math.max(room.maxHeight, 200),
+                        minWidth: room.maxWidth,
+                        maxWidth: math.max(room.maxWidth, 140),
+                        child: entry == null
+                            ? child
+                            : Focus(
+                                focusNode: entry,
+                                skipTraversal: true,
+                                child: child),
+                      )))),
+          if (footer != null && roomy) ...[
+            Divider(height: 1, color: s.border),
+            footer!,
+          ],
         ],
-      ],
-    );
+      );
+    });
     if (place == null) {
       return Container(
         width: width,
@@ -322,9 +352,11 @@ class PanelHeader extends StatelessWidget {
     this.actions = const [],
     this.touch = false,
     this.compact = false,
+    this.actionsWidth,
   });
 
   final bool compact;
+  final double? actionsWidth;
   final String title;
   final IconData icon;
   final List<Widget> actions;
@@ -338,37 +370,59 @@ class PanelHeader extends StatelessWidget {
     final s = context.surfaces;
     final place = PanelPlacement.maybeOf(context);
     final leading = Icon(icon, size: OnoteIcon.sm, color: s.textSecondary);
-    final bar = Padding(
-      padding: EdgeInsets.fromLTRB(
-          OnoteSpace.x5,
-          touch
-              ? 0
-              : compact
-                  ? OnoteSpace.x1
-                  : OnoteSpace.x5,
-          OnoteSpace.x2,
-          compact ? OnoteSpace.x1 : OnoteSpace.x2),
-      child: Row(children: [
-        if (place?.onMoveTo == null || place?.sheet == true)
-          leading
-        else
-          _MoveHandle(place: place!, child: leading),
-        const SizedBox(width: OnoteSpace.x3),
-        Expanded(
-          flex: 3,
-          child: Text(title.toUpperCase(),
-              overflow: TextOverflow.ellipsis,
-              style: OnoteType.overline.copyWith(color: s.textSecondary)),
-        ),
-        ...actions,
-        IconButton(
-          icon: Icon(Icons.close, size: touch ? 18 : OnoteIcon.sm),
-          visualDensity: touch ? VisualDensity.standard : VisualDensity.compact,
-          tooltip: L.of(context).panelClose(title),
-          onPressed: place?.onClose ?? onClose,
-        ),
-      ]),
+    final close = IconButton(
+      icon: Icon(Icons.close, size: touch ? 18 : OnoteIcon.sm),
+      visualDensity: touch ? VisualDensity.standard : VisualDensity.compact,
+      tooltip: L.of(context).panelClose(title),
+      onPressed: place?.onClose ?? onClose,
     );
+    final mark = place?.onMoveTo == null || place?.sheet == true
+        ? leading
+        : _MoveHandle(place: place!, child: leading);
+    final bar = LayoutBuilder(builder: (context, c) {
+      // While a panel is sliding in it is a sliver: nothing to lay out yet.
+      if (c.maxWidth < 100) return const SizedBox(height: 40);
+      // A narrow panel keeps its icon and close button and drops the title
+      // first; its tools then drop to a row of their own, so nothing is lost
+      // and nothing runs off the edge.
+      final room = c.maxWidth - OnoteSpace.x5 - OnoteSpace.x2;
+      final tools = actionsWidth ?? actions.length * 48.0;
+      final showTitle = room > 16 + OnoteSpace.x3 + 56 + tools + 48;
+      final toolsBelow = actions.isNotEmpty &&
+          room < 16 + OnoteSpace.x3 + tools + 48;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+            OnoteSpace.x5,
+            touch
+                ? 0
+                : compact
+                    ? OnoteSpace.x1
+                    : OnoteSpace.x5,
+            OnoteSpace.x2,
+            compact ? OnoteSpace.x1 : OnoteSpace.x2),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            mark,
+            const SizedBox(width: OnoteSpace.x3),
+            Expanded(
+              flex: 3,
+              child: showTitle
+                  ? Text(title.toUpperCase(),
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          OnoteType.overline.copyWith(color: s.textSecondary))
+                  : const SizedBox.shrink(),
+            ),
+            if (!toolsBelow) ...actions,
+            close,
+          ]),
+          if (toolsBelow)
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(children: actions)),
+        ]),
+      );
+    });
     final p = place;
     if (p == null || p.onMoveTo == null || p.sheet) return bar;
     return _DragBar(place: p, child: bar);

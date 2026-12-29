@@ -1462,7 +1462,7 @@ class _AppShellState extends State<AppShell> {
     // a few rows down a side, and enough width to read along the bottom.
     final bottomH = onEdge[DockEdge.bottom]!.isEmpty
         ? 0.0
-        : (h * app.panelSheetShare).clamp(110.0, top).toDouble();
+        : (h * app.panelSheetShare).clamp(56.0, top).toDouble();
     final sideRoom = h - kPanelMinCanvasHeight - bottomH;
     final bottomRoom = room - need;
     final crowded = [DockEdge.left, DockEdge.right]
@@ -1483,7 +1483,7 @@ class _AppShellState extends State<AppShell> {
         // Read live from the app at each report, never from this build.
         onWidthBy: (dx) => app.dragPanelWidth(
             first, (app.panelWidth(first) + dx).clamp(app.panelMinW, maxW)),
-        sheetHeight: (h * app.panelSheetShare).clamp(110.0, top).toDouble(),
+        sheetHeight: (h * app.panelSheetShare).clamp(56.0, top).toDouble(),
         onSheetShareBy: (d) =>
             app.dragPanelSheetShare(app.panelSheetShare + d),
         onResizeEnd: () {
