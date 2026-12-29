@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:openote/onenote/link_browser.dart';
 import 'package:openote/onenote/link_browser_webview.dart';
+import 'package:openote/onenote/share_files.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -119,7 +120,7 @@ void main() {
       say('B identical: ${b.length == fileB.length && _same(b, fileB)}');
       if (!_same(a, fileA) || !_same(b, fileB)) failure = 'bytes differ';
     } on Object catch (e) {
-      say('FAILED: ${e.runtimeType} $e');
+      say('FAILED: ${e.runtimeType} ${e is ShareFilesException ? e.step : e}');
       failure = e;
     } finally {
       await session.close();
@@ -135,6 +136,8 @@ void main() {
     // report asks for that on purpose.
     if (const bool.fromEnvironment('SHOW_STEPS')) fail('REPORT\n$steps');
     expect(failure, isNull, reason: '$steps');
+    // The run prints this on success too.
+    stdout.writeln(steps);
   }, timeout: const Timeout(Duration(minutes: 8)));
 }
 

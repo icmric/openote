@@ -4,7 +4,7 @@ name: link import fake site
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/link-import-mac-probe']
+    branches: ['claude/link-import-mac-probe', 'claude/link-import-check']
 permissions:
   contents: read
 jobs:
@@ -19,8 +19,14 @@ jobs:
           - { name: macOS, os: macos-latest, key: 'no' }
           - { name: macOS with network key, os: macos-latest, key: 'yes' }
           - { name: Windows, os: windows-latest, key: 'no' }
+          - { name: Linux, os: ubuntu-latest, key: 'no' }
     steps:
       - uses: actions/checkout@v4
+      - name: Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libmpv-dev libepoxy-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev xvfb
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.44.8
@@ -42,7 +48,8 @@ jobs:
         shell: pwsh
         working-directory: app
         run: |
-          $d = if ($IsMacOS) { 'macos' } else { 'windows' }
-          flutter test integration_test/link_import_fake_site_test.dart -d $d --dart-define=SHOW_STEPS=1 *> run.txt
+          $d = if ($IsMacOS) { 'macos' } elseif ($IsLinux) { 'linux' } else { 'windows' }
+          if ($IsLinux) { xvfb-run -a flutter test integration_test/link_import_fake_site_test.dart -d $d *> run.txt }
+          else { flutter test integration_test/link_import_fake_site_test.dart -d $d *> run.txt }
           Write-Host '----- test output -----'
           Get-Content run.txt | Where-Object { $_ -notmatch '^\s+[a-z_0-9]+ [0-9]' } | Select-Object -Last 80
