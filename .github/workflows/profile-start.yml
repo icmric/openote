@@ -1,0 +1,43 @@
+# Temporary check: does the Windows app start when built the way tools/dev.ps1 builds it by default (profile)?
+name: profile start
+on:
+  push:
+    branches: ['claude/profile-start-*']
+permissions:
+  contents: read
+jobs:
+  start:
+    name: ${{ matrix.mode }} build starts on Windows
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [profile, release]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - name: Build
+        shell: pwsh
+        working-directory: app
+        run: flutter build windows --${{ matrix.mode }}
+      - name: Start it and watch
+        shell: pwsh
+        working-directory: app
+        run: |
+          $cap = (Get-Culture).TextInfo.ToTitleCase('${{ matrix.mode }}')
+          $exe = "build\windows\x64\runner\$cap\openote.exe"
+          if (-not (Test-Path $exe)) { throw "no $exe" }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) {
+            Write-Host "exited with code $($p.ExitCode)"
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'openote' } | Select-Object -First 3 | ForEach-Object { $_.Message }
+            throw 'openote.exe stopped'
+          }
+          Write-Host "running; main window title: '$($p.MainWindowTitle)', handle $($p.MainWindowHandle)"
+          Stop-Process -Id $p.Id
