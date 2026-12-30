@@ -14964,5 +14964,30 @@
         "type": "String"
       }
     }
+  },
+  "lfGoTo": "Go to it",
+  "@lfGoTo": {
+    "description": "Button on a file line of the Largest files window: go to the file on its page."
+  },
+  "lfOneDrawing": "Drawing",
+  "@lfOneDrawing": {
+    "description": "One drawing, on a file line of the Largest files window."
+  },
+  "lfEarlierThis": "Earlier saves of this page",
+  "@lfEarlierThis": {
+    "description": "Line in a page's fold-out: earlier saves of this page's drawings."
+  },
+  "lfOpenBin": "Open recycle bin",
+  "@lfOpenBin": {
+    "description": "Button on a recycle bin line of the Largest files window."
+  },
+  "lfEarlierPageBody": "This deletes {size} of earlier saves of this page for good. The drawing on the page stays as it is.",
+  "@lfEarlierPageBody": {
+    "description": "Question before deleting one page's earlier saves.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }

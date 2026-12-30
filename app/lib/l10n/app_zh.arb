@@ -3008,5 +3008,10 @@
   "lfEarlierNone": "还没有足够旧的早期保存可以删除。",
   "lfDeleteNothing": "没有删除任何内容。",
   "lfDeleted": "已删除。此设备释放了 {size}。",
-  "lfDeletedStuck": "已删除。释放了 {size}，但另一个程序正在使用部分文件，所以暂时保留。"
+  "lfDeletedStuck": "已删除。释放了 {size}，但另一个程序正在使用部分文件，所以暂时保留。",
+  "lfGoTo": "前往",
+  "lfOneDrawing": "绘图",
+  "lfEarlierThis": "此页面的早期保存",
+  "lfOpenBin": "打开回收站",
+  "lfEarlierPageBody": "这将永久删除此页面 {size} 的早期保存。页面上的绘图保持不变。"
 }

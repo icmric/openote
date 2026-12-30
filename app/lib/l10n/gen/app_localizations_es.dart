@@ -11487,4 +11487,21 @@ class LEs extends L {
   String lfDeletedStuck(String size) {
     return 'Eliminado. Se liberaron $size, pero otro programa usa algunos archivos, así que se quedan por ahora.';
   }
+
+  @override
+  String get lfGoTo => 'Ir allí';
+
+  @override
+  String get lfOneDrawing => 'Dibujo';
+
+  @override
+  String get lfEarlierThis => 'Guardados anteriores de esta página';
+
+  @override
+  String get lfOpenBin => 'Abrir papelera';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'Esto elimina $size de guardados anteriores de esta página para siempre. El dibujo de la página queda como está.';
+  }
 }

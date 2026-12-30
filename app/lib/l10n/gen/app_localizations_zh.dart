@@ -10836,4 +10836,21 @@ class LZh extends L {
   String lfDeletedStuck(String size) {
     return '已删除。释放了 $size，但另一个程序正在使用部分文件，所以暂时保留。';
   }
+
+  @override
+  String get lfGoTo => '前往';
+
+  @override
+  String get lfOneDrawing => '绘图';
+
+  @override
+  String get lfEarlierThis => '此页面的早期保存';
+
+  @override
+  String get lfOpenBin => '打开回收站';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return '这将永久删除此页面 $size 的早期保存。页面上的绘图保持不变。';
+  }
 }

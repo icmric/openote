@@ -11515,4 +11515,21 @@ class LDe extends L {
   String lfDeletedStuck(String size) {
     return 'Gelöscht. $size frei, aber ein anderes Programm verwendet einige Dateien, sie bleiben vorerst.';
   }
+
+  @override
+  String get lfGoTo => 'Hingehen';
+
+  @override
+  String get lfOneDrawing => 'Zeichnung';
+
+  @override
+  String get lfEarlierThis => 'Frühere Speicherungen dieser Seite';
+
+  @override
+  String get lfOpenBin => 'Papierkorb öffnen';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'Damit werden $size früherer Speicherungen dieser Seite endgültig gelöscht. Die Zeichnung auf der Seite bleibt, wie sie ist.';
+  }
 }

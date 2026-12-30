@@ -11495,4 +11495,21 @@ class LIt extends L {
   String lfDeletedStuck(String size) {
     return 'Eliminato. $size liberati, ma un altro programma usa alcuni file, quindi restano per ora.';
   }
+
+  @override
+  String get lfGoTo => 'Vai';
+
+  @override
+  String get lfOneDrawing => 'Disegno';
+
+  @override
+  String get lfEarlierThis => 'Salvataggi precedenti di questa pagina';
+
+  @override
+  String get lfOpenBin => 'Apri cestino';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'Questo elimina per sempre $size di salvataggi precedenti di questa pagina. Il disegno sulla pagina resta com’è.';
+  }
 }

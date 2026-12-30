@@ -70,6 +70,15 @@ class LargestRow {
   /// Pages in the row (more than one only in the recycle bin).
   int pages = 0;
 
+  /// For a page row: the box that shows each file, by hash.
+  final Map<String, String> boxOf = {};
+
+  /// For a page row: earlier saves of its drawings (also in [files]).
+  final List<BlobEntry> earlierHere = [];
+
+  /// For the recycle bin row: each page in it and what it holds.
+  final List<BinPage> binPages = [];
+
   int get bytes => bytesByKind.values.fold(0, (a, b) => a + b);
   int get count => countByKind.values.fold(0, (a, b) => a + b);
 
@@ -80,12 +89,27 @@ class LargestRow {
   }
 }
 
+/// A page in the recycle bin, for the bin row's fold-out.
+class BinPage {
+  BinPage(this.pageId, this.title);
+  final String pageId;
+  final String title;
+  int bytes = 0;
+}
+
 /// [refs] maps a blob hash to the pages that show it. [nodes] is the notebook's
 /// tree. Rows come back biggest first, with empty ones left out.
 List<LargestRow> buildLargestFiles({
   required List<BlobEntry> entries,
   required Map<String, Set<String>> refs,
   required Map<String, SpaceNode> nodes,
+
+  /// The box that shows a file, by `pageId` then hash (see
+  /// `AppStoredFiles.boxesOfFiles`). Empty when unknown.
+  Map<String, Map<String, String>> boxes = const {},
+
+  /// The page a drawing no page shows was last saved on, by hash.
+  Map<String, String> earlierPage = const {},
 }) {
   bool binned(String id) {
     var at = nodes[id];
@@ -112,6 +136,7 @@ List<LargestRow> buildLargestFiles({
   final earlier = LargestRow(group: LargestGroup.earlierDrawings);
   final unused = LargestRow(group: LargestGroup.unused);
   final binPages = <String>{};
+  final binSize = <String, int>{};
 
   for (final e in entries) {
     final owners = (refs[e.hash] ?? const <String>{})
@@ -119,6 +144,26 @@ List<LargestRow> buildLargestFiles({
         .toList()
       ..sort();
     if (owners.isEmpty) {
+      final home = e.kind == SpaceKind.drawing ? earlierPage[e.hash] : null;
+      if (home != null && nodes.containsKey(home)) {
+        if (binned(home)) {
+          bin._add(e);
+          binPages.add(home);
+          binSize[home] = (binSize[home] ?? 0) + e.bytes;
+        } else {
+          final row = pageRows.putIfAbsent(
+              home,
+              () => LargestRow(
+                  group: LargestGroup.page,
+                  pageId: home,
+                  title: nodes[home]!.title,
+                  section: sectionOf(home))
+                ..pages = 1);
+          row._add(e);
+          row.earlierHere.add(e);
+        }
+        continue;
+      }
       (e.kind == SpaceKind.drawing ? earlier : unused)._add(e);
       continue;
     }
@@ -128,21 +173,31 @@ List<LargestRow> buildLargestFiles({
     if (live.isEmpty) {
       bin._add(e);
       binPages.addAll(owners);
+      for (final o in owners) {
+        binSize[o] = (binSize[o] ?? 0) + e.bytes;
+      }
       continue;
     }
     final id = live.first;
     final n = nodes[id]!;
-    pageRows.putIfAbsent(
+    final row = pageRows.putIfAbsent(
         id,
         () => LargestRow(
             group: LargestGroup.page,
             pageId: id,
             title: n.title,
             section: sectionOf(id))
-          ..pages = 1)
-      ._add(e);
+          ..pages = 1);
+    row._add(e);
+    final box = boxes[id]?[e.hash];
+    if (box != null) row.boxOf[e.hash] = box;
   }
   bin.pages = binPages.length;
+  for (final id in binPages) {
+    bin.binPages.add(BinPage(id, nodes[id]?.title ?? '')
+      ..bytes = binSize[id] ?? 0);
+  }
+  bin.binPages.sort((a, b) => b.bytes.compareTo(a.bytes));
 
   final out = <LargestRow>[
     ...pageRows.values,

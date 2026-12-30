@@ -232,7 +232,7 @@ extension AppGit on AppState {
         debugPrint('[openote/git] cleared leftover history for $nb '
             '($freed bytes)');
         _invalidateSyncStatus();
-        notifyListeners();
+        _changed();
       }
       return freed;
     } catch (_) {

@@ -11467,4 +11467,21 @@ class LPt extends L {
   String lfDeletedStuck(String size) {
     return 'Excluído. $size liberados, mas outro programa está usando alguns arquivos, então eles ficam por enquanto.';
   }
+
+  @override
+  String get lfGoTo => 'Ir até lá';
+
+  @override
+  String get lfOneDrawing => 'Desenho';
+
+  @override
+  String get lfEarlierThis => 'Salvamentos anteriores desta página';
+
+  @override
+  String get lfOpenBin => 'Abrir lixeira';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'Isto exclui para sempre $size de salvamentos anteriores desta página. O desenho na página continua como está.';
+  }
 }

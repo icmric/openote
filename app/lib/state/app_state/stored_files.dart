@@ -117,6 +117,25 @@ extension AppStoredFiles on AppState {
     };
   }
 
+  /// The box that shows each file, by page id and then hash, so the list can
+  /// take the person to the exact spot. A page that cannot be read is left out
+  /// (the list then goes to the page).
+  Map<String, Map<String, String>> boxesOfFiles(String nb) {
+    final out = <String, Map<String, String>>{};
+    final pages = <String>{for (final v in _repo.blobOwners(nb).values) ...v};
+    for (final id in pages) {
+      try {
+        final data = _repo.readPage(nb, id);
+        for (final b in data.blocks) {
+          for (final h in _namedBy(b)) {
+            (out[id] ??= {}).putIfAbsent(h, () => b.id);
+          }
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
   /// Which pages show each of [hashes] as a box, and which only in writing.
   ///
   /// Reads every page that `blob_refs` says shows one of them, and then checks
@@ -303,7 +322,7 @@ extension AppStoredFiles on AppState {
       final freed = rec.forgetBlobs(doomed);
       final left = [for (final h in doomed) if (rec.store.hasBlob(h)) h];
       _invalidateSyncStatus();
-      if (!_disposed) notifyListeners();
+      if (!_disposed) _changed();
       return FileDeleteResult(
           deleted: doomed.length,
           freed: freed,

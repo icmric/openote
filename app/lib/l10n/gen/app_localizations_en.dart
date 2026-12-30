@@ -11379,4 +11379,21 @@ class LEn extends L {
   String lfDeletedStuck(String size) {
     return 'Deleted. $size freed, but another program is using some files, so they stay for now.';
   }
+
+  @override
+  String get lfGoTo => 'Go to it';
+
+  @override
+  String get lfOneDrawing => 'Drawing';
+
+  @override
+  String get lfEarlierThis => 'Earlier saves of this page';
+
+  @override
+  String get lfOpenBin => 'Open recycle bin';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'This deletes $size of earlier saves of this page for good. The drawing on the page stays as it is.';
+  }
 }

@@ -3008,5 +3008,10 @@
   "lfEarlierNone": "Aucun enregistrement précédent n’est encore assez ancien pour être supprimé.",
   "lfDeleteNothing": "Rien n’a été supprimé.",
   "lfDeleted": "Supprimé. {size} libérés sur cet appareil.",
-  "lfDeletedStuck": "Supprimé. {size} libérés, mais un autre programme utilise certains fichiers, ils restent pour le moment."
+  "lfDeletedStuck": "Supprimé. {size} libérés, mais un autre programme utilise certains fichiers, ils restent pour le moment.",
+  "lfGoTo": "Y aller",
+  "lfOneDrawing": "Dessin",
+  "lfEarlierThis": "Enregistrements précédents de cette page",
+  "lfOpenBin": "Ouvrir la corbeille",
+  "lfEarlierPageBody": "Cela supprime définitivement {size} d’enregistrements précédents de cette page. Le dessin sur la page reste tel quel."
 }

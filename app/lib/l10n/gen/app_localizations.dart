@@ -18053,6 +18053,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Deleted. {size} freed, but another program is using some files, so they stay for now.'**
   String lfDeletedStuck(String size);
+
+  /// Button on a file line of the Largest files window: go to the file on its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to it'**
+  String get lfGoTo;
+
+  /// One drawing, on a file line of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get lfOneDrawing;
+
+  /// Line in a page's fold-out: earlier saves of this page's drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier saves of this page'**
+  String get lfEarlierThis;
+
+  /// Button on a recycle bin line of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recycle bin'**
+  String get lfOpenBin;
+
+  /// Question before deleting one page's earlier saves.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes {size} of earlier saves of this page for good. The drawing on the page stays as it is.'**
+  String lfEarlierPageBody(String size);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

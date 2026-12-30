@@ -9,6 +9,7 @@
 /// No Flutter imports, so the scan can run off the main isolate.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -141,4 +142,54 @@ class SpaceTotals {
     return SpaceTotals(
         drawingBytes: d, pictureBytes: pic, pdfBytes: pdf, otherBytes: o);
   }
+}
+
+
+/// Which page each of [hashes] was saved on, read from the notebook's op logs
+/// (`ops/*.oplog`, one JSON object a line).
+///
+/// A hash is attributed only when every line that names it says the same page;
+/// a line this cannot read (another format, encrypted) attributes nothing, and
+/// the file stays unattributed. Read-only, no Flutter imports, so it can run
+/// off the main isolate.
+Map<String, String> pagesOfSavedHashes(String opsDir, Set<String> hashes) {
+  final seen = <String, String?>{};
+  if (hashes.isEmpty) return const {};
+  final dir = Directory(opsDir);
+  if (!dir.existsSync()) return const {};
+  final hex = RegExp(r'[0-9a-f]{64}');
+  for (final f in dir.listSync(followLinks: false)) {
+    if (f is! File || !f.path.endsWith('.oplog')) continue;
+    List<String> lines;
+    try {
+      lines = f.readAsLinesSync();
+    } catch (_) {
+      continue;
+    }
+    for (final line in lines) {
+      final named = [
+        for (final m in hex.allMatches(line))
+          if (hashes.contains(m.group(0))) m.group(0)!
+      ];
+      if (named.isEmpty) continue;
+      String? page;
+      try {
+        final j = jsonDecode(line);
+        final d = j is Map ? j['d'] : null;
+        final id = d is Map ? d['pageId'] : null;
+        if (id is String && id.isNotEmpty) page = id;
+      } catch (_) {}
+      for (final h in named) {
+        if (!seen.containsKey(h)) {
+          seen[h] = page;
+        } else if (seen[h] != page) {
+          seen[h] = null; // two answers: say nothing
+        }
+      }
+    }
+  }
+  return {
+    for (final e in seen.entries)
+      if (e.value != null) e.key: e.value!
+  };
 }

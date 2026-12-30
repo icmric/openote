@@ -3008,5 +3008,10 @@
   "lfEarlierNone": "Noch keine frühere Speicherung ist alt genug zum Löschen.",
   "lfDeleteNothing": "Es wurde nichts gelöscht.",
   "lfDeleted": "Gelöscht. {size} auf diesem Gerät frei.",
-  "lfDeletedStuck": "Gelöscht. {size} frei, aber ein anderes Programm verwendet einige Dateien, sie bleiben vorerst."
+  "lfDeletedStuck": "Gelöscht. {size} frei, aber ein anderes Programm verwendet einige Dateien, sie bleiben vorerst.",
+  "lfGoTo": "Hingehen",
+  "lfOneDrawing": "Zeichnung",
+  "lfEarlierThis": "Frühere Speicherungen dieser Seite",
+  "lfOpenBin": "Papierkorb öffnen",
+  "lfEarlierPageBody": "Damit werden {size} früherer Speicherungen dieser Seite endgültig gelöscht. Die Zeichnung auf der Seite bleibt, wie sie ist."
 }

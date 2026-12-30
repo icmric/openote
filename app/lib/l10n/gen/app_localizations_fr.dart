@@ -11529,4 +11529,21 @@ class LFr extends L {
   String lfDeletedStuck(String size) {
     return 'Supprimé. $size libérés, mais un autre programme utilise certains fichiers, ils restent pour le moment.';
   }
+
+  @override
+  String get lfGoTo => 'Y aller';
+
+  @override
+  String get lfOneDrawing => 'Dessin';
+
+  @override
+  String get lfEarlierThis => 'Enregistrements précédents de cette page';
+
+  @override
+  String get lfOpenBin => 'Ouvrir la corbeille';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'Cela supprime définitivement $size d’enregistrements précédents de cette page. Le dessin sur la page reste tel quel.';
+  }
 }

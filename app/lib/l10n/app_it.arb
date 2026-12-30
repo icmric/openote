@@ -3008,5 +3008,10 @@
   "lfEarlierNone": "Nessun salvataggio precedente è ancora abbastanza vecchio da eliminare.",
   "lfDeleteNothing": "Non è stato eliminato nulla.",
   "lfDeleted": "Eliminato. {size} liberati su questo dispositivo.",
-  "lfDeletedStuck": "Eliminato. {size} liberati, ma un altro programma usa alcuni file, quindi restano per ora."
+  "lfDeletedStuck": "Eliminato. {size} liberati, ma un altro programma usa alcuni file, quindi restano per ora.",
+  "lfGoTo": "Vai",
+  "lfOneDrawing": "Disegno",
+  "lfEarlierThis": "Salvataggi precedenti di questa pagina",
+  "lfOpenBin": "Apri cestino",
+  "lfEarlierPageBody": "Questo elimina per sempre {size} di salvataggi precedenti di questa pagina. Il disegno sulla pagina resta com’è."
 }

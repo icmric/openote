@@ -228,7 +228,10 @@ this). Rules:
 for sync ink at 45% · Git history orchid · pictures and files fern · drawings
 sky · videos brass. *Largest files* (`ui/largest_files_dialog.dart`) uses the
 same colours for its row bars: drawings sky, everything else fern; a bar is as
-long as its row is big beside the biggest, on a grey track.
+long as its row is big beside the biggest, on a grey track. Every row folds out
+into lines that each have something to do: *Go to it* (Quiet) and *Delete* (red
+Standard) on a file, *Delete* on a page's earlier saves, *Open recycle bin* on a
+binned page. A drawing a page shows has no Delete: it is the page's own ink.
 
 ### 3.9 Where each colour is used *(operative, added 26 November)*
 

@@ -707,10 +707,21 @@ extension AppSyncedFolder on AppState {
     final blobsDir = p.join(ref.logDirPath, 'blobs');
     final entries =
         await offThreadUnlessTesting(() => scanBlobsFolder(blobsDir));
+    final refs = _repo.blobOwners(nb);
+    // Drawings no page shows: which page each was saved on, from the logs.
+    final loose = {
+      for (final e in entries)
+        if (e.kind == SpaceKind.drawing && !refs.containsKey(e.hash)) e.hash
+    };
+    final opsDir = p.join(ref.logDirPath, 'ops');
+    final earlierPage = await offThreadUnlessTesting(
+        () => pagesOfSavedHashes(opsDir, loose));
     return buildLargestFiles(
         entries: entries,
-        refs: _repo.blobOwners(nb),
-        nodes: _repo.spaceNodes(nb));
+        refs: refs,
+        nodes: _repo.spaceNodes(nb),
+        boxes: boxesOfFiles(nb),
+        earlierPage: earlierPage);
   }
 
   /// How many of [nb]'s pages still hold handwriting as inline JSON.

@@ -3008,5 +3008,10 @@
   "lfEarlierNone": "Todavía no hay guardados anteriores lo bastante antiguos para eliminar.",
   "lfDeleteNothing": "No se eliminó nada.",
   "lfDeleted": "Eliminado. Se liberaron {size} en este dispositivo.",
-  "lfDeletedStuck": "Eliminado. Se liberaron {size}, pero otro programa usa algunos archivos, así que se quedan por ahora."
+  "lfDeletedStuck": "Eliminado. Se liberaron {size}, pero otro programa usa algunos archivos, así que se quedan por ahora.",
+  "lfGoTo": "Ir allí",
+  "lfOneDrawing": "Dibujo",
+  "lfEarlierThis": "Guardados anteriores de esta página",
+  "lfOpenBin": "Abrir papelera",
+  "lfEarlierPageBody": "Esto elimina {size} de guardados anteriores de esta página para siempre. El dibujo de la página queda como está."
 }

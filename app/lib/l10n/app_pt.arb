@@ -3008,5 +3008,10 @@
   "lfEarlierNone": "Nenhum salvamento anterior é antigo o bastante para excluir ainda.",
   "lfDeleteNothing": "Nada foi excluído.",
   "lfDeleted": "Excluído. {size} liberados neste dispositivo.",
-  "lfDeletedStuck": "Excluído. {size} liberados, mas outro programa está usando alguns arquivos, então eles ficam por enquanto."
+  "lfDeletedStuck": "Excluído. {size} liberados, mas outro programa está usando alguns arquivos, então eles ficam por enquanto.",
+  "lfGoTo": "Ir até lá",
+  "lfOneDrawing": "Desenho",
+  "lfEarlierThis": "Salvamentos anteriores desta página",
+  "lfOpenBin": "Abrir lixeira",
+  "lfEarlierPageBody": "Isto exclui para sempre {size} de salvamentos anteriores desta página. O desenho na página continua como está."
 }

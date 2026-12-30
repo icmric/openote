@@ -55,6 +55,26 @@ void main() {
     });
   });
 
+  group('pagesOfSavedHashes', () {
+    test('names the page a save was made on, and says nothing when two disagree',
+        () {
+      final dir = Directory.systemTemp.createTempSync('onote_ops_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File(p.join(dir.path, 'a.oplog')).writeAsStringSync([
+        '{"op":"block.set","d":{"pageId":"p1","block":{"blob":"sha256:${_hash(1)}"}}}',
+        '{"op":"block.set","d":{"pageId":"p1","block":{"blob":"sha256:${_hash(2)}"}}}',
+        '{"op":"block.set","d":{"pageId":"p2","block":{"blob":"sha256:${_hash(2)}"}}}',
+        'not json ${_hash(3)}',
+      ].join('\n'));
+      final got = pagesOfSavedHashes(
+          dir.path, {_hash(1), _hash(2), _hash(3), _hash(4)});
+      expect(got, {_hash(1): 'p1'});
+    });
+    test('a missing folder says nothing', () {
+      expect(pagesOfSavedHashes('/no/such/folder', {_hash(1)}), isEmpty);
+    });
+  });
+
   group('buildLargestFiles', () {
     final nodes = {
       's1': const SpaceNode(id: 's1', kind: 'section', title: 'Maths'),
@@ -106,6 +126,38 @@ void main() {
       expect(rows[3].bytes, 10);
       expect(rows.fold<int>(0, (a, r) => a + r.bytes),
           entries.fold<int>(0, (a, e) => a + e.bytes));
+    });
+
+    test('earlier saves go to the page they were made on, and the bin lists its pages',
+        () {
+      final entries = [
+        BlobEntry(_hash(1), 50, SpaceKind.drawing), // shown
+        BlobEntry(_hash(2), 30, SpaceKind.drawing), // earlier save of p1
+        BlobEntry(_hash(3), 20, SpaceKind.drawing), // earlier save, page unknown
+        BlobEntry(_hash(4), 40, SpaceKind.drawing), // earlier save of a binned page
+      ];
+      final rows = buildLargestFiles(
+        entries: entries,
+        refs: {
+          _hash(1): {nodes.keys.first},
+        },
+        nodes: nodes,
+        boxes: {
+          nodes.keys.first: {_hash(1): 'box1'},
+        },
+        earlierPage: {
+          _hash(2): nodes.keys.first,
+          _hash(4): nodes.entries.firstWhere((e) => e.value.deleted).key,
+        },
+      );
+      final page = rows.firstWhere((r) => r.group == LargestGroup.page);
+      expect(page.bytes, 80);
+      expect(page.earlierHere.map((e) => e.hash), [_hash(2)]);
+      expect(page.boxOf[_hash(1)], 'box1');
+      final bin = rows.firstWhere((r) => r.group == LargestGroup.recycleBin);
+      expect(bin.binPages.single.bytes, 40);
+      expect(rows.firstWhere((r) => r.group == LargestGroup.earlierDrawings).bytes,
+          20);
     });
 
     test('empty groups are left out', () {

@@ -4,6 +4,9 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+- **Git history clears itself.** Once Git sync is off, a `.git` folder that Openote made itself is removed when nothing in it would be lost: every commit is Openote's, nothing is waiting to be pushed, and every log file in it is still in the notebook. Anything else is kept and still shows in the breakdown.
+- **Largest files folds out everywhere.** Every file has *Go to it*, which lands on the exact box. Pages with drawings list their earlier saves with a Delete for that page. Recycle bin rows list their pages.
+
 ### Added
 
 - **Largest files.** *Files and space* in Manage now splits what you added from
