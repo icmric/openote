@@ -17,6 +17,7 @@ import '../export/onenote_import.dart' show parseOneStructured;
 import '../state/app_state.dart';
 import 'graph_problem.dart';
 import 'link_browser.dart';
+import 'onetoc.dart';
 import 'share_files.dart';
 import 'share_link.dart';
 
@@ -88,6 +89,55 @@ Future<ImportJob?> importSharedPersonalNotebook(
   }
 }
 
+/// Put [sections] in the order OneNote shows them, and give each the colour
+/// OneNote gave it, from the tables of contents downloaded beside the files.
+///
+/// Sections and groups of one folder are ordered by their number in that
+/// folder's table of contents. A group sits where the group's number puts it
+/// among the sections of the notebook folder. What the tables do not name
+/// keeps the listing's order, after what they do. With no table of contents
+/// at all nothing changes.
+void _orderByToc(List<Map<String, dynamic>> sections, Directory dir) {
+  final tocs = <String, Map<String, TocEntry>>{};
+  Map<String, TocEntry> tocOf(String folder) => tocs.putIfAbsent(folder, () {
+        try {
+          final f = File(p.joinAll(
+              [dir.path, if (folder.isNotEmpty) ...folder.split('/'), kTocName]));
+          if (!f.existsSync() || f.lengthSync() > 1024 * 1024) return const {};
+          return readToc(f.readAsBytesSync());
+        } on Object {
+          return const {};
+        }
+      });
+  const none = 1 << 30;
+  final keyed = <(int, int, int, Map<String, dynamic>)>[];
+  for (var i = 0; i < sections.length; i++) {
+    final s = sections[i];
+    final path = s.remove('_file') as String;
+    final parts = path.split('/');
+    final entry = tocOf(parts.sublist(0, parts.length - 1).join('/'))[parts.last];
+    if (entry?.colorRgb != null) {
+      s['color'] =
+          '#${entry!.colorRgb!.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    }
+    // Where it sits at the top: its own number in the notebook folder, or its
+    // outermost group's.
+    final top = parts.length == 1
+        ? entry?.order
+        : tocOf('')[parts.first]?.order;
+    keyed.add((top ?? none, parts.length == 1 ? 0 : entry?.order ?? none, i, s));
+  }
+  keyed.sort((a, b) {
+    final c = a.$1.compareTo(b.$1);
+    if (c != 0) return c;
+    final d = a.$2.compareTo(b.$2);
+    return d != 0 ? d : a.$3.compareTo(b.$3);
+  });
+  sections
+    ..clear()
+    ..addAll([for (final k in keyed) k.$4]);
+}
+
 /// Read every downloaded `.one` under [dir] into the package JSON the writer
 /// takes. Throws [ShareFilesException] when nothing at all could be read.
 @visibleForTesting
@@ -124,8 +174,11 @@ Future<String> readSharedPackage(SharedNotebookFiles nb, Directory dir,
       'name': stem.isEmpty ? file : stem,
       if (slash > 0) 'group': norm.substring(0, slash),
       'section': one,
+      // Not part of the package: used by [_orderByToc] and removed there.
+      '_file': norm,
     });
   }
+  _orderByToc(sections, dir);
   if (sections.isEmpty) {
     throw ShareFilesException(GraphProblem.readFailed);
   }

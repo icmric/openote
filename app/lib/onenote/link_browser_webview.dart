@@ -411,15 +411,28 @@ class WebviewPublicLink implements PublicLinkSession {
 
   PublicNotebook _readListing(Map<String, dynamic> a) {
     final files = <ShareFile>[];
+    final tocs = <ShareFile>[];
     var total = 0;
     for (final f in (a['files'] as List? ?? const [])) {
       if (f is! Map) continue;
       final path = f['path'];
       final size = f['size'];
       if (path is! String || size is! num) continue;
-      if (!path.toLowerCase().endsWith('.one')) continue;
+      final lower = path.toLowerCase();
+      final isToc = lower.endsWith('/open notebook.onetoc2') ||
+          lower == 'open notebook.onetoc2';
+      if (!lower.endsWith('.one') && !isToc) continue;
       final parts = path.split('/');
       if (parts.any((s) => safeShareName(s) == null)) continue;
+      // OneNote keeps the pages a person deleted in a folder of its own. They
+      // are not part of the notebook.
+      if (isOneNoteBin(parts.first)) continue;
+      if (isToc) {
+        if (size >= 0 && size <= 1024 * 1024 && tocs.length < 200) {
+          tocs.add(ShareFile(path: path, size: size.toInt(), downloadUrl: ''));
+        }
+        continue;
+      }
       if (size < 0 || size > kShareMaxFileBytes) continue;
       total += size.toInt();
       if (files.length >= kShareMaxFiles || total > kShareMaxTotalBytes) break;
@@ -433,6 +446,7 @@ class WebviewPublicLink implements PublicLinkSession {
     final hidden = a['hidden'];
     return PublicNotebook(
       files: files,
+      tocs: tocs,
       name: safeShareName((a['name'] as String?) ?? '') ?? 'OneNote',
       hiddenItems: hidden is int && hidden > 0 ? hidden : 0,
     );
@@ -457,7 +471,8 @@ class WebviewPublicLink implements PublicLinkSession {
     var done = 0;
     var bytesDone = 0;
     onProgress?.call(0, nb.files.length);
-    for (final f in nb.files) {
+    for (final f in [...nb.tocs, ...nb.files]) {
+      final isToc = nb.tocs.contains(f);
       final index = pageOrder.indexOf(f.path);
       if (index < 0) {
         throw ShareFilesException(GraphProblem.readFailed,
@@ -548,6 +563,7 @@ class WebviewPublicLink implements PublicLinkSession {
       }
       bytesDone += written;
       onBytes?.call(bytesDone);
+      if (isToc) continue;
       onFile?.call(f, dest);
       onProgress?.call(++done, nb.files.length);
     }

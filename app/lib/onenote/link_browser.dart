@@ -23,10 +23,18 @@ import 'share_files.dart';
 /// What was found at a public link.
 class PublicNotebook {
   const PublicNotebook(
-      {required this.files, required this.name, required this.hiddenItems});
+      {required this.files,
+      required this.name,
+      required this.hiddenItems,
+      this.tocs = const []});
 
   /// The `.one` files the link shows, `/`-joined relative paths.
   final List<ShareFile> files;
+
+  /// The tables of contents (`Open Notebook.onetoc2`): small files that say
+  /// which section comes first and what colour it is. Fetched with the rest,
+  /// but they are not sections and are not counted as such.
+  final List<ShareFile> tocs;
   final String name;
 
   /// How many items the notebook holds that the link does not show, because

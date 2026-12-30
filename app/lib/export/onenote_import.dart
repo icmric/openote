@@ -13,6 +13,7 @@ import '../model/models.dart';
 import '../onenote/graph_links.dart' show settleOneNoteLinks;
 import '../model/tags.dart';
 import '../state/app_state.dart';
+import '../theme/section_palette.dart' show sectionPalette, sectionTokenNear;
 import '../store/repository.dart';
 import 'import_sink.dart';
 import '../ui/onote_dialog.dart';
@@ -628,6 +629,17 @@ Future<(int, String?)> importParsedSection(
   return (pages.length, firstPageId);
 }
 
+/// The colour an imported section wears: the one OneNote gave it (the nearest
+/// we have), or else the next of ours in turn, so a notebook that came without
+/// colours does not turn out all one colour. [turn] counts sections so far.
+String _importedSectionColour(Map<String, dynamic> section, int turn) {
+  final given = section['color'];
+  if (given is String && RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(given)) {
+    return sectionTokenNear(int.parse(given.substring(1), radix: 16));
+  }
+  return sectionPalette[turn % sectionPalette.length].token;
+}
+
 /// Clear every last-import counter. One function, because they are reset from
 /// two entry points and the one that forgot was silently wrong. Public because
 /// the background job (import_job.dart) is one of those entry points now.
@@ -675,6 +687,7 @@ Future<int> buildNotebookFromPackage(ImportSink sink, List<dynamic> sections,
   var imported = 0;
   String? firstPageId;
   final groupIds = <String, String>{}; // group path → node id
+  var coloured = 0;
   for (var si = 0; si < sections.length; si++) {
     final s = (sections[si] as Map).cast<String, dynamic>();
     final pages = ((s['section'] as Map?)?['pages'] as List?) ?? const [];
@@ -696,10 +709,12 @@ Future<int> buildNotebookFromPackage(ImportSink sink, List<dynamic> sections,
                   position: next()))
               .id);
     }
+    final colour = _importedSectionColour(s, coloured++);
     final section = sink.node(TreeNode(
       kind: NodeKind.section,
       parentId: groupId,
       title: name,
+      color: colour,
       position: next(),
     ));
     // NOTE: must not be `firstPageId ??= _import…` — `??=` short-circuits its
@@ -748,6 +763,7 @@ Future<({int pages, String? firstPageId})> writePackageInBatches(
   }
 
   var written = 0;
+  var coloured = 0;
   String? firstPageId;
   final groupIds = <String, String>{};
   for (final sRaw in sections) {
@@ -774,6 +790,7 @@ Future<({int pages, String? firstPageId})> writePackageInBatches(
       kind: NodeKind.section,
       parentId: groupId,
       title: name,
+      color: _importedSectionColour(s, coloured++),
       position: next(),
     ));
 

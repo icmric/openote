@@ -1974,6 +1974,16 @@ impl<'a> Reader<'a> {
     fn fcr(&self, o: usize) -> Fcr {
         Fcr { stp: self.u64(o), cb: self.u32(o + 8) }
     }
+    /// A notebook table of contents (`Open Notebook.onetoc2`).
+    fn is_toc(&self) -> bool {
+        // guidFileType {43FF2FA1-EFD9-4C76-9EE2-10EA5722765F}
+        const GUID: [u8; 16] = [
+            0xa1, 0x2f, 0xff, 0x43, 0xd9, 0xef, 0x76, 0x4c, 0x9e, 0xe2, 0x10, 0xea, 0x57, 0x22,
+            0x76, 0x5f,
+        ];
+        self.d.len() >= 16 && self.d[..16] == GUID
+    }
+
     fn is_one_section(&self) -> bool {
         // guidFileType {7B5C52E4-D88C-4DA7-AEB1-5378D02996D3}
         const GUID: [u8; 16] = [
@@ -6101,7 +6111,7 @@ fn jcid_name(j: u32) -> &'static str {
 /// used by the importer; called by `cargo run --example dump_one -- file.one`.
 pub fn dump_structure(bytes: &[u8]) -> String {
     let r = Reader { d: bytes };
-    if bytes.len() < 1024 || !r.is_one_section() {
+    if bytes.len() < 1024 || !(r.is_one_section() || r.is_toc()) {
         return "not a .one section".into();
     }
     let root = r.fcr(172);
