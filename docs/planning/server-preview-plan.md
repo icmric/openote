@@ -49,7 +49,11 @@ The first public server is the last time we can change these freely. After it, r
 4. **Names.** Cloudflare class names and binding names, as above.
 5. **Hard-coded app version** in the server client, and `MIN_APP`. Small.
 6. **Who checks joining across servers.** It stays off in a preview, so it does not block.
-7. **Server owner docs.** A short setup and recovery guide must exist before real owners arrive. Drafts
+7. **Room in the baseline for share-link passcodes.** Another thread is designing links that end and carry a
+   passcode (nothing approved). If Eric says yes it needs one column on the code table, `passcode INTEGER NOT NULL
+   DEFAULT 0`, and maybe `max_joins INTEGER NULL` later. Expiry needs nothing new. If a baseline is written, decide
+   with Eric whether these columns go in it or come as a later step. Design: `web-sharing/expiry-passcode/design-note.md`.
+8. **Server owner docs.** A short setup and recovery guide must exist before real owners arrive. Drafts
    exist. Never publish before the server is live.
 
 ## 4. What must be done and tested to ship by about 12 Jan
