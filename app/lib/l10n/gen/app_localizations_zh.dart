@@ -5126,7 +5126,7 @@ class LZh extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return '正在下载第 $done 个文件，共 $total 个…';
+    return '正在下载第 $done 个分区，共 $total 个…';
   }
 
   @override

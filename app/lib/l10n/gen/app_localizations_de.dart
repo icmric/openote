@@ -5442,7 +5442,7 @@ class LDe extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Datei $done von $total wird heruntergeladen…';
+    return 'Abschnitt $done von $total wird heruntergeladen…';
   }
 
   @override
