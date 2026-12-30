@@ -10930,6 +10930,18 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
             } else {
               var valid0 = true;
             }
+            if (valid0) {
+              if (data.now !== void 0) {
+                const _errs9 = errors;
+                if (typeof data.now !== "boolean") {
+                  validate79.errors = [{ instancePath: instancePath + "/now", schemaPath: "#/properties/now/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                  return false;
+                }
+                var valid0 = _errs9 === errors;
+              } else {
+                var valid0 = true;
+              }
+            }
           }
         }
       }
@@ -10941,7 +10953,7 @@ function validate79(data, { instancePath = "", parentData, parentDataProperty, r
   validate79.errors = vErrors;
   return errors === 0;
 }
-validate79.evaluated = { "props": { "ids": true, "epoch": true, "pos": true }, "dynamicProps": false, "dynamicItems": false };
+validate79.evaluated = { "props": { "ids": true, "epoch": true, "pos": true, "now": true }, "dynamicProps": false, "dynamicItems": false };
 var http_filesLetGo = validate81;
 function validate81(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -30856,7 +30868,7 @@ async function letGo(a, req, c) {
   requireWrite(a, c);
   const body = await readJson(req);
   if (validate("http", "filesLetGoRequest", body).length) fail("bad_request", "ids", { field: "ids" });
-  const { ids, epoch, pos } = body;
+  const { ids, epoch, pos, now: asked } = body;
   const now4 = a.env.clock.now();
   const done2 = [];
   a.env.sql.tx(() => {
@@ -30865,7 +30877,7 @@ async function letGo(a, req, c) {
     const unseen = new Set(a.env.sql.all(Q2.refsAfter, pos).flatMap((r) => JSON.parse(r.refs)));
     for (const id of new Set(ids)) {
       const f = ready(a, id);
-      if (!f || f.state !== "ready" || f.created_at > now4 - LET_GO_MS || unseen.has(id)) continue;
+      if (!f || f.state !== "ready" || !asked && f.created_at > now4 - LET_GO_MS || unseen.has(id)) continue;
       if (a.env.sql.one(Q2.filePinned, id)) continue;
       if (f.uploaded_by !== c.person && c.level !== "manage") continue;
       a.env.sql.run(Q2.letGoPut, id, f.kind, f.mime, f.size, f.uploaded_by, f.created_at, now4);

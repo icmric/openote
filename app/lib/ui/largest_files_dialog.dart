@@ -85,7 +85,15 @@ Future<void> showLargestFiles(
           onGoTo: (pageId, blockId) async {
             await app.selectNotebook(notebookId);
             await app.selectPage(pageId);
-            if (blockId != null) app.jumpToBlock(blockId, smooth: true);
+            if (blockId != null) {
+              // The page may still be loading: wait for the box, then select it
+              // so it is ready to move or delete.
+              for (var i = 0; i < 40; i++) {
+                if (app.blocks.any((b) => b.id == blockId)) break;
+                await Future<void>.delayed(const Duration(milliseconds: 50));
+              }
+              app.jumpToBlock(blockId, smooth: true);
+            }
           },
           onOpenBin: () async {
             await app.selectNotebook(notebookId);

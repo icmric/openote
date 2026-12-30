@@ -83,7 +83,8 @@ function held(a: NotebookActor, id: string, forMs = 0): LetGoRow | null {
  * `POST …/files/let-go` (spec §9.4): versions of a file that were replaced long ago. They stop counting
  * at once; their bytes stay for `LET_GO_MS`, and an edit that refers to one takes it back.
  *
- * Only a person's own files, unless they manage the notebook; never one stored recently; and never one
+ * Only a person's own files, unless they manage the notebook; never one stored recently (unless the
+ * caller sets `now`, for a person who deleted the file on purpose: it skips only that age check); and never one
  * an edit the caller has not seen (after `pos`) refers to. What is asked for wrongly is left alone, not
  * an error: the answer says which were let go.
  */
@@ -91,7 +92,7 @@ export async function letGo(a: NotebookActor, req: Request, c: Caller): Promise<
   requireWrite(a, c);
   const body = await readJson(req);
   if (validate('http', 'filesLetGoRequest', body).length) fail('bad_request', 'ids', { field: 'ids' });
-  const { ids, epoch, pos } = body as { ids: string[]; epoch: string; pos: number };
+  const { ids, epoch, pos, now: asked } = body as { ids: string[]; epoch: string; pos: number; now?: boolean };
   const now = a.env.clock.now();
   const done: string[] = [];
   a.env.sql.tx(() => {
@@ -101,7 +102,7 @@ export async function letGo(a: NotebookActor, req: Request, c: Caller): Promise<
     const unseen = new Set(a.env.sql.all<{ refs: string }>(Q.refsAfter, pos).flatMap((r) => JSON.parse(r.refs) as string[]));
     for (const id of new Set(ids)) {
       const f = ready(a, id);
-      if (!f || f.state !== 'ready' || (f.created_at as number) > now - LET_GO_MS || unseen.has(id)) continue;
+      if (!f || f.state !== 'ready' || (!asked && (f.created_at as number) > now - LET_GO_MS) || unseen.has(id)) continue;
       if (a.env.sql.one(Q.filePinned, id)) continue; // handed in: kept (feedback design)
       if (f.uploaded_by !== c.person && c.level !== 'manage') continue;
       a.env.sql.run(Q.letGoPut, id, f.kind!, f.mime!, f.size!, f.uploaded_by!, f.created_at!, now);

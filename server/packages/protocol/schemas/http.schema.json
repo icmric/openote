@@ -763,6 +763,9 @@
         },
         "pos": {
           "$ref": "common.schema.json#/$defs/count"
+        },
+        "now": {
+          "type": "boolean"
         }
       },
       "required": [
