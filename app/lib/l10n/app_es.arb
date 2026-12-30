@@ -1358,7 +1358,7 @@
   "linkStageWaiting": "Esperando a que Microsoft muestre el cuaderno…",
   "linkStageListing": "Listando los archivos del cuaderno…",
   "linkStageDownloading": "Descargando la sección {done} de {total}…",
-  "oneNoteLinkHint": "O pega un enlace de cuaderno",
+  "oneNoteLinkHint": "Pega el enlace aquí",
   "linkStageReading": "Leyendo la sección {done} de {total}…",
   "linkAmountOf": "{done} de {total} MB",
   "linkStageSlow": "Sigue en marcha. Microsoft tarda en responder.",
@@ -2965,5 +2965,34 @@
   "viewerZoomOut": "Alejar",
   "viewerPrevious": "Anterior",
   "partGateIn": "Entrada",
-  "partGateOut": "Salida"
+  "partGateOut": "Salida",
+  "nbNameLabel": "Nombre",
+  "importNotebookTitle": "Importar un cuaderno",
+  "importWhere": "¿Dónde está ahora?",
+  "importFromApp": "De otra aplicación",
+  "importFromOpenote": "De Openote",
+  "importOneNoteLine": "Pega un enlace, usa un archivo exportado o inicia sesión.",
+  "importMarkdownLine": "Notas que guardas como archivos .md.",
+  "importFolderLine": "Una carpeta de cuaderno en este dispositivo o en tu nube.",
+  "importCopyLine": "Un archivo de Openote que alguien te envió.",
+  "importBackupLine": "Recupera un cuaderno desde una copia de seguridad.",
+  "importGitLine": "Descarga un cuaderno guardado en git.",
+  "oneNoteLinkIntro": "Pega el enlace de un cuaderno de OneNote. Nadie tiene que iniciar sesión.",
+  "oneNoteLinkLabel": "Enlace de OneNote",
+  "oneNoteStepsTitle": "Obtén el enlace en OneNote",
+  "oneNoteStepShare": "Abre el cuaderno y elige Compartir.",
+  "oneNoteStepAnyone": "Elige «Cualquiera con el vínculo puede ver».",
+  "oneNoteStepCopy": "Copia el enlace y pégalo aquí.",
+  "oneNoteImportThis": "Importar este cuaderno",
+  "oneNoteOtherWays": "Otras formas",
+  "oneNoteImportingTitle": "Importando desde OneNote",
+  "linkNothingAdded": "No se añadió nada a tus cuadernos.",
+  "linkPercent": "{percent} %",
+  "@linkPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

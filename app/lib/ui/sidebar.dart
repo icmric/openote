@@ -1385,7 +1385,9 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
         app.addSectionGroup();
       case 'notebook':
         if (!mounted) return;
-        await createNotebookFromPrompt(context, app);
+        await createNotebookFromPrompt(context, app, onImport: () async {
+          if (mounted) await showImportNotebook(context, app);
+        });
     }
   }
 
@@ -3320,7 +3322,9 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
     case 'group':
       app.addSectionGroup();
     case 'notebook':
-      await createNotebookFromPrompt(context, app);
+      await createNotebookFromPrompt(context, app, onImport: () async {
+        if (context.mounted) await showImportNotebook(context, app);
+      });
     case 'open':
       if (messenger != null) {
         await openNotebookFromFolder(context, app, messenger: messenger);

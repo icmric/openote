@@ -1358,7 +1358,7 @@
   "linkStageWaiting": "Attente que Microsoft affiche le carnet…",
   "linkStageListing": "Liste des fichiers du carnet…",
   "linkStageDownloading": "Téléchargement de la section {done} sur {total}…",
-  "oneNoteLinkHint": "Ou collez un lien de carnet",
+  "oneNoteLinkHint": "Collez le lien ici",
   "linkStageReading": "Lecture de la section {done} sur {total}…",
   "linkAmountOf": "{done} sur {total} Mo",
   "linkStageSlow": "Toujours en cours. Microsoft met du temps à répondre.",
@@ -2965,5 +2965,34 @@
   "viewerZoomOut": "Zoom arrière",
   "viewerPrevious": "Précédent",
   "partGateIn": "Entrée",
-  "partGateOut": "Sortie"
+  "partGateOut": "Sortie",
+  "nbNameLabel": "Nom",
+  "importNotebookTitle": "Importer un carnet",
+  "importWhere": "Où se trouve-t-il ?",
+  "importFromApp": "D’une autre application",
+  "importFromOpenote": "D’Openote",
+  "importOneNoteLine": "Collez un lien, utilisez un fichier exporté ou connectez-vous.",
+  "importMarkdownLine": "Des notes que vous gardez en fichiers .md.",
+  "importFolderLine": "Un dossier de carnet sur cet appareil ou dans votre cloud.",
+  "importCopyLine": "Un fichier Openote que quelqu’un vous a envoyé.",
+  "importBackupLine": "Récupérer un carnet depuis une sauvegarde.",
+  "importGitLine": "Télécharger un carnet conservé dans git.",
+  "oneNoteLinkIntro": "Collez le lien d’un carnet OneNote. Personne n’a besoin de se connecter.",
+  "oneNoteLinkLabel": "Lien OneNote",
+  "oneNoteStepsTitle": "Obtenir le lien dans OneNote",
+  "oneNoteStepShare": "Ouvrez le carnet et choisissez Partager.",
+  "oneNoteStepAnyone": "Choisissez « Toute personne disposant du lien peut afficher ».",
+  "oneNoteStepCopy": "Copiez le lien et collez-le ici.",
+  "oneNoteImportThis": "Importer ce carnet",
+  "oneNoteOtherWays": "Autres méthodes",
+  "oneNoteImportingTitle": "Importation depuis OneNote",
+  "linkNothingAdded": "Rien n’a été ajouté à vos carnets.",
+  "linkPercent": "{percent} %",
+  "@linkPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

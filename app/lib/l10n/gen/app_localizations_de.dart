@@ -5476,7 +5476,7 @@ class LDe extends L {
       'Für Links braucht Openote WebKitGTK. Installiere „libwebkit2gtk-4.1-0“ (Debian, Ubuntu) oder „webkit2gtk4.1“ (Fedora) und versuche es dann erneut.';
 
   @override
-  String get oneNoteLinkHint => 'Oder füge einen Notizbuch-Link ein';
+  String get oneNoteLinkHint => 'Link hier einfügen';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -11314,4 +11314,80 @@ class LDe extends L {
 
   @override
   String get partGateOut => 'Ausgang';
+
+  @override
+  String get nbNameLabel => 'Name';
+
+  @override
+  String get importNotebookTitle => 'Notizbuch importieren';
+
+  @override
+  String get importWhere => 'Wo ist es jetzt?';
+
+  @override
+  String get importFromApp => 'Aus einer anderen App';
+
+  @override
+  String get importFromOpenote => 'Aus Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Link einfügen, exportierte Datei verwenden oder anmelden.';
+
+  @override
+  String get importMarkdownLine =>
+      'Notizen, die du als .md-Dateien speicherst.';
+
+  @override
+  String get importFolderLine =>
+      'Ein Notizbuchordner auf diesem Gerät oder in deiner Cloud.';
+
+  @override
+  String get importCopyLine =>
+      'Eine Openote-Datei, die dir jemand geschickt hat.';
+
+  @override
+  String get importBackupLine =>
+      'Ein Notizbuch aus einer Sicherung zurückholen.';
+
+  @override
+  String get importGitLine =>
+      'Ein in git gespeichertes Notizbuch herunterladen.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Füge den Link zu einem OneNote-Notizbuch ein. Niemand muss sich anmelden.';
+
+  @override
+  String get oneNoteLinkLabel => 'OneNote-Link';
+
+  @override
+  String get oneNoteStepsTitle => 'Den Link in OneNote holen';
+
+  @override
+  String get oneNoteStepShare => 'Öffne das Notizbuch und wähle Teilen.';
+
+  @override
+  String get oneNoteStepAnyone => 'Wähle „Jeder mit dem Link kann anzeigen“.';
+
+  @override
+  String get oneNoteStepCopy => 'Kopiere den Link und füge ihn hier ein.';
+
+  @override
+  String get oneNoteImportThis => 'Dieses Notizbuch importieren';
+
+  @override
+  String get oneNoteOtherWays => 'Andere Wege';
+
+  @override
+  String get oneNoteImportingTitle => 'Import aus OneNote';
+
+  @override
+  String get linkNothingAdded =>
+      'Es wurde nichts zu deinen Notizbüchern hinzugefügt.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent %';
+  }
 }

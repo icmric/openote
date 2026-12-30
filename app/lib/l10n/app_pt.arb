@@ -1358,7 +1358,7 @@
   "linkStageWaiting": "Aguardando a Microsoft mostrar o caderno…",
   "linkStageListing": "Listando os arquivos do caderno…",
   "linkStageDownloading": "Baixando a seção {done} de {total}…",
-  "oneNoteLinkHint": "Ou cole o link de um caderno",
+  "oneNoteLinkHint": "Cole o link aqui",
   "linkStageReading": "Lendo a seção {done} de {total}…",
   "linkAmountOf": "{done} de {total} MB",
   "linkStageSlow": "Ainda em andamento. A Microsoft está demorando para responder.",
@@ -2965,5 +2965,34 @@
   "viewerZoomOut": "Reduzir",
   "viewerPrevious": "Anterior",
   "partGateIn": "Entrada",
-  "partGateOut": "Saída"
+  "partGateOut": "Saída",
+  "nbNameLabel": "Nome",
+  "importNotebookTitle": "Importar um caderno",
+  "importWhere": "Onde ele está agora?",
+  "importFromApp": "De outro aplicativo",
+  "importFromOpenote": "Do Openote",
+  "importOneNoteLine": "Cole um link, use um arquivo exportado ou entre na conta.",
+  "importMarkdownLine": "Anotações que você guarda como arquivos .md.",
+  "importFolderLine": "Uma pasta de caderno neste dispositivo ou na sua nuvem.",
+  "importCopyLine": "Um arquivo do Openote que alguém enviou a você.",
+  "importBackupLine": "Recupere um caderno de um backup.",
+  "importGitLine": "Baixe um caderno guardado no git.",
+  "oneNoteLinkIntro": "Cole o link de um caderno do OneNote. Ninguém precisa entrar na conta.",
+  "oneNoteLinkLabel": "Link do OneNote",
+  "oneNoteStepsTitle": "Pegue o link no OneNote",
+  "oneNoteStepShare": "Abra o caderno e escolha Compartilhar.",
+  "oneNoteStepAnyone": "Escolha “Qualquer pessoa com o link pode exibir”.",
+  "oneNoteStepCopy": "Copie o link e cole-o aqui.",
+  "oneNoteImportThis": "Importar este caderno",
+  "oneNoteOtherWays": "Outras formas",
+  "oneNoteImportingTitle": "Importando do OneNote",
+  "linkNothingAdded": "Nada foi adicionado aos seus cadernos.",
+  "linkPercent": "{percent}%",
+  "@linkPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }
