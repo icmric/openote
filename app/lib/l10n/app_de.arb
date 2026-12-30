@@ -1360,7 +1360,7 @@
   "linkStageWaiting": "Warten, bis Microsoft das Notizbuch zeigt…",
   "linkStageListing": "Die Dateien des Notizbuchs werden aufgelistet…",
   "linkStageDownloading": "Abschnitt {done} von {total} wird heruntergeladen…",
-  "oneNoteLinkHint": "Oder füge einen Notizbuch-Link ein",
+  "oneNoteLinkHint": "Link hier einfügen",
   "linkStageReading": "Abschnitt {done} von {total} wird gelesen…",
   "linkAmountOf": "{done} von {total} MB",
   "linkStageSlow": "Es läuft noch. Microsoft antwortet langsam.",
@@ -2967,5 +2967,34 @@
   "viewerZoomOut": "Verkleinern",
   "viewerPrevious": "Vorherige",
   "partGateIn": "Eingang",
-  "partGateOut": "Ausgang"
+  "partGateOut": "Ausgang",
+  "nbNameLabel": "Name",
+  "importNotebookTitle": "Notizbuch importieren",
+  "importWhere": "Wo ist es jetzt?",
+  "importFromApp": "Aus einer anderen App",
+  "importFromOpenote": "Aus Openote",
+  "importOneNoteLine": "Link einfügen, exportierte Datei verwenden oder anmelden.",
+  "importMarkdownLine": "Notizen, die du als .md-Dateien speicherst.",
+  "importFolderLine": "Ein Notizbuchordner auf diesem Gerät oder in deiner Cloud.",
+  "importCopyLine": "Eine Openote-Datei, die dir jemand geschickt hat.",
+  "importBackupLine": "Ein Notizbuch aus einer Sicherung zurückholen.",
+  "importGitLine": "Ein in git gespeichertes Notizbuch herunterladen.",
+  "oneNoteLinkIntro": "Füge den Link zu einem OneNote-Notizbuch ein. Niemand muss sich anmelden.",
+  "oneNoteLinkLabel": "OneNote-Link",
+  "oneNoteStepsTitle": "Den Link in OneNote holen",
+  "oneNoteStepShare": "Öffne das Notizbuch und wähle Teilen.",
+  "oneNoteStepAnyone": "Wähle „Jeder mit dem Link kann anzeigen“.",
+  "oneNoteStepCopy": "Kopiere den Link und füge ihn hier ein.",
+  "oneNoteImportThis": "Dieses Notizbuch importieren",
+  "oneNoteOtherWays": "Andere Wege",
+  "oneNoteImportingTitle": "Import aus OneNote",
+  "linkNothingAdded": "Es wurde nichts zu deinen Notizbüchern hinzugefügt.",
+  "linkPercent": "{percent} %",
+  "@linkPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

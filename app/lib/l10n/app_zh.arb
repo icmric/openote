@@ -1360,7 +1360,7 @@
   "linkStageWaiting": "正在等待 Microsoft 显示笔记本…",
   "linkStageListing": "正在列出笔记本的文件…",
   "linkStageDownloading": "正在下载第 {done} 个分区，共 {total} 个…",
-  "oneNoteLinkHint": "或粘贴笔记本链接",
+  "oneNoteLinkHint": "在此粘贴链接",
   "linkStageReading": "正在读取第 {done} 个分区，共 {total} 个…",
   "linkAmountOf": "{done} / {total} MB",
   "linkStageSlow": "仍在进行。Microsoft 响应较慢。",
@@ -2967,5 +2967,34 @@
   "viewerZoomOut": "缩小",
   "viewerPrevious": "上一个",
   "partGateIn": "输入",
-  "partGateOut": "输出"
+  "partGateOut": "输出",
+  "nbNameLabel": "名称",
+  "importNotebookTitle": "导入笔记本",
+  "importWhere": "它现在在哪里？",
+  "importFromApp": "来自其他应用",
+  "importFromOpenote": "来自 Openote",
+  "importOneNoteLine": "粘贴链接、使用导出的文件或登录。",
+  "importMarkdownLine": "以 .md 文件保存的笔记。",
+  "importFolderLine": "此设备或云端中的笔记本文件夹。",
+  "importCopyLine": "别人发给你的 Openote 文件。",
+  "importBackupLine": "从备份中找回笔记本。",
+  "importGitLine": "下载保存在 git 中的笔记本。",
+  "oneNoteLinkIntro": "粘贴 OneNote 笔记本的链接。任何人都无需登录。",
+  "oneNoteLinkLabel": "OneNote 链接",
+  "oneNoteStepsTitle": "在 OneNote 中获取链接",
+  "oneNoteStepShare": "打开笔记本并选择“共享”。",
+  "oneNoteStepAnyone": "选择“知道链接的任何人都可以查看”。",
+  "oneNoteStepCopy": "复制链接并粘贴到这里。",
+  "oneNoteImportThis": "导入此笔记本",
+  "oneNoteOtherWays": "其他方式",
+  "oneNoteImportingTitle": "正在从 OneNote 导入",
+  "linkNothingAdded": "你的笔记本中没有添加任何内容。",
+  "linkPercent": "{percent}%",
+  "@linkPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

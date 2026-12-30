@@ -64,6 +64,8 @@ void main() {
     // Always through the route screen, never around it. A remembered sign-in
     // makes this button need no browser; it does NOT make the screen with the
     // file route and the change-account button worth skipping.
+    await tester.ensureVisible(find.textContaining('Continue with Microsoft'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Continue with Microsoft'));
     await tester.pumpAndSettle();
   }
@@ -335,6 +337,8 @@ void main() {
             <String, String>{});
 
     await open(tester);
+    await tester.ensureVisible(find.textContaining('Sign in to Microsoft'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Sign in to Microsoft'));
     await tester.pump();
     for (var i = 0; i < 100 && !reachedExchange; i++) {

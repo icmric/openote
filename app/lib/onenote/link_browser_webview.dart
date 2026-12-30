@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:desktop_webview_window/desktop_webview_window.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 
 import 'graph_problem.dart';
@@ -31,7 +32,7 @@ PublicLinkSession newPublicLinkSession() => WebviewPublicLink();
 const String _pageScript = r'''
 (function () {
   if (window.__onote) return;
-  const O = window.__onote = { files: [], q: [], cur: null, pull: !!window.__onotePull };
+  const O = window.__onote = { files: [], q: [], curs: [], gots: {}, pull: !!window.__onotePull };
   const send = (o) => {
     if (O.pull) O.q.push(o);
     else window.desktopWebview.postMessage('onote', JSON.stringify(o));
@@ -46,11 +47,15 @@ const String _pageScript = r'''
   };
   O.drain = () => {
     const out = O.q.splice(0);
-    if (O.got && O.got.got !== O.sent) { O.sent = O.got.got; out.push({ k: 'fetch', tag: O.got.tag, got: O.got.got }); }
-    const c = O.cur;
+    for (const tag of Object.keys(O.gots)) {
+      const g = O.gots[tag];
+      if (g.got !== g.sent) { g.sent = g.got; out.push({ k: 'fetch', tag: tag, got: g.got }); }
+    }
+    // Files come in side by side but go over to the app one at a time.
+    const c = O.curs[0];
     if (c) {
       for (let k = 0; k < 8 && c.at < c.buf.length; k++) out.push(chunk(c));
-      if (c.at >= c.buf.length) { out.push({ k: 'done', tag: c.tag, parts: c.n, bytes: c.buf.length }); O.cur = null; }
+      if (c.at >= c.buf.length) { out.push({ k: 'done', tag: c.tag, parts: c.n, bytes: c.buf.length }); O.curs.shift(); }
     }
     return JSON.stringify(out);
   };
@@ -105,17 +110,18 @@ const String _pageScript = r'''
           if (got + value.length > buf.length) throw new Error('size');
           buf.set(value, got);
           got += value.length;
-          O.got = { tag: tag, got: got };
+          O.gots[tag] = { got: got, sent: -1 };
         }
         if (got !== buf.length) buf = buf.subarray(0, got);
       } else {
         buf = new Uint8Array(await r.arrayBuffer());
       }
       const c = { tag: tag, buf: buf, at: 0, n: 0 };
-      if (O.pull) { O.cur = c; return; }
+      delete O.gots[tag];
+      if (O.pull) { O.curs.push(c); return; }
       while (c.at < buf.length) send(chunk(c));
       send({ k: 'done', tag: tag, parts: c.n, bytes: buf.length });
-    } catch (e) { send({ k: 'error', tag: tag, why: String(e && e.message || e) }); }
+    } catch (e) { delete O.gots[tag]; send({ k: 'error', tag: tag, why: String(e && e.message || e) }); }
   };
 })();
 ''';
@@ -411,15 +417,28 @@ class WebviewPublicLink implements PublicLinkSession {
 
   PublicNotebook _readListing(Map<String, dynamic> a) {
     final files = <ShareFile>[];
+    final tocs = <ShareFile>[];
     var total = 0;
     for (final f in (a['files'] as List? ?? const [])) {
       if (f is! Map) continue;
       final path = f['path'];
       final size = f['size'];
       if (path is! String || size is! num) continue;
-      if (!path.toLowerCase().endsWith('.one')) continue;
+      final lower = path.toLowerCase();
+      final isToc = lower.endsWith('/open notebook.onetoc2') ||
+          lower == 'open notebook.onetoc2';
+      if (!lower.endsWith('.one') && !isToc) continue;
       final parts = path.split('/');
       if (parts.any((s) => safeShareName(s) == null)) continue;
+      // OneNote keeps the pages a person deleted in a folder of its own. They
+      // are not part of the notebook.
+      if (isOneNoteBin(parts.first)) continue;
+      if (isToc) {
+        if (size >= 0 && size <= 1024 * 1024 && tocs.length < 200) {
+          tocs.add(ShareFile(path: path, size: size.toInt(), downloadUrl: ''));
+        }
+        continue;
+      }
       if (size < 0 || size > kShareMaxFileBytes) continue;
       total += size.toInt();
       if (files.length >= kShareMaxFiles || total > kShareMaxTotalBytes) break;
@@ -433,6 +452,7 @@ class WebviewPublicLink implements PublicLinkSession {
     final hidden = a['hidden'];
     return PublicNotebook(
       files: files,
+      tocs: tocs,
       name: safeShareName((a['name'] as String?) ?? '') ?? 'OneNote',
       hiddenItems: hidden is int && hidden > 0 ? hidden : 0,
     );
@@ -456,8 +476,14 @@ class WebviewPublicLink implements PublicLinkSession {
     final pageOrder = jsonDecode(order as String) as List;
     var done = 0;
     var bytesDone = 0;
+    // What each file in flight has so far, by tag.
+    final inFlight = <String, int>{};
+    var lastMove = DateTime.now();
+    void tell() => onBytes
+        ?.call(bytesDone + inFlight.values.fold<int>(0, (a, b) => a + b));
     onProgress?.call(0, nb.files.length);
-    for (final f in nb.files) {
+
+    Future<void> one(ShareFile f, bool isToc) async {
       final index = pageOrder.indexOf(f.path);
       if (index < 0) {
         throw ShareFilesException(GraphProblem.readFailed,
@@ -471,10 +497,12 @@ class WebviewPublicLink implements PublicLinkSession {
       var written = 0;
       var parts = -1;
       var seen = 0;
-      final finished = Completer<void>();
-      var lastMove = DateTime.now();
       var fetched = 0;
+      final finished = Completer<void>();
+      final started = Stopwatch()..start();
+      inFlight[tag] = 0;
       // A file that stops coming is a stop, said soon, not a ten minute wait.
+      // Any file moving counts: they come in side by side.
       final watch = Timer.periodic(const Duration(seconds: 5), (_) {
         if (finished.isCompleted) return;
         if (DateTime.now().difference(lastMove) > kLinkStallLimit) {
@@ -492,7 +520,8 @@ class WebviewPublicLink implements PublicLinkSession {
           lastMove = DateTime.now();
           final got = (m['got'] as num?)?.toInt() ?? 0;
           if (got > fetched) fetched = got;
-          onBytes?.call(bytesDone + (fetched > written ? fetched : written));
+          inFlight[tag] = fetched > written ? fetched : written;
+          tell();
           return;
         }
         if (m['k'] == 'chunk') {
@@ -512,7 +541,8 @@ class WebviewPublicLink implements PublicLinkSession {
           out.writeFromSync(bytes);
           seen++;
           lastMove = DateTime.now();
-          onBytes?.call(bytesDone + (fetched > written ? fetched : written));
+          inFlight[tag] = fetched > written ? fetched : written;
+          tell();
         } else if (m['k'] == 'done') {
           parts = (m['parts'] as num?)?.toInt() ?? -1;
         } else if (m['k'] == 'error') {
@@ -545,12 +575,42 @@ class WebviewPublicLink implements PublicLinkSession {
         watch.cancel();
         await sub.cancel();
         out.closeSync();
+        inFlight.remove(tag);
       }
       bytesDone += written;
-      onBytes?.call(bytesDone);
+      tell();
+      // Sizes and times only: where a slow import spends its time. No names.
+      // stays-english: technical detail for the log
+      debugPrint('[openote/import] file ${index + 1}: ${written ~/ 1024} KB '
+          // stays-english: technical detail for the log
+          'in ${started.elapsedMilliseconds} ms');
+      if (isToc) return;
       onFile?.call(f, dest);
       onProgress?.call(++done, nb.files.length);
     }
+
+    // The small contents files first, then the big sections first, so the
+    // slowest ones start at once and the last ones to finish are small.
+    final queue = <(ShareFile, bool)>[
+      for (final f in nb.tocs) (f, true),
+      for (final f in ([...nb.files]..sort((a, b) => b.size.compareTo(a.size))))
+        (f, false),
+    ];
+    var next = 0;
+    Object? failure;
+    Future<void> worker() async {
+      while (failure == null && next < queue.length) {
+        final (f, isToc) = queue[next++];
+        try {
+          await one(f, isToc);
+        } on Object catch (e) {
+          failure ??= e;
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < kLinkParallel; i++) worker()]);
+    if (failure != null) throw failure!;
   }
 
   @override

@@ -5470,7 +5470,7 @@ class LIt extends L {
       'I link richiedono WebKitGTK. Installa «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora), poi riprova.';
 
   @override
-  String get oneNoteLinkHint => 'Oppure incolla il link di un quaderno';
+  String get oneNoteLinkHint => 'Incolla qui il link';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -11299,4 +11299,77 @@ class LIt extends L {
 
   @override
   String get partGateOut => 'Uscita';
+
+  @override
+  String get nbNameLabel => 'Nome';
+
+  @override
+  String get importNotebookTitle => 'Importa un blocco appunti';
+
+  @override
+  String get importWhere => 'Dove si trova ora?';
+
+  @override
+  String get importFromApp => 'Da un’altra app';
+
+  @override
+  String get importFromOpenote => 'Da Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Incolla un link, usa un file esportato o accedi.';
+
+  @override
+  String get importMarkdownLine => 'Note che conservi come file .md.';
+
+  @override
+  String get importFolderLine =>
+      'Una cartella di blocco appunti su questo dispositivo o nel tuo cloud.';
+
+  @override
+  String get importCopyLine => 'Un file Openote che qualcuno ti ha inviato.';
+
+  @override
+  String get importBackupLine => 'Recupera un blocco appunti da un backup.';
+
+  @override
+  String get importGitLine => 'Scarica un blocco appunti conservato in git.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Incolla il link di un blocco appunti di OneNote. Nessuno deve accedere.';
+
+  @override
+  String get oneNoteLinkLabel => 'Link di OneNote';
+
+  @override
+  String get oneNoteStepsTitle => 'Ottieni il link in OneNote';
+
+  @override
+  String get oneNoteStepShare => 'Apri il blocco appunti e scegli Condividi.';
+
+  @override
+  String get oneNoteStepAnyone =>
+      'Scegli «Chiunque abbia il collegamento può visualizzare».';
+
+  @override
+  String get oneNoteStepCopy => 'Copia il link e incollalo qui.';
+
+  @override
+  String get oneNoteImportThis => 'Importa questo blocco appunti';
+
+  @override
+  String get oneNoteOtherWays => 'Altri modi';
+
+  @override
+  String get oneNoteImportingTitle => 'Importazione da OneNote';
+
+  @override
+  String get linkNothingAdded =>
+      'Non è stato aggiunto nulla ai tuoi blocchi appunti.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent%';
+  }
 }

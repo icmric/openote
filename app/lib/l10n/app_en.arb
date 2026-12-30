@@ -7180,7 +7180,7 @@
   "@graphNoBrowserLinux": {
     "description": "A reason a OneNote link import did not work, on Linux."
   },
-  "oneNoteLinkHint": "Or paste a notebook link",
+  "oneNoteLinkHint": "Paste the link here",
   "@oneNoteLinkHint": {
     "description": "OneNote window: hint in the field for a pasted notebook link."
   },
@@ -14737,5 +14737,98 @@
   "partGateOut": "Output",
   "@partGateOut": {
     "description": "A lamp for what comes out of logic gates"
+  },
+  "nbNameLabel": "Name",
+  "@nbNameLabel": {
+    "description": "The label above a new notebook's name field"
+  },
+  "importNotebookTitle": "Import a notebook",
+  "@importNotebookTitle": {
+    "description": "Title of the Import window and the button that opens it"
+  },
+  "importWhere": "Where is it now?",
+  "@importWhere": {
+    "description": "Question under the Import window title"
+  },
+  "importFromApp": "From another app",
+  "@importFromApp": {
+    "description": "Heading over other apps in the Import window"
+  },
+  "importFromOpenote": "From Openote",
+  "@importFromOpenote": {
+    "description": "Heading over Openote sources in the Import window"
+  },
+  "importOneNoteLine": "Paste a link, use an exported file or sign in.",
+  "@importOneNoteLine": {
+    "description": "What the OneNote row does"
+  },
+  "importMarkdownLine": "Notes you keep as .md files.",
+  "@importMarkdownLine": {
+    "description": "What the Markdown row does"
+  },
+  "importFolderLine": "A notebook folder on this device or in your cloud.",
+  "@importFolderLine": {
+    "description": "What the folder row does"
+  },
+  "importCopyLine": "An Openote file someone sent you.",
+  "@importCopyLine": {
+    "description": "What the Openote file row does"
+  },
+  "importBackupLine": "Restore a notebook from a backup.",
+  "@importBackupLine": {
+    "description": "What the backup row does"
+  },
+  "importGitLine": "Download a notebook kept in git.",
+  "@importGitLine": {
+    "description": "What the git row does"
+  },
+  "oneNoteLinkIntro": "Paste the link to a OneNote notebook. Nobody has to sign in.",
+  "@oneNoteLinkIntro": {
+    "description": "Line above the OneNote link field"
+  },
+  "oneNoteLinkLabel": "OneNote link",
+  "@oneNoteLinkLabel": {
+    "description": "Label of the OneNote link field"
+  },
+  "oneNoteStepsTitle": "Get the link in OneNote",
+  "@oneNoteStepsTitle": {
+    "description": "Heading of the steps for getting a link"
+  },
+  "oneNoteStepShare": "Open the notebook and choose Share.",
+  "@oneNoteStepShare": {
+    "description": "Step 1 of getting a link"
+  },
+  "oneNoteStepAnyone": "Pick “Anyone with the link can view”.",
+  "@oneNoteStepAnyone": {
+    "description": "Step 2 of getting a link, naming the OneNote setting"
+  },
+  "oneNoteStepCopy": "Copy the link and paste it here.",
+  "@oneNoteStepCopy": {
+    "description": "Step 3 of getting a link"
+  },
+  "oneNoteImportThis": "Import this notebook",
+  "@oneNoteImportThis": {
+    "description": "Button that imports the pasted OneNote link"
+  },
+  "oneNoteOtherWays": "Other ways in",
+  "@oneNoteOtherWays": {
+    "description": "Heading over the other ways to import from OneNote"
+  },
+  "oneNoteImportingTitle": "Importing from OneNote",
+  "@oneNoteImportingTitle": {
+    "description": "Title while a OneNote link is being imported"
+  },
+  "linkNothingAdded": "Nothing was added to your notebooks.",
+  "@linkNothingAdded": {
+    "description": "Said under a failed link import"
+  },
+  "linkPercent": "{percent}%",
+  "@linkPercent": {
+    "description": "How far the download is",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
   }
 }

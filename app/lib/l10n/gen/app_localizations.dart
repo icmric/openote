@@ -8312,7 +8312,7 @@ abstract class L {
   /// OneNote window: hint in the field for a pasted notebook link.
   ///
   /// In en, this message translates to:
-  /// **'Or paste a notebook link'**
+  /// **'Paste the link here'**
   String get oneNoteLinkHint;
 
   /// A failed Microsoft sign-in, in Microsoft’s own words.
@@ -17807,6 +17807,138 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Output'**
   String get partGateOut;
+
+  /// The label above a new notebook's name field
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nbNameLabel;
+
+  /// Title of the Import window and the button that opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Import a notebook'**
+  String get importNotebookTitle;
+
+  /// Question under the Import window title
+  ///
+  /// In en, this message translates to:
+  /// **'Where is it now?'**
+  String get importWhere;
+
+  /// Heading over other apps in the Import window
+  ///
+  /// In en, this message translates to:
+  /// **'From another app'**
+  String get importFromApp;
+
+  /// Heading over Openote sources in the Import window
+  ///
+  /// In en, this message translates to:
+  /// **'From Openote'**
+  String get importFromOpenote;
+
+  /// What the OneNote row does
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link, use an exported file or sign in.'**
+  String get importOneNoteLine;
+
+  /// What the Markdown row does
+  ///
+  /// In en, this message translates to:
+  /// **'Notes you keep as .md files.'**
+  String get importMarkdownLine;
+
+  /// What the folder row does
+  ///
+  /// In en, this message translates to:
+  /// **'A notebook folder on this device or in your cloud.'**
+  String get importFolderLine;
+
+  /// What the Openote file row does
+  ///
+  /// In en, this message translates to:
+  /// **'An Openote file someone sent you.'**
+  String get importCopyLine;
+
+  /// What the backup row does
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a notebook from a backup.'**
+  String get importBackupLine;
+
+  /// What the git row does
+  ///
+  /// In en, this message translates to:
+  /// **'Download a notebook kept in git.'**
+  String get importGitLine;
+
+  /// Line above the OneNote link field
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link to a OneNote notebook. Nobody has to sign in.'**
+  String get oneNoteLinkIntro;
+
+  /// Label of the OneNote link field
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote link'**
+  String get oneNoteLinkLabel;
+
+  /// Heading of the steps for getting a link
+  ///
+  /// In en, this message translates to:
+  /// **'Get the link in OneNote'**
+  String get oneNoteStepsTitle;
+
+  /// Step 1 of getting a link
+  ///
+  /// In en, this message translates to:
+  /// **'Open the notebook and choose Share.'**
+  String get oneNoteStepShare;
+
+  /// Step 2 of getting a link, naming the OneNote setting
+  ///
+  /// In en, this message translates to:
+  /// **'Pick “Anyone with the link can view”.'**
+  String get oneNoteStepAnyone;
+
+  /// Step 3 of getting a link
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link and paste it here.'**
+  String get oneNoteStepCopy;
+
+  /// Button that imports the pasted OneNote link
+  ///
+  /// In en, this message translates to:
+  /// **'Import this notebook'**
+  String get oneNoteImportThis;
+
+  /// Heading over the other ways to import from OneNote
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways in'**
+  String get oneNoteOtherWays;
+
+  /// Title while a OneNote link is being imported
+  ///
+  /// In en, this message translates to:
+  /// **'Importing from OneNote'**
+  String get oneNoteImportingTitle;
+
+  /// Said under a failed link import
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was added to your notebooks.'**
+  String get linkNothingAdded;
+
+  /// How far the download is
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String linkPercent(int percent);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

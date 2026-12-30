@@ -5166,7 +5166,7 @@ class LZh extends L {
       '链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。';
 
   @override
-  String get oneNoteLinkHint => '或粘贴笔记本链接';
+  String get oneNoteLinkHint => '在此粘贴链接';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -10690,4 +10690,72 @@ class LZh extends L {
 
   @override
   String get partGateOut => '输出';
+
+  @override
+  String get nbNameLabel => '名称';
+
+  @override
+  String get importNotebookTitle => '导入笔记本';
+
+  @override
+  String get importWhere => '它现在在哪里？';
+
+  @override
+  String get importFromApp => '来自其他应用';
+
+  @override
+  String get importFromOpenote => '来自 Openote';
+
+  @override
+  String get importOneNoteLine => '粘贴链接、使用导出的文件或登录。';
+
+  @override
+  String get importMarkdownLine => '以 .md 文件保存的笔记。';
+
+  @override
+  String get importFolderLine => '此设备或云端中的笔记本文件夹。';
+
+  @override
+  String get importCopyLine => '别人发给你的 Openote 文件。';
+
+  @override
+  String get importBackupLine => '从备份中找回笔记本。';
+
+  @override
+  String get importGitLine => '下载保存在 git 中的笔记本。';
+
+  @override
+  String get oneNoteLinkIntro => '粘贴 OneNote 笔记本的链接。任何人都无需登录。';
+
+  @override
+  String get oneNoteLinkLabel => 'OneNote 链接';
+
+  @override
+  String get oneNoteStepsTitle => '在 OneNote 中获取链接';
+
+  @override
+  String get oneNoteStepShare => '打开笔记本并选择“共享”。';
+
+  @override
+  String get oneNoteStepAnyone => '选择“知道链接的任何人都可以查看”。';
+
+  @override
+  String get oneNoteStepCopy => '复制链接并粘贴到这里。';
+
+  @override
+  String get oneNoteImportThis => '导入此笔记本';
+
+  @override
+  String get oneNoteOtherWays => '其他方式';
+
+  @override
+  String get oneNoteImportingTitle => '正在从 OneNote 导入';
+
+  @override
+  String get linkNothingAdded => '你的笔记本中没有添加任何内容。';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent%';
+  }
 }

@@ -5415,7 +5415,7 @@ class LEn extends L {
       'Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.';
 
   @override
-  String get oneNoteLinkHint => 'Or paste a notebook link';
+  String get oneNoteLinkHint => 'Paste the link here';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -11186,4 +11186,75 @@ class LEn extends L {
 
   @override
   String get partGateOut => 'Output';
+
+  @override
+  String get nbNameLabel => 'Name';
+
+  @override
+  String get importNotebookTitle => 'Import a notebook';
+
+  @override
+  String get importWhere => 'Where is it now?';
+
+  @override
+  String get importFromApp => 'From another app';
+
+  @override
+  String get importFromOpenote => 'From Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Paste a link, use an exported file or sign in.';
+
+  @override
+  String get importMarkdownLine => 'Notes you keep as .md files.';
+
+  @override
+  String get importFolderLine =>
+      'A notebook folder on this device or in your cloud.';
+
+  @override
+  String get importCopyLine => 'An Openote file someone sent you.';
+
+  @override
+  String get importBackupLine => 'Restore a notebook from a backup.';
+
+  @override
+  String get importGitLine => 'Download a notebook kept in git.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Paste the link to a OneNote notebook. Nobody has to sign in.';
+
+  @override
+  String get oneNoteLinkLabel => 'OneNote link';
+
+  @override
+  String get oneNoteStepsTitle => 'Get the link in OneNote';
+
+  @override
+  String get oneNoteStepShare => 'Open the notebook and choose Share.';
+
+  @override
+  String get oneNoteStepAnyone => 'Pick “Anyone with the link can view”.';
+
+  @override
+  String get oneNoteStepCopy => 'Copy the link and paste it here.';
+
+  @override
+  String get oneNoteImportThis => 'Import this notebook';
+
+  @override
+  String get oneNoteOtherWays => 'Other ways in';
+
+  @override
+  String get oneNoteImportingTitle => 'Importing from OneNote';
+
+  @override
+  String get linkNothingAdded => 'Nothing was added to your notebooks.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent%';
+  }
 }

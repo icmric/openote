@@ -23,17 +23,26 @@ import 'share_files.dart';
 /// What was found at a public link.
 class PublicNotebook {
   const PublicNotebook(
-      {required this.files, required this.name, required this.hiddenItems});
+      {required this.files,
+      required this.name,
+      required this.hiddenItems,
+      this.tocs = const []});
 
   /// The `.one` files the link shows, `/`-joined relative paths.
   final List<ShareFile> files;
+
+  /// The tables of contents (`Open Notebook.onetoc2`): small files that say
+  /// which section comes first and what colour it is. Fetched with the rest,
+  /// but they are not sections and are not counted as such.
+  final List<ShareFile> tocs;
   final String name;
 
   /// How many items the notebook holds that the link does not show, because
   /// they have their own permissions (the parts of a class notebook).
   final int hiddenItems;
 
-  SharedNotebookFiles get asFiles => SharedNotebookFiles(name: name, files: files);
+  SharedNotebookFiles get asFiles =>
+      SharedNotebookFiles(name: name, files: files);
 }
 
 /// Where a link import has got to, so the window can say what it is doing
@@ -47,6 +56,11 @@ typedef PublicLinkStageCallback = void Function(PublicLinkStage stage,
 
 /// How long a step may go without anything coming before it is called stuck.
 const Duration kLinkStallLimit = Duration(seconds: 45);
+
+/// How many files come in side by side. One connection to Microsoft is often
+/// slower than the line it runs on; a few together use it better. Kept small:
+/// each file is held whole in the hidden window while it is handed over.
+const int kLinkParallel = 3;
 
 /// A way to list and fetch a public link. The app uses [WebviewPublicLink];
 /// tests use a stand-in.

@@ -5460,7 +5460,7 @@ class LEs extends L {
       'Los enlaces necesitan WebKitGTK. Instala «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora) y vuelve a intentarlo.';
 
   @override
-  String get oneNoteLinkHint => 'O pega un enlace de cuaderno';
+  String get oneNoteLinkHint => 'Pega el enlace aquí';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -11291,4 +11291,77 @@ class LEs extends L {
 
   @override
   String get partGateOut => 'Salida';
+
+  @override
+  String get nbNameLabel => 'Nombre';
+
+  @override
+  String get importNotebookTitle => 'Importar un cuaderno';
+
+  @override
+  String get importWhere => '¿Dónde está ahora?';
+
+  @override
+  String get importFromApp => 'De otra aplicación';
+
+  @override
+  String get importFromOpenote => 'De Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Pega un enlace, usa un archivo exportado o inicia sesión.';
+
+  @override
+  String get importMarkdownLine => 'Notas que guardas como archivos .md.';
+
+  @override
+  String get importFolderLine =>
+      'Una carpeta de cuaderno en este dispositivo o en tu nube.';
+
+  @override
+  String get importCopyLine => 'Un archivo de Openote que alguien te envió.';
+
+  @override
+  String get importBackupLine =>
+      'Recupera un cuaderno desde una copia de seguridad.';
+
+  @override
+  String get importGitLine => 'Descarga un cuaderno guardado en git.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Pega el enlace de un cuaderno de OneNote. Nadie tiene que iniciar sesión.';
+
+  @override
+  String get oneNoteLinkLabel => 'Enlace de OneNote';
+
+  @override
+  String get oneNoteStepsTitle => 'Obtén el enlace en OneNote';
+
+  @override
+  String get oneNoteStepShare => 'Abre el cuaderno y elige Compartir.';
+
+  @override
+  String get oneNoteStepAnyone =>
+      'Elige «Cualquiera con el vínculo puede ver».';
+
+  @override
+  String get oneNoteStepCopy => 'Copia el enlace y pégalo aquí.';
+
+  @override
+  String get oneNoteImportThis => 'Importar este cuaderno';
+
+  @override
+  String get oneNoteOtherWays => 'Otras formas';
+
+  @override
+  String get oneNoteImportingTitle => 'Importando desde OneNote';
+
+  @override
+  String get linkNothingAdded => 'No se añadió nada a tus cuadernos.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent %';
+  }
 }

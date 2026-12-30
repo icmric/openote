@@ -23,7 +23,7 @@
 import 'package:openote/state/chart_ops.dart';
 import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/chart.dart';
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
 
@@ -38,6 +38,9 @@ import 'package:openote/editor/code_language_picker.dart';
 import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
+import 'package:openote/onenote/graph_problem.dart';
+import 'package:openote/onenote/link_browser.dart';
+import 'package:openote/onenote/share_files.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/ui/file_link_dialog.dart';
 import 'package:openote/ui/first_close_note.dart';
@@ -247,6 +250,45 @@ final List<PageChoice> _somePages = [
       here: false
     ),
 ];
+
+/// The OneNote window with a link pasted and the import under way.
+Future<void> _linkShot(WidgetTester t, AppState app, BuildContext c,
+    {required bool stops}) async {
+  debugLinkSession = () => _ShotLink(stops);
+  addTearDown(() => debugLinkSession = null);
+  unawaited(showOneNoteCloudDialog(c, app));
+  await t.pumpAndSettle();
+  await t.enterText(find.byKey(const ValueKey('onenote-link')),
+      'https://x.sharepoint.com/:o:/g/a/b');
+  await t.tap(find.byKey(const ValueKey('onenote-link-go')));
+  await t.pump(const Duration(milliseconds: 100));
+}
+
+class _ShotLink implements PublicLinkSession {
+  _ShotLink(this.stops);
+  final bool stops;
+
+  @override
+  Future<PublicNotebook> open(Uri link,
+      {PublicLinkStageCallback? onStage}) async {
+    if (stops) throw ShareFilesException(GraphProblem.linkStalled);
+    onStage?.call(PublicLinkStage.downloading,
+        done: 13,
+        total: 26,
+        bytes: 96 * 1024 * 1024,
+        totalBytes: 177 * 1024 * 1024);
+    return Completer<PublicNotebook>().future;
+  }
+
+  @override
+  Future<void> download(PublicNotebook nb, Directory into,
+      {void Function(int done, int total)? onProgress,
+      void Function(ShareFile file, File saved)? onFile,
+      void Function(int bytes)? onBytes}) async {}
+
+  @override
+  Future<void> close() async {}
+}
 
 void main() {
   var haveSqlite = false;
@@ -2013,7 +2055,7 @@ void main() {
     },
     // Ready-made layouts and the class notebook import (Eric, 26 Dec 2026).
     'layout-new-notebook': (t, app, c) async =>
-        unawaited(promptNewNotebook(c, app)),
+        unawaited(promptNewNotebook(c, app, offerImport: true)),
     'layout-class-found': (t, app, c) async => unawaited(confirmClassNotebook(
         c,
         detectClassNotebook(const [
@@ -2554,6 +2596,11 @@ void main() {
     // The OneNote window's first screen: a file, or signing in, and which
     // accounts can sign in.
     'onenote': (t, app, c) async => unawaited(showOneNoteCloudDialog(c, app)),
+    // A pasted link being brought in, and one Microsoft stopped answering.
+    'onenote-link-progress': (t, app, c) async =>
+        _linkShot(t, app, c, stops: false),
+    'onenote-link-stopped': (t, app, c) async =>
+        _linkShot(t, app, c, stops: true),
     // Add notebook, open: one OneNote item, and Restore a backup.
     'add-notebook': (t, app, c) async {
       unawaited(showNotebookManager(c, app));

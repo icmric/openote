@@ -1360,7 +1360,7 @@
   "linkStageWaiting": "In attesa che Microsoft mostri il quaderno…",
   "linkStageListing": "Elenco dei file del quaderno…",
   "linkStageDownloading": "Scaricamento della sezione {done} di {total}…",
-  "oneNoteLinkHint": "Oppure incolla il link di un quaderno",
+  "oneNoteLinkHint": "Incolla qui il link",
   "linkStageReading": "Lettura della sezione {done} di {total}…",
   "linkAmountOf": "{done} di {total} MB",
   "linkStageSlow": "Ancora in corso. Microsoft risponde lentamente.",
@@ -2967,5 +2967,34 @@
   "viewerZoomOut": "Riduci",
   "viewerPrevious": "Precedente",
   "partGateIn": "Ingresso",
-  "partGateOut": "Uscita"
+  "partGateOut": "Uscita",
+  "nbNameLabel": "Nome",
+  "importNotebookTitle": "Importa un blocco appunti",
+  "importWhere": "Dove si trova ora?",
+  "importFromApp": "Da un’altra app",
+  "importFromOpenote": "Da Openote",
+  "importOneNoteLine": "Incolla un link, usa un file esportato o accedi.",
+  "importMarkdownLine": "Note che conservi come file .md.",
+  "importFolderLine": "Una cartella di blocco appunti su questo dispositivo o nel tuo cloud.",
+  "importCopyLine": "Un file Openote che qualcuno ti ha inviato.",
+  "importBackupLine": "Recupera un blocco appunti da un backup.",
+  "importGitLine": "Scarica un blocco appunti conservato in git.",
+  "oneNoteLinkIntro": "Incolla il link di un blocco appunti di OneNote. Nessuno deve accedere.",
+  "oneNoteLinkLabel": "Link di OneNote",
+  "oneNoteStepsTitle": "Ottieni il link in OneNote",
+  "oneNoteStepShare": "Apri il blocco appunti e scegli Condividi.",
+  "oneNoteStepAnyone": "Scegli «Chiunque abbia il collegamento può visualizzare».",
+  "oneNoteStepCopy": "Copia il link e incollalo qui.",
+  "oneNoteImportThis": "Importa questo blocco appunti",
+  "oneNoteOtherWays": "Altri modi",
+  "oneNoteImportingTitle": "Importazione da OneNote",
+  "linkNothingAdded": "Non è stato aggiunto nulla ai tuoi blocchi appunti.",
+  "linkPercent": "{percent}%",
+  "@linkPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -5477,7 +5477,7 @@ class LFr extends L {
       'Les liens ont besoin de WebKitGTK. Installez « libwebkit2gtk-4.1-0 » (Debian, Ubuntu) ou « webkit2gtk4.1 » (Fedora), puis réessayez.';
 
   @override
-  String get oneNoteLinkHint => 'Ou collez un lien de carnet';
+  String get oneNoteLinkHint => 'Collez le lien ici';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -11333,4 +11333,77 @@ class LFr extends L {
 
   @override
   String get partGateOut => 'Sortie';
+
+  @override
+  String get nbNameLabel => 'Nom';
+
+  @override
+  String get importNotebookTitle => 'Importer un carnet';
+
+  @override
+  String get importWhere => 'Où se trouve-t-il ?';
+
+  @override
+  String get importFromApp => 'D’une autre application';
+
+  @override
+  String get importFromOpenote => 'D’Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Collez un lien, utilisez un fichier exporté ou connectez-vous.';
+
+  @override
+  String get importMarkdownLine => 'Des notes que vous gardez en fichiers .md.';
+
+  @override
+  String get importFolderLine =>
+      'Un dossier de carnet sur cet appareil ou dans votre cloud.';
+
+  @override
+  String get importCopyLine =>
+      'Un fichier Openote que quelqu’un vous a envoyé.';
+
+  @override
+  String get importBackupLine => 'Récupérer un carnet depuis une sauvegarde.';
+
+  @override
+  String get importGitLine => 'Télécharger un carnet conservé dans git.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Collez le lien d’un carnet OneNote. Personne n’a besoin de se connecter.';
+
+  @override
+  String get oneNoteLinkLabel => 'Lien OneNote';
+
+  @override
+  String get oneNoteStepsTitle => 'Obtenir le lien dans OneNote';
+
+  @override
+  String get oneNoteStepShare => 'Ouvrez le carnet et choisissez Partager.';
+
+  @override
+  String get oneNoteStepAnyone =>
+      'Choisissez « Toute personne disposant du lien peut afficher ».';
+
+  @override
+  String get oneNoteStepCopy => 'Copiez le lien et collez-le ici.';
+
+  @override
+  String get oneNoteImportThis => 'Importer ce carnet';
+
+  @override
+  String get oneNoteOtherWays => 'Autres méthodes';
+
+  @override
+  String get oneNoteImportingTitle => 'Importation depuis OneNote';
+
+  @override
+  String get linkNothingAdded => 'Rien n’a été ajouté à vos carnets.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent %';
+  }
 }
