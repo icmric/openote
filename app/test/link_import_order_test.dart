@@ -93,41 +93,67 @@ void main() {
     expect(() => readToc(Uint8List.sublistView(cut, 0, cut.length - 30)), returnsNormally);
   });
 
-  test('sections and groups come in the order the tables of contents give', () async {
+  Future<List<Map<String, dynamic>>> read(List<String> files,
+      Map<String, List<List<int>>> tocs) async {
     final dir = Directory.systemTemp.createTempSync('onote_order_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    void put(String path, [List<int> bytes = const [1]]) {
-      final f = File('${dir.path}/$path')..createSync(recursive: true);
-      f.writeAsBytesSync(bytes);
+    for (final f in files) {
+      File('${dir.path}/$f')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1]);
     }
-
-    // Listed (and so far imported) alphabetically: Alpha, Beta, Zed, then the
-    // group. OneNote shows: Zed, the group, Alpha, Beta.
-    for (final f in ['Alpha.one', 'Beta.one', 'Zed.one', 'Year 1/Maths.one', 'Year 1/Art.one']) {
-      put(f);
+    for (final e in tocs.entries) {
+      File('${dir.path}/${e.key.isEmpty ? '' : '${e.key}/'}$kTocName')
+          .writeAsBytesSync(_toc(e.value));
     }
-    put(kTocName, _toc([
-      _entry('Alpha.one', 3),
-      _entry('Beta.one', 4),
-      _entry('Zed.one', 1),
-      _entry('Year 1', 2),
-    ]));
-    put('Year 1/$kTocName', _toc([_entry('Maths.one', 1), _entry('Art.one', 2, colorRef: 0x0000FF)]));
     debugParseOne = (_) async => _one();
     addTearDown(() => debugParseOne = null);
     final json = jsonDecode(await readSharedPackage(
-        const SharedNotebookFiles(name: 'N', files: [
-          ShareFile(path: 'Alpha.one', size: 1, downloadUrl: ''),
-          ShareFile(path: 'Beta.one', size: 1, downloadUrl: ''),
-          ShareFile(path: 'Zed.one', size: 1, downloadUrl: ''),
-          ShareFile(path: 'Year 1/Art.one', size: 1, downloadUrl: ''),
-          ShareFile(path: 'Year 1/Maths.one', size: 1, downloadUrl: ''),
+        SharedNotebookFiles(name: 'N', files: [
+          for (final f in files) ShareFile(path: f, size: 1, downloadUrl: ''),
         ]),
         dir)) as Map<String, dynamic>;
-    final secs = (json['sections'] as List).cast<Map<String, dynamic>>();
-    expect([for (final s in secs) s['name']], ['Zed', 'Maths', 'Art', 'Alpha', 'Beta']);
+    return (json['sections'] as List).cast<Map<String, dynamic>>();
+  }
+
+  test('sections come in their folder\'s order, ahead of the groups', () async {
+    // Listed (and before this, imported) alphabetically.
+    final secs = await read([
+      'Alpha.one',
+      'Beta.one',
+      'Year 1/Art.one',
+      'Year 1/Maths.one',
+      'Zed.one',
+    ], {
+      '': [
+        _entry('Alpha.one', 3),
+        _entry('Beta.one', 4),
+        _entry('Zed.one', 1),
+        _entry('Year 1', 2),
+      ],
+      'Year 1': [
+        _entry('Maths.one', 1),
+        _entry('Art.one', 2, colorRef: 0x0000FF),
+      ],
+    });
+    expect([for (final s in secs) s['name']],
+        ['Zed', 'Alpha', 'Beta', 'Maths', 'Art']);
     expect(secs.firstWhere((s) => s['name'] == 'Art')['color'], '#FF0000');
-    expect(secs.first.containsKey('_file'), isFalse, reason: 'a working note, not part of the package');
+    expect(secs.first.containsKey('_file'), isFalse,
+        reason: 'a working note, not part of the package');
+  });
+
+  test('groups keep the listing\'s order, whatever number they carry', () async {
+    // As a real notebook had it: the second group numbered after all the rest.
+    final secs = await read([
+      'Y1 S1/a.one',
+      'Y1 S2/b.one',
+      'Y2 S1/c.one',
+    ], {
+      '': [_entry('Y1 S1', 16), _entry('Y2 S1', 18), _entry('Y1 S2', 22)],
+      'Y1 S2': [_entry('b.one', 1)],
+    });
+    expect([for (final s in secs) s['group']], ['Y1 S1', 'Y1 S2', 'Y2 S1']);
   });
 
   test('with no tables of contents the order is what it was', () async {
