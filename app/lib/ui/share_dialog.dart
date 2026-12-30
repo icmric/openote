@@ -11,7 +11,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
@@ -242,9 +241,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     }
     if (left.inHours < 24) return l.shareEndsHours((left.inMinutes / 60).ceil());
     final at = DateTime.fromMillisecondsSinceEpoch(ends);
-    final loc = Localizations.localeOf(context).toString();
-    return l.shareEndsOn(
-        '${DateFormat.MMMEd(loc).format(at)}, ${DateFormat.jm(loc).format(at)}');
+    return l.shareEndsOn(dateTimeIn(l, at));
   }
 
   Future<void> _pickDate() async {
