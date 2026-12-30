@@ -26637,7 +26637,7 @@ async function join(a, req, call) {
   }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
   const withPasscode = code.scope === "notebook" && !!code.passcode && !b.grant;
-  if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip);
+  if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip, b.device);
   if (b.platform === "web" && (b.token !== void 0 || withPasscode) && !who && !b.grant && code.scope === "notebook" && code.level === "read") return linkViewer(a, call, b, code, publicKey);
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
@@ -26876,22 +26876,24 @@ async function notebookLink(a, c, origin) {
   for (let i = 0; i < want.length; i++) diff |= want[i] ^ have[i];
   return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
 }
-var PASSCODE_TRIES_PER_NETWORK = 10;
+var PASSCODE_TRIES_PER_DEVICE = 10;
+var PASSCODE_TRIES_PER_NETWORK = 300;
 var PASSCODE_TRIES_PER_LINK = 1e3;
-var passKeys = (code, ip) => ({ network: `passcode:${code.id}:${networkOf(ip)}`, link: `passcode:${code.id}` });
-async function checkPasscode(a, code, supplied, ip) {
+var passKeys = (code, ip, device) => ({ device: `passcode:${code.id}:d:${device}`, network: `passcode:${code.id}:${networkOf(ip)}`, link: `passcode:${code.id}` });
+async function checkPasscode(a, code, supplied, ip, device) {
   if (!code.passcode || code.scope !== "notebook" || !code.notebook_id) return;
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
-  const keys = passKeys(code, ip);
+  const keys = passKeys(code, ip, device);
   const window = (key) => {
     const row3 = sql.one(Q.rateGet, key);
     const fresh = !row3 || now4 - row3.window_start >= HOUR;
     return { count: fresh ? 0 : row3.count, start: fresh ? now4 : row3.window_start };
   };
+  const dev = window(keys.device);
   const net4 = window(keys.network);
   const link = window(keys.link);
-  const held2 = net4.count >= PASSCODE_TRIES_PER_NETWORK ? net4 : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
+  const held2 = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net4.count >= PASSCODE_TRIES_PER_NETWORK ? net4 : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
   if (held2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((held2.start + HOUR - now4) / 1e3), reason: "passcode" });
   const given = (supplied ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (given === "") fail("forbidden", "a passcode is needed", { reason: "passcode" });
@@ -26899,10 +26901,11 @@ async function checkPasscode(a, code, supplied, ip) {
   let diff = want.length ^ given.length;
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
   if (diff !== 0) {
+    sql.run(Q.ratePut, keys.device, dev.start, dev.count + 1);
     sql.run(Q.ratePut, keys.network, net4.start, net4.count + 1);
     sql.run(Q.ratePut, keys.link, link.start, link.count + 1);
-    if (net4.count + 1 === PASSCODE_TRIES_PER_NETWORK || link.count + 1 === PASSCODE_TRIES_PER_LINK) {
-      a.audit(null, null, "link.passcode.locked", `code:${code.id}`, { notebook: code.notebook_id, network: link.count + 1 === PASSCODE_TRIES_PER_LINK ? null : networkOf(ip) });
+    if (dev.count + 1 === PASSCODE_TRIES_PER_DEVICE || net4.count + 1 === PASSCODE_TRIES_PER_NETWORK || link.count + 1 === PASSCODE_TRIES_PER_LINK) {
+      a.audit(null, null, "link.passcode.locked", `code:${code.id}`, { notebook: code.notebook_id, network: link.count + 1 === PASSCODE_TRIES_PER_LINK ? null : networkOf(ip), device: dev.count + 1 === PASSCODE_TRIES_PER_DEVICE ? device : null });
     }
     fail("forbidden", "that passcode is not right", { reason: "passcode" });
   }

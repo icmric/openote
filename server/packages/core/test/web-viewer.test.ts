@@ -441,20 +441,22 @@ describe('a link can end, and can need a passcode (owner, 30 Dec 2026)', () => {
     expect((await sharing(t)).web.watching).toBe(2);
   });
 
-  it('ten wrong passcodes hold the link for the hour, and the right one is held too', async () => {
+  it('ten wrong passcodes hold that device only: the right one from another device in the same place still gets in', async () => {
     const t = await eric();
     const c = await t.code('write', 'approve');
     await put(t, { passcode: 'on' });
     const pass = (await sharing(t)).codes[0].passcode as string;
+    const d = await t.s.device();
     let last = 0;
-    for (let i = 0; i < 11; i++) last = (await joinWith(t, '', { code: c.short, passcode: 'AAAAAAAA' }, false)).r.status;
+    for (let i = 0; i < 11; i++) { t.s.clock.advance(1); last = (await d.join('', 'Sam', { code: c.short, passcode: 'AAAAAAAA' })).status; }
     expect(last).toBe(429);
-    expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.status).toBe(429);
-    t.s.clock.advance(HOUR + 1);
+    expect((await d.join('', 'Sam', { code: c.short, passcode: pass })).status).toBe(429);
     expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.body.state).toBe('approved');
+    t.s.clock.advance(HOUR + 1);
+    expect((await d.join('', 'Sam', { code: c.short, passcode: pass })).status).not.toBe(429);
   });
 
-  it('wrong passcodes from one network hold that network only: others, even a whole class, still get in', async () => {
+  it('a whole network is held only after hundreds of wrong passcodes, and other networks still get in', async () => {
     const t = await eric();
     const c = await t.code('write', 'approve');
     await put(t, { passcode: 'on' });
@@ -463,7 +465,7 @@ describe('a link can end, and can need a passcode (owner, 30 Dec 2026)', () => {
     const from = (ip: string) => { t.s.fetch = ((p: string, i?: RequestInit) => real(p, { ...i, ip } as RequestInit)) as typeof t.s.fetch; };
     from('198.51.100.5');
     let last = 0;
-    for (let i = 0; i < 11; i++) last = (await joinWith(t, '', { code: c.short, passcode: 'AAAAAAAA' }, false)).r.status;
+    for (let i = 0; i < 301; i++) last = (await joinWith(t, '', { code: c.short, passcode: 'AAAAAAAA' }, false)).r.status;
     expect(last).toBe(429);
     from('192.0.2.77');
     expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.body.state).toBe('approved');

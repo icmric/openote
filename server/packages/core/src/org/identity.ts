@@ -303,7 +303,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
   // A link with a passcode lets in only those who give it, and that is the approval (owner, 30 Dec 2026).
   const withPasscode = code.scope === 'notebook' && !!code.passcode && !b.grant;
-  if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip);
+  if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip, b.device);
   // A browser that opens a view link (the long secret, or the code and its passcode) reads that one notebook, with no name
   // and no one to approve it, and is not a person on the server (owner, 26 Dec 2026).
   if (b.platform === 'web' && (b.token !== undefined || withPasscode) && !who && !b.grant && code.scope === 'notebook' && code.level === 'read') return linkViewer(a, call, b, code, publicKey);
@@ -607,28 +607,31 @@ export async function notebookLink(a: OrgActor, c: CodeRow, origin: string): Pro
 }
 
 /**
- * Wrong passcodes in an hour: a few from one network (a class on one Wi-Fi mistyping must not lock the link for the others, and
- * the network is what a guesser has to change), and many more for the link as a whole (a passcode is 31^8, so a guesser with many
- * networks still gets nowhere). A right passcode is held too while its own network is held.
+ * Wrong passcodes in an hour: 10 for one device or browser (what a person mistyping meets, and not shared), a few hundred for one
+ * network (a whole school is often one network, so this must be far above what honest mistakes add up to), and 1000 for the link
+ * as a whole. A passcode is 31^8 (about 850 billion), so even the link's 1000 an hour leaves a guesser nowhere. A device id is
+ * free to make up, so the network and link limits are what hold a guesser. A right passcode is held while its limit is.
  */
-const PASSCODE_TRIES_PER_NETWORK = 10;
+const PASSCODE_TRIES_PER_DEVICE = 10;
+const PASSCODE_TRIES_PER_NETWORK = 300;
 const PASSCODE_TRIES_PER_LINK = 1000;
-const passKeys = (code: CodeRow, ip: string) => ({ network: `passcode:${code.id}:${networkOf(ip)}`, link: `passcode:${code.id}` });
+const passKeys = (code: CodeRow, ip: string, device: string) => ({ device: `passcode:${code.id}:d:${device}`, network: `passcode:${code.id}:${networkOf(ip)}`, link: `passcode:${code.id}` });
 
 /** Checks the passcode of a link that has one: needed, right, and not tried too often. Refuses with reason `passcode`. */
-async function checkPasscode(a: OrgActor, code: CodeRow, supplied: string | undefined, ip: string): Promise<void> {
+async function checkPasscode(a: OrgActor, code: CodeRow, supplied: string | undefined, ip: string, device: string): Promise<void> {
   if (!code.passcode || code.scope !== 'notebook' || !code.notebook_id) return;
   const sql = a.env.sql;
   const now = a.env.clock.now();
-  const keys = passKeys(code, ip);
+  const keys = passKeys(code, ip, device);
   const window = (key: string) => {
     const row = sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
     const fresh = !row || now - row.window_start >= HOUR;
     return { count: fresh ? 0 : row!.count, start: fresh ? now : row!.window_start };
   };
+  const dev = window(keys.device);
   const net = window(keys.network);
   const link = window(keys.link);
-  const held = net.count >= PASSCODE_TRIES_PER_NETWORK ? net : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
+  const held = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net.count >= PASSCODE_TRIES_PER_NETWORK ? net : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
   if (held) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((held.start + HOUR - now) / 1000), reason: 'passcode' });
   const given = (supplied ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (given === '') fail('forbidden', 'a passcode is needed', { reason: 'passcode' });
@@ -636,10 +639,11 @@ async function checkPasscode(a: OrgActor, code: CodeRow, supplied: string | unde
   let diff = want.length ^ given.length;
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
   if (diff !== 0) {
+    sql.run(Q.ratePut, keys.device, dev.start, dev.count + 1);
     sql.run(Q.ratePut, keys.network, net.start, net.count + 1);
     sql.run(Q.ratePut, keys.link, link.start, link.count + 1);
-    if (net.count + 1 === PASSCODE_TRIES_PER_NETWORK || link.count + 1 === PASSCODE_TRIES_PER_LINK) {
-      a.audit(null, null, 'link.passcode.locked', `code:${code.id}`, { notebook: code.notebook_id, network: link.count + 1 === PASSCODE_TRIES_PER_LINK ? null : networkOf(ip) });
+    if (dev.count + 1 === PASSCODE_TRIES_PER_DEVICE || net.count + 1 === PASSCODE_TRIES_PER_NETWORK || link.count + 1 === PASSCODE_TRIES_PER_LINK) {
+      a.audit(null, null, 'link.passcode.locked', `code:${code.id}`, { notebook: code.notebook_id, network: link.count + 1 === PASSCODE_TRIES_PER_LINK ? null : networkOf(ip), device: dev.count + 1 === PASSCODE_TRIES_PER_DEVICE ? device : null });
     }
     fail('forbidden', 'that passcode is not right', { reason: 'passcode' });
   }
