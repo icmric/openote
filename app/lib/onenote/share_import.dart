@@ -156,8 +156,10 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
   PublicLinkStageCallback? onStage,
 }) async {
   final dir = Directory.systemTemp.createTempSync('onote_share_');
+  final clock = Stopwatch()..start();
   try {
     final nb = await session.open(link.url, onStage: onStage);
+    final openedMs = clock.elapsedMilliseconds;
     // Each file is read the moment it has arrived, two at a time, while the
     // next ones are still coming: the reading no longer waits for the last
     // download.
@@ -183,6 +185,7 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
       parsed[f.path] = gate.run(() => _readSection(file));
     });
     await session.close();
+    final downloadedMs = clock.elapsedMilliseconds;
     final String json;
     try {
       json = await readSharedPackage(nb.asFiles, dir,
@@ -194,6 +197,12 @@ Future<({ImportJob? job, int hidden})> importPublicLinkNotebook(
           // stays-english: technical detail, under Details (advanced)
           step: 'reading: no section could be read');
     }
+    // Counts and times only, to see where a slow import spends its time.
+    // stays-english: technical detail for the log
+    debugPrint('[openote/import] link timings: opened ${openedMs ~/ 1000} s, '
+        'downloaded ${bytes ~/ 1048576} MB by ${downloadedMs ~/ 1000} s, '
+        'read by ${clock.elapsedMilliseconds ~/ 1000} s, '
+        '${nb.files.length} sections');
     final job = ImportJob.startFromParsed(app, nb.name, json);
     return (job: job, hidden: nb.hiddenItems);
   } finally {
