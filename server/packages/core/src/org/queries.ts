@@ -81,7 +81,7 @@ export const Q = {
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
   codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
-  // A notebook anyone on the server can find (migration 6).
+  // A notebook anyone on the server can find.
   codeDiscoverOf: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state = 'active' ORDER BY created_at DESC LIMIT 1",
   codeMarkDiscover: 'UPDATE code SET discover = 1 WHERE id = ?',
   codeSetSpace: 'UPDATE code SET space_id = ? WHERE id = ?',

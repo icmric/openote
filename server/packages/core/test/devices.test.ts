@@ -2,7 +2,6 @@
 // by its key, and the messages between one person's devices.
 import { describe, expect, it } from 'vitest';
 import { TestServer, type TestDevice } from '@openote/testkit';
-import { ORG_MIGRATIONS } from '../src/org/schema.js';
 
 const j = async (r: Response | Promise<Response>) => {
   const x = await r;
@@ -236,8 +235,4 @@ describe('messages between a person\'s own devices', () => {
     await admin.req('DELETE', `/api/v1/me/devices/${d.id}`);
     expect(Number(s.sqlOf('org', 'org').one<{ n: number }>('SELECT COUNT(*) AS n FROM device_mail')!.n)).toBe(0);
   });
-});
-
-it('the migration is one an older build can live with', () => {
-  expect(ORG_MIGRATIONS[16]).toMatch(/^\s*-- additive/);
 });

@@ -44,7 +44,7 @@ export interface CodeRow extends R {
   expires_at: number | null;
   created_by: string;
   created_at: number;
-  /** 1 for a notebook's discover code (migration 6): never shown, never typed. */
+  /** 1 for a notebook's discover code: never shown, never typed. */
   discover: number;
   /** A grant (docs/server/28): the one device, by id and key, this lets in. Never shown or typed. */
   bound_device: string | null;
@@ -85,7 +85,7 @@ export interface JoinRow extends R {
   app_version: string;
   state: 'pending' | 'approved' | 'declined' | 'expired' | 'withdrawn';
   created_at: number;
-  /** The name the device gave itself (migration 7); null from older apps. */
+  /** The name the device gave itself; null from older apps. */
   label: string | null;
 }
 
