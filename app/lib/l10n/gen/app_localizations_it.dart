@@ -1328,6 +1328,13 @@ class LIt extends L {
       'Apre GitHub. Serve un account GitHub gratuito.';
 
   @override
+  String get settingsContact => 'Contatti';
+
+  @override
+  String get settingsContactHint =>
+      'Scrivi a info@openote.org. Apre la tua app di posta.';
+
+  @override
   String get settingsSpellCheck => 'Controllo ortografico';
 
   @override

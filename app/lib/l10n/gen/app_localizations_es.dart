@@ -1326,6 +1326,13 @@ class LEs extends L {
       'Abre GitHub. Hace falta una cuenta gratuita de GitHub.';
 
   @override
+  String get settingsContact => 'Contacto';
+
+  @override
+  String get settingsContactHint =>
+      'Escribe a info@openote.org. Abre tu aplicación de correo.';
+
+  @override
   String get settingsSpellCheck => 'Corrector ortográfico';
 
   @override

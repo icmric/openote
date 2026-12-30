@@ -2159,6 +2159,18 @@ abstract class L {
   /// **'Opens GitHub. You need a free GitHub account.'**
   String get settingsReportProblemHint;
 
+  /// Row in Settings, Help. Opens a new email to the project's contact address.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get settingsContact;
+
+  /// Supporting line under the row above. Names the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Email info@openote.org. Opens your mail app.'**
+  String get settingsContactHint;
+
   /// Row label.
   ///
   /// In en, this message translates to:

@@ -1319,6 +1319,13 @@ class LEn extends L {
       'Opens GitHub. You need a free GitHub account.';
 
   @override
+  String get settingsContact => 'Contact';
+
+  @override
+  String get settingsContactHint =>
+      'Email info@openote.org. Opens your mail app.';
+
+  @override
   String get settingsSpellCheck => 'Spell check';
 
   @override

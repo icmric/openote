@@ -1330,6 +1330,13 @@ class LDe extends L {
       'Öffnet GitHub. Ein kostenloses GitHub-Konto ist nötig.';
 
   @override
+  String get settingsContact => 'Kontakt';
+
+  @override
+  String get settingsContactHint =>
+      'E-Mail an info@openote.org. Öffnet dein Mailprogramm.';
+
+  @override
   String get settingsSpellCheck => 'Rechtschreibprüfung';
 
   @override

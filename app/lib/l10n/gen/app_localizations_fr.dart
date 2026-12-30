@@ -1330,6 +1330,13 @@ class LFr extends L {
       'Ouvre GitHub. Un compte GitHub gratuit est nécessaire.';
 
   @override
+  String get settingsContact => 'Contact';
+
+  @override
+  String get settingsContactHint =>
+      'Écrire à info@openote.org. Ouvre votre application de messagerie.';
+
+  @override
   String get settingsSpellCheck => 'Correcteur orthographique';
 
   @override

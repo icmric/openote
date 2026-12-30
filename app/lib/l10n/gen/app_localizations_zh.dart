@@ -1261,6 +1261,13 @@ class LZh extends L {
   String get settingsReportProblemHint => '打开 GitHub，需要一个免费的 GitHub 账号。';
 
   @override
+  String get settingsContact => '联系我们';
+
+  @override
+  String get settingsContactHint =>
+      '发邮件至 info@openote.org，会打开你的邮件应用。';
+
+  @override
   String get settingsSpellCheck => '拼写检查';
 
   @override

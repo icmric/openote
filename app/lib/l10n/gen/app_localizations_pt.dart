@@ -1325,6 +1325,13 @@ class LPt extends L {
       'Abre o GitHub. É preciso uma conta gratuita do GitHub.';
 
   @override
+  String get settingsContact => 'Contacto';
+
+  @override
+  String get settingsContactHint =>
+      'Escreva para info@openote.org. Abre a sua aplicação de correio.';
+
+  @override
   String get settingsSpellCheck => 'Corretor ortográfico';
 
   @override
