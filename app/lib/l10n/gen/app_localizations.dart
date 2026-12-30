@@ -8246,7 +8246,7 @@ abstract class L {
   /// Shown while the notebook’s files are brought in one by one.
   ///
   /// In en, this message translates to:
-  /// **'Downloading file {done} of {total}…'**
+  /// **'Downloading section {done} of {total}…'**
   String linkStageDownloading(int done, int total);
 
   /// Shown while the downloaded notebook files are read, one section at a time.

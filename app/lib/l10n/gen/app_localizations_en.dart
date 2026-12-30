@@ -5374,7 +5374,7 @@ class LEn extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Downloading file $done of $total…';
+    return 'Downloading section $done of $total…';
   }
 
   @override

@@ -23896,10 +23896,6 @@ function paramsOf(route, path9) {
 }
 
 // packages/core/src/org/manage.ts
-var isAdmin2 = (w) => w.person.role === "admin";
-var requireAdmin = (w) => {
-  if (!isAdmin2(w)) fail("forbidden", "admins only");
-};
 var now2 = (a) => a.env.clock.now();
 function confirmed(call, name) {
   const c = call.body.length ? call.json().confirm : void 0;
@@ -26917,6 +26913,10 @@ function linkEnded(a, p) {
 }
 
 // packages/core/src/org/gate.ts
+var isAdmin2 = (w) => w.person.role === "admin";
+var requireAdmin = (w) => {
+  if (!isAdmin2(w)) fail("forbidden", "admins only");
+};
 function bodyOf(call, schema, def) {
   const value = call.body.length ? call.json() : {};
   const errors = validate(schema, def, value);
@@ -27035,9 +27035,6 @@ async function signed(actor, req, call, mustBe) {
 
 // packages/core/src/org/collections.ts
 var now3 = (a) => a.env.clock.now();
-var requireAdmin2 = (w) => {
-  if (w.person.role !== "admin") fail("forbidden", "admins only");
-};
 function cleanName(v) {
   const name = typeof v === "string" ? v.trim() : "";
   if (!name || name.length > 80) fail("bad_request", "name is 1 to 80 characters", { field: "name" });
@@ -27074,7 +27071,7 @@ function checkParent(a, id, parent) {
 }
 function collectionCreate(a, call) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const b = call.json();
   const name = cleanName(b.name);
   const parent = checkParent(a, null, b.parent);
@@ -27086,7 +27083,7 @@ function collectionCreate(a, call) {
 }
 function collectionPatch(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const c = collectionOr404(a, id);
   const b = call.json();
   const name = b.name === void 0 ? c.name : cleanName(b.name);
@@ -27097,7 +27094,7 @@ function collectionPatch(a, call, id) {
 }
 function collectionDelete(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const c = collectionOr404(a, id);
   const sql = a.env.sql;
   sql.tx(() => {
@@ -27116,7 +27113,7 @@ function target(a, v) {
 }
 function notebookCollectionPut(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const nb = a.env.sql.one(Q.notebookGet, id);
   if (!nb || nb.state === "deleted") fail("not_found");
   if (nb.space_id) fail("bad_request", "a team notebook goes with its team", { field: "collection" });
@@ -27127,7 +27124,7 @@ function notebookCollectionPut(a, call, id) {
 }
 function spaceCollectionPut(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s || s.state === "deleted") fail("not_found");
   const to = target(a, call.json().collection);

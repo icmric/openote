@@ -7,7 +7,7 @@ import { errorResponse, finish, json } from '../http/respond.js';
 import { migrate } from '../util/migrate.js';
 import { ORG_MIGRATIONS } from './schema.js';
 import { Q } from './queries.js';
-import { gate, type Call } from './gate.js';
+import { gate, requireAdmin, type Call } from './gate.js';
 import { setting } from './settings.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
@@ -496,7 +496,7 @@ export function networkOf(ip: string): string {
  * `key` of a block) it lifts that one device's block and nothing else.
  */
 function clearJoinBlocks(a: OrgActor, call: Call): Response {
-  manage.requireAdmin(call.who!);
+  requireAdmin(call.who!);
   const device = call.body.length ? call.json<{ device?: unknown }>().device : undefined;
   if (device !== undefined && (typeof device !== 'string' || !/^[0-9a-f]{32}$/.test(device))) fail('bad_request', 'device', { field: 'device' });
   if (typeof device === 'string') a.env.sql.run(Q.rateClear, guesserKey(device));
@@ -512,7 +512,7 @@ function clearJoinBlocks(a: OrgActor, call: Call): Response {
  * which codes let a person straight in with no one approving, since only those are at risk.
  */
 function joinBlocks(a: OrgActor, call: Call): Response {
-  manage.requireAdmin(call.who!);
+  requireAdmin(call.who!);
   const now = a.env.clock.now();
   const here = networkOf(call.ip);
   const blocks = a.env.sql.all<{ at: number; detail: string }>(Q.auditBlocks, now - 7 * DAY).map((r) => {

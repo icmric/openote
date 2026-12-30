@@ -19,6 +19,13 @@ export interface Who {
   token: TokenPayload;
 }
 
+/** Whether the caller is an admin of this server. */
+export const isAdmin = (w: Who): boolean => w.person.role === 'admin';
+/** Stops a request that only an admin may make. One place, so every such route says the same thing. */
+export const requireAdmin = (w: Who): void => {
+  if (!isAdmin(w)) fail('forbidden', 'admins only');
+};
+
 /** Everything a handler gets besides the request. */
 export interface Call {
   url: URL;

@@ -1357,7 +1357,7 @@
   "linkStageOpening": "正在打开链接…",
   "linkStageWaiting": "正在等待 Microsoft 显示笔记本…",
   "linkStageListing": "正在列出笔记本的文件…",
-  "linkStageDownloading": "正在下载第 {done} 个文件，共 {total} 个…",
+  "linkStageDownloading": "正在下载第 {done} 个分区，共 {total} 个…",
   "oneNoteLinkHint": "或粘贴笔记本链接",
   "linkStageReading": "正在读取第 {done} 个分区，共 {total} 个…",
   "linkAmountOf": "{done} / {total} MB",

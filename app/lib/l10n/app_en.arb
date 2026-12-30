@@ -7124,7 +7124,7 @@
   "@linkStageListing": {
     "description": "Shown while the notebook\u2019s files are being listed."
   },
-  "linkStageDownloading": "Downloading file {done} of {total}…",
+  "linkStageDownloading": "Downloading section {done} of {total}…",
   "@linkStageDownloading": {
     "description": "Shown while the notebook\u2019s files are brought in one by one.",
     "placeholders": {

@@ -1357,7 +1357,7 @@
   "linkStageOpening": "Apertura del link…",
   "linkStageWaiting": "In attesa che Microsoft mostri il quaderno…",
   "linkStageListing": "Elenco dei file del quaderno…",
-  "linkStageDownloading": "Scaricamento del file {done} di {total}…",
+  "linkStageDownloading": "Scaricamento della sezione {done} di {total}…",
   "oneNoteLinkHint": "Oppure incolla il link di un quaderno",
   "linkStageReading": "Lettura della sezione {done} di {total}…",
   "linkAmountOf": "{done} di {total} MB",

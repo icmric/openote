@@ -3,7 +3,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import { bodyOf, type Call, type Who } from './gate.js';
+import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -13,10 +13,6 @@ import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js
 import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
 import { isNew, newUntil } from './approvals.js';
 
-const isAdmin = (w: Who) => w.person.role === 'admin';
-export const requireAdmin = (w: Who) => {
-  if (!isAdmin(w)) fail('forbidden', 'admins only');
-};
 const now = (a: OrgActor) => a.env.clock.now();
 
 /** Confirmed actions (spec §12) carry the target's name exactly as shown. */

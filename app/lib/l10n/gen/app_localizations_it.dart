@@ -5429,7 +5429,7 @@ class LIt extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Scaricamento del file $done di $total…';
+    return 'Scaricamento della sezione $done di $total…';
   }
 
   @override

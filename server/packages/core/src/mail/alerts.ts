@@ -6,8 +6,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { openCodes, personOfDevice, type Block, type OrgActor } from '../org/actor.js';
-import type { Call } from '../org/gate.js';
-import { requireAdmin } from '../org/manage.js';
+import { requireAdmin, type Call } from '../org/gate.js';
 import { LANGS, type Lang } from '../org/page-words.js';
 import { Q } from '../org/queries.js';
 import type { PersonRow } from '../org/rows.js';

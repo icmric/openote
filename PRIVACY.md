@@ -48,6 +48,6 @@ into the demo is sent to us.
 
 ## Contact
 
-Questions about this statement can be raised as an issue at
-<https://github.com/icmric/openote/issues>. Changes to it are recorded in this
+Questions about this statement can be sent to <info@openote.org> or raised as an
+issue at <https://github.com/icmric/openote/issues>. Changes to it are recorded in this
 repository's history.
