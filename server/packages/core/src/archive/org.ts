@@ -4,12 +4,11 @@
 import { INTERNAL_PREFIX } from '../internal.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { requireAdmin } from '../org/manage.js';
 import { ORG_MIGRATIONS } from '../org/schema.js';
 import { Q } from '../org/queries.js';
 import { setupAllowed } from '../org/pages.js';
 import type { OrgActor } from '../org/actor.js';
-import type { Call } from '../org/gate.js';
+import { requireAdmin, type Call } from '../org/gate.js';
 import { SERVER_VERSION } from '../version.js';
 import { ARCHIVE_FORMAT, lockPage, openPage } from './lock.js';
 import { dumpRows, loadRows, PAGE_BYTES, tablesOf, wipe, type NbCursor, type Rec, type TableCursor } from './pages.js';
