@@ -23023,6 +23023,10 @@ async function readToken(keys, token, now4) {
 }
 
 // packages/core/src/org/gate.ts
+var isAdmin = (w) => w.person.role === "admin";
+var requireAdmin = (w) => {
+  if (!isAdmin(w)) fail("forbidden", "admins only");
+};
 function bodyOf(call, schema, def) {
   const value = call.body.length ? call.json() : {};
   const errors = validate(schema, def, value);
@@ -23627,7 +23631,7 @@ function classesOr404(a) {
 
 // packages/core/src/org/spaces.ts
 var now = (a) => a.env.clock.now();
-var isAdmin = (w) => w.person.role === "admin";
+var isAdmin2 = (w) => w.person.role === "admin";
 function spaceOr404(a, id) {
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s || s.state === "deleted") fail("not_found");
@@ -23635,7 +23639,7 @@ function spaceOr404(a, id) {
 }
 var roleIn = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function requireManager(a, w, spaceId) {
-  if (!isAdmin(w) && roleIn(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+  if (!isAdmin2(w) && roleIn(a, spaceId, w.person.id) !== "lead") fail("forbidden");
 }
 function createNotebook(a, id, title, kind, spaceId, ownerId, by) {
   const sql = a.env.sql;
@@ -23760,13 +23764,13 @@ function spaceOut(a, s) {
 }
 function spacesList(a, call) {
   const w = call.who;
-  const rows = isAdmin(w) ? a.env.sql.all(Q.spacesAll) : a.env.sql.all(Q.spacesOfMember, w.person.id);
+  const rows = isAdmin2(w) ? a.env.sql.all(Q.spacesAll) : a.env.sql.all(Q.spacesOfMember, w.person.id);
   return json({ items: rows.map((s) => spaceOut(a, s)), next: null });
 }
 async function spaceCreate(a, call) {
   const w = call.who;
   const who = a.setting("spaces.whoCreates");
-  const may = isAdmin(w) || who === "anyone" || who === "leads" && w.person.role === "lead";
+  const may = isAdmin2(w) || who === "anyone" || who === "leads" && w.person.role === "lead";
   if (!may) fail("forbidden");
   const b = bodyOf(call, "management", "spaceCreate");
   if (b.layout === "class" && !classesOn(a)) fail("bad_request", "class teams are not available", { field: "layout" });
@@ -23787,7 +23791,7 @@ async function spaceCreate(a, call) {
 function spaceGet(a, call, id) {
   const w = call.who;
   const s = spaceOr404(a, id);
-  if (!isAdmin(w) && !roleIn(a, id, w.person.id)) fail("not_found");
+  if (!isAdmin2(w) && !roleIn(a, id, w.person.id)) fail("not_found");
   return json(spaceOut(a, s));
 }
 function spacePatch(a, call, id) {
@@ -23844,11 +23848,11 @@ function members(a, call, id) {
   const w = call.who;
   spaceOr404(a, id);
   const mine2 = roleIn(a, id, w.person.id);
-  const sees = isAdmin(w) || mine2 === "lead" || mine2 === "member" && a.setting("spaces.membersSeeEachOther");
+  const sees = isAdmin2(w) || mine2 === "lead" || mine2 === "member" && a.setting("spaces.membersSeeEachOther");
   if (!sees && !mine2) fail("not_found");
   const rows = a.env.sql.all(Q.spaceMembers, id);
   const visible = sees ? rows : rows.filter((r) => r.space_role === "lead" || r.person_id === w.person.id);
-  const showIds = isAdmin(w) || mine2 === "lead";
+  const showIds = isAdmin2(w) || mine2 === "lead";
   return json({
     items: visible.map((r) => ({ person: r.person_id, name: r.name, spaceRole: r.space_role, nickname: r.nickname, memberId: showIds ? r.member_id : null, opened: null })),
     next: null
@@ -24111,10 +24115,6 @@ function paramsOf(route, path9) {
 }
 
 // packages/core/src/org/manage.ts
-var isAdmin2 = (w) => w.person.role === "admin";
-var requireAdmin = (w) => {
-  if (!isAdmin2(w)) fail("forbidden", "admins only");
-};
 var now2 = (a) => a.env.clock.now();
 function confirmed(call, name) {
   const c = call.body.length ? call.json().confirm : void 0;
@@ -24148,7 +24148,7 @@ function requests(a, call) {
   const w = call.who;
   const rows = a.env.sql.all(Q.joinPendingList, now2(a) - 14 * 864e5);
   const visible = rows.filter(
-    (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : isAdmin2(w) || r.code_scope === "space" && leadsSpace(a, w, r.code_space)
+    (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : isAdmin(w) || r.code_scope === "space" && leadsSpace(a, w, r.code_space)
   );
   return json({
     items: visible.map(requestOut),
@@ -24161,7 +24161,7 @@ function decide2(a, call, id, yes) {
   const r = sql.one(Q.joinGet, id);
   if (!r || r.state !== "pending") fail("not_found");
   const code = sql.one(Q.codeGet, r.code_id);
-  const allowed = code.scope === "staff" ? isAdmin2(w) : code.scope === "space" ? isAdmin2(w) || leadsSpace(a, w, code.space_id) : code.scope === "notebook" ? managesNotebook(a, w, code.notebook_id) : false;
+  const allowed = code.scope === "staff" ? isAdmin(w) : code.scope === "space" ? isAdmin(w) || leadsSpace(a, w, code.space_id) : code.scope === "notebook" ? managesNotebook(a, w, code.notebook_id) : false;
   if (!allowed) fail("forbidden");
   if (yes) {
     const person2 = approve2(a, id, w);
@@ -24186,7 +24186,7 @@ function codeOut(_a, c, link) {
 }
 function codes(a, call) {
   const w = call.who;
-  const rows = a.env.sql.all(Q.codesVisible).filter((c) => isAdmin2(w) || c.scope === "space" && leadsSpace(a, w, c.space_id));
+  const rows = a.env.sql.all(Q.codesVisible).filter((c) => isAdmin(w) || c.scope === "space" && leadsSpace(a, w, c.space_id));
   return json({ items: rows.map((c) => codeOut(a, c, null)), next: null });
 }
 async function makeCode2(a, call) {
@@ -24197,7 +24197,7 @@ async function makeCode2(a, call) {
     const old = a.env.sql.one(Q.codeActiveStaff);
     if (old) a.env.sql.run(Q.codeSetState, "replaced", old.id);
   } else if (b.scope === "space" && typeof b.space === "string") {
-    if (!isAdmin2(w) && !leadsSpace(a, w, b.space)) fail("forbidden");
+    if (!isAdmin(w) && !leadsSpace(a, w, b.space)) fail("forbidden");
     if (!a.env.sql.one(Q.spaceGet, b.space)) fail("not_found");
     const old = a.env.sql.one(Q.codeActiveForSpace, b.space);
     if (old) a.env.sql.run(Q.codeSetState, "replaced", old.id);
@@ -24218,7 +24218,7 @@ async function codeState(a, call, id, action) {
   const sql = a.env.sql;
   const c = sql.one(Q.codeGet, id);
   if (!c || c.scope !== "staff" && c.scope !== "space" && c.scope !== "notebook") fail("not_found");
-  const allowed = c.scope === "staff" ? isAdmin2(w) : c.scope === "notebook" ? managesNotebook(a, w, c.notebook_id) : isAdmin2(w) || leadsSpace(a, w, c.space_id);
+  const allowed = c.scope === "staff" ? isAdmin(w) : c.scope === "notebook" ? managesNotebook(a, w, c.notebook_id) : isAdmin(w) || leadsSpace(a, w, c.space_id);
   if (!allowed) fail(c.scope === "notebook" ? "not_found" : "forbidden");
   if (c.state === "replaced" || c.state === "used") fail("code_closed", "replaced", { reason: "replaced" });
   if (action === "replace") {
@@ -24262,9 +24262,9 @@ function people(a, call) {
 function person(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
-  if (!isAdmin2(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
+  if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
   const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(a, p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
+  return json({ ...personOut(a, p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
 }
 function lastAdminGuard(a, p) {
   if (p.role === "admin" && p.status === "active" && Number(a.env.sql.one(Q.countActiveAdmins).n) <= 1) fail("forbidden", "the last admin");
@@ -24413,7 +24413,7 @@ function myDevices(a, call) {
   const w = call.who;
   return json({
     max: a.setting("devices.max"),
-    selfAdd: isAdmin2(w) || a.setting("devices.selfAdd"),
+    selfAdd: isAdmin(w) || a.setting("devices.selfAdd"),
     items: a.env.sql.all(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id }))
   });
 }
@@ -24426,7 +24426,7 @@ async function signInCode(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
   if (p.status !== "active") fail("forbidden", "not active");
-  if (!isAdmin2(w)) {
+  if (!isAdmin(w)) {
     if (!(w.person.role === "lead" && p.role === "member" && leadsMember(a, w, id))) fail("forbidden");
   }
   if (p.role === "admin") confirmed(call, p.name);
@@ -24438,7 +24438,7 @@ async function signInCode(a, call, id) {
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
 }
 function maySelfAdd(a, w) {
-  if (!isAdmin2(w) && !a.setting("devices.selfAdd")) fail("forbidden", "adding devices is off on this server", { reason: "devices_off" });
+  if (!isAdmin(w) && !a.setting("devices.selfAdd")) fail("forbidden", "adding devices is off on this server", { reason: "devices_off" });
 }
 function nextReplaces(a, w, personId) {
   const active = a.env.sql.all(Q.devicesOfPersonNative, personId);
@@ -26951,9 +26951,6 @@ function orgAdd(a, call) {
 
 // packages/core/src/org/collections.ts
 var now3 = (a) => a.env.clock.now();
-var requireAdmin2 = (w) => {
-  if (w.person.role !== "admin") fail("forbidden", "admins only");
-};
 function cleanName(v) {
   const name = typeof v === "string" ? v.trim() : "";
   if (!name || name.length > 80) fail("bad_request", "name is 1 to 80 characters", { field: "name" });
@@ -26990,7 +26987,7 @@ function checkParent(a, id, parent) {
 }
 function collectionCreate(a, call) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const b = call.json();
   const name = cleanName(b.name);
   const parent = checkParent(a, null, b.parent);
@@ -27002,7 +26999,7 @@ function collectionCreate(a, call) {
 }
 function collectionPatch(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const c = collectionOr404(a, id);
   const b = call.json();
   const name = b.name === void 0 ? c.name : cleanName(b.name);
@@ -27013,7 +27010,7 @@ function collectionPatch(a, call, id) {
 }
 function collectionDelete(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const c = collectionOr404(a, id);
   const sql = a.env.sql;
   sql.tx(() => {
@@ -27032,7 +27029,7 @@ function target(a, v) {
 }
 function notebookCollectionPut(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const nb = a.env.sql.one(Q.notebookGet, id);
   if (!nb || nb.state === "deleted") fail("not_found");
   if (nb.space_id) fail("bad_request", "a team notebook goes with its team", { field: "collection" });
@@ -27043,7 +27040,7 @@ function notebookCollectionPut(a, call, id) {
 }
 function spaceCollectionPut(a, call, id) {
   const w = call.who;
-  requireAdmin2(w);
+  requireAdmin(w);
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s || s.state === "deleted") fail("not_found");
   const to = target(a, call.json().collection);

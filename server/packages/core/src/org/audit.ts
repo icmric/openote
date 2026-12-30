@@ -8,8 +8,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { Sha256 } from '../util/sha256.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
-import { requireAdmin } from './manage.js';
+import { requireAdmin, type Call } from './gate.js';
 import { orgPublicKey, signText } from './orgkey.js';
 import { Q } from './queries.js';
 

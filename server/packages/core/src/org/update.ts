@@ -17,8 +17,7 @@ import { SERVER_VERSION } from '../version.js';
 import { compareVersions, newestRelease, releaseFile, RELEASE_KEYS, RELEASES, UpdateProblem, type CheckedRelease } from '../update/release.js';
 import type { Backups } from '../ports.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
-import { requireAdmin } from './manage.js';
+import { requireAdmin, type Call } from './gate.js';
 import { Q } from './queries.js';
 import { putSetting } from './settings.js';
 
