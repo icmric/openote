@@ -92,11 +92,14 @@ Future<ImportJob?> importSharedPersonalNotebook(
 /// Put [sections] in the order OneNote shows them, and give each the colour
 /// OneNote gave it, from the tables of contents downloaded beside the files.
 ///
-/// Sections and groups of one folder are ordered by their number in that
-/// folder's table of contents. A group sits where the group's number puts it
-/// among the sections of the notebook folder. What the tables do not name
-/// keeps the listing's order, after what they do. With no table of contents
-/// at all nothing changes.
+/// The sections of the notebook folder come first, then the groups. Sections
+/// are ordered by their number in their own folder's table of contents, and
+/// what a table does not name keeps the listing's order, after what it does.
+///
+/// **Groups keep the listing's order.** The notebook folder's table of contents
+/// numbers them too, but those numbers are not the order OneNote shows: a real
+/// notebook had its second group numbered last (owner, 30 Dec 2026). The
+/// listing's order was right. With no table of contents at all nothing changes.
 void _orderByToc(List<Map<String, dynamic>> sections, Directory dir) {
   final tocs = <String, Map<String, TocEntry>>{};
   Map<String, TocEntry> tocOf(String folder) => tocs.putIfAbsent(folder, () {
@@ -110,23 +113,31 @@ void _orderByToc(List<Map<String, dynamic>> sections, Directory dir) {
         }
       });
   const none = 1 << 30;
+  // Each group's place: where the listing first showed it. The notebook folder
+  // itself is before them all.
+  final groups = <String, int>{'': 0};
   final keyed = <(int, int, int, Map<String, dynamic>)>[];
+  var anyToc = false;
   for (var i = 0; i < sections.length; i++) {
     final s = sections[i];
     final path = s.remove('_file') as String;
-    final parts = path.split('/');
-    final entry = tocOf(parts.sublist(0, parts.length - 1).join('/'))[parts.last];
+    final slash = path.lastIndexOf('/');
+    final folder = slash < 0 ? '' : path.substring(0, slash);
+    final toc = tocOf(folder);
+    if (toc.isNotEmpty) anyToc = true;
+    final entry = toc[path.substring(slash + 1)];
     if (entry?.colorRgb != null) {
       s['color'] =
           '#${entry!.colorRgb!.toRadixString(16).padLeft(6, '0').toUpperCase()}';
     }
-    // Where it sits at the top: its own number in the notebook folder, or its
-    // outermost group's.
-    final top = parts.length == 1
-        ? entry?.order
-        : tocOf('')[parts.first]?.order;
-    keyed.add((top ?? none, parts.length == 1 ? 0 : entry?.order ?? none, i, s));
+    keyed.add((
+      groups.putIfAbsent(folder, () => groups.length),
+      entry?.order ?? none,
+      i,
+      s
+    ));
   }
+  if (!anyToc) return;
   keyed.sort((a, b) {
     final c = a.$1.compareTo(b.$1);
     if (c != 0) return c;
