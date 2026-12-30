@@ -2996,5 +2996,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "shareEndsNever": "Nunca termina",
+  "shareEndsMinutes": "{count, plural, =1{Termina em 1 minuto} other{Termina em {count} minutos}}",
+  "shareEndsHours": "{count, plural, =1{Termina em 1 hora} other{Termina em {count} horas}}",
+  "shareEndsOn": "Termina {when}",
+  "shareEnded": "Terminado",
+  "shareEndsNeverItem": "Nunca",
+  "shareEnds30m": "30 minutos",
+  "shareEnds6h": "6 horas",
+  "shareEnds1d": "1 dia",
+  "shareEnds1w": "1 semana",
+  "shareEnds1mo": "1 mês",
+  "shareEndsPick": "Escolher uma data",
+  "shareNoPasscode": "Sem senha de acesso",
+  "sharePasscodeOn": "Senha de acesso ativada",
+  "sharePasscodeTitle": "Senha de acesso",
+  "sharePasscodeHint": "Quem tem o link e a senha de acesso entra sem pedir.",
+  "sharePasscodeNew": "Nova senha de acesso",
+  "sharePasscodeNewTip": "A senha de acesso antiga deixa de funcionar, e os navegadores que a usaram também.",
+  "sharePasscodeCopied": "Senha de acesso copiada",
+  "sharePasscodeLine": "Senha de acesso: {code}",
+  "passcodeLabel": "Senha de acesso",
+  "passcodeWrong": "Essa senha de acesso não está certa.",
+  "passcodeLocked": "Muitas tentativas. Tente de novo em uma hora.",
+  "viewerEnded": "Este link terminou. Peça um novo a quem o compartilhou."
 }

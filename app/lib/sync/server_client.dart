@@ -539,6 +539,7 @@ class ServerClient {
           String? email,
           String? label,
           String? token,
+          String? passcode,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
@@ -548,6 +549,8 @@ class ServerClient {
               'code': code
             else
               'grant': true,
+            if (passcode != null && passcode.trim().isNotEmpty)
+              'passcode': passcode.trim(),
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,

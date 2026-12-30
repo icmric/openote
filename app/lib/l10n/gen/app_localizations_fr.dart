@@ -11406,4 +11406,99 @@ class LFr extends L {
   String linkPercent(int percent) {
     return '$percent %';
   }
+
+  @override
+  String get shareEndsNever => 'Ne se termine jamais';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se termine dans $count minutes',
+      one: 'Se termine dans 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se termine dans $count heures',
+      one: 'Se termine dans 1 heure',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return 'Se termine $when';
+  }
+
+  @override
+  String get shareEnded => 'Terminé';
+
+  @override
+  String get shareEndsNeverItem => 'Jamais';
+
+  @override
+  String get shareEnds30m => '30 minutes';
+
+  @override
+  String get shareEnds6h => '6 heures';
+
+  @override
+  String get shareEnds1d => '1 jour';
+
+  @override
+  String get shareEnds1w => '1 semaine';
+
+  @override
+  String get shareEnds1mo => '1 mois';
+
+  @override
+  String get shareEndsPick => 'Choisir une date';
+
+  @override
+  String get shareNoPasscode => 'Pas de code secret';
+
+  @override
+  String get sharePasscodeOn => 'Code secret activé';
+
+  @override
+  String get sharePasscodeTitle => 'Code secret';
+
+  @override
+  String get sharePasscodeHint =>
+      'Les personnes qui ont le lien et le code secret entrent sans demander.';
+
+  @override
+  String get sharePasscodeNew => 'Nouveau code secret';
+
+  @override
+  String get sharePasscodeNewTip =>
+      'L’ancien code secret ne marche plus, ni les navigateurs qui l’ont utilisé.';
+
+  @override
+  String get sharePasscodeCopied => 'Code secret copié';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return 'Code secret : $code';
+  }
+
+  @override
+  String get passcodeLabel => 'Code secret';
+
+  @override
+  String get passcodeWrong => 'Ce code secret n’est pas le bon.';
+
+  @override
+  String get passcodeLocked => 'Trop d’essais. Réessayez dans une heure.';
+
+  @override
+  String get viewerEnded =>
+      'Ce lien est terminé. Demandez-en un nouveau à son propriétaire.';
 }

@@ -219,6 +219,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'offline' || 'bad_answer' => l.serverErrOffline,
       'not_found' when e.extra['reason'] == 'mistyped' => l.serverErrCode,
       'not_found' => l.serverErrUnknownCode,
+      'code_closed' when e.extra['reason'] == 'expired' => l.viewerEnded,
       'code_closed' => l.serverErrClosed,
       'member_id_invalid' => l.serverErrMemberId,
       'member_id_taken' => l.serverErrTaken,
@@ -228,6 +229,8 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'wrong_server' => l.serverErrWrongServer,
       'no_server_key' => l.serverErrNoServerKey,
       'unknown_device' => l.serverErrUnknownDevice,
+      'rate_limited' when e.extra['reason'] == 'passcode' =>
+        l.passcodeLocked,
       'rate_limited' when e.extra['reason'] == 'guesses' =>
         l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
       'rate_limited' when e.extra['reason'] == 'device' =>
@@ -238,6 +241,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'already_set_up' => l.serverErrAlreadySetUp,
       'needs_approval' => l.serverErrNeedsApproval,
       'wrong_code' => l.serverErrWrongCode,
+      'forbidden' when e.extra['reason'] == 'passcode' => l.passcodeWrong,
       'forbidden' when e.extra['reason'] == 'signed_in' =>
         l.serverErrSignedIn,
       'forbidden' when e.extra['reason'] == 'devices_off' =>
@@ -331,6 +335,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
   String? get _tokenNow => _token != null && _tokenFor == _code.text ? _token : null;
   final _name = TextEditingController();
+  final _passcode = TextEditingController();
   final _member = TextEditingController();
   final _email = TextEditingController();
   _Step _step = _Step.code;
@@ -755,6 +760,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             address: found.origin,
             code: _code.text,
             token: _tokenNow,
+            passcode: found.needsPasscode ? _passcode.text : null,
             // A device code joins as its maker; the server needs some name
             // and keeps the maker's, so this device's own name goes.
             name: found.isDevice
@@ -1074,9 +1080,20 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               InputDecoration(isDense: true, labelText: l.serverEmail),
         ),
       ],
+      if (found.needsPasscode) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _passcode,
+          enabled: !_busy,
+          textCapitalization: TextCapitalization.characters,
+          onChanged: (_) => setState(() {}),
+          decoration:
+              InputDecoration(isDense: true, labelText: l.passcodeLabel),
+        ),
+      ],
       const SizedBox(height: 16),
       ShieldNote(found.isNotebook
-          ? (found.needsApproval && who != null
+          ? (found.needsApproval && !found.needsPasscode && who != null
               ? l.serverShareAskNote(who)
               : l.serverShareKeptOn)
           : !found.needsApproval
@@ -1096,11 +1113,14 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   }),
           child: Text(l.commonBack)),
       FilledButton(
-          onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
+          onPressed: _busy ||
+                  (!found.isDevice && _name.text.trim().isEmpty) ||
+                  (found.needsPasscode && _passcode.text.trim().isEmpty)
               ? null
               : _ask,
-          child:
-              Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
+          child: Text(found.needsApproval && !found.needsPasscode
+              ? l.serverAsk
+              : l.serverJoinButton)),
     ];
     return (title: title, body: body, actions: actions);
   }

@@ -599,6 +599,7 @@
               "$ref": "common.schema.json#/$defs/shortCode"
             },
             "grant": { "const": true },
+            "passcode": { "type": "string", "maxLength": 32 },
             "token": {
               "$ref": "common.schema.json#/$defs/linkToken"
             },

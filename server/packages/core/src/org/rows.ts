@@ -49,6 +49,8 @@ export interface CodeRow extends R {
   /** A grant (docs/server/28): the one device, by id and key, this lets in. Never shown or typed. */
   bound_device: string | null;
   bound_key: Uint8Array | null;
+  /** A share link's passcode: null for none, else which one (a new passcode is the next number). */
+  passcode: number | null;
 }
 
 /** A device waiting for its person's next one (docs/server/28). */

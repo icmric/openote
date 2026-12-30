@@ -40,3 +40,13 @@ describe('the baseline', () => {
     }
   });
 });
+
+describe('step 2: a link can need a passcode', () => {
+  it('is additive, and a database at the baseline keeps every code when it is run', () => {
+    expect(ORG_MIGRATIONS[1]).toMatch(/^\s*(\/\*.*?\*\/)?\s*\n?-- additive/s);
+    const sql = made(ORG_MIGRATIONS.slice(0, 1));
+    sql.run(`INSERT INTO code (id, scope, short, token_hash, state, created_by, created_at) VALUES ('c1', 'staff', '4829167', x'01', 'active', 'x', 1)`);
+    migrate(sql, ORG_MIGRATIONS);
+    expect(sql.one<{ passcode: number | null }>(`SELECT passcode FROM code WHERE id = 'c1'`)!.passcode).toBeNull();
+  });
+});

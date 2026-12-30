@@ -466,7 +466,7 @@ describe('the schema as the baseline leaves it', () => {
     migrate(sql, ORG_MIGRATIONS);
     // What the 24-step era left behind: a version past the baseline whose steps were not all additive.
     sql.run('UPDATE schema_version SET version = 26 WHERE id = 1');
-    for (let v = 2; v <= 26; v++) sql.run('INSERT INTO schema_step (version, additive) VALUES (?, ?)', v, v % 3 === 0 ? 0 : 1);
+    for (let v = ORG_MIGRATIONS.length + 1; v <= 26; v++) sql.run('INSERT INTO schema_step (version, additive) VALUES (?, ?)', v, v % 3 === 0 ? 0 : 1);
     expect(() => migrate(sql, ORG_MIGRATIONS)).toThrow(/database is at version 26/);
     expect(sql.one<{ version: number }>('SELECT version FROM schema_version WHERE id = 1')?.version).toBe(26);
   });

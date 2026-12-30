@@ -1264,8 +1264,7 @@ class LZh extends L {
   String get settingsContact => '联系我们';
 
   @override
-  String get settingsContactHint =>
-      '发邮件至 info@openote.org，会打开你的邮件应用。';
+  String get settingsContactHint => '发邮件至 info@openote.org，会打开你的邮件应用。';
 
   @override
   String get settingsSpellCheck => '拼写检查';
@@ -10758,4 +10757,94 @@ class LZh extends L {
   String linkPercent(int percent) {
     return '$percent%';
   }
+
+  @override
+  String get shareEndsNever => '永不结束';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟后结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小时后结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return '$when 结束';
+  }
+
+  @override
+  String get shareEnded => '已结束';
+
+  @override
+  String get shareEndsNeverItem => '永不';
+
+  @override
+  String get shareEnds30m => '30 分钟';
+
+  @override
+  String get shareEnds6h => '6 小时';
+
+  @override
+  String get shareEnds1d => '1 天';
+
+  @override
+  String get shareEnds1w => '1 周';
+
+  @override
+  String get shareEnds1mo => '1 个月';
+
+  @override
+  String get shareEndsPick => '选择日期';
+
+  @override
+  String get shareNoPasscode => '无通行码';
+
+  @override
+  String get sharePasscodeOn => '通行码已开启';
+
+  @override
+  String get sharePasscodeTitle => '通行码';
+
+  @override
+  String get sharePasscodeHint => '有链接和通行码的人无需申请即可进入。';
+
+  @override
+  String get sharePasscodeNew => '新通行码';
+
+  @override
+  String get sharePasscodeNewTip => '旧通行码将失效，使用过它的浏览器也会停止。';
+
+  @override
+  String get sharePasscodeCopied => '已复制通行码';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return '通行码：$code';
+  }
+
+  @override
+  String get passcodeLabel => '通行码';
+
+  @override
+  String get passcodeWrong => '通行码不对。';
+
+  @override
+  String get passcodeLocked => '尝试次数过多。请一小时后再试。';
+
+  @override
+  String get viewerEnded => '此链接已结束。请向所有者索取新链接。';
 }

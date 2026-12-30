@@ -13,7 +13,17 @@ import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerClient, ServerProblem;
 
-enum _Step { loading, ask, waiting, declined, closed, offline, choose, nothing }
+enum _Step {
+  loading,
+  ask,
+  passcode,
+  waiting,
+  declined,
+  closed,
+  offline,
+  choose,
+  nothing
+}
 
 /// A browser page coming back from Google or Microsoft: what it kept before it
 /// went (`signin_trip.dart`), and the secret the server put in the address.
@@ -74,6 +84,8 @@ class _ViewerGateState extends State<ViewerGate> {
   _Step _step = _Step.loading;
   ServerLookup? _look;
   final _name = TextEditingController();
+  final _pass = TextEditingController();
+  String? _passError;
   bool _busy = false;
   bool _remember = false;
 
@@ -92,6 +104,7 @@ class _ViewerGateState extends State<ViewerGate> {
   @override
   void dispose() {
     _name.dispose();
+    _pass.dispose();
     super.dispose();
   }
 
@@ -107,12 +120,19 @@ class _ViewerGateState extends State<ViewerGate> {
       if (!mounted) return;
       _look = look;
       if (!look.isNotebook) return _go(_Step.closed);
+      // A link with a passcode asks for it first: the passcode is the approval.
+      if (widget.token != null && look.needsPasscode) {
+        return _go(_Step.passcode);
+      }
       // A view link needs no name and no asking: straight in.
       if (widget.token != null && look.needsApproval == false) {
         return await _join(widget.app.thisComputerName);
       }
       _go(_Step.ask);
     } on ServerProblem catch (e) {
+      if (e.code == 'code_closed' && e.extra['reason'] == 'expired') {
+        _problem = 'ended';
+      }
       _go(e.code == 'offline' ? _Step.offline : _Step.closed);
     }
   }
@@ -193,6 +213,7 @@ class _ViewerGateState extends State<ViewerGate> {
         'cancelled' => l.serverSignInCancelled,
         'expired' => l.serverSignInExpired,
         'provider' => l.serverSignInProviderError,
+        'ended' => l.viewerEnded,
         _ => l.viewerClosed,
       };
 
@@ -204,13 +225,20 @@ class _ViewerGateState extends State<ViewerGate> {
     await _join(name);
   }
 
-  Future<void> _join(String name) async {
+  Future<void> _tryPasscode() async {
+    if (_pass.text.trim().isEmpty || _busy) return;
+    setState(() => _passError = null);
+    await _join(widget.app.thisComputerName, passcode: _pass.text);
+  }
+
+  Future<void> _join(String name, {String? passcode}) async {
     setState(() => _busy = true);
     try {
       final a = await widget.app.joinServer(
           address: widget.address,
           code: widget.token == null ? widget.code : null,
           token: widget.token,
+          passcode: passcode,
           name: name);
       if (a.state == JoinState.declined) return _go(_Step.declined);
       _go(a.state == JoinState.approved ? _Step.loading : _Step.waiting);
@@ -218,6 +246,15 @@ class _ViewerGateState extends State<ViewerGate> {
       if (end == JoinState.approved) return _open();
       _go(_Step.declined);
     } on ServerProblem catch (e) {
+      if (passcode != null && e.extra['reason'] == 'passcode') {
+        setState(() => _passError = e.code == 'rate_limited'
+            ? L.of(context).passcodeLocked
+            : L.of(context).passcodeWrong);
+        return _go(_Step.passcode);
+      }
+      if (e.code == 'code_closed' && e.extra['reason'] == 'expired') {
+        _problem = 'ended';
+      }
       _go(switch (e.code) {
         'offline' => _Step.offline,
         'forbidden' || 'code_closed' => _Step.closed,
@@ -288,6 +325,33 @@ class _ViewerGateState extends State<ViewerGate> {
                 child: Text(_look?.needsApproval == false
                     ? l.viewerOpen
                     : l.viewerAsk(_owner)),
+              ),
+            ),
+          ],
+        ),
+      _Step.passcode => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.viewerOpenTitle(what), style: t.textTheme.titleLarge),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _pass,
+              autofocus: true,
+              decoration: InputDecoration(
+                  labelText: l.passcodeLabel, errorText: _passError),
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.characters,
+              onSubmitted: (_) => _tryPasscode(),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                onPressed:
+                    _pass.text.trim().isEmpty || _busy ? null : _tryPasscode,
+                child: Text(l.viewerOpen),
               ),
             ),
           ],

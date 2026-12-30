@@ -3867,7 +3867,7 @@ import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
-var SERVER_VERSION = "1.1.3";
+var SERVER_VERSION = "1.1.4";
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
 var MIN_APP = "1.1.0";
@@ -4706,6 +4706,12 @@ CREATE TABLE handout_submission (
   at INTEGER NOT NULL,
   PRIMARY KEY (handout_id, person_id, n)
 );
+`,
+  /* 2: a share link can need a passcode (docs/server/27). NULL: none. 1 and up: which one, so a new passcode
+     is the next number. The passcode itself is not stored; it is worked out from the organisation key. */
+  `
+-- additive
+ALTER TABLE code ADD COLUMN passcode INTEGER;
 `
 ];
 
@@ -4796,6 +4802,10 @@ var Q = {
   codeByShort: "SELECT * FROM code WHERE short = ?",
   codeByTokenHash: "SELECT * FROM code WHERE token_hash = ?",
   codeGet: "SELECT * FROM code WHERE id = ?",
+  codesEndedWithViewers: "SELECT c.* FROM code c JOIN person p ON p.member_id = 'link:' || c.id AND p.status = 'active' WHERE c.scope = 'notebook' AND c.state = 'active' AND c.expires_at IS NOT NULL AND c.expires_at <= ?",
+  codeNextEnd: "SELECT MIN(expires_at) AS at FROM code WHERE scope = 'notebook' AND state = 'active' AND expires_at > ?",
+  codeSetEnds: "UPDATE code SET expires_at = ? WHERE id = ?",
+  codeSetPasscode: "UPDATE code SET passcode = ? WHERE id = ?",
   codeSetState: "UPDATE code SET state = ? WHERE id = ?",
   codesEndByPerson: "UPDATE code SET state = 'replaced' WHERE created_by = ? AND discover = 0 AND state IN ('active','paused')",
   codeActiveStaff: "SELECT * FROM code WHERE scope = 'staff' AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
@@ -10115,18 +10125,17 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
             var valid1 = true;
           }
           if (valid1) {
-            if (data.token !== void 0) {
-              let data2 = data.token;
+            if (data.passcode !== void 0) {
+              let data2 = data.passcode;
               const _errs6 = errors;
-              const _errs7 = errors;
-              if (errors === _errs7) {
+              if (errors === _errs6) {
                 if (typeof data2 === "string") {
-                  if (!pattern14.test(data2)) {
-                    validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
+                  if (func1(data2) > 32) {
+                    validate74.errors = [{ instancePath: instancePath + "/passcode", schemaPath: "#/allOf/0/properties/passcode/maxLength", keyword: "maxLength", params: { limit: 32 }, message: "must NOT have more than 32 characters" }];
                     return false;
                   }
                 } else {
-                  validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate74.errors = [{ instancePath: instancePath + "/passcode", schemaPath: "#/allOf/0/properties/passcode/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -10135,335 +10144,356 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
               var valid1 = true;
             }
             if (valid1) {
-              if (data.device !== void 0) {
-                let data3 = data.device;
+              if (data.token !== void 0) {
+                let data3 = data.token;
+                const _errs8 = errors;
                 const _errs9 = errors;
-                const _errs10 = errors;
-                if (errors === _errs10) {
+                if (errors === _errs9) {
                   if (typeof data3 === "string") {
-                    if (!pattern10.test(data3)) {
-                      validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f-]{36}$" }, message: 'must match pattern "^[0-9a-f-]{36}$"' }];
+                    if (!pattern14.test(data3)) {
+                      validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
                       return false;
                     }
                   } else {
-                    validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                 }
-                var valid1 = _errs9 === errors;
+                var valid1 = _errs8 === errors;
               } else {
                 var valid1 = true;
               }
               if (valid1) {
-                if (data.publicKey !== void 0) {
-                  let data4 = data.publicKey;
+                if (data.device !== void 0) {
+                  let data4 = data.device;
+                  const _errs11 = errors;
                   const _errs12 = errors;
-                  const _errs13 = errors;
-                  if (errors === _errs13) {
+                  if (errors === _errs12) {
                     if (typeof data4 === "string") {
-                      if (!pattern14.test(data4)) {
-                        validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
+                      if (!pattern10.test(data4)) {
+                        validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f-]{36}$" }, message: 'must match pattern "^[0-9a-f-]{36}$"' }];
                         return false;
                       }
                     } else {
-                      validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
-                  var valid1 = _errs12 === errors;
+                  var valid1 = _errs11 === errors;
                 } else {
                   var valid1 = true;
                 }
                 if (valid1) {
-                  if (data.boxKey !== void 0) {
-                    let data5 = data.boxKey;
+                  if (data.publicKey !== void 0) {
+                    let data5 = data.publicKey;
+                    const _errs14 = errors;
                     const _errs15 = errors;
-                    const _errs16 = errors;
-                    let valid6 = false;
-                    const _errs17 = errors;
-                    const _errs18 = errors;
-                    if (errors === _errs18) {
+                    if (errors === _errs15) {
                       if (typeof data5 === "string") {
                         if (!pattern14.test(data5)) {
-                          const err0 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' };
-                          if (vErrors === null) {
-                            vErrors = [err0];
-                          } else {
-                            vErrors.push(err0);
-                          }
-                          errors++;
+                          validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
+                          return false;
                         }
                       } else {
-                        const err1 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                        if (vErrors === null) {
-                          vErrors = [err1];
-                        } else {
-                          vErrors.push(err1);
-                        }
-                        errors++;
+                        validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                        return false;
                       }
                     }
-                    var _valid0 = _errs17 === errors;
-                    valid6 = valid6 || _valid0;
-                    const _errs20 = errors;
-                    if (data5 !== null) {
-                      const err2 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                      if (vErrors === null) {
-                        vErrors = [err2];
-                      } else {
-                        vErrors.push(err2);
-                      }
-                      errors++;
-                    }
-                    var _valid0 = _errs20 === errors;
-                    valid6 = valid6 || _valid0;
-                    if (!valid6) {
-                      const err3 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                      if (vErrors === null) {
-                        vErrors = [err3];
-                      } else {
-                        vErrors.push(err3);
-                      }
-                      errors++;
-                      validate74.errors = vErrors;
-                      return false;
-                    } else {
-                      errors = _errs16;
-                      if (vErrors !== null) {
-                        if (_errs16) {
-                          vErrors.length = _errs16;
-                        } else {
-                          vErrors = null;
-                        }
-                      }
-                    }
-                    var valid1 = _errs15 === errors;
+                    var valid1 = _errs14 === errors;
                   } else {
                     var valid1 = true;
                   }
                   if (valid1) {
-                    if (data.name !== void 0) {
-                      let data6 = data.name;
-                      const _errs22 = errors;
-                      const _errs23 = errors;
-                      if (errors === _errs23) {
+                    if (data.boxKey !== void 0) {
+                      let data6 = data.boxKey;
+                      const _errs17 = errors;
+                      const _errs18 = errors;
+                      let valid6 = false;
+                      const _errs19 = errors;
+                      const _errs20 = errors;
+                      if (errors === _errs20) {
                         if (typeof data6 === "string") {
-                          if (func1(data6) > 120) {
-                            validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
-                            return false;
-                          } else {
-                            if (func1(data6) < 1) {
-                              validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
-                              return false;
+                          if (!pattern14.test(data6)) {
+                            const err0 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' };
+                            if (vErrors === null) {
+                              vErrors = [err0];
                             } else {
-                              if (!pattern7.test(data6)) {
-                                validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
-                                return false;
-                              }
+                              vErrors.push(err0);
                             }
+                            errors++;
                           }
                         } else {
-                          validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                          return false;
+                          const err1 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          if (vErrors === null) {
+                            vErrors = [err1];
+                          } else {
+                            vErrors.push(err1);
+                          }
+                          errors++;
                         }
                       }
-                      var valid1 = _errs22 === errors;
+                      var _valid0 = _errs19 === errors;
+                      valid6 = valid6 || _valid0;
+                      const _errs22 = errors;
+                      if (data6 !== null) {
+                        const err2 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                        if (vErrors === null) {
+                          vErrors = [err2];
+                        } else {
+                          vErrors.push(err2);
+                        }
+                        errors++;
+                      }
+                      var _valid0 = _errs22 === errors;
+                      valid6 = valid6 || _valid0;
+                      if (!valid6) {
+                        const err3 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                        if (vErrors === null) {
+                          vErrors = [err3];
+                        } else {
+                          vErrors.push(err3);
+                        }
+                        errors++;
+                        validate74.errors = vErrors;
+                        return false;
+                      } else {
+                        errors = _errs18;
+                        if (vErrors !== null) {
+                          if (_errs18) {
+                            vErrors.length = _errs18;
+                          } else {
+                            vErrors = null;
+                          }
+                        }
+                      }
+                      var valid1 = _errs17 === errors;
                     } else {
                       var valid1 = true;
                     }
                     if (valid1) {
-                      if (data.memberId !== void 0) {
-                        let data7 = data.memberId;
+                      if (data.name !== void 0) {
+                        let data7 = data.name;
+                        const _errs24 = errors;
                         const _errs25 = errors;
-                        const _errs26 = errors;
-                        let valid9 = false;
-                        const _errs27 = errors;
-                        if (errors === _errs27) {
+                        if (errors === _errs25) {
                           if (typeof data7 === "string") {
-                            if (func1(data7) > 64) {
-                              const err4 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 64 }, message: "must NOT have more than 64 characters" };
-                              if (vErrors === null) {
-                                vErrors = [err4];
+                            if (func1(data7) > 120) {
+                              validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                              return false;
+                            } else {
+                              if (func1(data7) < 1) {
+                                validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                return false;
                               } else {
-                                vErrors.push(err4);
+                                if (!pattern7.test(data7)) {
+                                  validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
+                                  return false;
+                                }
                               }
-                              errors++;
                             }
                           } else {
-                            const err5 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                            if (vErrors === null) {
-                              vErrors = [err5];
-                            } else {
-                              vErrors.push(err5);
-                            }
-                            errors++;
+                            validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                            return false;
                           }
                         }
-                        var _valid1 = _errs27 === errors;
-                        valid9 = valid9 || _valid1;
-                        const _errs29 = errors;
-                        if (data7 !== null) {
-                          const err6 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                          if (vErrors === null) {
-                            vErrors = [err6];
-                          } else {
-                            vErrors.push(err6);
-                          }
-                          errors++;
-                        }
-                        var _valid1 = _errs29 === errors;
-                        valid9 = valid9 || _valid1;
-                        if (!valid9) {
-                          const err7 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                          if (vErrors === null) {
-                            vErrors = [err7];
-                          } else {
-                            vErrors.push(err7);
-                          }
-                          errors++;
-                          validate74.errors = vErrors;
-                          return false;
-                        } else {
-                          errors = _errs26;
-                          if (vErrors !== null) {
-                            if (_errs26) {
-                              vErrors.length = _errs26;
-                            } else {
-                              vErrors = null;
-                            }
-                          }
-                        }
-                        var valid1 = _errs25 === errors;
+                        var valid1 = _errs24 === errors;
                       } else {
                         var valid1 = true;
                       }
                       if (valid1) {
-                        if (data.email !== void 0) {
-                          let data8 = data.email;
-                          const _errs31 = errors;
-                          const _errs32 = errors;
-                          let valid10 = false;
-                          const _errs33 = errors;
-                          if (errors === _errs33) {
+                        if (data.memberId !== void 0) {
+                          let data8 = data.memberId;
+                          const _errs27 = errors;
+                          const _errs28 = errors;
+                          let valid9 = false;
+                          const _errs29 = errors;
+                          if (errors === _errs29) {
                             if (typeof data8 === "string") {
-                              if (func1(data8) > 254) {
-                                const err8 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 254 }, message: "must NOT have more than 254 characters" };
+                              if (func1(data8) > 64) {
+                                const err4 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 64 }, message: "must NOT have more than 64 characters" };
                                 if (vErrors === null) {
-                                  vErrors = [err8];
+                                  vErrors = [err4];
                                 } else {
-                                  vErrors.push(err8);
+                                  vErrors.push(err4);
                                 }
                                 errors++;
                               }
                             } else {
-                              const err9 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                              const err5 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                               if (vErrors === null) {
-                                vErrors = [err9];
+                                vErrors = [err5];
                               } else {
-                                vErrors.push(err9);
+                                vErrors.push(err5);
                               }
                               errors++;
                             }
                           }
-                          var _valid2 = _errs33 === errors;
-                          valid10 = valid10 || _valid2;
-                          const _errs35 = errors;
+                          var _valid1 = _errs29 === errors;
+                          valid9 = valid9 || _valid1;
+                          const _errs31 = errors;
                           if (data8 !== null) {
-                            const err10 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                            const err6 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                             if (vErrors === null) {
-                              vErrors = [err10];
+                              vErrors = [err6];
                             } else {
-                              vErrors.push(err10);
+                              vErrors.push(err6);
                             }
                             errors++;
                           }
-                          var _valid2 = _errs35 === errors;
-                          valid10 = valid10 || _valid2;
-                          if (!valid10) {
-                            const err11 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          var _valid1 = _errs31 === errors;
+                          valid9 = valid9 || _valid1;
+                          if (!valid9) {
+                            const err7 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                             if (vErrors === null) {
-                              vErrors = [err11];
+                              vErrors = [err7];
                             } else {
-                              vErrors.push(err11);
+                              vErrors.push(err7);
                             }
                             errors++;
                             validate74.errors = vErrors;
                             return false;
                           } else {
-                            errors = _errs32;
+                            errors = _errs28;
                             if (vErrors !== null) {
-                              if (_errs32) {
-                                vErrors.length = _errs32;
+                              if (_errs28) {
+                                vErrors.length = _errs28;
                               } else {
                                 vErrors = null;
                               }
                             }
                           }
-                          var valid1 = _errs31 === errors;
+                          var valid1 = _errs27 === errors;
                         } else {
                           var valid1 = true;
                         }
                         if (valid1) {
-                          if (data.platform !== void 0) {
-                            let data9 = data.platform;
-                            const _errs37 = errors;
-                            if (!(data9 === "windows" || data9 === "macos" || data9 === "linux" || data9 === "android" || data9 === "ios" || data9 === "web")) {
-                              validate74.errors = [{ instancePath: instancePath + "/platform", schemaPath: "common.schema.json#/$defs/platform/enum", keyword: "enum", params: { allowedValues: schema77.enum }, message: "must be equal to one of the allowed values" }];
-                              return false;
+                          if (data.email !== void 0) {
+                            let data9 = data.email;
+                            const _errs33 = errors;
+                            const _errs34 = errors;
+                            let valid10 = false;
+                            const _errs35 = errors;
+                            if (errors === _errs35) {
+                              if (typeof data9 === "string") {
+                                if (func1(data9) > 254) {
+                                  const err8 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 254 }, message: "must NOT have more than 254 characters" };
+                                  if (vErrors === null) {
+                                    vErrors = [err8];
+                                  } else {
+                                    vErrors.push(err8);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err9 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err9];
+                                } else {
+                                  vErrors.push(err9);
+                                }
+                                errors++;
+                              }
                             }
-                            var valid1 = _errs37 === errors;
+                            var _valid2 = _errs35 === errors;
+                            valid10 = valid10 || _valid2;
+                            const _errs37 = errors;
+                            if (data9 !== null) {
+                              const err10 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                              if (vErrors === null) {
+                                vErrors = [err10];
+                              } else {
+                                vErrors.push(err10);
+                              }
+                              errors++;
+                            }
+                            var _valid2 = _errs37 === errors;
+                            valid10 = valid10 || _valid2;
+                            if (!valid10) {
+                              const err11 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                              if (vErrors === null) {
+                                vErrors = [err11];
+                              } else {
+                                vErrors.push(err11);
+                              }
+                              errors++;
+                              validate74.errors = vErrors;
+                              return false;
+                            } else {
+                              errors = _errs34;
+                              if (vErrors !== null) {
+                                if (_errs34) {
+                                  vErrors.length = _errs34;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var valid1 = _errs33 === errors;
                           } else {
                             var valid1 = true;
                           }
                           if (valid1) {
-                            if (data.appVersion !== void 0) {
-                              let data10 = data.appVersion;
+                            if (data.platform !== void 0) {
+                              let data10 = data.platform;
                               const _errs39 = errors;
-                              const _errs40 = errors;
-                              if (errors === _errs40) {
-                                if (typeof data10 === "string") {
-                                  if (!pattern5.test(data10)) {
-                                    validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/pattern", keyword: "pattern", params: { pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" }, message: 'must match pattern "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"' }];
-                                    return false;
-                                  }
-                                } else {
-                                  validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                  return false;
-                                }
+                              if (!(data10 === "windows" || data10 === "macos" || data10 === "linux" || data10 === "android" || data10 === "ios" || data10 === "web")) {
+                                validate74.errors = [{ instancePath: instancePath + "/platform", schemaPath: "common.schema.json#/$defs/platform/enum", keyword: "enum", params: { allowedValues: schema77.enum }, message: "must be equal to one of the allowed values" }];
+                                return false;
                               }
                               var valid1 = _errs39 === errors;
                             } else {
                               var valid1 = true;
                             }
                             if (valid1) {
-                              if (data.label !== void 0) {
-                                let data11 = data.label;
+                              if (data.appVersion !== void 0) {
+                                let data11 = data.appVersion;
+                                const _errs41 = errors;
                                 const _errs42 = errors;
-                                const _errs43 = errors;
-                                if (errors === _errs43) {
+                                if (errors === _errs42) {
                                   if (typeof data11 === "string") {
-                                    if (func1(data11) > 120) {
-                                      validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                                    if (!pattern5.test(data11)) {
+                                      validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/pattern", keyword: "pattern", params: { pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" }, message: 'must match pattern "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"' }];
                                       return false;
-                                    } else {
-                                      if (func1(data11) < 1) {
-                                        validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
-                                        return false;
-                                      } else {
-                                        if (!pattern7.test(data11)) {
-                                          validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
-                                          return false;
-                                        }
-                                      }
                                     }
                                   } else {
-                                    validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                    validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                     return false;
                                   }
                                 }
-                                var valid1 = _errs42 === errors;
+                                var valid1 = _errs41 === errors;
                               } else {
                                 var valid1 = true;
+                              }
+                              if (valid1) {
+                                if (data.label !== void 0) {
+                                  let data12 = data.label;
+                                  const _errs44 = errors;
+                                  const _errs45 = errors;
+                                  if (errors === _errs45) {
+                                    if (typeof data12 === "string") {
+                                      if (func1(data12) > 120) {
+                                        validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                                        return false;
+                                      } else {
+                                        if (func1(data12) < 1) {
+                                          validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                          return false;
+                                        } else {
+                                          if (!pattern7.test(data12)) {
+                                            validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
+                                            return false;
+                                          }
+                                        }
+                                      }
+                                    } else {
+                                      validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      return false;
+                                    }
+                                  }
+                                  var valid1 = _errs44 === errors;
+                                } else {
+                                  var valid1 = true;
+                                }
                               }
                             }
                           }
@@ -10484,11 +10514,11 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
   }
   var valid0 = _errs0 === errors;
   if (valid0) {
-    const _errs45 = errors;
-    const _errs46 = errors;
+    const _errs47 = errors;
+    const _errs48 = errors;
     let valid14 = false;
     let passing0 = null;
-    const _errs47 = errors;
+    const _errs49 = errors;
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing1;
       if (data.code === void 0 && (missing1 = "code")) {
@@ -10501,12 +10531,12 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    var _valid3 = _errs47 === errors;
+    var _valid3 = _errs49 === errors;
     if (_valid3) {
       valid14 = true;
       passing0 = 0;
     }
-    const _errs48 = errors;
+    const _errs50 = errors;
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing2;
       if (data.token === void 0 && (missing2 = "token")) {
@@ -10519,7 +10549,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    var _valid3 = _errs48 === errors;
+    var _valid3 = _errs50 === errors;
     if (_valid3 && valid14) {
       valid14 = false;
       passing0 = [passing0, 1];
@@ -10528,7 +10558,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
         valid14 = true;
         passing0 = 1;
       }
-      const _errs49 = errors;
+      const _errs51 = errors;
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing3;
         if (data.grant === void 0 && (missing3 = "grant")) {
@@ -10541,7 +10571,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
           errors++;
         }
       }
-      var _valid3 = _errs49 === errors;
+      var _valid3 = _errs51 === errors;
       if (_valid3 && valid14) {
         valid14 = false;
         passing0 = [passing0, 2];
@@ -10563,21 +10593,21 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
       validate74.errors = vErrors;
       return false;
     } else {
-      errors = _errs46;
+      errors = _errs48;
       if (vErrors !== null) {
-        if (_errs46) {
-          vErrors.length = _errs46;
+        if (_errs48) {
+          vErrors.length = _errs48;
         } else {
           vErrors = null;
         }
       }
     }
-    var valid0 = _errs45 === errors;
+    var valid0 = _errs47 === errors;
   }
   validate74.errors = vErrors;
   return errors === 0;
 }
-validate74.evaluated = { "props": { "code": true, "grant": true, "token": true, "device": true, "publicKey": true, "boxKey": true, "name": true, "memberId": true, "email": true, "platform": true, "appVersion": true, "label": true }, "dynamicProps": false, "dynamicItems": false };
+validate74.evaluated = { "props": { "code": true, "grant": true, "passcode": true, "token": true, "device": true, "publicKey": true, "boxKey": true, "name": true, "memberId": true, "email": true, "platform": true, "appVersion": true, "label": true }, "dynamicProps": false, "dynamicItems": false };
 var http_join = validate75;
 var schema186 = { "type": "object", "properties": { "request": { "$ref": "common.schema.json#/$defs/uuid" }, "state": { "enum": ["pending", "approved"] }, "as": { "$ref": "common.schema.json#/$defs/name" }, "replaces": { "type": "object", "properties": { "device": { "$ref": "common.schema.json#/$defs/deviceId" }, "label": { "$ref": "common.schema.json#/$defs/name" } }, "required": ["device", "label"] } }, "required": ["request", "state"] };
 function validate75(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
@@ -23022,124 +23052,95 @@ async function readToken(keys, token, now4) {
   return payload;
 }
 
-// packages/core/src/org/gate.ts
-var isAdmin = (w) => w.person.role === "admin";
-var requireAdmin = (w) => {
-  if (!isAdmin(w)) fail("forbidden", "admins only");
+// packages/core/src/auth/codes.ts
+var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function randomFrom(alphabet, n) {
+  const limit = 256 - 256 % alphabet.length;
+  let out8 = "";
+  while (out8.length < n) {
+    for (const b of randomBytes(n * 2)) {
+      if (b < limit && out8.length < n) out8 += alphabet[b % alphabet.length];
+    }
+  }
+  return out8;
+}
+var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
+var damm = (digits) => [...digits].reduce((row3, d) => Number(DAMM[row3][Number(d)]), 0);
+var checkDigit = (six) => String(damm(six));
+var newShortCode = () => {
+  const six = randomFrom("0123456789", 6);
+  return six + checkDigit(six);
 };
-function bodyOf(call, schema, def) {
-  const value = call.body.length ? call.json() : {};
-  const errors = validate(schema, def, value);
-  if (errors.length) fail("bad_request", errors[0], { field: errors[0].split(" ")[0] });
-  return value;
+var newLongCode = () => randomFrom(CODE_ALPHABET, 8);
+var newRecoveryCode = () => randomFrom(CODE_ALPHABET, 24);
+var newLinkToken = () => b64url(randomBytes(32));
+var SHORT = new RegExp(`^(\\d{3}[- ]?\\d{3,4}|[${CODE_ALPHABET}]{4}[- ]?[${CODE_ALPHABET}]{4})$`);
+function normaliseShortCode(input) {
+  const up = input.trim().toUpperCase();
+  if (!SHORT.test(up)) return null;
+  const c = up.replace(/[- ]/, "");
+  return c.length === 7 && damm(c) !== 0 ? null : c;
 }
-var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
-var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
-var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
-async function gate(actor, req, auth) {
-  const url = new URL(req.url);
-  const body = req.method === "GET" || req.method === "HEAD" ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === "setup" ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
-  let parsed;
-  const call = {
-    url,
-    origin: url.origin,
-    ip: req.headers.get(`${INTERNAL_PREFIX}ip`) ?? "unknown",
-    body,
-    json() {
-      if (parsed === void 0) {
-        try {
-          parsed = JSON.parse(fromUtf8(body));
-        } catch {
-          throw new ApiError("bad_request", "not JSON");
-        }
-        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new ApiError("bad_request", "not an object");
-      }
-      return parsed;
-    },
-    who: null,
-    signer: null
-  };
-  switch (auth) {
-    case "open":
-    case "setup":
-    case "recovery":
-      return call;
-    // setup and recovery check their own code in the handler, in constant time.
-    case "internal":
-      if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail("forbidden", "internal only");
-      return call;
-    case "session":
-      call.who = await session(actor, req);
-      return call;
-    case "open+signed":
-      if (req.headers.has("Openote-Signature")) call.signer = await signed(actor, req, call, null);
-      return call;
-    case "signed":
-      call.signer = await signed(actor, req, call, null);
-      return call;
-    case "session+signed":
-      call.who = await session(actor, req);
-      call.signer = await signed(actor, req, call, call.who.device);
-      return call;
+var showShortCode = (c) => c.length <= 7 ? `${c.slice(0, 3)} ${c.slice(3)}` : `${c.slice(0, 4)}-${c.slice(4)}`;
+var RECOVERY = new RegExp(`^[${CODE_ALPHABET}]{24}$`);
+function normaliseRecoveryCode(input) {
+  const s = input.toUpperCase().replace(/[\s-]/g, "");
+  return RECOVERY.test(s) ? s : null;
+}
+var showRecoveryCode = (c) => c.match(/.{4}/g).join("-");
+
+// packages/core/src/org/orgkey.ts
+var ORG_KEY_ROW = "org-key";
+var proofText = (origin, nonce) => `openote-org-v1
+${origin}
+${nonce}`;
+var cache = /* @__PURE__ */ new WeakMap();
+async function load(a) {
+  const have = cache.get(a);
+  if (have) return have;
+  const row3 = a.env.sql.one("SELECT hash FROM secret_hash WHERE name = ?", ORG_KEY_ROW);
+  let pkcs8;
+  if (row3 && row3.hash instanceof Uint8Array) pkcs8 = row3.hash;
+  else {
+    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+    a.env.sql.run(Q.secretHashPut, ORG_KEY_ROW, pkcs8, a.env.clock.now());
   }
+  const priv = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, true, ["sign"]);
+  const jwk = await crypto.subtle.exportKey("jwk", priv);
+  const x = fromB64url(jwk.x ?? "");
+  if (!x || x.length !== 32) throw new Error("the organisation key cannot be read");
+  const loaded = { publicKey: b64url(x), priv };
+  cache.set(a, loaded);
+  return loaded;
 }
-async function session(actor, req) {
-  const h = req.headers.get("Authorization");
-  if (!h || !h.startsWith("Bearer ")) fail("unauthorised", "no token");
-  const keys = parseSessionKeys(await actor.env.secrets.get("SESSION_KEY"));
-  if (!keys) throw new Error("SESSION_KEY is not set");
-  const now4 = actor.env.clock.now();
-  const token = await readToken(keys, h.slice(7).trim(), now4);
-  if (!token) fail("unauthorised", "bad token");
-  const org = actor.org();
-  if (token.g < org.generation) fail("unauthorised", "signed out");
-  const sql = actor.env.sql;
-  const device = sql.one(Q.deviceGet, token.d);
-  if (!device || device.person_id !== token.p) fail("unauthorised", "unknown device");
-  if (device.revoked_at !== null) fail("device_revoked");
-  const person2 = sql.one(Q.personGet, token.p);
-  if (person2.status === "suspended") fail("person_suspended");
-  if (person2.status === "pending") fail("person_pending");
-  if (person2.status !== "active") fail("unauthorised", "not active");
-  if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
-  if (device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
-  return { person: person2, device, token };
+async function orgPublicKey(a) {
+  if (a.org().state === "setup") return null;
+  return (await load(a)).publicKey;
 }
-async function signed(actor, req, call, mustBe) {
-  const header = parseSignatureHeader(req.headers.get("Openote-Signature"));
-  if (!header) fail("bad_signature", "no signature");
-  const sql = actor.env.sql;
-  if (mustBe && header.device !== mustBe.id) fail("bad_signature", "signed by another device");
-  let publicKey = null;
-  const device = sql.one(Q.deviceGet, header.device);
-  if (device && device.revoked_at === null) {
-    publicKey = device.public_key;
-  } else {
-    const pending = sql.one(Q.joinLatestForDevice, header.device);
-    const bodyKey = (() => {
-      if (call.body.length === 0) return null;
-      const k = call.json().publicKey;
-      return typeof k === "string" ? fromB64url(k) : null;
-    })();
-    const attempt = sql.one(Q.attemptKeyForDevice, header.device, actor.env.clock.now() - 60 * 6e4);
-    const pairing = call.url.pathname.startsWith("/api/v1/pair/") ? sql.one(Q.tryKeyForDevice, header.device) : void 0;
-    publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
-  }
-  if (!publicKey) fail("bad_signature", "no key");
-  const now4 = actor.env.clock.now();
-  const bad = await checkSignedRequest({
-    origin: call.origin,
-    method: req.method,
-    pathAndQuery: call.url.pathname + call.url.search,
-    body: call.body,
-    header,
-    publicKey,
-    now: now4
-  });
-  if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now4) : {});
-  if (sql.run(Q.signatureSeen, header.signature, now4).changes === 0) fail("replayed");
-  sql.run(Q.signaturePrune, now4 - REPLAY_MEMORY_MS);
-  return { device: header.device, publicKey };
+async function prove(a, call) {
+  const nonce = call.json().nonce;
+  if (typeof nonce !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) fail("bad_request", "nonce", { field: "nonce" });
+  if (a.org().state === "setup") fail("not_found");
+  const k = await load(a);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(proofText(call.origin, nonce))));
+  return json({ signature: b64url(sig) });
+}
+async function linkToken(a, codeId) {
+  return b64url(await sha256(await signText(a, `openote-link-v1
+${codeId}`)));
+}
+async function linkPasscode(a, notebookId, n) {
+  const h = await sha256(await signText(a, `openote-passcode-v1
+${notebookId}
+${n}`));
+  let out8 = "";
+  for (let i = 0; i < 8; i++) out8 += CODE_ALPHABET[h[i] % CODE_ALPHABET.length];
+  return out8;
+}
+async function signText(a, text2) {
+  const k = await load(a);
+  return b64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(text2))));
 }
 
 // packages/core/src/org/settings.ts
@@ -23221,229 +23222,6 @@ var EDITABLE = {
   "backup.time": (v) => typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   "backup.keep": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 365
 };
-
-// packages/core/src/util/one-line.ts
-var oneLine = (s) => (s ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-
-// packages/core/src/auth/builtin.ts
-var BUILT_IN = {
-  microsoft: { clientId: "b63c56e3-9438-4917-9bc1-76ceda9fc23f" }
-};
-var isBuiltIn = (p) => p === "microsoft";
-
-// packages/core/src/auth/oidc.ts
-var MICROSOFT_ANY = "organizations";
-var MICROSOFT_PERSONAL = "9188040d-6c67-4c5b-b112-36a304b66dad";
-var ISSUERS = {
-  google: "https://accounts.google.com",
-  microsoft: (tenant) => `https://login.microsoftonline.com/${tenant}/v2.0`
-};
-var MAX_BODY = 256e3;
-var TIMEOUT_MS = 1e4;
-var SKEW_S = 120;
-var OidcError = class extends Error {
-  constructor(reason, message3) {
-    super(message3);
-    this.reason = reason;
-  }
-  reason;
-};
-var isUrl = (v, allowHttp) => {
-  if (typeof v !== "string" || v.length > 2048) return false;
-  try {
-    const u = new URL(v);
-    return u.protocol === "https:" || allowHttp && u.protocol === "http:";
-  } catch {
-    return false;
-  }
-};
-async function getJson(f, url, init) {
-  let res;
-  try {
-    res = await f(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
-  } catch {
-    throw new OidcError("provider", "could not reach the provider");
-  }
-  if (!res.ok) throw new OidcError("provider", `the provider answered ${res.status}`);
-  const text2 = await res.text();
-  if (text2.length > MAX_BODY) throw new OidcError("provider", "the provider answered too much");
-  try {
-    const v = JSON.parse(text2);
-    if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
-  } catch {
-  }
-  throw new OidcError("provider", "the provider did not answer in JSON");
-}
-async function discover(f, issuer, allowHttp = false) {
-  const d = await getJson(f, `${issuer.replace(/\/+$/, "")}/.well-known/openid-configuration`);
-  const { authorization_endpoint: a, token_endpoint: t, jwks_uri: k } = d;
-  if (typeof d.issuer !== "string" || !isUrl(a, allowHttp) || !isUrl(t, allowHttp) || !isUrl(k, allowHttp)) throw new OidcError("provider", "incomplete provider configuration");
-  return { issuer: d.issuer, authorization_endpoint: a, token_endpoint: t, jwks_uri: k };
-}
-async function newPkce() {
-  const verifier = b64url(randomBytes(32));
-  return { verifier, challenge: b64url(await sha256Bytes(verifier)) };
-}
-var sha256Bytes = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(s)));
-function authorizeUrl(d, p) {
-  const u = new URL(d.authorization_endpoint);
-  u.searchParams.set("response_type", "code");
-  u.searchParams.set("client_id", p.clientId);
-  u.searchParams.set("redirect_uri", p.redirect);
-  u.searchParams.set("scope", "openid email profile");
-  u.searchParams.set("state", p.state);
-  u.searchParams.set("nonce", p.nonce);
-  u.searchParams.set("code_challenge", p.challenge);
-  u.searchParams.set("code_challenge_method", "S256");
-  u.searchParams.set("prompt", "select_account");
-  return u.toString();
-}
-async function exchange(f, d, p) {
-  const body = new URLSearchParams({ grant_type: "authorization_code", code: p.code, redirect_uri: p.redirect, client_id: p.clientId, client_secret: p.clientSecret, code_verifier: p.verifier });
-  const r = await getJson(f, d.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: body.toString() });
-  if (typeof r.id_token !== "string") throw new OidcError("provider", "no id_token in the answer");
-  return r.id_token;
-}
-var part = (s) => {
-  const raw = fromB64url(s);
-  if (!raw) return null;
-  try {
-    const v = JSON.parse(new TextDecoder().decode(raw));
-    return typeof v === "object" && v !== null && !Array.isArray(v) ? v : null;
-  } catch {
-    return null;
-  }
-};
-var emailInDomains = (email, domains) => {
-  const at = email.lastIndexOf("@");
-  return at > 0 && domains.includes(email.slice(at + 1).toLowerCase());
-};
-var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-async function verifyIdToken(f, d, token, expect, allowHttp = false) {
-  if (d.issuer.includes("{") !== !!expect.anyTenant) throw new OidcError("provider", "wrong issuer");
-  const segs = token.split(".");
-  if (segs.length !== 3) throw new OidcError("provider", "not a JWT");
-  const header = part(segs[0]);
-  const claims = part(segs[1]);
-  const signature = fromB64url(segs[2]);
-  if (!header || !claims || !signature) throw new OidcError("provider", "malformed id_token");
-  if (header.alg !== "RS256" || typeof header.kid !== "string") throw new OidcError("provider", "unsupported signature");
-  if (!isUrl(d.jwks_uri, allowHttp)) throw new OidcError("provider", "bad key address");
-  const jwks = await getJson(f, d.jwks_uri);
-  const keys = Array.isArray(jwks.keys) ? jwks.keys : [];
-  const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
-  if (!jwk) throw new OidcError("provider", "no such signing key");
-  let key;
-  try {
-    key = await crypto.subtle.importKey("jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-  } catch {
-    throw new OidcError("provider", "bad signing key");
-  }
-  const signed2 = utf8(`${segs[0]}.${segs[1]}`);
-  if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, signed2)) throw new OidcError("provider", "bad signature");
-  const tid = typeof claims.tid === "string" ? claims.tid : void 0;
-  if (expect.anyTenant && !(expect.provider === "microsoft" && tid && GUID.test(tid))) throw new OidcError("provider", "no directory");
-  if (expect.anyTenant && tid.toLowerCase() === MICROSOFT_PERSONAL) throw new OidcError("wrong_domain", "a personal account is not an organisation");
-  if (claims.iss !== (expect.anyTenant ? d.issuer.replace("{tenantid}", tid.toLowerCase()) : d.issuer)) throw new OidcError("provider", "wrong issuer");
-  if (expect.provider === "microsoft" && GUID.test(expect.tenant) && tid?.toLowerCase() !== expect.tenant.toLowerCase()) throw new OidcError("wrong_domain", "another tenant");
-  const aud = claims.aud;
-  if (!(aud === expect.clientId || Array.isArray(aud) && aud.includes(expect.clientId))) throw new OidcError("provider", "wrong audience");
-  const nowS = Math.floor(expect.now / 1e3);
-  if (typeof claims.exp !== "number" || claims.exp + SKEW_S < nowS) throw new OidcError("expired", "id_token expired");
-  if (typeof claims.iat === "number" && claims.iat - SKEW_S > nowS) throw new OidcError("provider", "id_token from the future");
-  if (claims.nonce !== expect.nonce) throw new OidcError("provider", "wrong nonce");
-  if (typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 255) throw new OidcError("provider", "no subject");
-  const email = (typeof claims.email === "string" ? claims.email : expect.provider === "microsoft" && typeof claims.preferred_username === "string" ? claims.preferred_username : "").trim().toLowerCase();
-  if (!email || !email.includes("@") || email.length > 254) throw new OidcError("not_verified", "no email");
-  if (expect.provider === "google" && claims.email_verified !== true) throw new OidcError("not_verified", "email not verified");
-  if (expect.provider === "oidc" && claims.email_verified === false) throw new OidcError("not_verified", "email not verified");
-  if (expect.provider === "microsoft" && !tid) throw new OidcError("not_verified", "no tenant");
-  const name = (typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : email.split("@")[0]).slice(0, 120);
-  return { sub: expect.provider === "microsoft" ? `${tid}:${claims.sub}` : claims.sub, email, name, tid };
-}
-
-// packages/core/src/org/orgkey.ts
-var ORG_KEY_ROW = "org-key";
-var proofText = (origin, nonce) => `openote-org-v1
-${origin}
-${nonce}`;
-var cache = /* @__PURE__ */ new WeakMap();
-async function load(a) {
-  const have = cache.get(a);
-  if (have) return have;
-  const row3 = a.env.sql.one("SELECT hash FROM secret_hash WHERE name = ?", ORG_KEY_ROW);
-  let pkcs8;
-  if (row3 && row3.hash instanceof Uint8Array) pkcs8 = row3.hash;
-  else {
-    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
-    pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
-    a.env.sql.run(Q.secretHashPut, ORG_KEY_ROW, pkcs8, a.env.clock.now());
-  }
-  const priv = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, true, ["sign"]);
-  const jwk = await crypto.subtle.exportKey("jwk", priv);
-  const x = fromB64url(jwk.x ?? "");
-  if (!x || x.length !== 32) throw new Error("the organisation key cannot be read");
-  const loaded = { publicKey: b64url(x), priv };
-  cache.set(a, loaded);
-  return loaded;
-}
-async function orgPublicKey(a) {
-  if (a.org().state === "setup") return null;
-  return (await load(a)).publicKey;
-}
-async function prove(a, call) {
-  const nonce = call.json().nonce;
-  if (typeof nonce !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) fail("bad_request", "nonce", { field: "nonce" });
-  if (a.org().state === "setup") fail("not_found");
-  const k = await load(a);
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(proofText(call.origin, nonce))));
-  return json({ signature: b64url(sig) });
-}
-async function linkToken(a, codeId) {
-  return b64url(await sha256(await signText(a, `openote-link-v1
-${codeId}`)));
-}
-async function signText(a, text2) {
-  const k = await load(a);
-  return b64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(text2))));
-}
-
-// packages/core/src/auth/codes.ts
-var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-function randomFrom(alphabet, n) {
-  const limit = 256 - 256 % alphabet.length;
-  let out8 = "";
-  while (out8.length < n) {
-    for (const b of randomBytes(n * 2)) {
-      if (b < limit && out8.length < n) out8 += alphabet[b % alphabet.length];
-    }
-  }
-  return out8;
-}
-var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
-var damm = (digits) => [...digits].reduce((row3, d) => Number(DAMM[row3][Number(d)]), 0);
-var checkDigit = (six) => String(damm(six));
-var newShortCode = () => {
-  const six = randomFrom("0123456789", 6);
-  return six + checkDigit(six);
-};
-var newLongCode = () => randomFrom(CODE_ALPHABET, 8);
-var newRecoveryCode = () => randomFrom(CODE_ALPHABET, 24);
-var newLinkToken = () => b64url(randomBytes(32));
-var SHORT = new RegExp(`^(\\d{3}[- ]?\\d{3,4}|[${CODE_ALPHABET}]{4}[- ]?[${CODE_ALPHABET}]{4})$`);
-function normaliseShortCode(input) {
-  const up = input.trim().toUpperCase();
-  if (!SHORT.test(up)) return null;
-  const c = up.replace(/[- ]/, "");
-  return c.length === 7 && damm(c) !== 0 ? null : c;
-}
-var showShortCode = (c) => c.length <= 7 ? `${c.slice(0, 3)} ${c.slice(3)}` : `${c.slice(0, 4)}-${c.slice(4)}`;
-var RECOVERY = new RegExp(`^[${CODE_ALPHABET}]{24}$`);
-function normaliseRecoveryCode(input) {
-  const s = input.toUpperCase().replace(/[\s-]/g, "");
-  return RECOVERY.test(s) ? s : null;
-}
-var showRecoveryCode = (c) => c.match(/.{4}/g).join("-");
 
 // packages/core/src/org/access.ts
 var RANK = { read: 1, write: 2, manage: 3 };
@@ -23631,7 +23409,7 @@ function classesOr404(a) {
 
 // packages/core/src/org/spaces.ts
 var now = (a) => a.env.clock.now();
-var isAdmin2 = (w) => w.person.role === "admin";
+var isAdmin = (w) => w.person.role === "admin";
 function spaceOr404(a, id) {
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s || s.state === "deleted") fail("not_found");
@@ -23639,7 +23417,7 @@ function spaceOr404(a, id) {
 }
 var roleIn = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function requireManager(a, w, spaceId) {
-  if (!isAdmin2(w) && roleIn(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+  if (!isAdmin(w) && roleIn(a, spaceId, w.person.id) !== "lead") fail("forbidden");
 }
 function createNotebook(a, id, title, kind, spaceId, ownerId, by) {
   const sql = a.env.sql;
@@ -23764,13 +23542,13 @@ function spaceOut(a, s) {
 }
 function spacesList(a, call) {
   const w = call.who;
-  const rows = isAdmin2(w) ? a.env.sql.all(Q.spacesAll) : a.env.sql.all(Q.spacesOfMember, w.person.id);
+  const rows = isAdmin(w) ? a.env.sql.all(Q.spacesAll) : a.env.sql.all(Q.spacesOfMember, w.person.id);
   return json({ items: rows.map((s) => spaceOut(a, s)), next: null });
 }
 async function spaceCreate(a, call) {
   const w = call.who;
   const who = a.setting("spaces.whoCreates");
-  const may = isAdmin2(w) || who === "anyone" || who === "leads" && w.person.role === "lead";
+  const may = isAdmin(w) || who === "anyone" || who === "leads" && w.person.role === "lead";
   if (!may) fail("forbidden");
   const b = bodyOf(call, "management", "spaceCreate");
   if (b.layout === "class" && !classesOn(a)) fail("bad_request", "class teams are not available", { field: "layout" });
@@ -23791,7 +23569,7 @@ async function spaceCreate(a, call) {
 function spaceGet(a, call, id) {
   const w = call.who;
   const s = spaceOr404(a, id);
-  if (!isAdmin2(w) && !roleIn(a, id, w.person.id)) fail("not_found");
+  if (!isAdmin(w) && !roleIn(a, id, w.person.id)) fail("not_found");
   return json(spaceOut(a, s));
 }
 function spacePatch(a, call, id) {
@@ -23848,11 +23626,11 @@ function members(a, call, id) {
   const w = call.who;
   spaceOr404(a, id);
   const mine2 = roleIn(a, id, w.person.id);
-  const sees = isAdmin2(w) || mine2 === "lead" || mine2 === "member" && a.setting("spaces.membersSeeEachOther");
+  const sees = isAdmin(w) || mine2 === "lead" || mine2 === "member" && a.setting("spaces.membersSeeEachOther");
   if (!sees && !mine2) fail("not_found");
   const rows = a.env.sql.all(Q.spaceMembers, id);
   const visible = sees ? rows : rows.filter((r) => r.space_role === "lead" || r.person_id === w.person.id);
-  const showIds = isAdmin2(w) || mine2 === "lead";
+  const showIds = isAdmin(w) || mine2 === "lead";
   return json({
     items: visible.map((r) => ({ person: r.person_id, name: r.name, spaceRole: r.space_role, nickname: r.nickname, memberId: showIds ? r.member_id : null, opened: null })),
     next: null
@@ -23917,6 +23695,9 @@ function memberRemove(a, call, id, personId) {
   a.audit(w.person, w.device.id, self ? "space.leave" : "space.member-remove", `space:${id}`, { person: personId });
   return json({ removed: personId });
 }
+
+// packages/core/src/util/one-line.ts
+var oneLine = (s) => (s ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 
 // packages/core/src/org/guessers.ts
 var DEVICE_TRIES = 10;
@@ -24148,7 +23929,7 @@ function requests(a, call) {
   const w = call.who;
   const rows = a.env.sql.all(Q.joinPendingList, now2(a) - 14 * 864e5);
   const visible = rows.filter(
-    (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : isAdmin(w) || r.code_scope === "space" && leadsSpace(a, w, r.code_space)
+    (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : isAdmin2(w) || r.code_scope === "space" && leadsSpace(a, w, r.code_space)
   );
   return json({
     items: visible.map(requestOut),
@@ -24161,7 +23942,7 @@ function decide2(a, call, id, yes) {
   const r = sql.one(Q.joinGet, id);
   if (!r || r.state !== "pending") fail("not_found");
   const code = sql.one(Q.codeGet, r.code_id);
-  const allowed = code.scope === "staff" ? isAdmin(w) : code.scope === "space" ? isAdmin(w) || leadsSpace(a, w, code.space_id) : code.scope === "notebook" ? managesNotebook(a, w, code.notebook_id) : false;
+  const allowed = code.scope === "staff" ? isAdmin2(w) : code.scope === "space" ? isAdmin2(w) || leadsSpace(a, w, code.space_id) : code.scope === "notebook" ? managesNotebook(a, w, code.notebook_id) : false;
   if (!allowed) fail("forbidden");
   if (yes) {
     const person2 = approve2(a, id, w);
@@ -24172,7 +23953,7 @@ function decide2(a, call, id, yes) {
   a.wake(id);
   return json({ state: "declined" });
 }
-function codeOut(_a, c, link) {
+function codeOut(a, c, link, passcode = null) {
   return {
     id: c.id,
     scope: c.scope,
@@ -24180,13 +23961,15 @@ function codeOut(_a, c, link) {
     ...c.scope === "notebook" ? { notebook: c.notebook_id, level: c.level, mode: c.mode } : {},
     short: showShortCode(c.short),
     ...link ? { link } : {},
-    state: c.state,
-    expires: c.expires_at
+    // A code past its end time is still stored as active: the app is told it has ended.
+    state: c.state === "active" && c.expires_at !== null && c.expires_at <= a.env.clock.now() ? "expired" : c.state,
+    expires: c.expires_at,
+    ...passcode ? { passcode } : {}
   };
 }
 function codes(a, call) {
   const w = call.who;
-  const rows = a.env.sql.all(Q.codesVisible).filter((c) => isAdmin(w) || c.scope === "space" && leadsSpace(a, w, c.space_id));
+  const rows = a.env.sql.all(Q.codesVisible).filter((c) => isAdmin2(w) || c.scope === "space" && leadsSpace(a, w, c.space_id));
   return json({ items: rows.map((c) => codeOut(a, c, null)), next: null });
 }
 async function makeCode2(a, call) {
@@ -24197,7 +23980,7 @@ async function makeCode2(a, call) {
     const old = a.env.sql.one(Q.codeActiveStaff);
     if (old) a.env.sql.run(Q.codeSetState, "replaced", old.id);
   } else if (b.scope === "space" && typeof b.space === "string") {
-    if (!isAdmin(w) && !leadsSpace(a, w, b.space)) fail("forbidden");
+    if (!isAdmin2(w) && !leadsSpace(a, w, b.space)) fail("forbidden");
     if (!a.env.sql.one(Q.spaceGet, b.space)) fail("not_found");
     const old = a.env.sql.one(Q.codeActiveForSpace, b.space);
     if (old) a.env.sql.run(Q.codeSetState, "replaced", old.id);
@@ -24218,7 +24001,7 @@ async function codeState(a, call, id, action) {
   const sql = a.env.sql;
   const c = sql.one(Q.codeGet, id);
   if (!c || c.scope !== "staff" && c.scope !== "space" && c.scope !== "notebook") fail("not_found");
-  const allowed = c.scope === "staff" ? isAdmin(w) : c.scope === "notebook" ? managesNotebook(a, w, c.notebook_id) : isAdmin(w) || leadsSpace(a, w, c.space_id);
+  const allowed = c.scope === "staff" ? isAdmin2(w) : c.scope === "notebook" ? managesNotebook(a, w, c.notebook_id) : isAdmin2(w) || leadsSpace(a, w, c.space_id);
   if (!allowed) fail(c.scope === "notebook" ? "not_found" : "forbidden");
   if (c.state === "replaced" || c.state === "used") fail("code_closed", "replaced", { reason: "replaced" });
   if (action === "replace") {
@@ -24262,9 +24045,9 @@ function people(a, call) {
 function person(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
-  if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
+  if (!isAdmin2(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
   const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(a, p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
+  return json({ ...personOut(a, p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
 }
 function lastAdminGuard(a, p) {
   if (p.role === "admin" && p.status === "active" && Number(a.env.sql.one(Q.countActiveAdmins).n) <= 1) fail("forbidden", "the last admin");
@@ -24413,7 +24196,7 @@ function myDevices(a, call) {
   const w = call.who;
   return json({
     max: a.setting("devices.max"),
-    selfAdd: isAdmin(w) || a.setting("devices.selfAdd"),
+    selfAdd: isAdmin2(w) || a.setting("devices.selfAdd"),
     items: a.env.sql.all(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id }))
   });
 }
@@ -24426,7 +24209,7 @@ async function signInCode(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
   if (p.status !== "active") fail("forbidden", "not active");
-  if (!isAdmin(w)) {
+  if (!isAdmin2(w)) {
     if (!(w.person.role === "lead" && p.role === "member" && leadsMember(a, w, id))) fail("forbidden");
   }
   if (p.role === "admin") confirmed(call, p.name);
@@ -24438,7 +24221,7 @@ async function signInCode(a, call, id) {
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
 }
 function maySelfAdd(a, w) {
-  if (!isAdmin(w) && !a.setting("devices.selfAdd")) fail("forbidden", "adding devices is off on this server", { reason: "devices_off" });
+  if (!isAdmin2(w) && !a.setting("devices.selfAdd")) fail("forbidden", "adding devices is off on this server", { reason: "devices_off" });
 }
 function nextReplaces(a, w, personId) {
   const active = a.env.sql.all(Q.devicesOfPersonNative, personId);
@@ -24695,436 +24478,141 @@ function mailTake(a, call, id) {
   return json({ ok: true });
 }
 
-// packages/core/src/org/identity.ts
-var HOUR = 36e5;
-var DAY = 24 * HOUR;
-var DEVICE_CODE_MS = 15 * 6e4;
-var WEB_DEVICES_MAX = 3;
-var LINK_VIEWERS_MAX = 300;
-var LINK_JOINS_PER_NETWORK_HOUR = 300;
-var GUEST_PREFIX = "link:";
-var isGuest = (p) => p.member_id?.startsWith(GUEST_PREFIX) === true;
-var SIGN_IN_CODE_MS = DAY;
-var RECOVERY_CODE_MS = HOUR;
-var PENDING_MS = 14 * DAY;
-var roundHour = (t) => t - t % HOUR;
-async function makeCode(a, origin, opts) {
-  const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  for (let tries = 0; ; tries++) {
-    const id = crypto.randomUUID();
-    const token = opts.scope === "notebook" ? await linkToken(a, id) : newLinkToken();
-    const tokenHash = await sha256(token);
-    const short = opts.scope === "device" || opts.scope === "admin" ? newLongCode() : newShortCode();
-    if (sql.one(Q.codeByShort, short)) {
-      if (tries > 10) throw new Error("could not make a unique code");
-      continue;
-    }
-    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now4 + opts.ttl : null, opts.by, now4);
-    const link = opts.scope === "notebook" ? `${origin}/j/${short}#${token}` : `${origin}/j/${token}`;
-    return { row: sql.one(Q.codeGet, id), link, shown: showShortCode(short) };
+// packages/core/src/auth/builtin.ts
+var BUILT_IN = {
+  microsoft: { clientId: "b63c56e3-9438-4917-9bc1-76ceda9fc23f" }
+};
+var isBuiltIn = (p) => p === "microsoft";
+
+// packages/core/src/auth/oidc.ts
+var MICROSOFT_ANY = "organizations";
+var MICROSOFT_PERSONAL = "9188040d-6c67-4c5b-b112-36a304b66dad";
+var ISSUERS = {
+  google: "https://accounts.google.com",
+  microsoft: (tenant) => `https://login.microsoftonline.com/${tenant}/v2.0`
+};
+var MAX_BODY = 256e3;
+var TIMEOUT_MS = 1e4;
+var SKEW_S = 120;
+var OidcError = class extends Error {
+  constructor(reason, message3) {
+    super(message3);
+    this.reason = reason;
   }
-}
-function closedReason(a, code) {
-  const now4 = a.env.clock.now();
-  if (code.state === "paused") return "paused";
-  if (code.state === "replaced") return "replaced";
-  if (code.state === "used") return "closed";
-  if (code.expires_at !== null && code.expires_at <= now4) return "expired";
-  if (code.scope === "space") {
-    const space = a.env.sql.one(Q.spaceGet, code.space_id);
-    if (!space || space.state !== "active") return "closed";
-    if (space.join_mode === "open") {
-      if (space.join_closes_at !== null && space.join_closes_at <= now4) return "closed";
-      if (space.join_limit !== null && Number(a.env.sql.one(Q.spaceMemberCount, space.id).n) >= space.join_limit) return "full";
-    }
-  }
-  if (code.scope === "notebook") {
-    const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
-    if (!nb || nb.state === "deleted" || nb.state === "archived" || a.org().kind !== "personal") return "closed";
-  }
-  if ((code.scope === "device" || code.scope === "admin") && code.person_id) {
-    const p = a.env.sql.one(Q.personGet, code.person_id);
-    if (!p || p.status !== "active") return "closed";
-  }
-  return null;
-}
-var couldBeCode = (a, short) => short.length !== 6 || !!a.env.sql.one(Q.codeAnyOfLength, 6);
-async function findCode(a, call, req) {
-  const device = req.token === void 0 && call.signer ? await guesser(a, call) : null;
-  if (device) deviceCheck(a, device);
-  const network = device?.device ? null : call.ip;
-  if (req.token === void 0) a.lookupRate(network, "check");
-  let code;
-  if (req.code !== void 0) {
-    const short = normaliseShortCode(req.code);
-    if (!short) fail("not_found", "mistyped", { reason: "mistyped" });
-    code = a.env.sql.one(Q.codeByShort, short);
-    if (!code && !couldBeCode(a, short)) fail("not_found", "mistyped", { reason: "mistyped" });
-  } else if (req.token !== void 0) {
-    const raw = fromB64url(req.token);
-    if (raw && raw.length === 32) code = a.env.sql.one(Q.codeByTokenHash, await sha256(req.token));
-  }
-  if (!code || code.discover === 1 || code.bound_key) {
-    if (req.token === void 0) {
-      a.lookupRate(network, "hit");
-      if (device) deviceHit(a, device, call.ip);
-    }
-    fail("not_found", "no such code");
-  }
-  return code;
-}
-var CHALLENGES_PER_NETWORK_HOUR = 6e3;
-var CHALLENGES_OPEN_MAX = 2e4;
-function challenge(a, call) {
-  a.requireActive();
-  const { device } = bodyOf(call, "http", "challengeRequest");
-  const now4 = a.env.clock.now();
-  a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
-  a.env.sql.run(Q.challengePrune, now4);
-  if (a.env.sql.one(Q.challengeCount).n >= CHALLENGES_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
-  const nonce = b64url(randomBytes(32));
-  a.env.sql.run(Q.challengeInsert, nonce, device, now4 + 6e4);
-  return json({ nonce, expires: now4 + 6e4 });
-}
-async function session2(a, call) {
-  a.requireActive();
-  const req = bodyOf(call, "http", "sessionRequest");
-  const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now4);
-  if (!taken) fail("bad_signature", "no such challenge");
-  const device = sql.one(Q.deviceGet, req.device);
-  if (!device) fail("unknown_device");
-  if (!await verifyEd25519(device.public_key, utf8(sessionText(call.origin, req.nonce)), fromB64url(req.signature))) fail("bad_signature");
-  if (device.revoked_at !== null) fail("device_revoked");
-  const person2 = sql.one(Q.personGet, device.person_id);
-  if (person2.status === "suspended") fail("person_suspended");
-  if (person2.status === "pending") fail("person_pending");
-  if (person2.status !== "active") fail("unknown_device");
-  sql.run(Q.deviceSeen, roundHour(now4), device.id, roundHour(now4));
-  sql.run(Q.personSeen, roundHour(now4), person2.id, roundHour(now4));
-  return json(await sessionAnswer(a, person2, device));
-}
-async function sessionAnswer(a, person2, device) {
-  const keys = parseSessionKeys(await a.env.secrets.get("SESSION_KEY"));
-  if (!keys) throw new Error("SESSION_KEY is not set");
-  const now4 = a.env.clock.now();
-  const org = a.org();
-  const exp = now4 + TOKEN_LIFETIME_MS;
-  const token = await makeToken(keys, { d: device.id, p: person2.id, r: person2.role, iat: now4, exp, g: org.generation });
-  const mine2 = a.env.sql.all(Q.devicesOfPerson, person2.id);
-  return {
-    token,
-    expires: exp,
-    person: { id: person2.id, name: person2.name, role: person2.role },
-    org: {
-      id: org.id,
-      name: org.name,
-      kind: org.kind,
-      timeZone: org.time_zone,
-      key: await orgPublicKey(a),
-      // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
-      addNotebooks: a.setting("personal.allowed") && (org.kind !== "personal" || person2.role === "admin" || a.setting("personal.othersMayAdd"))
-    },
-    devices: {
-      max: a.setting("devices.max"),
-      mine: mine2.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id }))
-    },
-    spaces: a.env.sql.all(Q.spacesOfPerson, person2.id),
-    notebooks: notebooksFor(a, person2.id, device.platform === "web")
-  };
-}
-async function optionalSession(a, req) {
-  if (!req.headers.has("Authorization")) return null;
-  const c = await gate(a, new Request(req.url, { method: "GET", headers: req.headers }), "session");
-  return c.who;
-}
-async function lookup(a, call) {
-  a.requireActive();
-  const req = bodyOf(call, "http", "lookupRequest");
-  const code = await findCode(a, call, req);
-  const org = a.org();
-  const reason = closedReason(a, code);
-  const out8 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
-  if (reason) out8.reason = reason;
-  if (code.scope === "space") {
-    const space = a.env.sql.one(Q.spaceGet, code.space_id);
-    out8.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
-    out8.mode = space.join_mode;
-  } else if (code.scope === "notebook") {
-    const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
-    const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
-    out8.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
-    out8.level = code.level;
-    out8.mode = req.token !== void 0 && code.level === "read" ? "open" : code.mode ?? "approve";
-  } else if (code.scope === "staff") {
-    out8.mode = a.setting("join.staffApproval") ? "approve" : "open";
-  } else {
-    out8.mode = "open";
-    const p = code.person_id ? a.env.sql.one(Q.personGet, code.person_id) : void 0;
-    if (p) out8.as = p.name;
-  }
-  const needsId = code.scope === "space" && a.setting("join.requireMemberId");
-  const pattern = a.setting("join.memberIdPattern");
-  out8.needs = {
-    memberId: needsId ? { pattern: pattern || "^.{1,64}$", example: "" } : null,
-    email: code.scope === "space" && a.setting("join.requireEmail")
-  };
-  return json(out8);
-}
-async function join(a, req, call) {
-  a.requireActive();
-  const b = bodyOf(call, "http", "joinRequest");
-  const publicKey = fromB64url(b.publicKey);
-  if (call.signer.device !== b.device || !sameBytes(call.signer.publicKey, publicKey)) fail("bad_signature", "signed with another key");
-  const who = await optionalSession(a, req);
-  if (who && who.device.id !== b.device) fail("bad_request", "session is for another device", { field: "device" });
-  const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
-  const reason = closedReason(a, code);
-  if (reason) fail("code_closed", reason, { reason });
-  const ssoBrowser = code.scope === "device" && code.created_by === "sso";
-  if (b.platform === "web" && !ssoBrowser) {
-    const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
-    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !webAllowed(a)) fail("forbidden", "web viewing is off", { reason: "web_off" });
-  }
-  if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
-  if (b.platform === "web" && b.token !== void 0 && !who && !b.grant && code.scope === "notebook" && code.level === "read") return linkViewer(a, call, b, code, publicKey);
-  const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  const known = sql.one(Q.deviceGet, b.device);
-  const existingDevice = known && known.revoked_at === null ? known : null;
-  if (existingDevice && !who && !(code.scope === "device" && existingDevice.person_id === code.person_id && existingDevice.revoked_at === null)) {
-    fail("forbidden", "device already signed in; sign in first");
-  }
-  const again = sql.one(Q.joinPendingForDeviceAndCode, b.device, code.id);
-  if (again) return json(joinAnswer(a, again));
-  let asPerson = who?.person ?? null;
-  let replaces = null;
-  let memberId = b.memberId ?? null;
-  if (code.scope === "device" || code.scope === "admin") {
-    if (code.scope === "device") {
-      const target2 = sql.one(Q.personGet, code.person_id);
-      if (asPerson && asPerson.id !== target2.id) fail("forbidden", "code is for someone else");
-      asPerson = target2;
-      if (existingDevice && existingDevice.person_id === target2.id && existingDevice.revoked_at === null) {
-        sql.run(Q.codeSetState, "used", code.id);
-        return json({ request: crypto.randomUUID(), state: "approved", as: target2.name });
-      }
-      const web = b.platform === "web";
-      const active = web ? sql.all(Q.devicesOfPersonWeb, target2.id) : sql.all(Q.devicesOfPersonNative, target2.id);
-      if (active.length >= (web ? WEB_DEVICES_MAX : a.setting("devices.max"))) {
-        replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : void 0) ?? active[0];
-      }
-    }
-  } else if (code.scope === "staff") {
-    if (asPerson && asPerson.role !== "member") fail("already_member");
-  } else if (code.scope === "notebook") {
-    if (asPerson) {
-      const nb = sql.one(Q.notebookGet, code.notebook_id);
-      const have = resolve(a, nb).get(asPerson.id);
-      if (have === "manage" || have === code.level || have === "write" && code.level === "read") fail("already_member");
-    }
-  } else {
-    if (asPerson && sql.one(Q.spaceMembership, code.space_id, asPerson.id)) fail("already_member");
-    if (a.setting("join.requireMemberId") && !asPerson) {
-      const pattern = a.setting("join.memberIdPattern");
-      if (!memberId || pattern && !safeTest(pattern, memberId)) fail("member_id_invalid", "member id", { pattern });
-    }
-    if (a.setting("join.requireEmail") && !asPerson && !b.email) fail("bad_request", "email needed", { field: "email" });
-  }
-  if (memberId !== null && !asPerson) {
-    const holder = sql.one(Q.personByMemberId, memberId);
-    if (holder && holder.status !== "erased") fail("member_id_taken");
-    if (sql.one(Q.memberIdInRequests, memberId, b.device)) fail("member_id_taken");
-  }
-  if (asPerson) memberId = null;
-  const id = crypto.randomUUID();
-  sql.run(
-    Q.joinInsert,
-    id,
-    code.id,
-    b.device,
-    publicKey,
-    b.boxKey ? fromB64url(b.boxKey) : null,
-    asPerson ? asPerson.name : b.name.trim(),
-    memberId,
-    asPerson ? null : b.email ?? null,
-    asPerson?.id ?? null,
-    replaces?.id ?? null,
-    b.platform,
-    b.appVersion,
-    "pending",
-    now4,
-    b.label?.trim() || null
-  );
-  a.audit(asPerson, b.device, "join.request", `request:${id}`, { scope: code.scope, code: code.id });
-  const autoApprove = code.scope === "admin" || // A device code made after a verified Google or Microsoft sign-in: that is the approval, even if it replaces the oldest device.
-  code.scope === "device" && code.created_by === "sso" || code.scope === "device" && !replaces || // The person was shown which device is signed out before they let this one in.
-  code.bound_key !== null && replaces?.id === code.replaces_device || // The recovery code on a personal server: its owner lost every device, so nobody is left to
-  // approve the one this replaces (pages.ts recoverFinish).
-  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open" || // The secret in a view link is the approval to view (an edit link still asks).
-  code.scope === "notebook" && b.token !== void 0 && code.level === "read";
-  if (autoApprove) approve2(a, id, null);
-  return json(joinAnswer(a, sql.one(Q.joinGet, id)));
-}
-async function linkViewer(a, call, b, code, publicKey) {
-  const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  const memberId = GUEST_PREFIX + code.id;
-  const known = sql.one(Q.deviceGet, b.device);
-  let guest = sql.one(Q.personByMemberId, memberId);
-  if (known && known.revoked_at === null) {
-    if (guest && known.person_id === guest.id && sameBytes(known.public_key, publicKey)) return json({ request: crypto.randomUUID(), state: "approved" });
-    fail("forbidden", "device already signed in; sign in first");
-  }
-  a.rate("link-viewer", call.ip, "hit", LINK_JOINS_PER_NETWORK_HOUR);
-  sql.tx(() => {
-    if (!guest) {
-      const id = crypto.randomUUID();
-      sql.run(Q.personInsert, id, "Web viewers", "member", "active", memberId, null, now4, null, now4, now4);
-      guest = sql.one(Q.personGet, id);
-      a.audit(null, null, "link.viewers.start", `code:${code.id}`, { notebook: code.notebook_id });
-    }
-    const subject = `person:${guest.id}`;
-    if (!sql.one(Q.grantGet, code.notebook_id, subject)) sql.run(Q.grantPut, code.notebook_id, subject, "read", `code:${code.id}`, now4);
-    const active = sql.all(Q.devicesOfPersonWeb, guest.id);
-    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now4, guest.id, now4, active[0].id);
-    const label = "Browser";
-    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, roundHour(now4), now4, b.device);
-    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, now4, roundHour(now4), now4);
-    touch(a, [code.notebook_id]);
-  });
-  return json({ request: crypto.randomUUID(), state: "approved" });
-}
-function endLinkViewers(a, notebookId, codeId) {
-  const sql = a.env.sql;
-  const guest = sql.one(Q.personByMemberId, GUEST_PREFIX + codeId);
-  if (!guest) return;
-  const now4 = a.env.clock.now();
-  sql.tx(() => {
-    for (const d of sql.all(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now4, guest.id, now4, d.id);
-    sql.run(Q.grantDelete, notebookId, `person:${guest.id}`);
-    sql.run(Q.personSetStatus, "suspended", now4, guest.id);
-    touch(a, [notebookId]);
-  });
-}
-function linkViewerCount(a, codeIds) {
-  let n = 0;
-  for (const id of codeIds) {
-    const g = a.env.sql.one(Q.personByMemberId, GUEST_PREFIX + id);
-    if (g && g.status === "active") n += a.env.sql.all(Q.devicesOfPersonWeb, g.id).length;
-  }
-  return n;
-}
-function safeTest(pattern, value) {
+  reason;
+};
+var isUrl = (v, allowHttp) => {
+  if (typeof v !== "string" || v.length > 2048) return false;
   try {
-    return new RegExp(pattern, "u").test(value);
+    const u = new URL(v);
+    return u.protocol === "https:" || allowHttp && u.protocol === "http:";
   } catch {
     return false;
   }
-}
-function joinAnswer(a, r) {
-  const out8 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
-  if (r.as_person) out8.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
-  if (r.replaces_device && r.state === "pending") {
-    const d = a.env.sql.one(Q.deviceGet, r.replaces_device);
-    if (d) out8.replaces = { device: d.id, label: d.label };
+};
+async function getJson(f, url, init) {
+  let res;
+  try {
+    res = await f(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch {
+    throw new OidcError("provider", "could not reach the provider");
   }
-  return out8;
-}
-function approve2(a, requestId, by) {
-  const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  const person2 = sql.tx(() => {
-    const r = sql.one(Q.joinGet, requestId);
-    if (!r || r.state !== "pending") fail("not_found", "no pending request");
-    const code = sql.one(Q.codeGet, r.code_id);
-    if (code.scope === "device" || code.scope === "admin") {
-      const why = closedReason(a, code);
-      if (why) fail("code_closed", why, { reason: why });
-    }
-    let person3;
-    if (r.as_person) {
-      person3 = sql.one(Q.personGet, r.as_person);
-      if (code.scope === "staff" && person3.role === "member") sql.run(Q.personSetRole, "lead", now4, person3.id);
-    } else {
-      const id = crypto.randomUUID();
-      const role = code.scope === "admin" ? "admin" : code.scope === "staff" ? "lead" : "member";
-      sql.run(Q.personInsert, id, r.name, role, "active", r.member_id, r.email, now4, by?.person.id ?? null, now4, now4);
-      if (role === "admin") {
-        const viaRecovery = code.created_by === "recovery";
-        sql.run(Q.personNewAdmin, viaRecovery ? now4 - 6 * 864e5 : now4, viaRecovery ? 2 : 0, id);
-      }
-      person3 = sql.one(Q.personGet, id);
-    }
-    if (r.replaces_device) sql.run(Q.deviceRevoke, now4, person3.id, now4, r.replaces_device);
-    const found = sql.one(Q.deviceGet, r.device_id);
-    if (found && found.revoked_at !== null) {
-      sql.run(Q.deviceReinstate, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, roundHour(now4), now4, r.device_id);
-    }
-    const existing = found && found.revoked_at === null ? found : null;
-    if (!found) {
-      sql.run(Q.deviceInsert, r.device_id, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, now4, roundHour(now4), now4);
-    }
-    if (code.scope === "space" && !sql.one(Q.spaceMembership, code.space_id, person3.id)) {
-      sql.run(Q.spaceMemberInsert, code.space_id, person3.id, "member", by ? by.person.id : `code:${code.id}`, now4);
-      memberAdded(a, sql.one(Q.spaceGet, code.space_id), person3, "member", by ? by.person.id : `code:${code.id}`);
-    }
-    if (code.scope === "notebook") {
-      const subject = `person:${person3.id}`;
-      const had = sql.one(Q.grantGet, code.notebook_id, subject)?.level;
-      const rank = (l) => l === "manage" ? 3 : l === "write" ? 2 : l === "read" ? 1 : 0;
-      if (rank(had) < rank(code.level)) sql.run(Q.grantPut, code.notebook_id, subject, code.level, by?.person.id ?? `code:${code.id}`, now4);
-      touch(a, [code.notebook_id]);
-    }
-    if (r.replaces_device || !existing) touch(a, notebooksOfPerson(a, person3.id));
-    if (code.scope === "device" || code.scope === "admin") sql.run(Q.codeSetState, "used", code.id);
-    sql.run(Q.joinDecide, "approved", by?.person.id ?? null, now4, r.id);
-    a.audit(by?.person ?? null, by?.device.id ?? null, "join.approve", `person:${person3.id}`, { request: r.id, scope: code.scope, device: r.device_id });
-    return person3;
-  });
-  a.wake(requestId);
-  return person2;
-}
-var labelFor = (platform) => ({ windows: "Windows device", macos: "Mac", linux: "Linux device", android: "Android device", ios: "iPhone or iPad", web: "Browser" })[platform] ?? "Device";
-function ownRequest(a, call, id) {
-  const r = a.env.sql.one(Q.joinGet, id);
-  if (!r || r.device_id !== call.signer.device || !sameBytes(r.public_key, call.signer.publicKey)) fail("not_found");
-  if (r.state === "pending" && r.created_at <= a.env.clock.now() - PENDING_MS) {
-    a.env.sql.run(Q.joinDecide, "expired", null, a.env.clock.now(), r.id);
-    return a.env.sql.one(Q.joinGet, id);
+  if (!res.ok) throw new OidcError("provider", `the provider answered ${res.status}`);
+  const text2 = await res.text();
+  if (text2.length > MAX_BODY) throw new OidcError("provider", "the provider answered too much");
+  try {
+    const v = JSON.parse(text2);
+    if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
+  } catch {
   }
-  return r;
+  throw new OidcError("provider", "the provider did not answer in JSON");
 }
-async function wait(a, call, id) {
-  let r = ownRequest(a, call, id);
-  if (r.state === "pending" && await a.waitFor(id, call)) r = a.env.sql.one(Q.joinGet, id);
-  return json({ state: r.state });
+async function discover(f, issuer, allowHttp = false) {
+  const d = await getJson(f, `${issuer.replace(/\/+$/, "")}/.well-known/openid-configuration`);
+  const { authorization_endpoint: a, token_endpoint: t, jwks_uri: k } = d;
+  if (typeof d.issuer !== "string" || !isUrl(a, allowHttp) || !isUrl(t, allowHttp) || !isUrl(k, allowHttp)) throw new OidcError("provider", "incomplete provider configuration");
+  return { issuer: d.issuer, authorization_endpoint: a, token_endpoint: t, jwks_uri: k };
 }
-function withdraw(a, call, id) {
-  const r = ownRequest(a, call, id);
-  if (r.state === "pending") {
-    a.env.sql.run(Q.joinDecide, "withdrawn", null, a.env.clock.now(), id);
-    a.wake(id);
+async function newPkce() {
+  const verifier = b64url(randomBytes(32));
+  return { verifier, challenge: b64url(await sha256Bytes(verifier)) };
+}
+var sha256Bytes = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(s)));
+function authorizeUrl(d, p) {
+  const u = new URL(d.authorization_endpoint);
+  u.searchParams.set("response_type", "code");
+  u.searchParams.set("client_id", p.clientId);
+  u.searchParams.set("redirect_uri", p.redirect);
+  u.searchParams.set("scope", "openid email profile");
+  u.searchParams.set("state", p.state);
+  u.searchParams.set("nonce", p.nonce);
+  u.searchParams.set("code_challenge", p.challenge);
+  u.searchParams.set("code_challenge_method", "S256");
+  u.searchParams.set("prompt", "select_account");
+  return u.toString();
+}
+async function exchange(f, d, p) {
+  const body = new URLSearchParams({ grant_type: "authorization_code", code: p.code, redirect_uri: p.redirect, client_id: p.clientId, client_secret: p.clientSecret, code_verifier: p.verifier });
+  const r = await getJson(f, d.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: body.toString() });
+  if (typeof r.id_token !== "string") throw new OidcError("provider", "no id_token in the answer");
+  return r.id_token;
+}
+var part = (s) => {
+  const raw = fromB64url(s);
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(new TextDecoder().decode(raw));
+    return typeof v === "object" && v !== null && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
   }
-  return json({ state: r.state === "pending" ? "withdrawn" : r.state });
-}
-function confirm(a, call, id) {
-  const r = ownRequest(a, call, id);
-  if (r.state !== "pending" || !r.replaces_device) fail("not_found", "nothing to confirm");
-  const person2 = approve2(a, id, null);
-  return json({ request: id, state: "approved", as: person2.name });
-}
-async function notebookLink(a, c, origin) {
-  if (c.scope !== "notebook" || !c.token_hash) return null;
-  const token = await linkToken(a, c.id);
-  const want = await sha256(token);
-  const have = c.token_hash;
-  if (want.length !== have.length) return null;
-  let diff = 0;
-  for (let i = 0; i < want.length; i++) diff |= want[i] ^ have[i];
-  return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+};
+var emailInDomains = (email, domains) => {
+  const at = email.lastIndexOf("@");
+  return at > 0 && domains.includes(email.slice(at + 1).toLowerCase());
+};
+var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function verifyIdToken(f, d, token, expect, allowHttp = false) {
+  if (d.issuer.includes("{") !== !!expect.anyTenant) throw new OidcError("provider", "wrong issuer");
+  const segs = token.split(".");
+  if (segs.length !== 3) throw new OidcError("provider", "not a JWT");
+  const header = part(segs[0]);
+  const claims = part(segs[1]);
+  const signature = fromB64url(segs[2]);
+  if (!header || !claims || !signature) throw new OidcError("provider", "malformed id_token");
+  if (header.alg !== "RS256" || typeof header.kid !== "string") throw new OidcError("provider", "unsupported signature");
+  if (!isUrl(d.jwks_uri, allowHttp)) throw new OidcError("provider", "bad key address");
+  const jwks = await getJson(f, d.jwks_uri);
+  const keys = Array.isArray(jwks.keys) ? jwks.keys : [];
+  const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+  if (!jwk) throw new OidcError("provider", "no such signing key");
+  let key;
+  try {
+    key = await crypto.subtle.importKey("jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  } catch {
+    throw new OidcError("provider", "bad signing key");
+  }
+  const signed2 = utf8(`${segs[0]}.${segs[1]}`);
+  if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, signed2)) throw new OidcError("provider", "bad signature");
+  const tid = typeof claims.tid === "string" ? claims.tid : void 0;
+  if (expect.anyTenant && !(expect.provider === "microsoft" && tid && GUID.test(tid))) throw new OidcError("provider", "no directory");
+  if (expect.anyTenant && tid.toLowerCase() === MICROSOFT_PERSONAL) throw new OidcError("wrong_domain", "a personal account is not an organisation");
+  if (claims.iss !== (expect.anyTenant ? d.issuer.replace("{tenantid}", tid.toLowerCase()) : d.issuer)) throw new OidcError("provider", "wrong issuer");
+  if (expect.provider === "microsoft" && GUID.test(expect.tenant) && tid?.toLowerCase() !== expect.tenant.toLowerCase()) throw new OidcError("wrong_domain", "another tenant");
+  const aud = claims.aud;
+  if (!(aud === expect.clientId || Array.isArray(aud) && aud.includes(expect.clientId))) throw new OidcError("provider", "wrong audience");
+  const nowS = Math.floor(expect.now / 1e3);
+  if (typeof claims.exp !== "number" || claims.exp + SKEW_S < nowS) throw new OidcError("expired", "id_token expired");
+  if (typeof claims.iat === "number" && claims.iat - SKEW_S > nowS) throw new OidcError("provider", "id_token from the future");
+  if (claims.nonce !== expect.nonce) throw new OidcError("provider", "wrong nonce");
+  if (typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 255) throw new OidcError("provider", "no subject");
+  const email = (typeof claims.email === "string" ? claims.email : expect.provider === "microsoft" && typeof claims.preferred_username === "string" ? claims.preferred_username : "").trim().toLowerCase();
+  if (!email || !email.includes("@") || email.length > 254) throw new OidcError("not_verified", "no email");
+  if (expect.provider === "google" && claims.email_verified !== true) throw new OidcError("not_verified", "email not verified");
+  if (expect.provider === "oidc" && claims.email_verified === false) throw new OidcError("not_verified", "email not verified");
+  if (expect.provider === "microsoft" && !tid) throw new OidcError("not_verified", "no tenant");
+  const name = (typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : email.split("@")[0]).slice(0, 120);
+  return { sub: expect.provider === "microsoft" ? `${tid}:${claims.sub}` : claims.sub, email, name, tid };
 }
 
 // packages/core/src/org/page-words.ts
@@ -26685,7 +26173,7 @@ var ownName = (at) => {
   return oneLine(at.label) || null;
 };
 var deviceName = (at) => ({ windows: "A Windows device", macos: "A Mac", linux: "A Linux device", android: "An Android device", ios: "An iPhone or iPad", web: "A browser" })[at.platform] || "A device";
-async function confirm2(a, req, call) {
+async function confirm(a, req, call) {
   a.rate("signin-callback", call.ip, "hit", 600);
   const f = await formOrJson(req, call);
   const attempt = f.state ? a.env.sql.one(Q.attemptByState, f.state) : void 0;
@@ -26947,6 +26435,602 @@ function orgAdd(a, call) {
     a.audit(w.person, w.device.id, "signin.orgs", "org", { provider: "microsoft", added: tenant });
   }
   return orgsGet(a);
+}
+
+// packages/core/src/org/identity.ts
+var HOUR = 36e5;
+var DAY = 24 * HOUR;
+var DEVICE_CODE_MS = 15 * 6e4;
+var WEB_DEVICES_MAX = 3;
+var LINK_VIEWERS_MAX = 300;
+var LINK_JOINS_PER_NETWORK_HOUR = 300;
+var GUEST_PREFIX = "link:";
+var isGuest = (p) => p.member_id?.startsWith(GUEST_PREFIX) === true;
+var SIGN_IN_CODE_MS = DAY;
+var RECOVERY_CODE_MS = HOUR;
+var PENDING_MS = 14 * DAY;
+var roundHour = (t) => t - t % HOUR;
+async function makeCode(a, origin, opts) {
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  for (let tries = 0; ; tries++) {
+    const id = crypto.randomUUID();
+    const token = opts.scope === "notebook" ? await linkToken(a, id) : newLinkToken();
+    const tokenHash = await sha256(token);
+    const short = opts.scope === "device" || opts.scope === "admin" ? newLongCode() : newShortCode();
+    if (sql.one(Q.codeByShort, short)) {
+      if (tries > 10) throw new Error("could not make a unique code");
+      continue;
+    }
+    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now4 + opts.ttl : null, opts.by, now4);
+    const link = opts.scope === "notebook" ? `${origin}/j/${short}#${token}` : `${origin}/j/${token}`;
+    return { row: sql.one(Q.codeGet, id), link, shown: showShortCode(short) };
+  }
+}
+function closedReason(a, code) {
+  const now4 = a.env.clock.now();
+  if (code.state === "paused") return "paused";
+  if (code.state === "replaced") return "replaced";
+  if (code.state === "used") return "closed";
+  if (code.expires_at !== null && code.expires_at <= now4) return "expired";
+  if (code.scope === "space") {
+    const space = a.env.sql.one(Q.spaceGet, code.space_id);
+    if (!space || space.state !== "active") return "closed";
+    if (space.join_mode === "open") {
+      if (space.join_closes_at !== null && space.join_closes_at <= now4) return "closed";
+      if (space.join_limit !== null && Number(a.env.sql.one(Q.spaceMemberCount, space.id).n) >= space.join_limit) return "full";
+    }
+  }
+  if (code.scope === "notebook") {
+    const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
+    if (!nb || nb.state === "deleted" || nb.state === "archived" || a.org().kind !== "personal") return "closed";
+  }
+  if ((code.scope === "device" || code.scope === "admin") && code.person_id) {
+    const p = a.env.sql.one(Q.personGet, code.person_id);
+    if (!p || p.status !== "active") return "closed";
+  }
+  return null;
+}
+var couldBeCode = (a, short) => short.length !== 6 || !!a.env.sql.one(Q.codeAnyOfLength, 6);
+async function findCode(a, call, req) {
+  const device = req.token === void 0 && call.signer ? await guesser(a, call) : null;
+  if (device) deviceCheck(a, device);
+  const network = device?.device ? null : call.ip;
+  if (req.token === void 0) a.lookupRate(network, "check");
+  let code;
+  if (req.code !== void 0) {
+    const short = normaliseShortCode(req.code);
+    if (!short) fail("not_found", "mistyped", { reason: "mistyped" });
+    code = a.env.sql.one(Q.codeByShort, short);
+    if (!code && !couldBeCode(a, short)) fail("not_found", "mistyped", { reason: "mistyped" });
+  } else if (req.token !== void 0) {
+    const raw = fromB64url(req.token);
+    if (raw && raw.length === 32) code = a.env.sql.one(Q.codeByTokenHash, await sha256(req.token));
+  }
+  if (!code || code.discover === 1 || code.bound_key) {
+    if (req.token === void 0) {
+      a.lookupRate(network, "hit");
+      if (device) deviceHit(a, device, call.ip);
+    }
+    fail("not_found", "no such code");
+  }
+  return code;
+}
+var CHALLENGES_PER_NETWORK_HOUR = 6e3;
+var CHALLENGES_OPEN_MAX = 2e4;
+function challenge(a, call) {
+  a.requireActive();
+  const { device } = bodyOf(call, "http", "challengeRequest");
+  const now4 = a.env.clock.now();
+  a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
+  a.env.sql.run(Q.challengePrune, now4);
+  if (a.env.sql.one(Q.challengeCount).n >= CHALLENGES_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
+  const nonce = b64url(randomBytes(32));
+  a.env.sql.run(Q.challengeInsert, nonce, device, now4 + 6e4);
+  return json({ nonce, expires: now4 + 6e4 });
+}
+async function session(a, call) {
+  a.requireActive();
+  const req = bodyOf(call, "http", "sessionRequest");
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now4);
+  if (!taken) fail("bad_signature", "no such challenge");
+  const device = sql.one(Q.deviceGet, req.device);
+  if (!device) fail("unknown_device");
+  if (!await verifyEd25519(device.public_key, utf8(sessionText(call.origin, req.nonce)), fromB64url(req.signature))) fail("bad_signature");
+  if (device.revoked_at !== null) fail("device_revoked");
+  const person2 = sql.one(Q.personGet, device.person_id);
+  if (person2.status === "suspended") fail("person_suspended");
+  if (person2.status === "pending") fail("person_pending");
+  if (person2.status !== "active") fail("unknown_device");
+  sql.run(Q.deviceSeen, roundHour(now4), device.id, roundHour(now4));
+  sql.run(Q.personSeen, roundHour(now4), person2.id, roundHour(now4));
+  return json(await sessionAnswer(a, person2, device));
+}
+async function sessionAnswer(a, person2, device) {
+  const keys = parseSessionKeys(await a.env.secrets.get("SESSION_KEY"));
+  if (!keys) throw new Error("SESSION_KEY is not set");
+  const now4 = a.env.clock.now();
+  const org = a.org();
+  const exp = now4 + TOKEN_LIFETIME_MS;
+  const token = await makeToken(keys, { d: device.id, p: person2.id, r: person2.role, iat: now4, exp, g: org.generation });
+  const mine2 = a.env.sql.all(Q.devicesOfPerson, person2.id);
+  return {
+    token,
+    expires: exp,
+    person: { id: person2.id, name: person2.name, role: person2.role },
+    org: {
+      id: org.id,
+      name: org.name,
+      kind: org.kind,
+      timeZone: org.time_zone,
+      key: await orgPublicKey(a),
+      // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
+      addNotebooks: a.setting("personal.allowed") && (org.kind !== "personal" || person2.role === "admin" || a.setting("personal.othersMayAdd"))
+    },
+    devices: {
+      max: a.setting("devices.max"),
+      mine: mine2.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id }))
+    },
+    spaces: a.env.sql.all(Q.spacesOfPerson, person2.id),
+    notebooks: notebooksFor(a, person2.id, device.platform === "web")
+  };
+}
+async function optionalSession(a, req) {
+  if (!req.headers.has("Authorization")) return null;
+  const c = await gate(a, new Request(req.url, { method: "GET", headers: req.headers }), "session");
+  return c.who;
+}
+async function lookup(a, call) {
+  a.requireActive();
+  const req = bodyOf(call, "http", "lookupRequest");
+  const code = await findCode(a, call, req);
+  const org = a.org();
+  const reason = closedReason(a, code);
+  const out8 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
+  if (reason) out8.reason = reason;
+  if (code.scope === "space") {
+    const space = a.env.sql.one(Q.spaceGet, code.space_id);
+    out8.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
+    out8.mode = space.join_mode;
+  } else if (code.scope === "notebook") {
+    const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
+    const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
+    out8.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
+    out8.level = code.level;
+    out8.mode = req.token !== void 0 && code.level === "read" && !code.passcode ? "open" : code.mode ?? "approve";
+    if (code.passcode) out8.passcode = true;
+  } else if (code.scope === "staff") {
+    out8.mode = a.setting("join.staffApproval") ? "approve" : "open";
+  } else {
+    out8.mode = "open";
+    const p = code.person_id ? a.env.sql.one(Q.personGet, code.person_id) : void 0;
+    if (p) out8.as = p.name;
+  }
+  const needsId = code.scope === "space" && a.setting("join.requireMemberId");
+  const pattern = a.setting("join.memberIdPattern");
+  out8.needs = {
+    memberId: needsId ? { pattern: pattern || "^.{1,64}$", example: "" } : null,
+    email: code.scope === "space" && a.setting("join.requireEmail")
+  };
+  return json(out8);
+}
+async function join(a, req, call) {
+  a.requireActive();
+  const b = bodyOf(call, "http", "joinRequest");
+  const publicKey = fromB64url(b.publicKey);
+  if (call.signer.device !== b.device || !sameBytes(call.signer.publicKey, publicKey)) fail("bad_signature", "signed with another key");
+  const who = await optionalSession(a, req);
+  if (who && who.device.id !== b.device) fail("bad_request", "session is for another device", { field: "device" });
+  const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
+  const reason = closedReason(a, code);
+  if (reason) fail("code_closed", reason, { reason });
+  const ssoBrowser = code.scope === "device" && code.created_by === "sso";
+  if (b.platform === "web" && !ssoBrowser) {
+    const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
+    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !webAllowed(a)) fail("forbidden", "web viewing is off", { reason: "web_off" });
+  }
+  if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
+  const withPasscode = code.scope === "notebook" && !!code.passcode && !b.grant;
+  if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip, b.device);
+  if (b.platform === "web" && (b.token !== void 0 || withPasscode) && !who && !b.grant && code.scope === "notebook" && code.level === "read") return linkViewer(a, call, b, code, publicKey);
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const known = sql.one(Q.deviceGet, b.device);
+  const existingDevice = known && known.revoked_at === null ? known : null;
+  if (existingDevice && !who && !(code.scope === "device" && existingDevice.person_id === code.person_id && existingDevice.revoked_at === null)) {
+    fail("forbidden", "device already signed in; sign in first");
+  }
+  const again = sql.one(Q.joinPendingForDeviceAndCode, b.device, code.id);
+  if (again) return json(joinAnswer(a, again));
+  let asPerson = who?.person ?? null;
+  let replaces = null;
+  let memberId = b.memberId ?? null;
+  if (code.scope === "device" || code.scope === "admin") {
+    if (code.scope === "device") {
+      const target2 = sql.one(Q.personGet, code.person_id);
+      if (asPerson && asPerson.id !== target2.id) fail("forbidden", "code is for someone else");
+      asPerson = target2;
+      if (existingDevice && existingDevice.person_id === target2.id && existingDevice.revoked_at === null) {
+        sql.run(Q.codeSetState, "used", code.id);
+        return json({ request: crypto.randomUUID(), state: "approved", as: target2.name });
+      }
+      const web = b.platform === "web";
+      const active = web ? sql.all(Q.devicesOfPersonWeb, target2.id) : sql.all(Q.devicesOfPersonNative, target2.id);
+      if (active.length >= (web ? WEB_DEVICES_MAX : a.setting("devices.max"))) {
+        replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : void 0) ?? active[0];
+      }
+    }
+  } else if (code.scope === "staff") {
+    if (asPerson && asPerson.role !== "member") fail("already_member");
+  } else if (code.scope === "notebook") {
+    if (asPerson) {
+      const nb = sql.one(Q.notebookGet, code.notebook_id);
+      const have = resolve(a, nb).get(asPerson.id);
+      if (have === "manage" || have === code.level || have === "write" && code.level === "read") fail("already_member");
+    }
+  } else {
+    if (asPerson && sql.one(Q.spaceMembership, code.space_id, asPerson.id)) fail("already_member");
+    if (a.setting("join.requireMemberId") && !asPerson) {
+      const pattern = a.setting("join.memberIdPattern");
+      if (!memberId || pattern && !safeTest(pattern, memberId)) fail("member_id_invalid", "member id", { pattern });
+    }
+    if (a.setting("join.requireEmail") && !asPerson && !b.email) fail("bad_request", "email needed", { field: "email" });
+  }
+  if (memberId !== null && !asPerson) {
+    const holder = sql.one(Q.personByMemberId, memberId);
+    if (holder && holder.status !== "erased") fail("member_id_taken");
+    if (sql.one(Q.memberIdInRequests, memberId, b.device)) fail("member_id_taken");
+  }
+  if (asPerson) memberId = null;
+  const id = crypto.randomUUID();
+  sql.run(
+    Q.joinInsert,
+    id,
+    code.id,
+    b.device,
+    publicKey,
+    b.boxKey ? fromB64url(b.boxKey) : null,
+    asPerson ? asPerson.name : b.name.trim(),
+    memberId,
+    asPerson ? null : b.email ?? null,
+    asPerson?.id ?? null,
+    replaces?.id ?? null,
+    b.platform,
+    b.appVersion,
+    "pending",
+    now4,
+    b.label?.trim() || null
+  );
+  a.audit(asPerson, b.device, "join.request", `request:${id}`, { scope: code.scope, code: code.id });
+  const autoApprove = code.scope === "admin" || // A device code made after a verified Google or Microsoft sign-in: that is the approval, even if it replaces the oldest device.
+  code.scope === "device" && code.created_by === "sso" || code.scope === "device" && !replaces || // The person was shown which device is signed out before they let this one in.
+  code.bound_key !== null && replaces?.id === code.replaces_device || // The recovery code on a personal server: its owner lost every device, so nobody is left to
+  // approve the one this replaces (pages.ts recoverFinish).
+  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open" || // The secret in a view link is the approval to view (an edit link still asks).
+  code.scope === "notebook" && b.token !== void 0 && code.level === "read" || // The passcode was right: that is the approval, to view or to edit.
+  withPasscode;
+  if (autoApprove) approve2(a, id, null);
+  return json(joinAnswer(a, sql.one(Q.joinGet, id)));
+}
+async function linkViewer(a, call, b, code, publicKey) {
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const memberId = GUEST_PREFIX + code.id;
+  const known = sql.one(Q.deviceGet, b.device);
+  let guest = sql.one(Q.personByMemberId, memberId);
+  if (known && known.revoked_at === null) {
+    if (guest && known.person_id === guest.id && sameBytes(known.public_key, publicKey)) return json({ request: crypto.randomUUID(), state: "approved" });
+    fail("forbidden", "device already signed in; sign in first");
+  }
+  a.rate("link-viewer", call.ip, "hit", LINK_JOINS_PER_NETWORK_HOUR);
+  sql.tx(() => {
+    if (!guest) {
+      const id = crypto.randomUUID();
+      sql.run(Q.personInsert, id, "Web viewers", "member", "active", memberId, null, now4, null, now4, now4);
+      guest = sql.one(Q.personGet, id);
+      a.audit(null, null, "link.viewers.start", `code:${code.id}`, { notebook: code.notebook_id });
+    }
+    const subject = `person:${guest.id}`;
+    if (!sql.one(Q.grantGet, code.notebook_id, subject)) sql.run(Q.grantPut, code.notebook_id, subject, "read", `code:${code.id}`, now4);
+    const active = sql.all(Q.devicesOfPersonWeb, guest.id);
+    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now4, guest.id, now4, active[0].id);
+    const label = "Browser";
+    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, roundHour(now4), now4, b.device);
+    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, now4, roundHour(now4), now4);
+    touch(a, [code.notebook_id]);
+  });
+  return json({ request: crypto.randomUUID(), state: "approved" });
+}
+function endLinkViewers(a, notebookId, codeId) {
+  const sql = a.env.sql;
+  const guest = sql.one(Q.personByMemberId, GUEST_PREFIX + codeId);
+  if (!guest) return;
+  const now4 = a.env.clock.now();
+  sql.tx(() => {
+    for (const d of sql.all(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now4, guest.id, now4, d.id);
+    sql.run(Q.grantDelete, notebookId, `person:${guest.id}`);
+    sql.run(Q.personSetStatus, "suspended", now4, guest.id);
+    touch(a, [notebookId]);
+  });
+}
+function linkViewerCount(a, codeIds) {
+  let n = 0;
+  for (const id of codeIds) {
+    const g = a.env.sql.one(Q.personByMemberId, GUEST_PREFIX + id);
+    if (g && g.status === "active") n += a.env.sql.all(Q.devicesOfPersonWeb, g.id).length;
+  }
+  return n;
+}
+function safeTest(pattern, value) {
+  try {
+    return new RegExp(pattern, "u").test(value);
+  } catch {
+    return false;
+  }
+}
+function joinAnswer(a, r) {
+  const out8 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
+  if (r.as_person) out8.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
+  if (r.replaces_device && r.state === "pending") {
+    const d = a.env.sql.one(Q.deviceGet, r.replaces_device);
+    if (d) out8.replaces = { device: d.id, label: d.label };
+  }
+  return out8;
+}
+function approve2(a, requestId, by) {
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const person2 = sql.tx(() => {
+    const r = sql.one(Q.joinGet, requestId);
+    if (!r || r.state !== "pending") fail("not_found", "no pending request");
+    const code = sql.one(Q.codeGet, r.code_id);
+    if (code.scope === "device" || code.scope === "admin") {
+      const why = closedReason(a, code);
+      if (why) fail("code_closed", why, { reason: why });
+    }
+    let person3;
+    if (r.as_person) {
+      person3 = sql.one(Q.personGet, r.as_person);
+      if (code.scope === "staff" && person3.role === "member") sql.run(Q.personSetRole, "lead", now4, person3.id);
+    } else {
+      const id = crypto.randomUUID();
+      const role = code.scope === "admin" ? "admin" : code.scope === "staff" ? "lead" : "member";
+      sql.run(Q.personInsert, id, r.name, role, "active", r.member_id, r.email, now4, by?.person.id ?? null, now4, now4);
+      if (role === "admin") {
+        const viaRecovery = code.created_by === "recovery";
+        sql.run(Q.personNewAdmin, viaRecovery ? now4 - 6 * 864e5 : now4, viaRecovery ? 2 : 0, id);
+      }
+      person3 = sql.one(Q.personGet, id);
+    }
+    if (r.replaces_device) sql.run(Q.deviceRevoke, now4, person3.id, now4, r.replaces_device);
+    const found = sql.one(Q.deviceGet, r.device_id);
+    if (found && found.revoked_at !== null) {
+      sql.run(Q.deviceReinstate, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, roundHour(now4), now4, r.device_id);
+    }
+    const existing = found && found.revoked_at === null ? found : null;
+    if (!found) {
+      sql.run(Q.deviceInsert, r.device_id, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, now4, roundHour(now4), now4);
+    }
+    if (code.scope === "space" && !sql.one(Q.spaceMembership, code.space_id, person3.id)) {
+      sql.run(Q.spaceMemberInsert, code.space_id, person3.id, "member", by ? by.person.id : `code:${code.id}`, now4);
+      memberAdded(a, sql.one(Q.spaceGet, code.space_id), person3, "member", by ? by.person.id : `code:${code.id}`);
+    }
+    if (code.scope === "notebook") {
+      const subject = `person:${person3.id}`;
+      const had = sql.one(Q.grantGet, code.notebook_id, subject)?.level;
+      const rank = (l) => l === "manage" ? 3 : l === "write" ? 2 : l === "read" ? 1 : 0;
+      if (rank(had) < rank(code.level)) sql.run(Q.grantPut, code.notebook_id, subject, code.level, by?.person.id ?? `code:${code.id}`, now4);
+      touch(a, [code.notebook_id]);
+    }
+    if (r.replaces_device || !existing) touch(a, notebooksOfPerson(a, person3.id));
+    if (code.scope === "device" || code.scope === "admin") sql.run(Q.codeSetState, "used", code.id);
+    sql.run(Q.joinDecide, "approved", by?.person.id ?? null, now4, r.id);
+    a.audit(by?.person ?? null, by?.device.id ?? null, "join.approve", `person:${person3.id}`, { request: r.id, scope: code.scope, device: r.device_id });
+    return person3;
+  });
+  a.wake(requestId);
+  return person2;
+}
+var labelFor = (platform) => ({ windows: "Windows device", macos: "Mac", linux: "Linux device", android: "Android device", ios: "iPhone or iPad", web: "Browser" })[platform] ?? "Device";
+function ownRequest(a, call, id) {
+  const r = a.env.sql.one(Q.joinGet, id);
+  if (!r || r.device_id !== call.signer.device || !sameBytes(r.public_key, call.signer.publicKey)) fail("not_found");
+  if (r.state === "pending" && r.created_at <= a.env.clock.now() - PENDING_MS) {
+    a.env.sql.run(Q.joinDecide, "expired", null, a.env.clock.now(), r.id);
+    return a.env.sql.one(Q.joinGet, id);
+  }
+  return r;
+}
+async function wait(a, call, id) {
+  let r = ownRequest(a, call, id);
+  if (r.state === "pending" && await a.waitFor(id, call)) r = a.env.sql.one(Q.joinGet, id);
+  return json({ state: r.state });
+}
+function withdraw(a, call, id) {
+  const r = ownRequest(a, call, id);
+  if (r.state === "pending") {
+    a.env.sql.run(Q.joinDecide, "withdrawn", null, a.env.clock.now(), id);
+    a.wake(id);
+  }
+  return json({ state: r.state === "pending" ? "withdrawn" : r.state });
+}
+function confirm2(a, call, id) {
+  const r = ownRequest(a, call, id);
+  if (r.state !== "pending" || !r.replaces_device) fail("not_found", "nothing to confirm");
+  const person2 = approve2(a, id, null);
+  return json({ request: id, state: "approved", as: person2.name });
+}
+async function notebookLink(a, c, origin) {
+  if (c.scope !== "notebook" || !c.token_hash) return null;
+  const token = await linkToken(a, c.id);
+  const want = await sha256(token);
+  const have = c.token_hash;
+  if (want.length !== have.length) return null;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want[i] ^ have[i];
+  return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+}
+var PASSCODE_TRIES_PER_DEVICE = 10;
+var PASSCODE_TRIES_PER_NETWORK = 300;
+var PASSCODE_TRIES_PER_LINK = 1e3;
+var passKeys = (code, ip, device) => ({ device: `passcode:${code.id}:d:${device}`, network: `passcode:${code.id}:${networkOf(ip)}`, link: `passcode:${code.id}` });
+async function checkPasscode(a, code, supplied, ip, device) {
+  if (!code.passcode || code.scope !== "notebook" || !code.notebook_id) return;
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const keys = passKeys(code, ip, device);
+  const window = (key) => {
+    const row3 = sql.one(Q.rateGet, key);
+    const fresh = !row3 || now4 - row3.window_start >= HOUR;
+    return { count: fresh ? 0 : row3.count, start: fresh ? now4 : row3.window_start };
+  };
+  const dev = window(keys.device);
+  const net4 = window(keys.network);
+  const link = window(keys.link);
+  const held2 = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net4.count >= PASSCODE_TRIES_PER_NETWORK ? net4 : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
+  if (held2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((held2.start + HOUR - now4) / 1e3), reason: "passcode" });
+  const given = (supplied ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (given === "") fail("forbidden", "a passcode is needed", { reason: "passcode" });
+  const want = await linkPasscode(a, code.notebook_id, code.passcode);
+  let diff = want.length ^ given.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
+  if (diff !== 0) {
+    sql.run(Q.ratePut, keys.device, dev.start, dev.count + 1);
+    sql.run(Q.ratePut, keys.network, net4.start, net4.count + 1);
+    sql.run(Q.ratePut, keys.link, link.start, link.count + 1);
+    if (dev.count + 1 === PASSCODE_TRIES_PER_DEVICE || net4.count + 1 === PASSCODE_TRIES_PER_NETWORK || link.count + 1 === PASSCODE_TRIES_PER_LINK) {
+      a.audit(null, null, "link.passcode.locked", `code:${code.id}`, { notebook: code.notebook_id, network: link.count + 1 === PASSCODE_TRIES_PER_LINK ? null : networkOf(ip), device: dev.count + 1 === PASSCODE_TRIES_PER_DEVICE ? device : null });
+    }
+    fail("forbidden", "that passcode is not right", { reason: "passcode" });
+  }
+}
+function linkEnded(a, p) {
+  if (!isGuest(p)) return false;
+  const code = a.env.sql.one(Q.codeGet, p.member_id.slice(GUEST_PREFIX.length));
+  return !code || code.state !== "active" || code.expires_at !== null && code.expires_at <= a.env.clock.now();
+}
+
+// packages/core/src/org/gate.ts
+var isAdmin2 = (w) => w.person.role === "admin";
+var requireAdmin = (w) => {
+  if (!isAdmin2(w)) fail("forbidden", "admins only");
+};
+function bodyOf(call, schema, def) {
+  const value = call.body.length ? call.json() : {};
+  const errors = validate(schema, def, value);
+  if (errors.length) fail("bad_request", errors[0], { field: errors[0].split(" ")[0] });
+  return value;
+}
+var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
+var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
+var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
+async function gate(actor, req, auth) {
+  const url = new URL(req.url);
+  const body = req.method === "GET" || req.method === "HEAD" ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === "setup" ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
+  let parsed;
+  const call = {
+    url,
+    origin: url.origin,
+    ip: req.headers.get(`${INTERNAL_PREFIX}ip`) ?? "unknown",
+    body,
+    json() {
+      if (parsed === void 0) {
+        try {
+          parsed = JSON.parse(fromUtf8(body));
+        } catch {
+          throw new ApiError("bad_request", "not JSON");
+        }
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new ApiError("bad_request", "not an object");
+      }
+      return parsed;
+    },
+    who: null,
+    signer: null
+  };
+  switch (auth) {
+    case "open":
+    case "setup":
+    case "recovery":
+      return call;
+    // setup and recovery check their own code in the handler, in constant time.
+    case "internal":
+      if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail("forbidden", "internal only");
+      return call;
+    case "session":
+      call.who = await session2(actor, req);
+      return call;
+    case "open+signed":
+      if (req.headers.has("Openote-Signature")) call.signer = await signed(actor, req, call, null);
+      return call;
+    case "signed":
+      call.signer = await signed(actor, req, call, null);
+      return call;
+    case "session+signed":
+      call.who = await session2(actor, req);
+      call.signer = await signed(actor, req, call, call.who.device);
+      return call;
+  }
+}
+async function session2(actor, req) {
+  const h = req.headers.get("Authorization");
+  if (!h || !h.startsWith("Bearer ")) fail("unauthorised", "no token");
+  const keys = parseSessionKeys(await actor.env.secrets.get("SESSION_KEY"));
+  if (!keys) throw new Error("SESSION_KEY is not set");
+  const now4 = actor.env.clock.now();
+  const token = await readToken(keys, h.slice(7).trim(), now4);
+  if (!token) fail("unauthorised", "bad token");
+  const org = actor.org();
+  if (token.g < org.generation) fail("unauthorised", "signed out");
+  const sql = actor.env.sql;
+  const device = sql.one(Q.deviceGet, token.d);
+  if (!device || device.person_id !== token.p) fail("unauthorised", "unknown device");
+  if (device.revoked_at !== null) fail("device_revoked");
+  const person2 = sql.one(Q.personGet, token.p);
+  if (person2.status === "suspended") fail("person_suspended");
+  if (person2.status === "pending") fail("person_pending");
+  if (person2.status !== "active") fail("unauthorised", "not active");
+  if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
+  if (linkEnded(actor, person2)) fail("forbidden", "the link has ended", { reason: "link_ended" });
+  if (device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
+  return { person: person2, device, token };
+}
+async function signed(actor, req, call, mustBe) {
+  const header = parseSignatureHeader(req.headers.get("Openote-Signature"));
+  if (!header) fail("bad_signature", "no signature");
+  const sql = actor.env.sql;
+  if (mustBe && header.device !== mustBe.id) fail("bad_signature", "signed by another device");
+  let publicKey = null;
+  const device = sql.one(Q.deviceGet, header.device);
+  if (device && device.revoked_at === null) {
+    publicKey = device.public_key;
+  } else {
+    const pending = sql.one(Q.joinLatestForDevice, header.device);
+    const bodyKey = (() => {
+      if (call.body.length === 0) return null;
+      const k = call.json().publicKey;
+      return typeof k === "string" ? fromB64url(k) : null;
+    })();
+    const attempt = sql.one(Q.attemptKeyForDevice, header.device, actor.env.clock.now() - 60 * 6e4);
+    const pairing = call.url.pathname.startsWith("/api/v1/pair/") ? sql.one(Q.tryKeyForDevice, header.device) : void 0;
+    publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
+  }
+  if (!publicKey) fail("bad_signature", "no key");
+  const now4 = actor.env.clock.now();
+  const bad = await checkSignedRequest({
+    origin: call.origin,
+    method: req.method,
+    pathAndQuery: call.url.pathname + call.url.search,
+    body: call.body,
+    header,
+    publicKey,
+    now: now4
+  });
+  if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now4) : {});
+  if (sql.run(Q.signatureSeen, header.signature, now4).changes === 0) fail("replayed");
+  sql.run(Q.signaturePrune, now4 - REPLAY_MEMORY_MS);
+  return { device: header.device, publicKey };
 }
 
 // packages/core/src/org/collections.ts
@@ -27469,6 +27553,19 @@ function discoverJoin(a, call, id) {
   return json({ request: r.id, state: r.state === "approved" ? "approved" : "pending" }, 201);
 }
 
+// packages/core/src/org/linkends.ts
+function onAlarm(a) {
+  const now4 = a.env.clock.now();
+  for (const c of a.env.sql.all(Q.codesEndedWithViewers, now4)) endLinkViewers(a, c.notebook_id, c.id);
+}
+async function arm(a) {
+  const next = a.env.sql.one(Q.codeNextEnd, a.env.clock.now());
+  if (!next || next.at === null) return;
+  const at = next.at + 1e3;
+  const have = await a.env.scheduler.getAlarm();
+  if (have === null || at < have) await a.env.scheduler.setAlarm(at);
+}
+
 // packages/core/src/org/sharing.ts
 var PENDING_WINDOW_MS = 14 * 864e5;
 function managed(a, call, id) {
@@ -27494,13 +27591,13 @@ async function sharing(a, call, id) {
   const nb = managed(a, call, id);
   const sql = a.env.sql;
   return json({
-    codes: await Promise.all(sql.all(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin)))),
+    codes: await Promise.all(sql.all(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin), c.passcode ? await linkPasscode(a, nb.id, c.passcode) : null))),
     people: peopleOf(a, nb),
     requests: sql.all(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all(Q.codesOfNotebook, nb.id).map((c) => c.id)) }
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all(Q.codesOfNotebook, nb.id).filter((c) => c.expires_at === null || c.expires_at > a.env.clock.now()).map((c) => c.id)) }
   });
 }
 function webPut(a, call, id) {
@@ -27533,9 +27630,14 @@ async function shareCode(a, call, id) {
     touch(a, [nb.id]);
     a.audit(w.person, w.device.id, "notebook.web", `notebook:${nb.id}`, { on: true, first: true });
   }
+  const kin = old ?? sql.all(Q.codesOfNotebook, nb.id)[0];
   const m = await makeCode(a, call.origin, { scope: "notebook", notebookId: nb.id, level: b.level, mode: b.mode ?? "approve", by: w.person.id });
+  if (kin?.passcode) sql.run(Q.codeSetPasscode, kin.passcode, m.row.id);
+  if (kin?.expires_at && kin.expires_at > a.env.clock.now()) sql.run(Q.codeSetEnds, kin.expires_at, m.row.id);
+  m.row = sql.one(Q.codeGet, m.row.id);
+  await arm(a);
   a.audit(w.person, w.device.id, "code.make", `code:${m.row.id}`, { scope: "notebook", notebook: nb.id, level: b.level, mode: b.mode ?? "approve" });
-  return json(codeOut(a, m.row, m.link), 201);
+  return json(codeOut(a, m.row, m.link, m.row.passcode ? await linkPasscode(a, nb.id, m.row.passcode) : null), 201);
 }
 function onlyOwnerGivesManage(nb, me, level) {
   if (level === "manage" && nb.owner_id !== me) fail("forbidden", "only the owner gives manage");
@@ -27655,6 +27757,38 @@ function personAdd(a, call, id) {
     a.audit(w.person, w.device.id, "notebook.share.add", `notebook:${nb.id}`, { person: p.id, level: b.level });
   }
   return json({ people: peopleOf(a, nb) });
+}
+var LINK_MAX_MS = 366 * 24 * 36e5;
+async function linkPut(a, call, id) {
+  const w = call.who;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = call.body.length ? call.json() : {};
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const codes2 = sql.all(Q.codesOfNotebook, nb.id);
+  if (codes2.length === 0) fail("not_found", "make a link first");
+  if (b.ends !== void 0 && b.ends !== null && (typeof b.ends !== "number" || !Number.isFinite(b.ends) || b.ends <= now4 || b.ends > now4 + LINK_MAX_MS)) {
+    fail("bad_request", "ends is a time ahead, within a year, or null", { field: "ends" });
+  }
+  if (b.passcode !== void 0 && b.passcode !== "on" && b.passcode !== "off" && b.passcode !== "new") fail("bad_request", "passcode is on, off or new", { field: "passcode" });
+  const have = codes2.reduce((n, c) => Math.max(n, c.passcode ?? 0), 0);
+  sql.tx(() => {
+    for (const c of codes2) {
+      if (b.ends !== void 0) sql.run(Q.codeSetEnds, b.ends === null ? null : Math.floor(b.ends), c.id);
+      if (b.passcode === "on") sql.run(Q.codeSetPasscode, have || 1, c.id);
+      if (b.passcode === "off") sql.run(Q.codeSetPasscode, null, c.id);
+      if (b.passcode === "new") {
+        sql.run(Q.codeSetPasscode, have + 1, c.id);
+        endLinkViewers(a, nb.id, c.id);
+      }
+    }
+  });
+  if (b.ends !== void 0) a.audit(w.person, w.device.id, "link.expiry.set", `notebook:${nb.id}`, { ends: b.ends });
+  if (b.passcode !== void 0) a.audit(w.person, w.device.id, b.passcode === "new" ? "link.passcode.new" : "link.passcode.set", `notebook:${nb.id}`, { on: b.passcode !== "off" });
+  touch(a, [nb.id]);
+  await arm(a);
+  return sharing(a, call, id);
 }
 
 // packages/core/src/org/usage.ts
@@ -28056,7 +28190,7 @@ var later = async (a) => {
   const have = await a.env.scheduler.getAlarm();
   if (have === null || have > at) await a.env.scheduler.setAlarm(at);
 };
-async function arm(a) {
+async function arm2(a) {
   const rec = running.get(a);
   if (rec && rec.phase !== "org") await later(a);
 }
@@ -28240,9 +28374,9 @@ async function afterStart(a) {
     await writeRecord(a, PENDING, rec);
     await later(a);
   } else if (rec.phase === "move") rec.resumed = true;
-  await onAlarm(a);
+  await onAlarm2(a);
 }
-async function onAlarm(a) {
+async function onAlarm2(a) {
   const rec = running.get(a);
   if (!rec || !a.env.history) return;
   if (rec.phase === "org") return;
@@ -28823,7 +28957,7 @@ async function keepPlace(a, p) {
     );
   });
   a.audit(p.person, p.device, "offsite.set", `org:${a.org().id}`, { kind: c.kind, ...isDrive(c.kind) ? {} : { host: new URL(c.url).host } });
-  await arm2(a);
+  await arm3(a);
 }
 async function offsitePut(a, call) {
   const w = call.who;
@@ -28930,7 +29064,7 @@ async function offsiteNow(a, call) {
   if (!row(a)) fail("not_found");
   begin4(a);
   a.env.sql.run("UPDATE copy_place SET next_at = 0 WHERE id = 1");
-  await arm2(a);
+  await arm3(a);
   a.audit(w.person, w.device.id, "offsite.now", `org:${a.org().id}`);
   return json(out5(a), 202);
 }
@@ -28944,7 +29078,7 @@ function dueAt(r) {
   if (r.last_at === null) return 0;
   return r.last_at + (r.last_ok === 1 ? EVERY : Math.min(HOUR2 * Math.pow(2, r.fails), EVERY));
 }
-async function onAlarm2(a) {
+async function onAlarm3(a) {
   let r = row(a);
   if (!r) return;
   const now4 = a.env.clock.now();
@@ -28976,7 +29110,7 @@ async function onAlarm2(a) {
   a.env.log.event("offsite.failed", { code });
   a.audit(null, null, "offsite.failed", `org:${a.org().id}`, { code: told });
 }
-async function arm2(a) {
+async function arm3(a) {
   const r = row(a);
   if (!r) return;
   const now4 = a.env.clock.now();
@@ -29457,14 +29591,14 @@ function notice(a, actor, action, target2, detail) {
   sql.run("INSERT INTO mail_queue (at, action, target, detail, actor) VALUES (?, ?, ?, ?, ?)", a.env.clock.now(), action, target2, JSON.stringify(detail), actor);
   return true;
 }
-async function arm3(a) {
+async function arm4(a) {
   const r = row2(a);
   if (!r || !a.env.sql.one("SELECT 1 FROM mail_queue LIMIT 1")) return;
   const at = Math.max(r.next_at, a.env.clock.now() + 500);
   const have = await a.env.scheduler.getAlarm();
   if (have === null || at < have) await a.env.scheduler.setAlarm(at);
 }
-async function onAlarm3(a) {
+async function onAlarm4(a) {
   const r = row2(a);
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
@@ -29958,7 +30092,7 @@ var routes2 = [
   { method: "GET", path: "/recover", auth: "recovery", handle: (a, r, _p, c) => recoverForm(a, r, c) },
   { method: "POST", path: "/recover", auth: "recovery", handle: (a, r, _p, c) => recoverFinish(a, r, c) },
   { method: "GET", path: "/auth/callback", auth: "open", handle: (a, r, _p, c) => callback(a, r, c) },
-  { method: "POST", path: "/auth/confirm", auth: "open", handle: (a, r, _p, c) => confirm2(a, r, c) },
+  { method: "POST", path: "/auth/confirm", auth: "open", handle: (a, r, _p, c) => confirm(a, r, c) },
   { method: "GET", path: "/auth/done", auth: "open", handle: (a, r) => signinResult(a, r, true) },
   { method: "GET", path: "/api/v1/signin/app/options", auth: "open", handle: (a) => appOptions(a) },
   { method: "POST", path: "/api/v1/signin/app/start", auth: "signed", handle: (a, _r, _p, c) => appStart(a, c) },
@@ -29982,12 +30116,12 @@ var routes2 = [
   { method: "GET", path: "/j/:token", auth: "open", handle: (a, r, p, c) => joinLink(a, r, c, p.token) },
   { method: "POST", path: "/api/v1/org/prove", auth: "open", handle: (a, _r, _p, c) => prove(a, c) },
   { method: "POST", path: "/api/v1/session/challenge", auth: "open", handle: (a, _r, _p, c) => challenge(a, c) },
-  { method: "POST", path: "/api/v1/session", auth: "open", handle: (a, _r, _p, c) => session2(a, c) },
+  { method: "POST", path: "/api/v1/session", auth: "open", handle: (a, _r, _p, c) => session(a, c) },
   { method: "POST", path: "/api/v1/join/lookup", auth: "open+signed", handle: (a, _r, _p, c) => lookup(a, c) },
   { method: "POST", path: "/api/v1/join", auth: "signed", handle: (a, r, _p, c) => join(a, r, c) },
   { method: "GET", path: "/api/v1/join/:id", auth: "signed", handle: (a, _r, p, c) => wait(a, c, p.id) },
   { method: "DELETE", path: "/api/v1/join/:id", auth: "signed", handle: (a, _r, p, c) => withdraw(a, c, p.id) },
-  { method: "POST", path: "/api/v1/join/:id/confirm", auth: "signed", handle: (a, _r, p, c) => confirm(a, c, p.id) },
+  { method: "POST", path: "/api/v1/join/:id/confirm", auth: "signed", handle: (a, _r, p, c) => confirm2(a, c, p.id) },
   { method: "GET", path: "/api/v1/org/requests", auth: "session+signed", handle: (a, _r, _p, c) => requests(a, c) },
   { method: "POST", path: "/api/v1/org/requests/:id/approve", auth: "session+signed", handle: (a, _r, p, c) => decide2(a, c, p.id, true) },
   { method: "POST", path: "/api/v1/org/requests/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => decide2(a, c, p.id, false) },
@@ -30027,6 +30161,7 @@ var routes2 = [
   { method: "PATCH", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personPatch(a, c, p.id, p.person) },
   { method: "DELETE", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personRemove(a, c, p.id, p.person) },
   { method: "POST", path: "/api/v1/notebooks/:id/stop-sharing", auth: "session+signed", handle: (a, _r, p, c) => stopSharing(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/notebooks/:id/link", auth: "session+signed", handle: (a, _r, p, c) => linkPut(a, c, p.id) },
   { method: "PUT", path: "/api/v1/notebooks/:id/web", auth: "session+signed", handle: (a, _r, p, c) => webPut(a, c, p.id) },
   { method: "PUT", path: "/api/v1/notebooks/:id/discover", auth: "session+signed", handle: (a, _r, p, c) => discoverPut(a, c, p.id) },
   { method: "POST", path: "/api/v1/notebooks/:id/join", auth: "session+signed", handle: (a, _r, p, c) => discoverJoin(a, c, p.id) },
@@ -30178,7 +30313,7 @@ var OrgActor = class {
     if (this.dirty.size) await flush(this);
     if (this.mailWaiting) {
       this.mailWaiting = false;
-      await arm3(this);
+      await arm4(this);
     }
     return res;
   }
@@ -30186,15 +30321,17 @@ var OrgActor = class {
   async alarm() {
     if (this.badStart) return this.refuseBadStart().catch(() => void 0);
     if (!this.alarmChecked) await this.ensureAlarm();
-    else await onAlarm(this);
+    else await onAlarm2(this);
     if (this.dirty.size) await flush(this);
+    onAlarm(this);
     await onUpdateAlarm(this);
+    await onAlarm4(this);
     await onAlarm3(this);
-    await onAlarm2(this);
     await this.daily();
     await ensureUpdateAlarm(this);
-    await arm2(this);
     await arm3(this);
+    await arm4(this);
+    await arm2(this);
     await arm(this);
   }
   async daily() {

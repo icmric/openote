@@ -11257,4 +11257,98 @@ class LEn extends L {
   String linkPercent(int percent) {
     return '$percent%';
   }
+
+  @override
+  String get shareEndsNever => 'Never ends';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ends in $count minutes',
+      one: 'Ends in 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ends in $count hours',
+      one: 'Ends in 1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return 'Ends $when';
+  }
+
+  @override
+  String get shareEnded => 'Ended';
+
+  @override
+  String get shareEndsNeverItem => 'Never';
+
+  @override
+  String get shareEnds30m => '30 minutes';
+
+  @override
+  String get shareEnds6h => '6 hours';
+
+  @override
+  String get shareEnds1d => '1 day';
+
+  @override
+  String get shareEnds1w => '1 week';
+
+  @override
+  String get shareEnds1mo => '1 month';
+
+  @override
+  String get shareEndsPick => 'Pick a date';
+
+  @override
+  String get shareNoPasscode => 'No passcode';
+
+  @override
+  String get sharePasscodeOn => 'Passcode on';
+
+  @override
+  String get sharePasscodeTitle => 'Passcode';
+
+  @override
+  String get sharePasscodeHint =>
+      'People with the link and the passcode come in without asking.';
+
+  @override
+  String get sharePasscodeNew => 'New passcode';
+
+  @override
+  String get sharePasscodeNewTip =>
+      'The old passcode stops working, and so do browsers that used it.';
+
+  @override
+  String get sharePasscodeCopied => 'Passcode copied';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return 'Passcode: $code';
+  }
+
+  @override
+  String get passcodeLabel => 'Passcode';
+
+  @override
+  String get passcodeWrong => 'That passcode is not right.';
+
+  @override
+  String get passcodeLocked => 'Too many tries. Try again in an hour.';
+
+  @override
+  String get viewerEnded => 'This link has ended. Ask the owner for a new one.';
 }

@@ -2996,5 +2996,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "shareEndsNever": "Endet nie",
+  "shareEndsMinutes": "{count, plural, =1{Endet in 1 Minute} other{Endet in {count} Minuten}}",
+  "shareEndsHours": "{count, plural, =1{Endet in 1 Stunde} other{Endet in {count} Stunden}}",
+  "shareEndsOn": "Endet {when}",
+  "shareEnded": "Beendet",
+  "shareEndsNeverItem": "Nie",
+  "shareEnds30m": "30 Minuten",
+  "shareEnds6h": "6 Stunden",
+  "shareEnds1d": "1 Tag",
+  "shareEnds1w": "1 Woche",
+  "shareEnds1mo": "1 Monat",
+  "shareEndsPick": "Datum wählen",
+  "shareNoPasscode": "Kein Passcode",
+  "sharePasscodeOn": "Passcode an",
+  "sharePasscodeTitle": "Passcode",
+  "sharePasscodeHint": "Wer den Link und den Passcode hat, kommt ohne Nachfrage hinein.",
+  "sharePasscodeNew": "Neuer Passcode",
+  "sharePasscodeNewTip": "Der alte Passcode gilt nicht mehr, und die Browser, die ihn benutzt haben, auch nicht.",
+  "sharePasscodeCopied": "Passcode kopiert",
+  "sharePasscodeLine": "Passcode: {code}",
+  "passcodeLabel": "Passcode",
+  "passcodeWrong": "Dieser Passcode stimmt nicht.",
+  "passcodeLocked": "Zu viele Versuche. Versuche es in einer Stunde erneut.",
+  "viewerEnded": "Dieser Link ist abgelaufen. Bitte die Eigentümerin oder den Eigentümer um einen neuen."
 }

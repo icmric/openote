@@ -342,3 +342,153 @@ describe('a view link opens in a browser with no name and no asking (Eric, 26 De
     expect(await res.text()).toContain('data-k="a"');
   });
 });
+
+describe('a link can end, and can need a passcode (owner, 30 Dec 2026)', () => {
+  type T = Awaited<ReturnType<typeof eric>>;
+  const put = (t: T, body: unknown) => (t.s.clock.advance(1), t.admin.req('PUT', `/api/v1/notebooks/${t.nb}/link`, body));
+  const sharing = async (t: T) => (t.s.clock.advance(1), (await j(await t.admin.req('GET', `/api/v1/notebooks/${t.nb}/sharing`))).body);
+  const joinWith = async (t: T, link: string, extra: Record<string, unknown>, web = true) => {
+    const d = await t.s.device();
+    t.s.clock.advance(1);
+    const tok = link.split('#')[1];
+    const r = await j(await d.join('', 'Sam', { code: undefined, ...(tok ? { token: tok } : {}), ...(web ? { platform: 'web' } : {}), ...extra }));
+    return { d, r };
+  };
+  const HOUR = 3_600_000;
+
+  it('ends at a time: the link refuses new people, and browsers that came in stop', async () => {
+    const t = await eric();
+    const c = await t.code('read', 'approve');
+    expect((await j(await t.admin.push(t.nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
+    const a = await joinWith(t, c.link, {});
+    expect(a.r.body.state).toBe('approved');
+    expect((await a.d.signIn()).status).toBe(200);
+    expect((await a.d.readAll(t.nb)).batches.length).toBeGreaterThan(0);
+    const ends = t.s.clock.now() + 2 * HOUR;
+    expect((await put(t, { ends })).status).toBe(200);
+    expect((await sharing(t)).codes[0].expires).toBe(ends);
+    t.s.clock.advance(3 * HOUR);
+    await t.s.runAlarms();
+    const late = await joinWith(t, c.link, {});
+    expect(late.r.status).toBe(409);
+    expect(late.r.body.reason ?? late.r.body.details?.reason).toBe('expired');
+    t.s.clock.advance(1);
+    expect((await a.d.signIn()).status).toBeGreaterThanOrEqual(400);
+    await t.admin.signIn();
+    const sh = await sharing(t);
+    expect(sh.codes[0].state).toBe('expired');
+    expect(sh.web.watching).toBe(0);
+  });
+
+  it('only a time ahead, within a year; null means never; people already added stay', async () => {
+    const t = await eric();
+    const c = await t.code('write', 'approve');
+    const d = await t.s.device();
+    t.s.clock.advance(1);
+    await d.join(c.short, 'Kim');
+    t.s.clock.advance(1);
+    const asked = (await j(await t.admin.req('GET', `/api/v1/notebooks/${t.nb}/sharing`))).body.requests[0];
+    expect((await t.admin.req('POST', `/api/v1/org/requests/${asked.id}/approve`, {})).status).toBeLessThan(300);
+    expect((await put(t, { ends: t.s.clock.now() - 1 })).status).toBe(400);
+    expect((await put(t, { ends: t.s.clock.now() + 400 * 24 * HOUR })).status).toBe(400);
+    expect((await put(t, { ends: t.s.clock.now() + HOUR })).status).toBe(200);
+    expect((await put(t, { ends: null })).status).toBe(200);
+    expect((await sharing(t)).codes[0].expires).toBeNull();
+    expect((await put(t, { ends: t.s.clock.now() + HOUR })).status).toBe(200);
+    t.s.clock.advance(2 * HOUR);
+    await t.admin.signIn();
+    const sh = await sharing(t);
+    expect(sh.people.map((p: { name: string }) => p.name)).toContain('Kim');
+  });
+
+  it('a passcode is made by the server, shown to the owner again, and lets people in without asking', async () => {
+    const t = await eric();
+    const w = await t.code('write', 'approve');
+    expect((await put(t, { passcode: 'on' })).status).toBe(200);
+    const sh = await sharing(t);
+    const pass = sh.codes[0].passcode as string;
+    expect(pass).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+    expect((await sharing(t)).codes[0].passcode).toBe(pass);
+    // the app: no passcode, wrong passcode, right passcode
+    expect((await t.s.device().then(async (d) => (t.s.clock.advance(1), j(await d.join(w.short, 'Kim'))))).status).toBe(403);
+    const wrong = await t.s.device().then(async (d) => (t.s.clock.advance(1), j(await d.join(w.short, 'Kim', { passcode: 'AAAA-AAAA' }))));
+    expect(wrong.status).toBe(403);
+    const d = await t.s.device();
+    t.s.clock.advance(1);
+    const ok = await j(await d.join(w.short, 'Kim', { passcode: `${pass.slice(0, 4)}-${pass.slice(4).toLowerCase()}` }));
+    expect(ok.body.state).toBe('approved');
+    // and they are in the list of people, where the owner can remove them
+    expect((await sharing(t)).people.map((p: { name: string }) => p.name)).toContain('Kim');
+  });
+
+  it('the secret in a view link is not enough once there is a passcode; the passcode with it is', async () => {
+    const t = await eric();
+    const c = await t.code('read', 'approve');
+    await put(t, { passcode: 'on' });
+    const pass = (await sharing(t)).codes[0].passcode as string;
+    const link = (await sharing(t)).codes[0].link as string;
+    expect((await joinWith(t, link, {})).r.status).toBe(403);
+    const dev = await t.s.device();
+    t.s.clock.advance(1);
+    const look = await j(await dev.req('POST', '/api/v1/join/lookup', { token: link.split('#')[1], publicKey: dev.publicKey, platform: 'web' }, { session: false }));
+    expect(look.body.passcode).toBe(true);
+    const ok = await joinWith(t, link, { passcode: pass });
+    expect(ok.r.body.state).toBe('approved');
+    expect((await ok.d.signIn()).status).toBe(200);
+    // the typed code and the passcode do it too, with no name asked
+    const typed = await joinWith(t, '', { code: c.short, passcode: pass });
+    expect(typed.r.body.state).toBe('approved');
+    expect((await sharing(t)).web.watching).toBe(2);
+  });
+
+  it('ten wrong passcodes hold that device only: the right one from another device in the same place still gets in', async () => {
+    const t = await eric();
+    const c = await t.code('write', 'approve');
+    await put(t, { passcode: 'on' });
+    const pass = (await sharing(t)).codes[0].passcode as string;
+    const d = await t.s.device();
+    let last = 0;
+    for (let i = 0; i < 11; i++) { t.s.clock.advance(1); last = (await d.join('', 'Sam', { code: c.short, passcode: 'AAAAAAAA' })).status; }
+    expect(last).toBe(429);
+    expect((await d.join('', 'Sam', { code: c.short, passcode: pass })).status).toBe(429);
+    expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.body.state).toBe('approved');
+    t.s.clock.advance(HOUR + 1);
+    expect((await d.join('', 'Sam', { code: c.short, passcode: pass })).status).not.toBe(429);
+  });
+
+  it('a whole network is held only after hundreds of wrong passcodes, and other networks still get in', async () => {
+    const t = await eric();
+    const c = await t.code('write', 'approve');
+    await put(t, { passcode: 'on' });
+    const pass = (await sharing(t)).codes[0].passcode as string;
+    const real = t.s.fetch.bind(t.s);
+    const from = (ip: string) => { t.s.fetch = ((p: string, i?: RequestInit) => real(p, { ...i, ip } as RequestInit)) as typeof t.s.fetch; };
+    from('198.51.100.5');
+    let last = 0;
+    for (let i = 0; i < 301; i++) last = (await joinWith(t, '', { code: c.short, passcode: 'AAAAAAAA' }, false)).r.status;
+    expect(last).toBe(429);
+    from('192.0.2.77');
+    expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.body.state).toBe('approved');
+  });
+
+  it('a new passcode stops the old one and the browsers that used it; a new code keeps the passcode and the end', async () => {
+    const t = await eric();
+    await t.code('read', 'approve');
+    await put(t, { passcode: 'on', ends: t.s.clock.now() + 5 * HOUR });
+    const before = (await sharing(t)).codes[0];
+    const a = await joinWith(t, before.link, { passcode: before.passcode });
+    expect((await a.d.signIn()).status).toBe(200);
+    await put(t, { passcode: 'new' });
+    const after = (await sharing(t)).codes[0];
+    expect(after.passcode).not.toBe(before.passcode);
+    expect((await joinWith(t, after.link, { passcode: before.passcode })).r.status).toBe(403);
+    t.s.clock.advance(1);
+    expect((await a.d.signIn()).status).toBeGreaterThanOrEqual(400);
+    const fresh = await t.code('read', 'approve');
+    const kept = (await sharing(t)).codes.find((c: { short: string }) => c.short === fresh.short);
+    expect(kept.passcode).toBe(after.passcode);
+    expect(kept.expires).toBe(before.expires);
+    await put(t, { passcode: 'off' });
+    expect((await sharing(t)).codes[0].passcode).toBeUndefined();
+  });
+});

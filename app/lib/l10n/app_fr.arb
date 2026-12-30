@@ -2996,5 +2996,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "shareEndsNever": "Ne se termine jamais",
+  "shareEndsMinutes": "{count, plural, =1{Se termine dans 1 minute} other{Se termine dans {count} minutes}}",
+  "shareEndsHours": "{count, plural, =1{Se termine dans 1 heure} other{Se termine dans {count} heures}}",
+  "shareEndsOn": "Se termine {when}",
+  "shareEnded": "Terminé",
+  "shareEndsNeverItem": "Jamais",
+  "shareEnds30m": "30 minutes",
+  "shareEnds6h": "6 heures",
+  "shareEnds1d": "1 jour",
+  "shareEnds1w": "1 semaine",
+  "shareEnds1mo": "1 mois",
+  "shareEndsPick": "Choisir une date",
+  "shareNoPasscode": "Pas de code secret",
+  "sharePasscodeOn": "Code secret activé",
+  "sharePasscodeTitle": "Code secret",
+  "sharePasscodeHint": "Les personnes qui ont le lien et le code secret entrent sans demander.",
+  "sharePasscodeNew": "Nouveau code secret",
+  "sharePasscodeNewTip": "L’ancien code secret ne marche plus, ni les navigateurs qui l’ont utilisé.",
+  "sharePasscodeCopied": "Code secret copié",
+  "sharePasscodeLine": "Code secret : {code}",
+  "passcodeLabel": "Code secret",
+  "passcodeWrong": "Ce code secret n’est pas le bon.",
+  "passcodeLocked": "Trop d’essais. Réessayez dans une heure.",
+  "viewerEnded": "Ce lien est terminé. Demandez-en un nouveau à son propriétaire."
 }

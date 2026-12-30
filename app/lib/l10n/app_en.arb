@@ -14830,5 +14830,121 @@
         "type": "int"
       }
     }
+  },
+  "shareEndsNever": "Never ends",
+  "@shareEndsNever": {
+    "description": "Share window: the link has no end time. Pressing it opens the list of times."
+  },
+  "shareEndsMinutes": "{count, plural, =1{Ends in 1 minute} other{Ends in {count} minutes}}",
+  "@shareEndsMinutes": {
+    "description": "Share window: the link ends in less than an hour.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsHours": "{count, plural, =1{Ends in 1 hour} other{Ends in {count} hours}}",
+  "@shareEndsHours": {
+    "description": "Share window: the link ends in less than a day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsOn": "Ends {when}",
+  "@shareEndsOn": {
+    "description": "Share window: the link ends on a date. when is a short date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "shareEnded": "Ended",
+  "@shareEnded": {
+    "description": "Share window: the link has ended; pressing it lets the owner pick a new end."
+  },
+  "shareEndsNeverItem": "Never",
+  "@shareEndsNeverItem": {
+    "description": "Share window: menu item, the link never ends."
+  },
+  "shareEnds30m": "30 minutes",
+  "@shareEnds30m": {
+    "description": "Share window: menu item, the link ends in 30 minutes."
+  },
+  "shareEnds6h": "6 hours",
+  "@shareEnds6h": {
+    "description": "Share window: menu item, the link ends in 6 hours."
+  },
+  "shareEnds1d": "1 day",
+  "@shareEnds1d": {
+    "description": "Share window: menu item, the link ends in a day."
+  },
+  "shareEnds1w": "1 week",
+  "@shareEnds1w": {
+    "description": "Share window: menu item, the link ends in a week."
+  },
+  "shareEnds1mo": "1 month",
+  "@shareEnds1mo": {
+    "description": "Share window: menu item, the link ends in a month."
+  },
+  "shareEndsPick": "Pick a date",
+  "@shareEndsPick": {
+    "description": "Share window: menu item that opens a calendar to choose when the link ends."
+  },
+  "shareNoPasscode": "No passcode",
+  "@shareNoPasscode": {
+    "description": "Share window: the link has no passcode. Pressing it opens the passcode choices."
+  },
+  "sharePasscodeOn": "Passcode on",
+  "@sharePasscodeOn": {
+    "description": "Share window: the link has a passcode. Pressing it shows the passcode."
+  },
+  "sharePasscodeTitle": "Passcode",
+  "@sharePasscodeTitle": {
+    "description": "Share window: title of the passcode switch."
+  },
+  "sharePasscodeHint": "People with the link and the passcode come in without asking.",
+  "@sharePasscodeHint": {
+    "description": "Share window: what the passcode does."
+  },
+  "sharePasscodeNew": "New passcode",
+  "@sharePasscodeNew": {
+    "description": "Share window: button that makes another passcode."
+  },
+  "sharePasscodeNewTip": "The old passcode stops working, and so do browsers that used it.",
+  "@sharePasscodeNewTip": {
+    "description": "Share window: tooltip on New passcode."
+  },
+  "sharePasscodeCopied": "Passcode copied",
+  "@sharePasscodeCopied": {
+    "description": "Toast after copying the passcode."
+  },
+  "sharePasscodeLine": "Passcode: {code}",
+  "@sharePasscodeLine": {
+    "description": "Last line of a copied invitation when the link has a passcode.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "passcodeLabel": "Passcode",
+  "@passcodeLabel": {
+    "description": "Label of the box where a link’s passcode is typed (web page and Join)."
+  },
+  "passcodeWrong": "That passcode is not right.",
+  "@passcodeWrong": {
+    "description": "Error under the passcode box."
+  },
+  "passcodeLocked": "Too many tries. Try again in an hour.",
+  "@passcodeLocked": {
+    "description": "Error when a link’s passcode has been tried wrongly too often."
+  },
+  "viewerEnded": "This link has ended. Ask the owner for a new one.",
+  "@viewerEnded": {
+    "description": "Web viewer: the link’s end time has passed."
   }
 }

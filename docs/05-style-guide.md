@@ -1324,6 +1324,10 @@ is), then *People*. The footer has **More options** (Quiet) on the left and
 - No control is shown that does nothing. The directory and email-invitation rows wait until
   they work.
 
+## 7k-2. Ends and passcode *(added 30 December — normative)*
+
+Under the link bar is one quiet line: **Never ends · No passcode**. Each part is a Quiet button. The first opens a menu (Never, 30 minutes, 6 hours, 1 day, 1 week, 1 month, Pick a date, which opens the calendar then the time). It reads "Ends in 20 minutes" or "Ends in 3 hours" when near, then the date, and "Ended" after. The second opens a switch with the passcode in the mono face, **Copy** and **New passcode**. Copying the invitation adds a Passcode line. The web page and Join ask for the passcode in one field and no name.
+
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
 A notebook on a Personal server can be shared with other people, a whole
