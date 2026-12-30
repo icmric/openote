@@ -22,11 +22,10 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { fromUtf8, sameBytes, sameText, sha256 } from '../auth/bytes.js';
 import { normaliseRecoveryCode } from '../auth/codes.js';
-import { requireAdmin } from './manage.js';
 import { append as appendAudit, carryIn, type AuditRow as AuditChainRow } from './audit.js';
 import { Q } from './queries.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
+import { requireAdmin, type Call } from './gate.js';
 import { SETTLE_MS } from '../util/history.js';
 import { touch } from './access.js';
 

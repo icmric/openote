@@ -41,6 +41,7 @@ for the owner are in [08-open-questions.md](08-open-questions.md).
 | Email alerts | Emails to admins through their own mailbox | [25-email-alerts.md](25-email-alerts.md) | Built |
 | Web sharing links | Reading a shared notebook in a browser | [27-web-sharing-links.md](27-web-sharing-links.md) | Built |
 | Your devices | How a person's devices know each other | [28-your-devices.md](28-your-devices.md) | Built; other servers off in releases |
+| Adding to the server | The baseline, the rules for steps, and the order to add a feature in | [29-adding-to-the-server.md](29-adding-to-the-server.md) | Written 30 Dec |
 
 **Out of scope here, on purpose:** the class features (To do, hand-in, marking, groups, follow me,
 scaffolds, writing history) and share links. Their data and messages are reserved in 02 and 03 so
