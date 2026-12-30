@@ -9,6 +9,7 @@ import { checkSignedRequest, clockExtra, parseSignatureHeader, REPLAY_MEMORY_MS 
 import { parseSessionKeys, readToken, type TokenPayload } from '../auth/token.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import type { OrgActor } from './actor.js';
+import { linkEnded } from './identity.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -118,6 +119,8 @@ async function session(actor: OrgActor, req: Request): Promise<Who> {
   if (person.status === 'pending') fail('person_pending');
   if (person.status !== 'active') fail('unauthorised', 'not active');
   if (org.state === 'moved') fail('org_moved', 'moved', { to: org.moved_to });
+  // A browser that opened a view link stops when the link ends: it is not a person with a notebook of their own.
+  if (linkEnded(actor, person)) fail('forbidden', 'the link has ended', { reason: 'link_ended' });
   // A browser reads notebooks and nothing else here: no management, no sharing, no settings (docs/server/27).
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
   if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });

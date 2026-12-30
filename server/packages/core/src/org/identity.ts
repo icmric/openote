@@ -5,7 +5,7 @@ import { json } from '../http/respond.js';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
 import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
-import { linkToken } from './orgkey.js';
+import { linkPasscode, linkToken } from './orgkey.js';
 import { newLinkToken, newLongCode, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
@@ -241,7 +241,9 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
     out.notebook = { title: nb?.title ?? '', owner: owner?.name ?? org.name };
     out.level = code.level;
     // The long secret in a view link lets people view without asking; a typed code asks unless the owner said not to.
-    out.mode = req.token !== undefined && code.level === 'read' ? 'open' : (code.mode ?? 'approve');
+    out.mode = req.token !== undefined && code.level === 'read' && !code.passcode ? 'open' : (code.mode ?? 'approve');
+    // A passcode comes first: the person is asked for it, and it is the approval.
+    if (code.passcode) out.passcode = true;
   } else if (code.scope === 'staff') {
     out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
   } else {
@@ -263,6 +265,8 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
 interface JoinBody {
   code?: string;
   token?: string;
+  /** The passcode of a link that has one. */
+  passcode?: string;
   /** A device of this person already here let this one in, by its key (docs/server/28). */
   grant?: true;
   device: string;
@@ -297,9 +301,12 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   }
   // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
-  // A browser that opens a view link (the long secret, not the typed code) reads that one notebook, with no name
+  // A link with a passcode lets in only those who give it, and that is the approval (owner, 30 Dec 2026).
+  const withPasscode = code.scope === 'notebook' && !!code.passcode && !b.grant;
+  if (withPasscode) await checkPasscode(a, code, b.passcode);
+  // A browser that opens a view link (the long secret, or the code and its passcode) reads that one notebook, with no name
   // and no one to approve it, and is not a person on the server (owner, 26 Dec 2026).
-  if (b.platform === 'web' && b.token !== undefined && !who && !b.grant && code.scope === 'notebook' && code.level === 'read') return linkViewer(a, call, b, code, publicKey);
+  if (b.platform === 'web' && (b.token !== undefined || withPasscode) && !who && !b.grant && code.scope === 'notebook' && code.level === 'read') return linkViewer(a, call, b, code, publicKey);
 
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -395,7 +402,9 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open') ||
     (code.scope === 'notebook' && code.mode === 'open') ||
     // The secret in a view link is the approval to view (an edit link still asks).
-    (code.scope === 'notebook' && b.token !== undefined && code.level === 'read');
+    (code.scope === 'notebook' && b.token !== undefined && code.level === 'read') ||
+    // The passcode was right: that is the approval, to view or to edit.
+    withPasscode;
   if (autoApprove) approve(a, id, null);
   return json(joinAnswer(a, sql.one<JoinRow>(Q.joinGet, id)!));
 }
@@ -595,4 +604,37 @@ export async function notebookLink(a: OrgActor, c: CodeRow, origin: string): Pro
   let diff = 0;
   for (let i = 0; i < want.length; i++) diff |= want[i]! ^ have[i]!;
   return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+}
+
+/** Wrong passcodes one link may have in an hour before it is held for the rest of it. */
+const PASSCODE_TRIES = 10;
+const passKey = (code: CodeRow) => `passcode:${code.id}`;
+
+/** Checks the passcode of a link that has one: needed, right, and not tried too often. Refuses with reason `passcode`. */
+async function checkPasscode(a: OrgActor, code: CodeRow, supplied: string | undefined): Promise<void> {
+  if (!code.passcode || code.scope !== 'notebook' || !code.notebook_id) return;
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const row = sql.one<{ window_start: number; count: number }>(Q.rateGet, passKey(code));
+  const fresh = !row || now - row.window_start >= HOUR;
+  const count = fresh ? 0 : row!.count;
+  const start = fresh ? now : row!.window_start;
+  if (count >= PASSCODE_TRIES) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((start + HOUR - now) / 1000), reason: 'passcode' });
+  const given = (supplied ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (given === '') fail('forbidden', 'a passcode is needed', { reason: 'passcode' });
+  const want = await linkPasscode(a, code.notebook_id, code.passcode);
+  let diff = want.length ^ given.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
+  if (diff !== 0) {
+    sql.run(Q.ratePut, passKey(code), start, count + 1);
+    if (count + 1 === PASSCODE_TRIES) a.audit(null, null, 'link.passcode.locked', `code:${code.id}`, { notebook: code.notebook_id });
+    fail('forbidden', 'that passcode is not right', { reason: 'passcode' });
+  }
+}
+
+/** Whether a stand-in person's link has ended (expired, replaced or stopped): its browsers then stop at once. */
+export function linkEnded(a: OrgActor, p: { member_id: string | null }): boolean {
+  if (!isGuest(p)) return false;
+  const code = a.env.sql.one<CodeRow>(Q.codeGet, p.member_id!.slice(GUEST_PREFIX.length));
+  return !code || code.state !== 'active' || (code.expires_at !== null && code.expires_at <= a.env.clock.now());
 }

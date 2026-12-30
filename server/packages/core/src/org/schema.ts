@@ -556,4 +556,9 @@ CREATE TABLE handout_submission (
   PRIMARY KEY (handout_id, person_id, n)
 );
 `,
+  /* 2: a share link can need a passcode (docs/server/27). NULL: none. 1 and up: which one, so a new passcode
+     is the next number. The passcode itself is not stored; it is worked out from the organisation key. */ `
+-- additive
+ALTER TABLE code ADD COLUMN passcode INTEGER;
+`,
 ];

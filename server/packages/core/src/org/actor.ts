@@ -27,6 +27,7 @@ import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 import * as rollback from './rollback.js';
+import * as linkends from './linkends.js';
 import * as offsite from '../offsite/run.js';
 import * as mail from '../mail/alerts.js';
 import * as update from './update.js';
@@ -146,6 +147,7 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/link', auth: 'session+signed', handle: (a, _r, p, c) => sharing.linkPut(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/web', auth: 'session+signed', handle: (a, _r, p, c) => sharing.webPut(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/discover', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverPut(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/join', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverJoin(a, c, p.id!) },
@@ -324,6 +326,7 @@ export class OrgActor {
     if (!this.alarmChecked) await this.ensureAlarm();
     else await rollback.onAlarm(this);
     if (this.dirty.size) await flush(this);
+    linkends.onAlarm(this);
     await update.onUpdateAlarm(this);
     await mail.onAlarm(this);
     await offsite.onAlarm(this);
@@ -332,6 +335,7 @@ export class OrgActor {
     await offsite.arm(this);
     await mail.arm(this);
     await rollback.arm(this);
+    await linkends.arm(this);
   }
 
   private async daily(): Promise<void> {

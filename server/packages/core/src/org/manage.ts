@@ -104,7 +104,7 @@ export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Respo
 // ---------------------------------------------------------------- codes
 
 /** A code as the app sees it. */
-export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
+export function codeOut(a: OrgActor, c: CodeRow, link: string | null, passcode: string | null = null) {
   return {
     id: c.id,
     scope: c.scope,
@@ -112,8 +112,10 @@ export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
     ...(c.scope === 'notebook' ? { notebook: c.notebook_id, level: c.level, mode: c.mode } : {}),
     short: showShortCode(c.short),
     ...(link ? { link } : {}),
-    state: c.state,
+    // A code past its end time is still stored as active: the app is told it has ended.
+    state: c.state === 'active' && c.expires_at !== null && c.expires_at <= a.env.clock.now() ? 'expired' : c.state,
     expires: c.expires_at,
+    ...(passcode ? { passcode } : {}),
   };
 }
 
