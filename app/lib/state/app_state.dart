@@ -145,6 +145,7 @@ import '../sync/pull_pipeline.dart';
 import '../sync/remote_apply.dart';
 import '../sync/undo_rebase.dart';
 import '../sync/cloud_folders.dart';
+import '../sync/cloud_files.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
 import '../sync/version_choices.dart';

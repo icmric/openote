@@ -361,8 +361,9 @@ extension AppStoredFiles on AppState {
   /// Two jobs: compact a working file that is mostly empty space, and remove
   /// the older second copies of pictures and drawings that only legacy
   /// notebooks carry. The second needs every safety check Tidy up has, and one
-  /// more: a notebook whose folder is in a cloud drive is left alone, because
-  /// checking its files would make the drive download them. Anything that
+  /// more: for a notebook in a cloud drive folder the files must be known to be
+  /// on this device already (Windows can say; elsewhere the button does it), because
+  /// checking them would otherwise make the drive download them. Anything that
   /// refuses, refuses quietly and the Tidy up button is still there.
   Future<void> _autoTidy(String nb) async {
     if (_autoTidying || _disposed) return;
@@ -373,8 +374,14 @@ extension AppStoredFiles on AppState {
       final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
       if (ref == null) return;
       var est = _repo.tidyEstimate(nb);
-      if (est.copies > 0 &&
-          cloudFolderContaining(ref.logDirPath, also: _syncRoots) == null) {
+      // A cloud drive's files are only checked when they are known to be on
+      // this device already: asking would otherwise make the drive download them.
+      final inCloud =
+          cloudFolderContaining(ref.logDirPath, also: _syncRoots) != null;
+      final blobsLocal = !inCloud ||
+          await filesAllOnDevice('${ref.logDirPath}${Platform.pathSeparator}blobs') ==
+              true;
+      if (est.copies > 0 && blobsLocal) {
         final r = await reclaimContainerBlobs(nb, vacuum: false);
         if (r.done) est = _repo.tidyEstimate(nb);
       }
