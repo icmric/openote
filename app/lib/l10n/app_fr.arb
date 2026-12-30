@@ -3013,5 +3013,6 @@
   "lfOneDrawing": "Dessin",
   "lfEarlierThis": "Enregistrements précédents de cette page",
   "lfOpenBin": "Ouvrir la corbeille",
-  "lfEarlierPageBody": "Cela supprime définitivement {size} d’enregistrements précédents de cette page. Le dessin sur la page reste tel quel."
+  "lfEarlierPageBody": "Cela supprime définitivement {size} d’enregistrements précédents de cette page. Le dessin sur la page reste tel quel.",
+  "nbdFreeUpGain": "Cela devrait libérer environ {size}."
 }

@@ -10853,4 +10853,9 @@ class LZh extends L {
   String lfEarlierPageBody(String size) {
     return '这将永久删除此页面 $size 的早期保存。页面上的绘图保持不变。';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return '预计可释放约 $size。';
+  }
 }

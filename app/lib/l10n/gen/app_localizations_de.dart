@@ -11533,4 +11533,9 @@ class LDe extends L {
   String lfEarlierPageBody(String size) {
     return 'Damit werden $size früherer Speicherungen dieser Seite endgültig gelöscht. Die Zeichnung auf der Seite bleibt, wie sie ist.';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'Dabei sollten etwa $size frei werden.';
+  }
 }

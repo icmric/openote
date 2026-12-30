@@ -11546,4 +11546,9 @@ class LFr extends L {
   String lfEarlierPageBody(String size) {
     return 'Cela supprime définitivement $size d’enregistrements précédents de cette page. Le dessin sur la page reste tel quel.';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'Cela devrait libérer environ $size.';
+  }
 }

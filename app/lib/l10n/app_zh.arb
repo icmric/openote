@@ -3013,5 +3013,6 @@
   "lfOneDrawing": "绘图",
   "lfEarlierThis": "此页面的早期保存",
   "lfOpenBin": "打开回收站",
-  "lfEarlierPageBody": "这将永久删除此页面 {size} 的早期保存。页面上的绘图保持不变。"
+  "lfEarlierPageBody": "这将永久删除此页面 {size} 的早期保存。页面上的绘图保持不变。",
+  "nbdFreeUpGain": "预计可释放约 {size}。"
 }

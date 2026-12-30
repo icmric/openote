@@ -337,4 +337,56 @@ extension AppStoredFiles on AppState {
       _startWatching();
     }
   }
+
+  // ── Tidy up by itself ─────────────────────────────────────────────────
+
+  /// What pressing Tidy up could give back, for the question's last line.
+  int tidyEstimate(String nb) {
+    final e = _repo.tidyEstimate(nb);
+    return e.empty + e.copies;
+  }
+
+  /// Compact a notebook's working file without holding up the window, and
+  /// hand back what it gave back.
+  Future<SpaceReclaim> reclaimFreeSpaceInBackground(String nb) async {
+    await flushSave();
+    final r = await _repo.reclaimFreeSpaceInBackground(nb);
+    if (r.freed > 0) _changed();
+    return r;
+  }
+
+
+  /// The tidy up that needs no button, run once the notebook is quiet.
+  ///
+  /// Two jobs: compact a working file that is mostly empty space, and remove
+  /// the older second copies of pictures and drawings that only legacy
+  /// notebooks carry. The second needs every safety check Tidy up has, and one
+  /// more: a notebook whose folder is in a cloud drive is left alone, because
+  /// checking its files would make the drive download them. Anything that
+  /// refuses, refuses quietly and the Tidy up button is still there.
+  Future<void> _autoTidy(String nb) async {
+    if (_autoTidying || _disposed) return;
+    if (_dirty || _pulling || _importingNotebooks.contains(nb)) return;
+    if (notebookIsReadOnly(nb)) return;
+    _autoTidying = true;
+    try {
+      final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+      if (ref == null) return;
+      var est = _repo.tidyEstimate(nb);
+      if (est.copies > 0 &&
+          cloudFolderContaining(ref.logDirPath, also: _syncRoots) == null) {
+        final r = await reclaimContainerBlobs(nb, vacuum: false);
+        if (r.done) est = _repo.tidyEstimate(nb);
+      }
+      if (_dirty || _pulling || _disposed) return;
+      final size = File(ref.file).existsSync() ? File(ref.file).lengthSync() : 0;
+      if (est.empty >= (1 << 20) && est.empty * 4 >= size) {
+        await reclaimFreeSpaceInBackground(nb);
+      }
+    } catch (_) {
+      // Never the person's problem: the button is still there.
+    } finally {
+      _autoTidying = false;
+    }
+  }
 }

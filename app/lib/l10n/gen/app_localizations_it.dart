@@ -11513,4 +11513,9 @@ class LIt extends L {
   String lfEarlierPageBody(String size) {
     return 'Questo elimina per sempre $size di salvataggi precedenti di questa pagina. Il disegno sulla pagina resta com’è.';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'Dovrebbe liberare circa $size.';
+  }
 }

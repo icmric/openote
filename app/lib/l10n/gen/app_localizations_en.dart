@@ -11397,4 +11397,9 @@ class LEn extends L {
   String lfEarlierPageBody(String size) {
     return 'This deletes $size of earlier saves of this page for good. The drawing on the page stays as it is.';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'It should free about $size.';
+  }
 }

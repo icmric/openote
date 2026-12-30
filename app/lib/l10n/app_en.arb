@@ -14989,5 +14989,14 @@
         "type": "String"
       }
     }
+  },
+  "nbdFreeUpGain": "It should free about {size}.",
+  "@nbdFreeUpGain": {
+    "description": "Last line of the Tidy up question: how much room it should give back.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }

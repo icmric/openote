@@ -1862,9 +1862,12 @@ class _StorageSectionState extends State<_StorageSection> {
   /// handwriting step shrinks pages, and the final compaction collects both.
   Future<void> _confirmFreeUp() async {
     final l = L.of(context);
+    final gain = app.tidyEstimate(widget.notebookId);
     final ok = await confirmAction(context,
         title: l.nbdFreeUpTitle,
-        body: l.nbdFreeUpBody,
+        body: gain > 0
+            ? '${l.nbdFreeUpBody}\n\n${l.nbdFreeUpGain(formatBytes(l, gain))}'
+            : l.nbdFreeUpBody,
         confirm: l.nbdFreeUp);
     if (!ok || !mounted) return;
     setState(() {
@@ -1877,7 +1880,7 @@ class _StorageSectionState extends State<_StorageSection> {
     var freed = 0;
     final out = <({String text, bool bad, String? details})>[];
 
-    final pics = await app.reclaimContainerBlobs(nb);
+    final pics = await app.reclaimContainerBlobs(nb, vacuum: false);
     if (pics.done) {
       freed += pics.freed;
     } else {
@@ -1896,8 +1899,8 @@ class _StorageSectionState extends State<_StorageSection> {
         ));
       }
     }
-    // Off the frame: VACUUM rewrites the whole database.
-    final space = await Future(() => app.reclaimFreeSpace(nb));
+    // On a connection of its own: VACUUM rewrites the whole database.
+    final space = await app.reclaimFreeSpaceInBackground(nb);
     if (space.ran) {
       freed += space.freed;
     } else {

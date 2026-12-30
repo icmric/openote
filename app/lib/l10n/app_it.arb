@@ -3013,5 +3013,6 @@
   "lfOneDrawing": "Disegno",
   "lfEarlierThis": "Salvataggi precedenti di questa pagina",
   "lfOpenBin": "Apri cestino",
-  "lfEarlierPageBody": "Questo elimina per sempre {size} di salvataggi precedenti di questa pagina. Il disegno sulla pagina resta com’è."
+  "lfEarlierPageBody": "Questo elimina per sempre {size} di salvataggi precedenti di questa pagina. Il disegno sulla pagina resta com’è.",
+  "nbdFreeUpGain": "Dovrebbe liberare circa {size}."
 }

@@ -3013,5 +3013,6 @@
   "lfOneDrawing": "Zeichnung",
   "lfEarlierThis": "Frühere Speicherungen dieser Seite",
   "lfOpenBin": "Papierkorb öffnen",
-  "lfEarlierPageBody": "Damit werden {size} früherer Speicherungen dieser Seite endgültig gelöscht. Die Zeichnung auf der Seite bleibt, wie sie ist."
+  "lfEarlierPageBody": "Damit werden {size} früherer Speicherungen dieser Seite endgültig gelöscht. Die Zeichnung auf der Seite bleibt, wie sie ist.",
+  "nbdFreeUpGain": "Dabei sollten etwa {size} frei werden."
 }

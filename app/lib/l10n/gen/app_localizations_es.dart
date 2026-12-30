@@ -11504,4 +11504,9 @@ class LEs extends L {
   String lfEarlierPageBody(String size) {
     return 'Esto elimina $size de guardados anteriores de esta página para siempre. El dibujo de la página queda como está.';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'Debería liberar unos $size.';
+  }
 }

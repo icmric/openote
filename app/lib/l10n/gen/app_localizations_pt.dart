@@ -11484,4 +11484,9 @@ class LPt extends L {
   String lfEarlierPageBody(String size) {
     return 'Isto exclui para sempre $size de salvamentos anteriores desta página. O desenho na página continua como está.';
   }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'Deve liberar cerca de $size.';
+  }
 }

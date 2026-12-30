@@ -4,6 +4,8 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+- **Tidy up needs fewer clicks.** When a notebook has been quiet for a moment Openote now removes the older second copies of pictures and drawings (only after the same checks Tidy up makes, and never for a notebook in a cloud drive folder) and compacts a working file that is mostly empty space. Compaction no longer freezes the window, in Tidy up or on its own. The Tidy up question says roughly how much it should free.
+
 - **Git history clears itself.** Once Git sync is off, a `.git` folder that Openote made itself is removed when nothing in it would be lost: every commit is Openote's, nothing is waiting to be pushed, and every log file in it is still in the notebook. Anything else is kept and still shows in the breakdown.
 - **Largest files folds out everywhere.** Every file has *Go to it*, which lands on the exact box. Pages with drawings list their earlier saves with a Delete for that page. Recycle bin rows list their pages.
 

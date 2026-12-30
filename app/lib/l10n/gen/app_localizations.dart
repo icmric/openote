@@ -18083,6 +18083,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This deletes {size} of earlier saves of this page for good. The drawing on the page stays as it is.'**
   String lfEarlierPageBody(String size);
+
+  /// Last line of the Tidy up question: how much room it should give back.
+  ///
+  /// In en, this message translates to:
+  /// **'It should free about {size}.'**
+  String nbdFreeUpGain(String size);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

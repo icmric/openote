@@ -1730,6 +1730,63 @@ class Repository {
     return SpaceReclaim(freed: freed > 0 ? freed : 0);
   }
 
+  @visibleForTesting
+  void debugExecute(String notebookId, String sql) => _db(notebookId).execute(sql);
+
+  /// What Tidy up could give back for [notebookId], before anyone presses it:
+  /// the empty space inside the file, and the older second copies of pictures
+  /// and drawings. Reads only. Zero when it cannot tell.
+  ({int empty, int copies}) tidyEstimate(String notebookId) {
+    try {
+      final db = _db(notebookId);
+      int one(String sql) => (db.select(sql).first.values.first as num? ?? 0).toInt();
+      final size = one('PRAGMA page_size;');
+      return (
+        empty: one('PRAGMA freelist_count;') * size,
+        copies: one('SELECT COALESCE(SUM(size), 0) FROM blobs'),
+      );
+    } catch (_) {
+      return (empty: 0, copies: 0);
+    }
+  }
+
+  /// [reclaimFreeSpace] without holding up the window: the compaction runs on a
+  /// connection of its own in another isolate. The open connection is idle (the
+  /// caller checks), SQLite lets the other one wait for it, and if it cannot
+  /// get the file in a few seconds it gives up and nothing changes.
+  Future<SpaceReclaim> reclaimFreeSpaceInBackground(String notebookId) async {
+    final ref = notebooks.where((n) => n.id == notebookId).firstOrNull;
+    if (ref == null) return const SpaceReclaim(freed: 0);
+    if (reclaimInProgress) return const SpaceReclaim(freed: 0);
+    final path = ref.file;
+    final file = File(path);
+    final wal = File('$path-wal');
+    int total() =>
+        (file.existsSync() ? file.lengthSync() : 0) +
+        (wal.existsSync() ? wal.lengthSync() : 0);
+    final before = total();
+    try {
+      await offThreadUnlessTesting(() {
+        final db = openSqliteFile(path);
+        try {
+          db.execute('PRAGMA busy_timeout=5000;');
+          db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+          db.execute('VACUUM;');
+          db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+        } finally {
+          db.dispose();
+        }
+      });
+    } catch (e) {
+      debugPrint('[openote/store] background compaction of $notebookId '
+          'stopped: $e');
+      return SpaceReclaim(
+          freed: 0, problem: _strings.storageFreeUpFailed, details: '$e');
+    }
+    final freed = before - total();
+    return SpaceReclaim(freed: freed > 0 ? freed : 0);
+  }
+
   // ── v0.17 Step 7: reclaim the container's copy of the blob bytes ──────
 
   /// The one file that says a reclaim is running, for the whole workspace.
@@ -1824,7 +1881,8 @@ class Repository {
   ///
   /// Its inverse is [refillContainerBlobs], in this same file, because a
   /// rollback that ships a release later is not a rollback.
-  Future<BlobReclaim> reclaimContainerBlobs(String notebookId) async {
+  Future<BlobReclaim> reclaimContainerBlobs(String notebookId,
+      {bool vacuum = true}) async {
     BlobReclaim refuse(String why, [String? details]) =>
         BlobReclaim(refusal: why, details: details);
 
@@ -1981,8 +2039,12 @@ class Repository {
             'the garbage-collection root set must not move');
       }
 
-      db.execute('VACUUM;');
-      db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+      // In the foreground unless the caller compacts in the background
+      // afterwards (the automatic tidy up does).
+      if (vacuum) {
+        db.execute('VACUUM;');
+        db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+      }
 
       // **A VACUUM that did not happen must not report success.** The plan's
       // own hazard list is headed by exactly this, and `VACUUM` on a full disk

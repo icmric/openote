@@ -1085,6 +1085,7 @@ class AppState extends ChangeNotifier
   bool githubRejected = false;
 
   bool gitBusy = false;
+  bool _autoTidying = false;
 
   /// Whether git exists on this machine at all. Null until asked.
   bool? gitAvailable;
@@ -2479,6 +2480,8 @@ class AppState extends ChangeNotifier
     // Git history left behind once Git sync is off clears by itself, when
     // nothing in it would be lost. Cheap when there is no `.git` folder.
     await _clearGitLeftover(nb);
+    if (_disposed || notebookId != nb) return;
+    await _autoTidy(nb);
     if (_disposed || notebookId != nb) return;
 
     try {
@@ -4022,7 +4025,8 @@ class AppState extends ChangeNotifier
   /// `checked: 0` with empty sets when the log will not open, and `ok` on that
   /// is `true` — a notebook whose log is broken would otherwise sail through
   /// the strictest gate in the plan by having nothing to check.
-  Future<BlobReclaim> reclaimContainerBlobs(String nb) async {
+  Future<BlobReclaim> reclaimContainerBlobs(String nb,
+      {bool vacuum = true}) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
       return BlobReclaim(refusal: strings.storageNeedsUpdate);
@@ -4046,7 +4050,7 @@ class AppState extends ChangeNotifier
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
     }
-    final out = await _repo.reclaimContainerBlobs(nb);
+    final out = await _repo.reclaimContainerBlobs(nb, vacuum: vacuum);
     if (out.done) notifyListeners();
     return out;
   }

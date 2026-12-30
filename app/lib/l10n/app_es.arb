@@ -3013,5 +3013,6 @@
   "lfOneDrawing": "Dibujo",
   "lfEarlierThis": "Guardados anteriores de esta página",
   "lfOpenBin": "Abrir papelera",
-  "lfEarlierPageBody": "Esto elimina {size} de guardados anteriores de esta página para siempre. El dibujo de la página queda como está."
+  "lfEarlierPageBody": "Esto elimina {size} de guardados anteriores de esta página para siempre. El dibujo de la página queda como está.",
+  "nbdFreeUpGain": "Debería liberar unos {size}."
 }
