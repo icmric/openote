@@ -4,7 +4,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { requireAdmin, type Call } from './gate.js';
 import { Q } from './queries.js';
 import type { SpaceRow } from './rows.js';
 import { notebooksFor, type NotebookRow } from './access.js';
@@ -12,9 +12,6 @@ import { notebooksFor, type NotebookRow } from './access.js';
 type CollectionRow = { id: string; name: string; parent_id: string | null; created_by: string; created_at: number; updated_at: number };
 
 const now = (a: OrgActor) => a.env.clock.now();
-const requireAdmin = (w: Who) => {
-  if (w.person.role !== 'admin') fail('forbidden', 'admins only');
-};
 
 function cleanName(v: unknown): string {
   const name = typeof v === 'string' ? v.trim() : '';
