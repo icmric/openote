@@ -3000,7 +3000,7 @@
   "lfDeleteFromPages": "{count, plural, =1{Se quita de la página que lo muestra ({names}).} other{Se quita de las {count} páginas que lo muestran ({names}).}}",
   "lfDeleteHistory": "Las versiones anteriores de esas páginas ya no podrán mostrarlo.",
   "lfDeleteShared": "Este cuaderno está compartido, así que se elimina para todos los que lo comparten.",
-  "lfDeleteServer": "Un servidor conserva su propia copia por ahora.",
+  "lfDeleteServer": "El servidor deja de contarlo de inmediato y borra su copia en 30 días.",
   "lfDeleteNoUndo": "Esto no se puede deshacer.",
   "lfDeleteRefused": "No se eliminó. El texto de una página nombra este archivo, así que se queda.",
   "lfEarlierTitle": "¿Eliminar guardados anteriores?",

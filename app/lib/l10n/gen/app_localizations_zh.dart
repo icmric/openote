@@ -10805,7 +10805,7 @@ class LZh extends L {
   String get lfDeleteShared => '此笔记本是共享的，所以会为所有共享者删除。';
 
   @override
-  String get lfDeleteServer => '服务器暂时会保留它自己的副本。';
+  String get lfDeleteServer => '服务器会立即不再计入，并在 30 天内清除它的副本。';
 
   @override
   String get lfDeleteNoUndo => '此操作无法撤销。';

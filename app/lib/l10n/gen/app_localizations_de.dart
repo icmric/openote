@@ -11482,7 +11482,8 @@ class LDe extends L {
       'Dieses Notizbuch ist geteilt, daher wird es für alle gelöscht, die es teilen.';
 
   @override
-  String get lfDeleteServer => 'Ein Server behält vorerst seine eigene Kopie.';
+  String get lfDeleteServer =>
+      'Der Server zählt sie sofort nicht mehr und löscht seine Kopie innerhalb von 30 Tagen.';
 
   @override
   String get lfDeleteNoUndo => 'Das kann nicht rückgängig gemacht werden.';

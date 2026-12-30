@@ -11454,7 +11454,7 @@ class LEs extends L {
 
   @override
   String get lfDeleteServer =>
-      'Un servidor conserva su propia copia por ahora.';
+      'El servidor deja de contarlo de inmediato y borra su copia en 30 días.';
 
   @override
   String get lfDeleteNoUndo => 'Esto no se puede deshacer.';

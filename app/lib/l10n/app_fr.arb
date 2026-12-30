@@ -3000,7 +3000,7 @@
   "lfDeleteFromPages": "{count, plural, =1{Il est retiré de la page qui l’affiche ({names}).} other{Il est retiré des {count} pages qui l’affichent ({names}).}}",
   "lfDeleteHistory": "Les versions précédentes de ces pages ne pourront plus l’afficher.",
   "lfDeleteShared": "Ce carnet est partagé, donc il est supprimé pour tous ceux qui le partagent.",
-  "lfDeleteServer": "Un serveur garde sa propre copie pour le moment.",
+  "lfDeleteServer": "Le serveur ne le compte plus tout de suite et efface sa copie sous 30 jours.",
   "lfDeleteNoUndo": "Cette action est irréversible.",
   "lfDeleteRefused": "Non supprimé. Le texte d’une page nomme ce fichier, donc il reste.",
   "lfEarlierTitle": "Supprimer les enregistrements précédents ?",

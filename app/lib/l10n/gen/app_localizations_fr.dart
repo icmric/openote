@@ -11496,7 +11496,7 @@ class LFr extends L {
 
   @override
   String get lfDeleteServer =>
-      'Un serveur garde sa propre copie pour le moment.';
+      'Le serveur ne le compte plus tout de suite et efface sa copie sous 30 jours.';
 
   @override
   String get lfDeleteNoUndo => 'Cette action est irréversible.';

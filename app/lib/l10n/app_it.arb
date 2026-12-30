@@ -3000,7 +3000,7 @@
   "lfDeleteFromPages": "{count, plural, =1{Viene tolto dalla pagina che lo mostra ({names}).} other{Viene tolto dalle {count} pagine che lo mostrano ({names}).}}",
   "lfDeleteHistory": "Le versioni precedenti di quelle pagine non potranno più mostrarlo.",
   "lfDeleteShared": "Questo quaderno è condiviso, quindi viene eliminato per tutti quelli con cui è condiviso.",
-  "lfDeleteServer": "Un server tiene per ora la propria copia.",
+  "lfDeleteServer": "Il server smette subito di contarlo e cancella la sua copia entro 30 giorni.",
   "lfDeleteNoUndo": "Non si può annullare.",
   "lfDeleteRefused": "Non eliminato. Il testo di una pagina cita questo file, quindi resta.",
   "lfEarlierTitle": "Eliminare i salvataggi precedenti?",

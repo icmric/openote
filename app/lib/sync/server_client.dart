@@ -639,6 +639,17 @@ class ServerClient {
     return [for (final x in (j['missing'] as List? ?? const [])) x as String];
   }
 
+  /// Ask the server to let go of files the person deleted on purpose: they
+  /// stop counting at once and the server removes the bytes after 30 days.
+  /// Returns the ids it let go. [epoch] and [pos] say what this device has
+  /// seen, so a file a later edit still uses is left alone.
+  Future<List<String>> letGoNow(
+      String nb, List<String> ids, String epoch, int pos) async {
+    final j = await _json('POST', '${_n(nb)}/files/let-go',
+        body: {'ids': ids, 'epoch': epoch, 'pos': pos, 'now': true});
+    return [for (final x in (j['letGo'] as List? ?? const [])) x as String];
+  }
+
   /// One upload up to 50 MiB. A blob's id is its SHA-256, sent as
   /// `Openote-Sha256` so the server checks it.
   Future<void> putFile(String nb, String id, Uint8List bytes,

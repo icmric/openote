@@ -11434,7 +11434,7 @@ class LPt extends L {
 
   @override
   String get lfDeleteServer =>
-      'Um servidor mantém sua própria cópia por enquanto.';
+      'O servidor para de contá-lo na hora e apaga sua cópia em até 30 dias.';
 
   @override
   String get lfDeleteNoUndo => 'Isto não pode ser desfeito.';

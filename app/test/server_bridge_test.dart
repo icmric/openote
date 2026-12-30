@@ -164,6 +164,16 @@ class _FakeServer implements ServerLink {
   @override
   Future<List<String>> missing(String nb, List<String> ids) async =>
       [for (final i in ids) if (!files.containsKey(i)) i];
+  final List<({List<String> ids, String epoch, int pos})> letGos = [];
+  bool letGoFails = false;
+  @override
+  Future<List<String>> letGoNow(
+      String nb, List<String> ids, String epoch, int pos) async {
+    if (letGoFails) throw ServerProblem('offline');
+    letGos.add((ids: ids, epoch: epoch, pos: pos));
+    return ids;
+  }
+
   @override
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
@@ -257,6 +267,21 @@ void main() {
     expect(b.linkState, ServerLinkState.connected);
     expect(ServerNotebookState.load(dir.path).have, 2);
     expect(ServerNotebookState.load(dir.path).epoch, 'e1');
+  });
+
+  test('a file deleted on purpose is dropped from the server, now or after the '
+      'next connection', () async {
+    final b = make();
+    await b.pull();
+    server.letGoFails = true;
+    await b.dropFromServer(['a' * 64]);
+    expect(server.letGos, isEmpty);
+    expect(ServerNotebookState.load(dir.path).dropLater, {'a' * 64});
+    server.letGoFails = false;
+    await b.dropFromServer(['b' * 64]);
+    expect(server.letGos.single.ids.toSet(), {'a' * 64, 'b' * 64});
+    expect(server.letGos.single.epoch, 'e1');
+    expect(ServerNotebookState.load(dir.path).dropLater, isEmpty);
   });
 
   test("sending: this device's lines go up byte for byte, pictures first, "

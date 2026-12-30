@@ -14914,7 +14914,7 @@
   "@lfDeleteShared": {
     "description": "Sentence of the delete question on a shared notebook."
   },
-  "lfDeleteServer": "A server keeps its own copy for now.",
+  "lfDeleteServer": "The server stops counting it at once and clears its copy within 30 days.",
   "@lfDeleteServer": {
     "description": "Sentence of the delete question on a notebook that uses a server."
   },

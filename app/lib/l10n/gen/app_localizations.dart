@@ -18003,7 +18003,7 @@ abstract class L {
   /// Sentence of the delete question on a notebook that uses a server.
   ///
   /// In en, this message translates to:
-  /// **'A server keeps its own copy for now.'**
+  /// **'The server stops counting it at once and clears its copy within 30 days.'**
   String get lfDeleteServer;
 
   /// Last sentence of a delete question.

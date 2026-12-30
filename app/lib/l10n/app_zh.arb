@@ -3000,7 +3000,7 @@
   "lfDeleteFromPages": "它会从显示它的 {count} 个页面中移除（{names}）。",
   "lfDeleteHistory": "这些页面的早期版本将无法再显示它。",
   "lfDeleteShared": "此笔记本是共享的，所以会为所有共享者删除。",
-  "lfDeleteServer": "服务器暂时会保留它自己的副本。",
+  "lfDeleteServer": "服务器会立即不再计入，并在 30 天内清除它的副本。",
   "lfDeleteNoUndo": "此操作无法撤销。",
   "lfDeleteRefused": "未删除。某个页面的文字引用了此文件，所以保留。",
   "lfEarlierTitle": "删除早期保存？",

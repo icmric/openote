@@ -3000,7 +3000,7 @@
   "lfDeleteFromPages": "{count, plural, =1{Es wird von der Seite entfernt, die es zeigt ({names}).} other{Es wird von den {count} Seiten entfernt, die es zeigen ({names}).}}",
   "lfDeleteHistory": "Frühere Versionen dieser Seiten können es nicht mehr zeigen.",
   "lfDeleteShared": "Dieses Notizbuch ist geteilt, daher wird es für alle gelöscht, die es teilen.",
-  "lfDeleteServer": "Ein Server behält vorerst seine eigene Kopie.",
+  "lfDeleteServer": "Der Server zählt sie sofort nicht mehr und löscht seine Kopie innerhalb von 30 Tagen.",
   "lfDeleteNoUndo": "Das kann nicht rückgängig gemacht werden.",
   "lfDeleteRefused": "Nicht gelöscht. Text auf einer Seite nennt diese Datei, deshalb bleibt sie.",
   "lfEarlierTitle": "Frühere Speicherungen löschen?",

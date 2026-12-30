@@ -11347,7 +11347,8 @@ class LEn extends L {
       'This notebook is shared, so it goes for everyone who shares it.';
 
   @override
-  String get lfDeleteServer => 'A server keeps its own copy for now.';
+  String get lfDeleteServer =>
+      'The server stops counting it at once and clears its copy within 30 days.';
 
   @override
   String get lfDeleteNoUndo => 'This can’t be undone.';

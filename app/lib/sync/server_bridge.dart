@@ -40,6 +40,8 @@ abstract interface class ServerLink {
   void dropSession();
   Future<LiveChannel> live(String nb);
   Future<List<String>> missing(String nb, List<String> ids);
+  Future<List<String>> letGoNow(
+      String nb, List<String> ids, String epoch, int pos);
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime});
   Future<Uint8List?> getFile(String nb, String id);
@@ -61,6 +63,10 @@ class AccountLink implements ServerLink {
   @override
   Future<List<String>> missing(String nb, List<String> ids) =>
       _c.missing(nb, ids);
+  @override
+  Future<List<String>> letGoNow(
+          String nb, List<String> ids, String epoch, int pos) =>
+      _c.letGoNow(nb, ids, epoch, pos);
   @override
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
@@ -584,7 +590,41 @@ class ServerBridge implements NotebookBridge {
   /// copy, while [ServerInbox.adopting].
   int _adoptTo = 0;
 
+  /// Tell the server to drop its copy of files deleted here on purpose.
+  /// Kept and tried again on the next connection when the server cannot be
+  /// reached; forgotten once it has answered, whatever it let go (it leaves a
+  /// file a later edit still uses).
+  Future<void> dropFromServer(Iterable<String> hashes) async {
+    state.dropLater.addAll(hashes);
+    if (hashes.isNotEmpty) state.save();
+    await _sendDrops();
+  }
+
+  bool _dropping = false;
+  Future<void> _sendDrops() async {
+    if (_dropping || state.dropLater.isEmpty) return;
+    final epoch = state.epoch;
+    if (epoch == null) return;
+    _dropping = true;
+    try {
+      final ids = state.dropLater.toList();
+      await link.ensureSession();
+      for (var i = 0; i < ids.length; i += 500) {
+        final slice = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+        await link.letGoNow(notebook, slice, epoch, state.have);
+        state.dropLater.removeAll(slice);
+        state.save();
+      }
+    } catch (_) {
+      // Out of reach or refused: stays listed, tried again after the next
+      // welcome.
+    } finally {
+      _dropping = false;
+    }
+  }
+
   void _afterWelcome(WelcomeResult r) {
+    unawaited(_sendDrops());
     final local = store.lastSeq(serverDevice);
     if (r.serverSeq > local && _mayAdopt(r, local)) {
       // **A notebook moved here from a cloud folder** this device had written

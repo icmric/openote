@@ -11462,7 +11462,8 @@ class LIt extends L {
       'Questo quaderno è condiviso, quindi viene eliminato per tutti quelli con cui è condiviso.';
 
   @override
-  String get lfDeleteServer => 'Un server tiene per ora la propria copia.';
+  String get lfDeleteServer =>
+      'Il server smette subito di contarlo e cancella la sua copia entro 30 giorni.';
 
   @override
   String get lfDeleteNoUndo => 'Non si può annullare.';

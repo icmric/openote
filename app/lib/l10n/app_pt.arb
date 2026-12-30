@@ -3000,7 +3000,7 @@
   "lfDeleteFromPages": "{count, plural, =1{Ele sai da página que o mostra ({names}).} other{Ele sai das {count} páginas que o mostram ({names}).}}",
   "lfDeleteHistory": "As versões anteriores dessas páginas não poderão mais mostrá-lo.",
   "lfDeleteShared": "Este caderno é compartilhado, então é excluído para todos que o compartilham.",
-  "lfDeleteServer": "Um servidor mantém sua própria cópia por enquanto.",
+  "lfDeleteServer": "O servidor para de contá-lo na hora e apaga sua cópia em até 30 dias.",
   "lfDeleteNoUndo": "Isto não pode ser desfeito.",
   "lfDeleteRefused": "Não excluído. O texto de uma página cita este arquivo, então ele fica.",
   "lfEarlierTitle": "Excluir salvamentos anteriores?",

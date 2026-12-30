@@ -320,6 +320,10 @@ extension AppStoredFiles on AppState {
       }
       // Recorded, then deleted.
       final freed = rec.forgetBlobs(doomed);
+      // A server keeps its own copy unless it is told: say so now, and again
+      // on the next connection if it cannot be reached.
+      final bridge = _serverBridgeFor(nb);
+      if (bridge != null) unawaited(bridge.dropFromServer(doomed));
       final left = [for (final h in doomed) if (rec.store.hasBlob(h)) h];
       _invalidateSyncStatus();
       if (!_disposed) _changed();
