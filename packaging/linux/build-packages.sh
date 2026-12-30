@@ -109,7 +109,7 @@ Version: ${VERSION}
 Section: office
 Priority: optional
 Architecture: amd64
-Maintainer: Openote <noreply@openote.org>
+Maintainer: Openote <info@openote.org>
 Depends: libgtk-3-0, libglib2.0-0, libstdc++6, libmpv2
 Recommends: libwebkit2gtk-4.1-0
 Homepage: https://openote.org
