@@ -17853,7 +17853,7 @@ abstract class L {
   /// What the backup row does
   ///
   /// In en, this message translates to:
-  /// **'Bring back a notebook from a backup.'**
+  /// **'Restore a notebook from a backup.'**
   String get importBackupLine;
 
   /// What the git row does

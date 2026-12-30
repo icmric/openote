@@ -11343,7 +11343,7 @@ class LIt extends L {
 
   @override
   String get oneNoteStepAnyone =>
-      'Scegli “Chiunque abbia il collegamento può visualizzare”.';
+      'Scegli «Chiunque abbia il collegamento può visualizzare».';
 
   @override
   String get oneNoteStepCopy => 'Copia il link e incollalo qui.';

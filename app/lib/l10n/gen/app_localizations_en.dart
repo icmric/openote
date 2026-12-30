@@ -11210,7 +11210,7 @@ class LEn extends L {
   String get importCopyLine => 'An Openote file someone sent you.';
 
   @override
-  String get importBackupLine => 'Bring back a notebook from a backup.';
+  String get importBackupLine => 'Restore a notebook from a backup.';
 
   @override
   String get importGitLine => 'Download a notebook kept in git.';

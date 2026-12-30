@@ -221,7 +221,9 @@ class _LayoutTile extends StatelessWidget {
   final VoidCallback onTap;
 
   /// The colours of the little picture: one bar for each section.
-  static const _bars = ['ink', 'fern', 'rose', 'brass', 'sky'];
+  List<String> get _bars => layout.id == 'class'
+      ? const ['ink', 'brass', 'fern', 'rose', 'sky']
+      : const ['ink', 'fern', 'rose', 'brass', 'sky'];
 
   @override
   Widget build(BuildContext context) {

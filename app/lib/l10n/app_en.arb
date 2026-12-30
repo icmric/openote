@@ -14766,7 +14766,7 @@
   "@importCopyLine": {
     "description": "What the Openote file row does"
   },
-  "importBackupLine": "Bring back a notebook from a backup.",
+  "importBackupLine": "Restore a notebook from a backup.",
   "@importBackupLine": {
     "description": "What the backup row does"
   },
