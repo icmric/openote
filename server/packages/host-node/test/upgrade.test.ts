@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SERVER_VERSION } from '@openote/core';
+import { compareVersions, SERVER_VERSION } from '@openote/core';
 import { TestDevice } from '../../testkit/src/client.js';
 import { startProgram, type Program } from './programs.js';
 import { fetcher, freePort, socketOf, tempData, TEST_ENV } from './support.js';
@@ -120,6 +120,8 @@ describe.skipIf(!OLD)('updating a server that already holds people, devices, not
     expect((await l2!.readAll(recipes)).batches.map((b) => new TextDecoder().decode(b.body)).join('').match(/"op":"edit"/g)).toHaveLength(8);
 
     // The server now says it is newer than the one it replaced, and an update check can tell.
-    expect(SERVER_VERSION).not.toBe(oldWell.body.server ?? oldWell.body.version);
+    // (Not when the old build is the baseline commit itself, which has this number: that run proves the check works.)
+    const oldVersion = oldWell.body.server ?? oldWell.body.version;
+    if (oldVersion !== SERVER_VERSION) expect(compareVersions(SERVER_VERSION, String(oldVersion))).toBe(1);
   }, 180_000);
 });
