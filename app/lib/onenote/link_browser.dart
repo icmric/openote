@@ -41,7 +41,8 @@ class PublicNotebook {
   /// they have their own permissions (the parts of a class notebook).
   final int hiddenItems;
 
-  SharedNotebookFiles get asFiles => SharedNotebookFiles(name: name, files: files);
+  SharedNotebookFiles get asFiles =>
+      SharedNotebookFiles(name: name, files: files);
 }
 
 /// Where a link import has got to, so the window can say what it is doing
@@ -55,6 +56,11 @@ typedef PublicLinkStageCallback = void Function(PublicLinkStage stage,
 
 /// How long a step may go without anything coming before it is called stuck.
 const Duration kLinkStallLimit = Duration(seconds: 45);
+
+/// How many files come in side by side. One connection to Microsoft is often
+/// slower than the line it runs on; a few together use it better. Kept small:
+/// each file is held whole in the hidden window while it is handed over.
+const int kLinkParallel = 3;
 
 /// A way to list and fetch a public link. The app uses [WebviewPublicLink];
 /// tests use a stand-in.
