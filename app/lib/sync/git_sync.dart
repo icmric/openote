@@ -549,3 +549,122 @@ String friendlyGitFailure(String raw, {required bool connected, L? words}) {
   }
   return raw.split('\n').first;
 }
+
+/// Whether a notebook's `.git` folder can go, and removing it.
+///
+/// The owner's rule (30 Dec 2026): once Git sync is off the leftover history
+/// should clear by itself, as long as nothing important is lost. "Nothing
+/// important" is decided here, and every doubt answers [GitLeftover.keep]:
+/// the folder is only ever removed when Openote made it, nothing in it is
+/// missing from Openote's own history, and nothing in it is waiting to be
+/// pushed.
+enum GitLeftover {
+  /// Safe to remove.
+  clear,
+
+  /// Kept, because it is not Openote's own, holds unpushed work, or the
+  /// answer could not be worked out.
+  keep,
+
+  /// There is no `.git` folder.
+  none,
+}
+
+extension GitLeftovers on GitSync {
+  /// Judge the `.git` folder. Only reads; nothing is changed.
+  Future<GitLeftover> leftoverVerdict() async {
+    final gitDir = Directory(p.join(dir, '.git'));
+    if (FileSystemEntity.typeSync(gitDir.path, followLinks: false) ==
+        FileSystemEntityType.notFound) {
+      return GitLeftover.none;
+    }
+    // A real folder only: a `.git` file points at a repository somewhere
+    // else, which is the person's own setup.
+    if (FileSystemEntity.typeSync(gitDir.path, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      return GitLeftover.keep;
+    }
+    // Made by Openote: the ignore file it writes on turning sync on.
+    final ignore = File(p.join(dir, '.gitignore'));
+    try {
+      if (!ignore.existsSync() ||
+          !ignore.readAsStringSync().startsWith('# Openote')) {
+        return GitLeftover.keep;
+      }
+    } catch (_) {
+      return GitLeftover.keep;
+    }
+    // Every commit is Openote's. A commit by anyone else means the person
+    // has used this folder themselves.
+    final log = await _run(['log', '--all', '--format=%ae']);
+    if (!log.ok) return GitLeftover.keep;
+    final authors = log.stdout.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty);
+    if (authors.any((a) => a != 'openote@localhost')) return GitLeftover.keep;
+    // No stashed work.
+    final stash = await _run(['stash', 'list']);
+    if (!stash.ok || stash.stdout.trim().isNotEmpty) return GitLeftover.keep;
+    // Nothing waiting to be pushed: every commit is on a remote branch.
+    // With no remote that is only true of an empty history.
+    final remote = await _run(['remote']);
+    if (!remote.ok) return GitLeftover.keep;
+    final unpushed = await _run(['rev-list', '--all', '--not', '--remotes']);
+    if (!unpushed.ok) return GitLeftover.keep;
+    final hasRemote = remote.stdout.trim().isNotEmpty;
+    final hasCommits = authors.isNotEmpty;
+    if (hasCommits && unpushed.stdout.trim().isNotEmpty) {
+      // No remote, or not pushed. A history that only Git holds is only safe
+      // to drop when the files in it are all still in the notebook folder.
+      if (hasRemote) return GitLeftover.keep;
+    }
+    // Every file the history knows is still in the folder, so the history
+    // holds nothing the notebook has not. The one exception is a picture or
+    // file in `blobs/`: those are content-addressed and the notebook's own
+    // log records deleting them.
+    final gone = await _run(['diff', '--name-only', '--diff-filter=D', 'HEAD']);
+    if (!gone.ok) return GitLeftover.keep;
+    for (final f in gone.stdout.split('\n').map((e) => e.trim())) {
+      if (f.isEmpty) continue;
+      if (!f.startsWith('blobs/')) return GitLeftover.keep;
+    }
+    // Files that only older commits held (renamed or removed before).
+    final everything = await _run(['log', '--all', '--name-only', '--format=']);
+    if (!everything.ok) return GitLeftover.keep;
+    final seen = <String>{};
+    for (final raw in everything.stdout.split('\n')) {
+      final f = raw.trim();
+      if (f.isEmpty || !seen.add(f)) continue;
+      if (f.startsWith('blobs/')) continue;
+      if (!File(p.join(dir, f)).existsSync()) return GitLeftover.keep;
+    }
+    return GitLeftover.clear;
+  }
+
+  /// Remove the `.git` folder when [leftoverVerdict] says it is safe.
+  /// Returns the bytes freed, or null when it was kept.
+  Future<int?> clearLeftover() async {
+    if (await leftoverVerdict() != GitLeftover.clear) return null;
+    final gitDir = Directory(p.join(dir, '.git'));
+    var bytes = 0;
+    try {
+      for (final e in gitDir.listSync(recursive: true, followLinks: false)) {
+        if (e is File) bytes += e.lengthSync();
+      }
+    } catch (_) {}
+    try {
+      gitDir.deleteSync(recursive: true);
+    } catch (_) {
+      if (Platform.isWindows) {
+        // Git marks its object files read-only, which Windows will not delete.
+        try {
+          await Process.run('attrib', ['-R', '${gitDir.path}\\*', '/S', '/D']);
+          gitDir.deleteSync(recursive: true);
+        } catch (_) {
+          return null;
+        }
+      } else {
+        return null;
+      }
+    }
+    return gitDir.existsSync() ? null : bytes;
+  }
+}

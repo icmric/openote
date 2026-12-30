@@ -213,4 +213,33 @@ extension AppGit on AppState {
     _repo.setSetting(AppState._githubKey, null);
     _changed();
   }
+
+  /// Remove a notebook's leftover `.git` folder when Git sync is off for it
+  /// and [GitLeftovers.leftoverVerdict] says nothing would be lost.
+  ///
+  /// Not while Git sync is on, and not mid-sync. Turning sync back on later
+  /// starts a fresh history, which is what turning it on always did.
+  Future<int?> _clearGitLeftover(String nb) async {
+    try {
+      final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+      if (ref == null || gitBusy) return null;
+      final raw = _repo.getSetting(_gitKey(nb));
+      if (raw is Map && raw['enabled'] == true) return null;
+      if (nb == notebookId && _gitEnabled) return null;
+      if (!Directory('${ref.logDirPath}/.git').existsSync()) return null;
+      final freed = await GitSync(ref.logDirPath).clearLeftover();
+      if (freed != null && freed > 0) {
+        debugPrint('[openote/git] cleared leftover history for $nb '
+            '($freed bytes)');
+        _invalidateSyncStatus();
+        notifyListeners();
+      }
+      return freed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @visibleForTesting
+  Future<int?> clearGitLeftoverForTest(String nb) => _clearGitLeftover(nb);
 }

@@ -2476,6 +2476,11 @@ class AppState extends ChangeNotifier
       return;
     }
 
+    // Git history left behind once Git sync is off clears by itself, when
+    // nothing in it would be lost. Cheap when there is no `.git` folder.
+    await _clearGitLeftover(nb);
+    if (_disposed || notebookId != nb) return;
+
     try {
       final last = (_repo.getSetting(_housekeepingKey(nb)) as num?)?.toInt();
       final now = nowMs();
