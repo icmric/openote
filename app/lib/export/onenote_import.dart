@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -204,7 +205,145 @@ const double _flowGapAfterTable = 20.0;
 /// Height of one table row, over and above its tallest cell's text: the cell's
 /// vertical content padding (6 top + 6 bottom, from `TableBlockView`) plus its
 /// share of the 1px borders.
-const double _tableRowChrome = 13.0;
+const double _tableRowChrome = 11.0;
+
+/// A table row is never shorter than this (`InlineTable`'s minimum row).
+const double _tableRowMin = 24.0;
+
+/// The size a table's text is drawn at, and its line height: the table block's
+/// own (`TableBlockView`, `InlineTable._cellStyle`). Measuring anything else
+/// would size rows for a table that is not the one that gets drawn.
+const double _tableFontPx = 13;
+const double _tableLineHeight = 1.35;
+
+/// A column may be raised by at most this much to hold its words on one line.
+/// More than that and OneNote itself wrapped the text, so it is left to wrap.
+const double _tableFitMax = 1.4;
+
+/// …and by at most this many pixels. The gap between OneNote's width and ours is
+/// a few pixels of padding and letter shapes, not a whole word.
+const double _tableFitPx = 28;
+
+/// **Keep OneNote's short cells on one line.**
+///
+/// OneNote records each column's width. Its text is narrower than ours and its
+/// cell padding smaller, so a column that held "Operator" or "Z = X + Y" on one
+/// line there is a few pixels too narrow here, and the words wrap: "Operat" over
+/// "or". Every wrapped row is taller, a table of eight rows grew by half, and
+/// what sat below it was drawn over.
+///
+/// So a column whose widest line would fit on one line if the column were up to
+/// 40% wider is widened to just hold it. A column that needs more than that was
+/// wrapping in OneNote too and stays as recorded. The table's own width grows by
+/// the same amount, and nothing else is touched.
+///
+/// Measures text, so it runs where `TextPainter` does (the main isolate).
+void fitTableColumns(List<dynamic> boxes) {
+  for (final raw in boxes) {
+    if (raw is! Map) continue;
+    final b = raw.cast<String, dynamic>();
+    if (b['kind'] != 'table') continue;
+    final rows = (b['cells'] as List?) ?? const [];
+    final rawW = (b['col_w'] as List?) ?? const [];
+    if (rows.isEmpty || rawW.isEmpty) continue;
+    final cols = (rows.first as List).length;
+    if (rawW.length != cols) continue;
+    final widths = [for (final v in rawW) (v as num).toDouble()];
+    var grew = 0.0;
+    final room = _roomRightOf(boxes, b);
+    for (var c = 0; c < cols; c++) {
+      var widest = 0.0;
+      for (var r = 0; r < rows.length; r++) {
+        final row = rows[r] as List;
+        if (c >= row.length) continue;
+        final text = row[c]?.toString() ?? '';
+        // Pictures and links carry long references that draw short.
+        if (text.contains('![') || text.contains('](')) continue;
+        for (final line in text.split('\n')) {
+          final plain = line.replaceAll(RegExp(r'[*_`~]'), '');
+          if (plain.trim().isEmpty) continue;
+          final w = _lineWidth(plain, bold: r == 0);
+          if (w > widest) widest = w;
+        }
+      }
+      final need = (widest + kTableCellPad.horizontal + 2).ceilToDouble();
+      final more = need - widths[c];
+      if (more > 0 && need <= widths[c] * _tableFitMax && more <= _tableFitPx) {
+        // Never grow into a box beside the table.
+        if (grew + more > room) continue;
+        grew += more;
+        widths[c] = need;
+      }
+    }
+    if (grew <= 0) continue;
+    b['col_w'] = widths;
+    final w = (b['w'] as num?)?.toDouble();
+    if (w != null) b['w'] = w + grew;
+  }
+}
+
+/// How far a table may grow to the right before it touches a box beside it.
+double _roomRightOf(List<dynamic> boxes, Map<String, dynamic> table) {
+  final x = (table['x'] as num?)?.toDouble();
+  final y = (table['y'] as num?)?.toDouble();
+  final w = (table['w'] as num?)?.toDouble();
+  if (x == null || y == null || w == null) return double.infinity;
+  final rows = (table['cells'] as List?)?.length ?? 1;
+  final bottom = y + rows * 40.0;
+  var room = double.infinity;
+  for (final o in boxes) {
+    if (o is! Map || identical(o, table)) continue;
+    final ox = (o['x'] as num?)?.toDouble();
+    final oy = (o['y'] as num?)?.toDouble();
+    if (ox == null || oy == null) continue;
+    if (ox < x + w - 1 || oy > bottom) continue;
+    final oh = (o['h'] as num?)?.toDouble() ?? 20.0;
+    if (oy + oh < y) continue;
+    room = math.min(room, ox - 8 - (x + w));
+  }
+  return math.max(0.0, room);
+}
+
+double _lineWidth(String text, {required bool bold}) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: _tableFontPx,
+        height: _tableLineHeight,
+        fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w;
+}
+
+/// Height of one table cell's text in a column [colWidth] wide, drawn as the
+/// table block draws it: its own font and line height, inside its own padding.
+double _tableCellHeight(String text, double colWidth) {
+  if (text.isEmpty) return 0;
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: _tableFontPx,
+          height: _tableLineHeight),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout(
+      maxWidth: colWidth.isFinite
+          ? math.max(10.0, colWidth - kTableCellPad.horizontal)
+          : double.infinity);
+  final h = tp.height;
+  tp.dispose();
+  return h;
+}
 
 /// Re-stack each container's flow using real text measurement.
 ///
@@ -306,11 +445,10 @@ Future<double> _measuredFlowHeightPaced(
         for (var c = 0; c < row.length; c++) {
           final w =
               c < rawW.length ? (rawW[c] as num).toDouble() : double.infinity;
-          final h =
-              _textHeight(row[c]?.toString() ?? '', width: w, fontSizePx: 15);
+          final h = _tableCellHeight(row[c]?.toString() ?? '', w);
           if (h > tallest) tallest = h;
         }
-        total += tallest + _tableRowChrome;
+        total += math.max(tallest + _tableRowChrome, _tableRowMin);
         await maybeYield();
       }
       return total + _flowGapAfterTable;
@@ -420,11 +558,10 @@ double _measuredFlowHeight(Map<String, dynamic> b) {
           // things apart instead of overlapping them.
           final w =
               c < rawW.length ? (rawW[c] as num).toDouble() : double.infinity;
-          final h =
-              _textHeight(row[c]?.toString() ?? '', width: w, fontSizePx: 15);
+          final h = _tableCellHeight(row[c]?.toString() ?? '', w);
           if (h > tallest) tallest = h;
         }
-        total += tallest + _tableRowChrome;
+        total += math.max(tallest + _tableRowChrome, _tableRowMin);
       }
       return total + _flowGapAfterTable;
     case 'math':
@@ -504,7 +641,8 @@ Future<int?> importOneNoteFile(AppState app,
   // notebook or a section.
   final file = chosen ??
       await openFile(acceptedTypeGroups: [
-        XTypeGroup(label: app.strings.importOneNoteSection, extensions: const ['one'])
+        XTypeGroup(
+            label: app.strings.importOneNoteSection, extensions: const ['one'])
       ]);
   if (file == null) return null;
 
@@ -1080,7 +1218,10 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       ));
     }
 
-    if (restack) restackFlows(boxes);
+    if (restack) {
+      fitTableColumns(boxes);
+      restackFlows(boxes);
+    }
 
     /// Point each in-flow picture placeholder at the stored picture, keeping
     /// its ` =WxH` display size; a placeholder whose picture failed to store
@@ -1094,7 +1235,8 @@ String importOneParsedPage(ImportSink sink, String sectionId,
             (m) {
           final at = int.parse(m.group(2)!);
           if (missingByIndex.contains(at)) {
-            if (!lastLinkPageIds.contains(node.id)) lastLinkPageIds.add(node.id);
+            if (!lastLinkPageIds.contains(node.id))
+              lastLinkPageIds.add(node.id);
             return kMissingPictureToken;
           }
           final hash = hashByIndex[at];
@@ -1105,9 +1247,8 @@ String importOneParsedPage(ImportSink sink, String sectionId,
             h = h * maxW / w;
             w = maxW;
           }
-          final size = (w != null && h != null)
-              ? ' =${w.round()}x${h.round()}'
-              : '';
+          final size =
+              (w != null && h != null) ? ' =${w.round()}x${h.round()}' : '';
           return '![${m.group(1)}](sha256:$hash$size)';
         });
 

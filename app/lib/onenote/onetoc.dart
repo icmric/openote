@@ -30,7 +30,7 @@ class TocEntry {
 }
 
 /// The file name of a table of contents.
-const String kTocName = 'Open Notebook.onetoc2';
+const String kTocName = 'Open Notebook.onetoc2'; // stays-english: a file name OneNote writes, never shown
 
 const int _pidName = 0x1C001D6B; // file or folder name (UTF-16, a length first)
 const int _pidOrder = 0x14001CB9; // order among its neighbours (u32)

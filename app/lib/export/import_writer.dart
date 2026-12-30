@@ -215,9 +215,11 @@ class ImportWriterResult {
         strokes: (m['strokes'] as num?)?.toInt() ?? 0,
         tags: (m['tags'] as num?)?.toInt() ?? 0,
         droppedStrokes: (m['dropped'] as num?)?.toInt() ?? 0,
-        binnedPageIds: ((m['binned'] as List?) ?? const []).cast<String>().toList(),
+        binnedPageIds:
+            ((m['binned'] as List?) ?? const []).cast<String>().toList(),
         pageGuids: ((m['guids'] as Map?) ?? const {}).cast<String, String>(),
-        linkPageIds: ((m['linkPages'] as List?) ?? const []).cast<String>().toList(),
+        linkPageIds:
+            ((m['linkPages'] as List?) ?? const []).cast<String>().toList(),
         skippedSections:
             ((m['skipped'] as List?) ?? const []).cast<String>().toList(),
         lastSeq: (m['seq'] as num?)?.toInt() ?? 0,
@@ -238,7 +240,7 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
   toMain.send({'t': 'ready', 'port': fromMain.sendPort});
 
   var cancelled = false;
-  Completer<List<Object?>>? pendingMeasure;
+  Completer<Map>? pendingMeasure;
 
   fromMain.listen((msg) {
     if (msg is! Map) return;
@@ -247,16 +249,16 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
         cancelled = true;
         // Release a measurement wait so the writer can reach its next cancel
         // check instead of blocking on an answer that is no longer coming.
-        pendingMeasure?.complete(const []);
+        pendingMeasure?.complete(const {});
         pendingMeasure = null;
       case 'measured':
-        pendingMeasure?.complete((msg['ys'] as List?) ?? const []);
+        pendingMeasure?.complete(msg);
         pendingMeasure = null;
     }
   });
 
-  Future<List<Object?>> measure(List<Object?> boxesPerPage) {
-    final c = Completer<List<Object?>>();
+  Future<Map> measure(List<Object?> boxesPerPage) {
+    final c = Completer<Map>();
     pendingMeasure = c;
     toMain.send({'t': 'measure', 'boxes': boxesPerPage});
     return c.future;
@@ -330,14 +332,17 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
         // `restack: false` stops the translation trying again.
         restack: false,
         prepareBatch: (batch) async {
-          final ys = await measure([
+          final answer = await measure([
             for (final pg in batch)
               [
                 for (final b in (((pg as Map)['boxes'] as List?) ?? const []))
                   flowMeasurementInput((b as Map).cast<String, dynamic>())
               ]
           ]);
+          final ys = (answer['ys'] as List?) ?? const [];
+          final fits = (answer['fits'] as List?) ?? const [];
           for (var i = 0; i < batch.length && i < ys.length; i++) {
+            final pageFits = i < fits.length ? (fits[i] as List?) : null;
             final boxes = ((batch[i] as Map)['boxes'] as List?) ?? const [];
             final pageYs = (ys[i] as List?) ?? const [];
             for (var b = 0; b < boxes.length && b < pageYs.length; b++) {
@@ -346,6 +351,14 @@ void importWriterMain((SendPort, Map<Object?, Object?>) message) {
               // A null means the restack left this box's position alone AND it
               // never had one. Writing anything here would invent a position.
               if (box is Map && y != null) box['y'] = y;
+              // A table whose columns were widened to hold its words.
+              final fit = (pageFits != null && b < pageFits.length)
+                  ? pageFits[b] as List?
+                  : null;
+              if (box is Map && fit != null && fit[0] != null) {
+                box['col_w'] = fit[0];
+                if (fit[1] != null) box['w'] = fit[1];
+              }
             }
           }
         },
@@ -472,7 +485,8 @@ class IsolateImportSink implements ImportSink {
     // On the real notebook this is the difference between an import writing
     // 63 MB of stroke text and writing 3.2 MB — twice, since the log gets a
     // copy too.
-    final toWrite = InkStorage.persistAll(blocks, (bytes) => blob(bytes, inkMimeType));
+    final toWrite =
+        InkStorage.persistAll(blocks, (bytes) => blob(bytes, inkMimeType));
     writer.writePage(pageId, toWrite, props);
     // The before is the replay's own copy, which is right only here: the
     // import is this brand-new notebook's one writer, so its replay and its
@@ -601,8 +615,16 @@ ImportWriterHandle startImportWriter(
       sw.reset();
     }
 
+    final fits = <List<Object?>>[];
     for (var i = 0; i < boxesPerPage.length; i++) {
       final boxes = (boxesPerPage[i] as List?) ?? const [];
+      // Widen the columns OneNote kept on one line before measuring, so the
+      // heights below are those of the table that will be drawn.
+      fitTableColumns(boxes);
+      fits.add([
+        for (final b in boxes)
+          (b is Map && b['kind'] == 'table') ? [b['col_w'], b['w']] : null
+      ]);
       // Mutates `y` in place, so read it back afterwards.
       await restackFlowsPaced(
         boxes,
@@ -612,7 +634,7 @@ ImportWriterHandle startImportWriter(
       );
       ys.add([for (final b in boxes) (b as Map)['y'] as num?]);
     }
-    toWriter?.send({'t': 'measured', 'ys': ys});
+    toWriter?.send({'t': 'measured', 'ys': ys, 'fits': fits});
   }
 
   fromWriter.listen((msg) {
