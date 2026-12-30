@@ -54,6 +54,10 @@ class ShareFilesException implements Exception {
   String toString() => problem.name;
 }
 
+/// OneNote's own folder of deleted pages: never part of the notebook.
+bool isOneNoteBin(String folderName) =>
+    folderName.toLowerCase() == 'onenote_recyclebin';
+
 const int kShareMaxFiles = 2000;
 const int kShareMaxFileBytes = 256 * 1024 * 1024;
 const int kShareMaxTotalBytes = 4 * 1024 * 1024 * 1024;
@@ -106,6 +110,7 @@ class ShareFilesClient {
         final nm = safeShareName((item['name'] as String?) ?? '');
         if (nm == null) continue;
         if (item['folder'] is Map) {
+          if (depth == 0 && isOneNoteBin(nm)) continue;
           final cid = item['id'] as String?;
           if (cid == null || driveId == null) continue;
           await walk('$_root/drives/$driveId/items/$cid/children',

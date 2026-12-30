@@ -1325,6 +1325,13 @@ class LPt extends L {
       'Abre o GitHub. É preciso uma conta gratuita do GitHub.';
 
   @override
+  String get settingsContact => 'Contacto';
+
+  @override
+  String get settingsContactHint =>
+      'Escreva para info@openote.org. Abre a sua aplicação de correio.';
+
+  @override
   String get settingsSpellCheck => 'Corretor ortográfico';
 
   @override
@@ -5443,7 +5450,7 @@ class LPt extends L {
       'Os links precisam do WebKitGTK. Instale “libwebkit2gtk-4.1-0” (Debian, Ubuntu) ou “webkit2gtk4.1” (Fedora) e tente de novo.';
 
   @override
-  String get oneNoteLinkHint => 'Ou cole o link de um caderno';
+  String get oneNoteLinkHint => 'Cole o link aqui';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -11257,6 +11264,175 @@ class LPt extends L {
 
   @override
   String get partGateOut => 'Saída';
+
+  @override
+  String get nbNameLabel => 'Nome';
+
+  @override
+  String get importNotebookTitle => 'Importar um caderno';
+
+  @override
+  String get importWhere => 'Onde ele está agora?';
+
+  @override
+  String get importFromApp => 'De outro aplicativo';
+
+  @override
+  String get importFromOpenote => 'Do Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Cole um link, use um arquivo exportado ou entre na conta.';
+
+  @override
+  String get importMarkdownLine =>
+      'Anotações que você guarda como arquivos .md.';
+
+  @override
+  String get importFolderLine =>
+      'Uma pasta de caderno neste dispositivo ou na sua nuvem.';
+
+  @override
+  String get importCopyLine =>
+      'Um arquivo do Openote que alguém enviou a você.';
+
+  @override
+  String get importBackupLine => 'Recupere um caderno de um backup.';
+
+  @override
+  String get importGitLine => 'Baixe um caderno guardado no git.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Cole o link de um caderno do OneNote. Ninguém precisa entrar na conta.';
+
+  @override
+  String get oneNoteLinkLabel => 'Link do OneNote';
+
+  @override
+  String get oneNoteStepsTitle => 'Pegue o link no OneNote';
+
+  @override
+  String get oneNoteStepShare => 'Abra o caderno e escolha Compartilhar.';
+
+  @override
+  String get oneNoteStepAnyone =>
+      'Escolha “Qualquer pessoa com o link pode exibir”.';
+
+  @override
+  String get oneNoteStepCopy => 'Copie o link e cole-o aqui.';
+
+  @override
+  String get oneNoteImportThis => 'Importar este caderno';
+
+  @override
+  String get oneNoteOtherWays => 'Outras formas';
+
+  @override
+  String get oneNoteImportingTitle => 'Importando do OneNote';
+
+  @override
+  String get linkNothingAdded => 'Nada foi adicionado aos seus cadernos.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get shareEndsNever => 'Nunca termina';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Termina em $count minutos',
+      one: 'Termina em 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Termina em $count horas',
+      one: 'Termina em 1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return 'Termina $when';
+  }
+
+  @override
+  String get shareEnded => 'Terminado';
+
+  @override
+  String get shareEndsNeverItem => 'Nunca';
+
+  @override
+  String get shareEnds30m => '30 minutos';
+
+  @override
+  String get shareEnds6h => '6 horas';
+
+  @override
+  String get shareEnds1d => '1 dia';
+
+  @override
+  String get shareEnds1w => '1 semana';
+
+  @override
+  String get shareEnds1mo => '1 mês';
+
+  @override
+  String get shareEndsPick => 'Escolher uma data';
+
+  @override
+  String get shareNoPasscode => 'Sem senha de acesso';
+
+  @override
+  String get sharePasscodeOn => 'Senha de acesso ativada';
+
+  @override
+  String get sharePasscodeTitle => 'Senha de acesso';
+
+  @override
+  String get sharePasscodeHint =>
+      'Quem tem o link e a senha de acesso entra sem pedir.';
+
+  @override
+  String get sharePasscodeNew => 'Nova senha de acesso';
+
+  @override
+  String get sharePasscodeNewTip =>
+      'A senha de acesso antiga deixa de funcionar, e os navegadores que a usaram também.';
+
+  @override
+  String get sharePasscodeCopied => 'Senha de acesso copiada';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return 'Senha de acesso: $code';
+  }
+
+  @override
+  String get passcodeLabel => 'Senha de acesso';
+
+  @override
+  String get passcodeWrong => 'Essa senha de acesso não está certa.';
+
+  @override
+  String get passcodeLocked => 'Muitas tentativas. Tente de novo em uma hora.';
+
+  @override
+  String get viewerEnded =>
+      'Este link terminou. Peça um novo a quem o compartilhou.';
 
   @override
   String get nbdPartPictures => 'Imagens e arquivos';

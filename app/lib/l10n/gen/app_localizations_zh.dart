@@ -1261,6 +1261,12 @@ class LZh extends L {
   String get settingsReportProblemHint => '打开 GitHub，需要一个免费的 GitHub 账号。';
 
   @override
+  String get settingsContact => '联系我们';
+
+  @override
+  String get settingsContactHint => '发邮件至 info@openote.org，会打开你的邮件应用。';
+
+  @override
   String get settingsSpellCheck => '拼写检查';
 
   @override
@@ -5153,7 +5159,7 @@ class LZh extends L {
       '链接需要 WebKitGTK。请安装“libwebkit2gtk-4.1-0”（Debian、Ubuntu）或“webkit2gtk4.1”（Fedora），然后重试。';
 
   @override
-  String get oneNoteLinkHint => '或粘贴笔记本链接';
+  String get oneNoteLinkHint => '在此粘贴链接';
 
   @override
   String graphMicrosoftSaid(String reason) {
@@ -10677,6 +10683,164 @@ class LZh extends L {
 
   @override
   String get partGateOut => '输出';
+
+  @override
+  String get nbNameLabel => '名称';
+
+  @override
+  String get importNotebookTitle => '导入笔记本';
+
+  @override
+  String get importWhere => '它现在在哪里？';
+
+  @override
+  String get importFromApp => '来自其他应用';
+
+  @override
+  String get importFromOpenote => '来自 Openote';
+
+  @override
+  String get importOneNoteLine => '粘贴链接、使用导出的文件或登录。';
+
+  @override
+  String get importMarkdownLine => '以 .md 文件保存的笔记。';
+
+  @override
+  String get importFolderLine => '此设备或云端中的笔记本文件夹。';
+
+  @override
+  String get importCopyLine => '别人发给你的 Openote 文件。';
+
+  @override
+  String get importBackupLine => '从备份中找回笔记本。';
+
+  @override
+  String get importGitLine => '下载保存在 git 中的笔记本。';
+
+  @override
+  String get oneNoteLinkIntro => '粘贴 OneNote 笔记本的链接。任何人都无需登录。';
+
+  @override
+  String get oneNoteLinkLabel => 'OneNote 链接';
+
+  @override
+  String get oneNoteStepsTitle => '在 OneNote 中获取链接';
+
+  @override
+  String get oneNoteStepShare => '打开笔记本并选择“共享”。';
+
+  @override
+  String get oneNoteStepAnyone => '选择“知道链接的任何人都可以查看”。';
+
+  @override
+  String get oneNoteStepCopy => '复制链接并粘贴到这里。';
+
+  @override
+  String get oneNoteImportThis => '导入此笔记本';
+
+  @override
+  String get oneNoteOtherWays => '其他方式';
+
+  @override
+  String get oneNoteImportingTitle => '正在从 OneNote 导入';
+
+  @override
+  String get linkNothingAdded => '你的笔记本中没有添加任何内容。';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get shareEndsNever => '永不结束';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟后结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 小时后结束',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return '$when 结束';
+  }
+
+  @override
+  String get shareEnded => '已结束';
+
+  @override
+  String get shareEndsNeverItem => '永不';
+
+  @override
+  String get shareEnds30m => '30 分钟';
+
+  @override
+  String get shareEnds6h => '6 小时';
+
+  @override
+  String get shareEnds1d => '1 天';
+
+  @override
+  String get shareEnds1w => '1 周';
+
+  @override
+  String get shareEnds1mo => '1 个月';
+
+  @override
+  String get shareEndsPick => '选择日期';
+
+  @override
+  String get shareNoPasscode => '无通行码';
+
+  @override
+  String get sharePasscodeOn => '通行码已开启';
+
+  @override
+  String get sharePasscodeTitle => '通行码';
+
+  @override
+  String get sharePasscodeHint => '有链接和通行码的人无需申请即可进入。';
+
+  @override
+  String get sharePasscodeNew => '新通行码';
+
+  @override
+  String get sharePasscodeNewTip => '旧通行码将失效，使用过它的浏览器也会停止。';
+
+  @override
+  String get sharePasscodeCopied => '已复制通行码';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return '通行码：$code';
+  }
+
+  @override
+  String get passcodeLabel => '通行码';
+
+  @override
+  String get passcodeWrong => '通行码不对。';
+
+  @override
+  String get passcodeLocked => '尝试次数过多。请一小时后再试。';
+
+  @override
+  String get viewerEnded => '此链接已结束。请向所有者索取新链接。';
 
   @override
   String get nbdPartPictures => '图片和文件';

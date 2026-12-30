@@ -1808,6 +1808,14 @@
   "@settingsReportProblemHint": {
     "description": "Supporting line under the row above. Say plainly that an account is needed."
   },
+  "settingsContact": "Contact",
+  "@settingsContact": {
+    "description": "Row in Settings, Help. Opens a new email to the project's contact address."
+  },
+  "settingsContactHint": "Email info@openote.org. Opens your mail app.",
+  "@settingsContactHint": {
+    "description": "Supporting line under the row above. Names the address."
+  },
   "settingsSpellCheck": "Spell check",
   "@settingsSpellCheck": {
     "description": "Row label."
@@ -7164,7 +7172,7 @@
   "@graphNoBrowserLinux": {
     "description": "A reason a OneNote link import did not work, on Linux."
   },
-  "oneNoteLinkHint": "Or paste a notebook link",
+  "oneNoteLinkHint": "Paste the link here",
   "@oneNoteLinkHint": {
     "description": "OneNote window: hint in the field for a pasted notebook link."
   },
@@ -14721,6 +14729,215 @@
   "partGateOut": "Output",
   "@partGateOut": {
     "description": "A lamp for what comes out of logic gates"
+  },
+  "nbNameLabel": "Name",
+  "@nbNameLabel": {
+    "description": "The label above a new notebook's name field"
+  },
+  "importNotebookTitle": "Import a notebook",
+  "@importNotebookTitle": {
+    "description": "Title of the Import window and the button that opens it"
+  },
+  "importWhere": "Where is it now?",
+  "@importWhere": {
+    "description": "Question under the Import window title"
+  },
+  "importFromApp": "From another app",
+  "@importFromApp": {
+    "description": "Heading over other apps in the Import window"
+  },
+  "importFromOpenote": "From Openote",
+  "@importFromOpenote": {
+    "description": "Heading over Openote sources in the Import window"
+  },
+  "importOneNoteLine": "Paste a link, use an exported file or sign in.",
+  "@importOneNoteLine": {
+    "description": "What the OneNote row does"
+  },
+  "importMarkdownLine": "Notes you keep as .md files.",
+  "@importMarkdownLine": {
+    "description": "What the Markdown row does"
+  },
+  "importFolderLine": "A notebook folder on this device or in your cloud.",
+  "@importFolderLine": {
+    "description": "What the folder row does"
+  },
+  "importCopyLine": "An Openote file someone sent you.",
+  "@importCopyLine": {
+    "description": "What the Openote file row does"
+  },
+  "importBackupLine": "Restore a notebook from a backup.",
+  "@importBackupLine": {
+    "description": "What the backup row does"
+  },
+  "importGitLine": "Download a notebook kept in git.",
+  "@importGitLine": {
+    "description": "What the git row does"
+  },
+  "oneNoteLinkIntro": "Paste the link to a OneNote notebook. Nobody has to sign in.",
+  "@oneNoteLinkIntro": {
+    "description": "Line above the OneNote link field"
+  },
+  "oneNoteLinkLabel": "OneNote link",
+  "@oneNoteLinkLabel": {
+    "description": "Label of the OneNote link field"
+  },
+  "oneNoteStepsTitle": "Get the link in OneNote",
+  "@oneNoteStepsTitle": {
+    "description": "Heading of the steps for getting a link"
+  },
+  "oneNoteStepShare": "Open the notebook and choose Share.",
+  "@oneNoteStepShare": {
+    "description": "Step 1 of getting a link"
+  },
+  "oneNoteStepAnyone": "Pick “Anyone with the link can view”.",
+  "@oneNoteStepAnyone": {
+    "description": "Step 2 of getting a link, naming the OneNote setting"
+  },
+  "oneNoteStepCopy": "Copy the link and paste it here.",
+  "@oneNoteStepCopy": {
+    "description": "Step 3 of getting a link"
+  },
+  "oneNoteImportThis": "Import this notebook",
+  "@oneNoteImportThis": {
+    "description": "Button that imports the pasted OneNote link"
+  },
+  "oneNoteOtherWays": "Other ways in",
+  "@oneNoteOtherWays": {
+    "description": "Heading over the other ways to import from OneNote"
+  },
+  "oneNoteImportingTitle": "Importing from OneNote",
+  "@oneNoteImportingTitle": {
+    "description": "Title while a OneNote link is being imported"
+  },
+  "linkNothingAdded": "Nothing was added to your notebooks.",
+  "@linkNothingAdded": {
+    "description": "Said under a failed link import"
+  },
+  "linkPercent": "{percent}%",
+  "@linkPercent": {
+    "description": "How far the download is",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsNever": "Never ends",
+  "@shareEndsNever": {
+    "description": "Share window: the link has no end time. Pressing it opens the list of times."
+  },
+  "shareEndsMinutes": "{count, plural, =1{Ends in 1 minute} other{Ends in {count} minutes}}",
+  "@shareEndsMinutes": {
+    "description": "Share window: the link ends in less than an hour.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsHours": "{count, plural, =1{Ends in 1 hour} other{Ends in {count} hours}}",
+  "@shareEndsHours": {
+    "description": "Share window: the link ends in less than a day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsOn": "Ends {when}",
+  "@shareEndsOn": {
+    "description": "Share window: the link ends on a date. when is a short date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "shareEnded": "Ended",
+  "@shareEnded": {
+    "description": "Share window: the link has ended; pressing it lets the owner pick a new end."
+  },
+  "shareEndsNeverItem": "Never",
+  "@shareEndsNeverItem": {
+    "description": "Share window: menu item, the link never ends."
+  },
+  "shareEnds30m": "30 minutes",
+  "@shareEnds30m": {
+    "description": "Share window: menu item, the link ends in 30 minutes."
+  },
+  "shareEnds6h": "6 hours",
+  "@shareEnds6h": {
+    "description": "Share window: menu item, the link ends in 6 hours."
+  },
+  "shareEnds1d": "1 day",
+  "@shareEnds1d": {
+    "description": "Share window: menu item, the link ends in a day."
+  },
+  "shareEnds1w": "1 week",
+  "@shareEnds1w": {
+    "description": "Share window: menu item, the link ends in a week."
+  },
+  "shareEnds1mo": "1 month",
+  "@shareEnds1mo": {
+    "description": "Share window: menu item, the link ends in a month."
+  },
+  "shareEndsPick": "Pick a date",
+  "@shareEndsPick": {
+    "description": "Share window: menu item that opens a calendar to choose when the link ends."
+  },
+  "shareNoPasscode": "No passcode",
+  "@shareNoPasscode": {
+    "description": "Share window: the link has no passcode. Pressing it opens the passcode choices."
+  },
+  "sharePasscodeOn": "Passcode on",
+  "@sharePasscodeOn": {
+    "description": "Share window: the link has a passcode. Pressing it shows the passcode."
+  },
+  "sharePasscodeTitle": "Passcode",
+  "@sharePasscodeTitle": {
+    "description": "Share window: title of the passcode switch."
+  },
+  "sharePasscodeHint": "People with the link and the passcode come in without asking.",
+  "@sharePasscodeHint": {
+    "description": "Share window: what the passcode does."
+  },
+  "sharePasscodeNew": "New passcode",
+  "@sharePasscodeNew": {
+    "description": "Share window: button that makes another passcode."
+  },
+  "sharePasscodeNewTip": "The old passcode stops working, and so do browsers that used it.",
+  "@sharePasscodeNewTip": {
+    "description": "Share window: tooltip on New passcode."
+  },
+  "sharePasscodeCopied": "Passcode copied",
+  "@sharePasscodeCopied": {
+    "description": "Toast after copying the passcode."
+  },
+  "sharePasscodeLine": "Passcode: {code}",
+  "@sharePasscodeLine": {
+    "description": "Last line of a copied invitation when the link has a passcode.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "passcodeLabel": "Passcode",
+  "@passcodeLabel": {
+    "description": "Label of the box where a link’s passcode is typed (web page and Join)."
+  },
+  "passcodeWrong": "That passcode is not right.",
+  "@passcodeWrong": {
+    "description": "Error under the passcode box."
+  },
+  "passcodeLocked": "Too many tries. Try again in an hour.",
+  "@passcodeLocked": {
+    "description": "Error when a link’s passcode has been tried wrongly too often."
+  },
+  "viewerEnded": "This link has ended. Ask the owner for a new one.",
+  "@viewerEnded": {
+    "description": "Web viewer: the link’s end time has passed."
   },
   "nbdPartPictures": "Pictures and files",
   "@nbdPartPictures": {

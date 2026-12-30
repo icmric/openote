@@ -142,11 +142,18 @@ class InPage extends InheritedWidget {
 Widget dialogOrPage(BuildContext context,
     {required Widget title,
     required Widget content,
-    List<Widget> actions = const []}) {
+    List<Widget> actions = const [],
+    MainAxisAlignment? actionsAlignment,
+    // For a window whose main button is not a direct entry of [actions].
+    VoidCallback? onSubmit}) {
   if (!InPage.of(context)) {
     return SubmitOnEnter(
-        onSubmit: SubmitOnEnter.mainOf(context, actions),
-        child: AlertDialog(title: title, content: content, actions: actions));
+        onSubmit: onSubmit ?? SubmitOnEnter.mainOf(context, actions),
+        child: AlertDialog(
+            title: title,
+            content: content,
+            actions: actions,
+            actionsAlignment: actionsAlignment));
   }
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Expanded(child: content),

@@ -61,6 +61,23 @@ const Map<String, Color> _legacy = {
   'red': OnoteColors.danger,
 };
 
+/// The palette colour closest to [rgb] (`0xRRGGBB`), for a colour that comes
+/// from somewhere else: OneNote has more shades than the eight offered here.
+String sectionTokenNear(int rgb) {
+  int d(Color c) {
+    final dr = ((rgb >> 16) & 0xFF) - (c.r * 255).round();
+    final dg = ((rgb >> 8) & 0xFF) - (c.g * 255).round();
+    final db = (rgb & 0xFF) - (c.b * 255).round();
+    return dr * dr + dg * dg + db * db;
+  }
+
+  var best = sectionPalette.first;
+  for (final h in sectionPalette) {
+    if (d(h.light) < d(best.light)) best = h;
+  }
+  return best.token;
+}
+
 bool isLegacySectionColor(String? token) => _legacy.containsKey(token);
 
 /// The colour a section token paints as. No token (a section nobody coloured)

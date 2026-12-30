@@ -10,6 +10,8 @@ import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
 import { touch, type NotebookRow } from './access.js';
 import { endLinkViewers, isGuest, linkViewerCount, makeCode, notebookLink } from './identity.js';
+import { linkPasscode } from './orgkey.js';
+import * as linkends from './linkends.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
 
@@ -45,13 +47,13 @@ export async function sharing(a: OrgActor, call: Call, id: string): Promise<Resp
   const nb = managed(a, call, id);
   const sql = a.env.sql;
   return json({
-    codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin)))),
+    codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin), c.passcode ? await linkPasscode(a, nb.id, c.passcode) : null))),
     people: peopleOf(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => c.id)) },
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all<CodeRow>(Q.codesOfNotebook, nb.id).filter((c) => c.expires_at === null || c.expires_at > a.env.clock.now()).map((c) => c.id)) },
   });
 }
 
@@ -91,9 +93,16 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
     a.audit(w.person, w.device.id, 'notebook.web', `notebook:${nb.id}`, { on: true, first: true });
   }
   // Each person is approved by the owner unless the owner says otherwise (owner, 4 Dec).
+  // What the link was set to (its end and its passcode) carries over to the new one, the other level's too, so
+  // "New code" never quietly takes the passcode away. An end time already past is not carried.
+  const kin = old ?? sql.all<CodeRow>(Q.codesOfNotebook, nb.id)[0];
   const m = await makeCode(a, call.origin, { scope: 'notebook', notebookId: nb.id, level: b.level, mode: b.mode ?? 'approve', by: w.person.id });
+  if (kin?.passcode) sql.run(Q.codeSetPasscode, kin.passcode, m.row.id);
+  if (kin?.expires_at && kin.expires_at > a.env.clock.now()) sql.run(Q.codeSetEnds, kin.expires_at, m.row.id);
+  m.row = sql.one<CodeRow>(Q.codeGet, m.row.id)!;
+  await linkends.arm(a);
   a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: nb.id, level: b.level, mode: b.mode ?? 'approve' });
-  return json(codeOut(a, m.row, m.link), 201);
+  return json(codeOut(a, m.row, m.link, m.row.passcode ? await linkPasscode(a, nb.id, m.row.passcode) : null), 201);
 }
 
 /** *Can manage* is given by the notebook's owner only, so it can't be passed along or taken from them. */
@@ -244,4 +253,44 @@ export function personAdd(a: OrgActor, call: Call, id: string): Response {
     a.audit(w.person, w.device.id, 'notebook.share.add', `notebook:${nb.id}`, { person: p!.id, level: b.level });
   }
   return json({ people: peopleOf(a, nb) });
+}
+
+/** Longest a link may be set to last from now: a year. */
+const LINK_MAX_MS = 366 * 24 * 3_600_000;
+
+/**
+ * `PUT /notebooks/:id/link` `{ends?, passcode?}`: when the notebook's link ends and whether it needs a passcode (owner,
+ * 30 Dec 2026). `ends` is a time in ms, or null for never. `passcode` is `on`, `off` or `new` (the next one: browsers
+ * that came in with the old one stop). Both apply to every link of the notebook. People already added keep their access.
+ */
+export async function linkPut(a: OrgActor, call: Call, id: string): Promise<Response> {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = call.body.length ? call.json<{ ends?: unknown; passcode?: unknown }>() : {};
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const codes = sql.all<CodeRow>(Q.codesOfNotebook, nb.id);
+  if (codes.length === 0) fail('not_found', 'make a link first');
+  if (b.ends !== undefined && b.ends !== null && (typeof b.ends !== 'number' || !Number.isFinite(b.ends) || b.ends <= now || b.ends > now + LINK_MAX_MS)) {
+    fail('bad_request', 'ends is a time ahead, within a year, or null', { field: 'ends' });
+  }
+  if (b.passcode !== undefined && b.passcode !== 'on' && b.passcode !== 'off' && b.passcode !== 'new') fail('bad_request', 'passcode is on, off or new', { field: 'passcode' });
+  const have = codes.reduce((n, c) => Math.max(n, c.passcode ?? 0), 0);
+  sql.tx(() => {
+    for (const c of codes) {
+      if (b.ends !== undefined) sql.run(Q.codeSetEnds, b.ends === null ? null : Math.floor(b.ends as number), c.id);
+      if (b.passcode === 'on') sql.run(Q.codeSetPasscode, have || 1, c.id);
+      if (b.passcode === 'off') sql.run(Q.codeSetPasscode, null, c.id);
+      if (b.passcode === 'new') {
+        sql.run(Q.codeSetPasscode, have + 1, c.id);
+        endLinkViewers(a, nb.id, c.id);
+      }
+    }
+  });
+  if (b.ends !== undefined) a.audit(w.person, w.device.id, 'link.expiry.set', `notebook:${nb.id}`, { ends: b.ends });
+  if (b.passcode !== undefined) a.audit(w.person, w.device.id, b.passcode === 'new' ? 'link.passcode.new' : 'link.passcode.set', `notebook:${nb.id}`, { on: b.passcode !== 'off' });
+  touch(a, [nb.id]);
+  await linkends.arm(a);
+  return sharing(a, call, id);
 }

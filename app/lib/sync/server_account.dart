@@ -103,6 +103,7 @@ class ServerLookup {
         isNotebook = j['scope'] == 'notebook',
         joinsAs = j['scope'] == 'device' ? j['as'] as String? : null,
         needsApproval = j['mode'] == 'approve',
+        needsPasscode = j['passcode'] == true,
         level = switch (j['level']) {
           'manage' => 'manage',
           'write' => 'write',
@@ -126,6 +127,9 @@ class ServerLookup {
             ? (j['needs'] as Map)['memberId'] as Map
             : null,
         needsEmail = j['needs'] is Map && (j['needs'] as Map)['email'] == true;
+
+  /// The link has a passcode: it is asked for, and it is the approval.
+  final bool needsPasscode;
 
   final String origin;
   final String orgName;
@@ -361,7 +365,9 @@ class ServerAccount {
       if (as == null || e.code != 'bad_signature') rethrow;
       answer = await client.lookup(c, token: token);
     }
-    if (answer['open'] != true) throw ServerProblem('code_closed');
+    if (answer['open'] != true) {
+      throw ServerProblem('code_closed', extra: {'reason': answer['reason']});
+    }
     return ServerLookup.fromAnswer(origin, answer);
   }
 
@@ -653,6 +659,7 @@ class ServerAccount {
     required String address,
     required String? code,
     String? token,
+    String? passcode,
     String? orgKey,
     String? onlyOrg,
     required String name,
@@ -715,6 +722,7 @@ class ServerAccount {
     Future<Map<String, dynamic>> ask() => account.client.join(
         code: c,
         token: token,
+        passcode: passcode,
         as: id,
         name: name,
         memberId: memberId,

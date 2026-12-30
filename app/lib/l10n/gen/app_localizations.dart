@@ -2159,6 +2159,18 @@ abstract class L {
   /// **'Opens GitHub. You need a free GitHub account.'**
   String get settingsReportProblemHint;
 
+  /// Row in Settings, Help. Opens a new email to the project's contact address.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get settingsContact;
+
+  /// Supporting line under the row above. Names the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Email info@openote.org. Opens your mail app.'**
+  String get settingsContactHint;
+
   /// Row label.
   ///
   /// In en, this message translates to:
@@ -8288,7 +8300,7 @@ abstract class L {
   /// OneNote window: hint in the field for a pasted notebook link.
   ///
   /// In en, this message translates to:
-  /// **'Or paste a notebook link'**
+  /// **'Paste the link here'**
   String get oneNoteLinkHint;
 
   /// A failed Microsoft sign-in, in Microsoft’s own words.
@@ -17783,6 +17795,282 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Output'**
   String get partGateOut;
+
+  /// The label above a new notebook's name field
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nbNameLabel;
+
+  /// Title of the Import window and the button that opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Import a notebook'**
+  String get importNotebookTitle;
+
+  /// Question under the Import window title
+  ///
+  /// In en, this message translates to:
+  /// **'Where is it now?'**
+  String get importWhere;
+
+  /// Heading over other apps in the Import window
+  ///
+  /// In en, this message translates to:
+  /// **'From another app'**
+  String get importFromApp;
+
+  /// Heading over Openote sources in the Import window
+  ///
+  /// In en, this message translates to:
+  /// **'From Openote'**
+  String get importFromOpenote;
+
+  /// What the OneNote row does
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link, use an exported file or sign in.'**
+  String get importOneNoteLine;
+
+  /// What the Markdown row does
+  ///
+  /// In en, this message translates to:
+  /// **'Notes you keep as .md files.'**
+  String get importMarkdownLine;
+
+  /// What the folder row does
+  ///
+  /// In en, this message translates to:
+  /// **'A notebook folder on this device or in your cloud.'**
+  String get importFolderLine;
+
+  /// What the Openote file row does
+  ///
+  /// In en, this message translates to:
+  /// **'An Openote file someone sent you.'**
+  String get importCopyLine;
+
+  /// What the backup row does
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a notebook from a backup.'**
+  String get importBackupLine;
+
+  /// What the git row does
+  ///
+  /// In en, this message translates to:
+  /// **'Download a notebook kept in git.'**
+  String get importGitLine;
+
+  /// Line above the OneNote link field
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link to a OneNote notebook. Nobody has to sign in.'**
+  String get oneNoteLinkIntro;
+
+  /// Label of the OneNote link field
+  ///
+  /// In en, this message translates to:
+  /// **'OneNote link'**
+  String get oneNoteLinkLabel;
+
+  /// Heading of the steps for getting a link
+  ///
+  /// In en, this message translates to:
+  /// **'Get the link in OneNote'**
+  String get oneNoteStepsTitle;
+
+  /// Step 1 of getting a link
+  ///
+  /// In en, this message translates to:
+  /// **'Open the notebook and choose Share.'**
+  String get oneNoteStepShare;
+
+  /// Step 2 of getting a link, naming the OneNote setting
+  ///
+  /// In en, this message translates to:
+  /// **'Pick “Anyone with the link can view”.'**
+  String get oneNoteStepAnyone;
+
+  /// Step 3 of getting a link
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link and paste it here.'**
+  String get oneNoteStepCopy;
+
+  /// Button that imports the pasted OneNote link
+  ///
+  /// In en, this message translates to:
+  /// **'Import this notebook'**
+  String get oneNoteImportThis;
+
+  /// Heading over the other ways to import from OneNote
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways in'**
+  String get oneNoteOtherWays;
+
+  /// Title while a OneNote link is being imported
+  ///
+  /// In en, this message translates to:
+  /// **'Importing from OneNote'**
+  String get oneNoteImportingTitle;
+
+  /// Said under a failed link import
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was added to your notebooks.'**
+  String get linkNothingAdded;
+
+  /// How far the download is
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String linkPercent(int percent);
+
+  /// Share window: the link has no end time. Pressing it opens the list of times.
+  ///
+  /// In en, this message translates to:
+  /// **'Never ends'**
+  String get shareEndsNever;
+
+  /// Share window: the link ends in less than an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Ends in 1 minute} other{Ends in {count} minutes}}'**
+  String shareEndsMinutes(int count);
+
+  /// Share window: the link ends in less than a day.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Ends in 1 hour} other{Ends in {count} hours}}'**
+  String shareEndsHours(int count);
+
+  /// Share window: the link ends on a date. when is a short date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {when}'**
+  String shareEndsOn(String when);
+
+  /// Share window: the link has ended; pressing it lets the owner pick a new end.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get shareEnded;
+
+  /// Share window: menu item, the link never ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get shareEndsNeverItem;
+
+  /// Share window: menu item, the link ends in 30 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'30 minutes'**
+  String get shareEnds30m;
+
+  /// Share window: menu item, the link ends in 6 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'6 hours'**
+  String get shareEnds6h;
+
+  /// Share window: menu item, the link ends in a day.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get shareEnds1d;
+
+  /// Share window: menu item, the link ends in a week.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get shareEnds1w;
+
+  /// Share window: menu item, the link ends in a month.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get shareEnds1mo;
+
+  /// Share window: menu item that opens a calendar to choose when the link ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get shareEndsPick;
+
+  /// Share window: the link has no passcode. Pressing it opens the passcode choices.
+  ///
+  /// In en, this message translates to:
+  /// **'No passcode'**
+  String get shareNoPasscode;
+
+  /// Share window: the link has a passcode. Pressing it shows the passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode on'**
+  String get sharePasscodeOn;
+
+  /// Share window: title of the passcode switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode'**
+  String get sharePasscodeTitle;
+
+  /// Share window: what the passcode does.
+  ///
+  /// In en, this message translates to:
+  /// **'People with the link and the passcode come in without asking.'**
+  String get sharePasscodeHint;
+
+  /// Share window: button that makes another passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'New passcode'**
+  String get sharePasscodeNew;
+
+  /// Share window: tooltip on New passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'The old passcode stops working, and so do browsers that used it.'**
+  String get sharePasscodeNewTip;
+
+  /// Toast after copying the passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode copied'**
+  String get sharePasscodeCopied;
+
+  /// Last line of a copied invitation when the link has a passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode: {code}'**
+  String sharePasscodeLine(String code);
+
+  /// Label of the box where a link’s passcode is typed (web page and Join).
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode'**
+  String get passcodeLabel;
+
+  /// Error under the passcode box.
+  ///
+  /// In en, this message translates to:
+  /// **'That passcode is not right.'**
+  String get passcodeWrong;
+
+  /// Error when a link’s passcode has been tried wrongly too often.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again in an hour.'**
+  String get passcodeLocked;
+
+  /// Web viewer: the link’s end time has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'This link has ended. Ask the owner for a new one.'**
+  String get viewerEnded;
 
   /// One kind of thing a notebook takes room for: what the person added, as a name in the space bar legend.
   ///

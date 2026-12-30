@@ -64,7 +64,7 @@ Take collections (`org/collections.ts`) as the example of a small one.
 ## What the code leaves room for
 
 - **Encryption later.** Batches already carry `key_id` and `nonce`. They stay empty until `11-end-to-end-encryption.md`.
-- **A link that ends or needs a passcode.** Expiry needs nothing new: `code.expires_at` exists and joining refuses
+- **A link that ends or needs a passcode** *(built in 1.1.4, see 27)*. Expiry needs nothing new: `code.expires_at` exists and joining refuses
   an ended code. A passcode would be one nullable column on `code`, as its own step.
 - **Custom roles.** `person.role` is a CHECK on three names today. Roles people make themselves need a table and a
   permission check that reads it, not a longer CHECK. That work is Dad's.
