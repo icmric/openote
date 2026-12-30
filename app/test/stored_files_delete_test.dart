@@ -232,6 +232,71 @@ void main() {
       expect(store.hasBlob(hash), isFalse);
     });
 
+    // Two devices: this one deletes while the other is offline and edits the
+    // same page. Its edits arrive afterwards.
+    test('an offline device that only added a text box loses nothing, and the '
+        'file stays gone', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (repo, app, nb, pageId, store) = await fixture();
+      final data = bytes(5);
+      final hash = otherAddsFile(store, pageId, data);
+      await app.syncPull(nb);
+
+      final r = await app.deleteStoredFiles(nb, {hash: data.length});
+      expect(r.deleted, 1);
+
+      // Written while offline, arrives after: a note on the same page.
+      store.append('other-device', [
+        _op(OpKind.blockSet, 3, 900, {
+          'pageId': pageId,
+          'block': {
+            'id': 'offline-note',
+            'type': 'text',
+            'x': 0.0,
+            'y': 300.0,
+            'w': 300.0,
+            'content': {'text': 'typed on the train'}
+          }
+        }, dev: 'other-device'),
+      ]);
+      await app.syncPull(nb);
+      final ids = [for (final b in repo.readPage(nb, pageId).blocks) b.id];
+      expect(ids, contains('offline-note'), reason: 'their typing is kept');
+      expect(ids, isNot(contains('file-box')));
+      expect(store.hasBlob(hash), isFalse);
+    });
+
+    test('an offline device that moved the file box after the delete brings '
+        'the box back, never loses its own edit', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final (repo, app, nb, pageId, store) = await fixture();
+      final data = bytes(6);
+      final hash = otherAddsFile(store, pageId, data);
+      await app.syncPull(nb);
+      await app.deleteStoredFiles(nb, {hash: data.length});
+
+      store.append('other-device', [
+        _op(OpKind.blockSet, 3, 900, {
+          'pageId': pageId,
+          'block': {
+            'id': 'file-box',
+            'type': 'file',
+            'x': 50.0,
+            'y': 50.0,
+            'w': 200.0,
+            'content': {'blob': 'sha256:$hash', 'name': 'week2.pdf'}
+          }
+        }, dev: 'other-device'),
+      ]);
+      await app.syncPull(nb);
+      // Their later edit wins over the removal. The page must still open, and
+      // the log must say what is true: the file was forgotten, then a box
+      // named it again. Nothing throws and nothing else on the page changes.
+      final page = repo.readPage(nb, pageId);
+      expect(page.blocks.any((b) => b.id == 'file-box'), isTrue);
+      expect(app.notebookIsReadOnly(nb), isFalse);
+    });
+
     test('a forgotten file still named by a page is not deleted by the pull',
         () async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
