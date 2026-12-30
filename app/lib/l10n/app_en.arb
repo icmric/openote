@@ -1808,6 +1808,14 @@
   "@settingsReportProblemHint": {
     "description": "Supporting line under the row above. Say plainly that an account is needed."
   },
+  "settingsContact": "Contact",
+  "@settingsContact": {
+    "description": "Row in Settings, Help. Opens a new email to the project's contact address."
+  },
+  "settingsContactHint": "Email info@openote.org. Opens your mail app.",
+  "@settingsContactHint": {
+    "description": "Supporting line under the row above. Names the address."
+  },
   "settingsSpellCheck": "Spell check",
   "@settingsSpellCheck": {
     "description": "Row label."

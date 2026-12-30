@@ -342,6 +342,8 @@
   "settingsShortcuts": "Tastenkürzel",
   "settingsReportProblem": "Problem melden oder Idee teilen",
   "settingsReportProblemHint": "Öffnet GitHub. Ein kostenloses GitHub-Konto ist nötig.",
+  "settingsContact": "Kontakt",
+  "settingsContactHint": "E-Mail an info@openote.org. Öffnet dein Mailprogramm.",
   "settingsSpellCheck": "Rechtschreibprüfung",
   "appearanceNightInk": "Nachttinte",
   "appearanceMidnight": "Mitternacht",

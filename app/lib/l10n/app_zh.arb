@@ -342,6 +342,8 @@
   "settingsShortcuts": "键盘快捷键",
   "settingsReportProblem": "报告问题或提出想法",
   "settingsReportProblemHint": "打开 GitHub，需要一个免费的 GitHub 账号。",
+  "settingsContact": "联系我们",
+  "settingsContactHint": "发邮件至 info@openote.org，会打开你的邮件应用。",
   "settingsSpellCheck": "拼写检查",
   "appearanceNightInk": "夜墨",
   "appearanceMidnight": "午夜",

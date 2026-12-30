@@ -342,6 +342,8 @@
   "settingsShortcuts": "Raccourcis clavier",
   "settingsReportProblem": "Signaler un problème ou proposer une idée",
   "settingsReportProblemHint": "Ouvre GitHub. Un compte GitHub gratuit est nécessaire.",
+  "settingsContact": "Contact",
+  "settingsContactHint": "Écrire à info@openote.org. Ouvre votre application de messagerie.",
   "settingsSpellCheck": "Correcteur orthographique",
   "appearanceNightInk": "Encre de nuit",
   "appearanceMidnight": "Minuit",
