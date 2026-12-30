@@ -39,6 +39,7 @@ import '../theme/section_palette.dart';
 import 'compact_choice.dart';
 import 'device_class.dart' show isTouchPlatform;
 import 'export_dialog.dart';
+import 'largest_files_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../sync/server_sharing.dart' show NotebookSharing;
@@ -1520,14 +1521,22 @@ class _StorageSectionState extends State<_StorageSection> {
             // tint for the changes kept for sync, which belong to the pages.
             // Style guide §3.8.
             final ink = sectionColorIn(context, 'ink');
+            // Order and colours as drawn on the design board (30 December
+            // 2026): what you wrote, then what the notebook keeps about it,
+            // then what you added. Git history has its own line because it is
+            // not a change the notebook keeps.
             final parts = [
-              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'fern'),
-                  l.nbdPartFilesTip),
-              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass'),
-                  l.nbdPartVideosTip),
+              (l.nbdPartPages, st.containerBytes, ink, l.nbdPartPagesTip),
               (l.nbdPartChanges, st.changesBytes, ink.withValues(alpha: .45),
                   l.nbdPartChangesTip),
-              (l.nbdPartPages, st.containerBytes, ink, l.nbdPartPagesTip),
+              (l.nbdPartGit, st.gitBytes, sectionColorIn(context, 'orchid'),
+                  l.nbdPartGitTip),
+              (l.nbdPartPictures, st.addedBytes,
+                  sectionColorIn(context, 'fern'), l.nbdPartPicturesTip),
+              (l.nbdPartDrawings, st.drawingBytes,
+                  sectionColorIn(context, 'sky'), l.nbdPartDrawingsTip),
+              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass'),
+                  l.nbdPartVideosTip),
             ].where((x) => x.$2 > 0).toList();
             final total = parts.fold<int>(0, (a, x) => a + x.$2);
             return Column(
@@ -1608,6 +1617,14 @@ class _StorageSectionState extends State<_StorageSection> {
                     style: OnoteType.caption.copyWith(color: s.textSecondary)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
+                  detailsAction(
+                    context,
+                    key: const ValueKey('nbd-largest-files'),
+                    icon: Icons.bar_chart,
+                    label: l.nbdLargestFiles,
+                    onPressed: () => showLargestFiles(
+                        context, app, widget.notebookId),
+                  ),
                   detailsAction(
               context,
                     icon: Icons.folder_open_outlined,

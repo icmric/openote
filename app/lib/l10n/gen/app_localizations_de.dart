@@ -3897,9 +3897,6 @@ class LDe extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Dateien';
-
-  @override
   String get nbdPartVideos => 'Videos';
 
   @override
@@ -4109,10 +4106,6 @@ class LDe extends L {
 
   @override
   String get expMdFolder => 'Als Ordner mit Dateien statt als Zip speichern';
-
-  @override
-  String get nbdPartFilesTip =>
-      'Bilder, PDFs und andere Dateien, die du hinzugefügt hast';
 
   @override
   String get nbdPartVideosTip => 'Videos und Aufnahmen';
@@ -11314,4 +11307,132 @@ class LDe extends L {
 
   @override
   String get partGateOut => 'Ausgang';
+
+  @override
+  String get nbdPartPictures => 'Bilder und Dateien';
+
+  @override
+  String get nbdPartPicturesTip =>
+      'Bilder, PDFs und andere Dateien, die Sie hinzugefügt haben';
+
+  @override
+  String get nbdPartDrawings => 'Zeichnungen';
+
+  @override
+  String get nbdPartDrawingsTip => 'Jede Speicherung Ihrer Stiftzeichnungen';
+
+  @override
+  String get nbdPartGit => 'Git-Verlauf';
+
+  @override
+  String get nbdPartGitTip => 'Ein Git-Ordner im Notizbuchordner';
+
+  @override
+  String get nbdLargestFiles => 'Größte Dateien';
+
+  @override
+  String get lfTitle => 'Größte Dateien';
+
+  @override
+  String get lfAll => 'Alle';
+
+  @override
+  String get lfDrawings => 'Zeichnungen';
+
+  @override
+  String get lfPictures => 'Bilder';
+
+  @override
+  String get lfFiles => 'Dateien';
+
+  @override
+  String lfTotal(String size) {
+    return '$size in Dateien';
+  }
+
+  @override
+  String get lfEmpty => 'Nichts vorhanden.';
+
+  @override
+  String get lfBin => 'Im Papierkorb';
+
+  @override
+  String lfBinPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Seiten',
+      one: '1 Seite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfEarlier => 'Frühere Speicherungen von Zeichnungen';
+
+  @override
+  String get lfEarlierNote =>
+      'Keine Seite zeigt diese mehr. Sie bleiben für frühere Versionen und die Synchronisierung erhalten.';
+
+  @override
+  String get lfUnused => 'Auf keiner Seite';
+
+  @override
+  String get lfUnusedNote =>
+      'Keine Seite zeigt diese. Openote kann das nicht immer sicher feststellen, daher wird nichts für Sie entfernt.';
+
+  @override
+  String lfSaves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Speicherungen',
+      one: '1 Speicherung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfDrawingSaves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Speicherungen von Zeichnungen',
+      one: '1 Speicherung von Zeichnungen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfPictureCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder',
+      one: '1 Bild',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfPdfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs',
+      one: '1 PDF',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dateien',
+      one: '1 Datei',
+    );
+    return '$_temp0';
+  }
 }

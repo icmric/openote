@@ -6146,12 +6146,6 @@ abstract class L {
   /// One kind of thing a notebook takes room for, beside its size.
   ///
   /// In en, this message translates to:
-  /// **'Files'**
-  String get nbdPartFiles;
-
-  /// One kind of thing a notebook takes room for, beside its size.
-  ///
-  /// In en, this message translates to:
   /// **'Videos'**
   String get nbdPartVideos;
 
@@ -6460,12 +6454,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save as a folder of files instead of a zip'**
   String get expMdFolder;
-
-  /// Tooltip on the Files part of the notebook space bar legend.
-  ///
-  /// In en, this message translates to:
-  /// **'Pictures, PDFs and other files you added'**
-  String get nbdPartFilesTip;
 
   /// Tooltip on the Videos part of the notebook space bar legend.
   ///
@@ -17795,6 +17783,156 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Output'**
   String get partGateOut;
+
+  /// One kind of thing a notebook takes room for: what the person added, as a name in the space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures and files'**
+  String get nbdPartPictures;
+
+  /// Tooltip on the Pictures and files part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, PDFs and other files you added'**
+  String get nbdPartPicturesTip;
+
+  /// One kind of thing a notebook takes room for: pen drawings, in the space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings'**
+  String get nbdPartDrawings;
+
+  /// Tooltip on the Drawings part of the notebook space bar legend. Drawings keep every save.
+  ///
+  /// In en, this message translates to:
+  /// **'Every save of your pen drawings'**
+  String get nbdPartDrawingsTip;
+
+  /// One kind of thing a notebook takes room for: a Git folder left inside the notebook folder. Git is a name and stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Git history'**
+  String get nbdPartGit;
+
+  /// Tooltip on the Git history part of the notebook space bar legend.
+  ///
+  /// In en, this message translates to:
+  /// **'A Git folder kept inside the notebook folder'**
+  String get nbdPartGitTip;
+
+  /// Button under the notebook space bar that opens the list of the biggest files, page by page.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest files'**
+  String get nbdLargestFiles;
+
+  /// Title of the window listing what takes the space in a notebook, page by page.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest files'**
+  String get lfTitle;
+
+  /// Filter in the Largest files window: every kind.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get lfAll;
+
+  /// Filter in the Largest files window: pen drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings'**
+  String get lfDrawings;
+
+  /// Filter in the Largest files window: pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get lfPictures;
+
+  /// Filter in the Largest files window: PDFs and other files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get lfFiles;
+
+  /// Total beside the filter in the Largest files window, e.g. "94 MB in files".
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in files'**
+  String lfTotal(String size);
+
+  /// Shown in the Largest files window when the chosen kind has nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get lfEmpty;
+
+  /// Row in the Largest files window: the files of pages in the recycle bin, together.
+  ///
+  /// In en, this message translates to:
+  /// **'In the recycle bin'**
+  String get lfBin;
+
+  /// Count of pages in the recycle bin row of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String lfBinPages(int count);
+
+  /// Row in the Largest files window: earlier saves of drawings that no page shows any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier saves of drawings'**
+  String get lfEarlier;
+
+  /// Second line of the earlier saves row in the Largest files window. Plain: what they are and why they are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'No page shows these now. They are kept for earlier versions and sync.'**
+  String get lfEarlierNote;
+
+  /// Row in the Largest files window: files no page names.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on any page'**
+  String get lfUnused;
+
+  /// Second line of the not on any page row in the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'No page shows these. Openote cannot always tell, so none are removed for you.'**
+  String get lfUnusedNote;
+
+  /// Count in the earlier saves row: how many saves of drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 save} other{{count} saves}}'**
+  String lfSaves(int count);
+
+  /// Count on a page row: how many saves of its drawings the notebook keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 save of drawings} other{{count} saves of drawings}}'**
+  String lfDrawingSaves(int count);
+
+  /// Count on a row: pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picture} other{{count} pictures}}'**
+  String lfPictureCount(int count);
+
+  /// Count on a row: PDFs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF} other{{count} PDFs}}'**
+  String lfPdfCount(int count);
+
+  /// Count on a row: other files.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String lfFileCount(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

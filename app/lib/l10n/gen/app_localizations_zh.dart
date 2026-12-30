@@ -3705,9 +3705,6 @@ class LZh extends L {
   }
 
   @override
-  String get nbdPartFiles => '文件';
-
-  @override
   String get nbdPartVideos => '视频';
 
   @override
@@ -3905,9 +3902,6 @@ class LZh extends L {
 
   @override
   String get expMdFolder => '保存为文件夹而不是 zip';
-
-  @override
-  String get nbdPartFilesTip => '你添加的图片、PDF 和其他文件';
 
   @override
   String get nbdPartVideosTip => '视频和录音';
@@ -10683,4 +10677,93 @@ class LZh extends L {
 
   @override
   String get partGateOut => '输出';
+
+  @override
+  String get nbdPartPictures => '图片和文件';
+
+  @override
+  String get nbdPartPicturesTip => '你添加的图片、PDF 和其他文件';
+
+  @override
+  String get nbdPartDrawings => '绘图';
+
+  @override
+  String get nbdPartDrawingsTip => '笔绘图的每一次保存';
+
+  @override
+  String get nbdPartGit => 'Git 历史';
+
+  @override
+  String get nbdPartGitTip => '笔记本文件夹内的 Git 文件夹';
+
+  @override
+  String get nbdLargestFiles => '最大的文件';
+
+  @override
+  String get lfTitle => '最大的文件';
+
+  @override
+  String get lfAll => '全部';
+
+  @override
+  String get lfDrawings => '绘图';
+
+  @override
+  String get lfPictures => '图片';
+
+  @override
+  String get lfFiles => '文件';
+
+  @override
+  String lfTotal(String size) {
+    return '文件共 $size';
+  }
+
+  @override
+  String get lfEmpty => '这里没有内容。';
+
+  @override
+  String get lfBin => '在回收站中';
+
+  @override
+  String lfBinPages(int count) {
+    return '$count 页';
+  }
+
+  @override
+  String get lfEarlier => '绘图的早期保存';
+
+  @override
+  String get lfEarlierNote => '现在没有页面显示这些内容。保留它们用于早期版本和同步。';
+
+  @override
+  String get lfUnused => '不在任何页面上';
+
+  @override
+  String get lfUnusedNote => '没有页面显示这些内容。Openote 不一定能确定，所以不会替你删除。';
+
+  @override
+  String lfSaves(int count) {
+    return '$count 次保存';
+  }
+
+  @override
+  String lfDrawingSaves(int count) {
+    return '$count 次绘图保存';
+  }
+
+  @override
+  String lfPictureCount(int count) {
+    return '$count 张图片';
+  }
+
+  @override
+  String lfPdfCount(int count) {
+    return '$count 个 PDF';
+  }
+
+  @override
+  String lfFileCount(int count) {
+    return '$count 个文件';
+  }
 }

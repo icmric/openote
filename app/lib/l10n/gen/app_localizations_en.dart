@@ -3859,9 +3859,6 @@ class LEn extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Files';
-
-  @override
   String get nbdPartVideos => 'Videos';
 
   @override
@@ -4069,9 +4066,6 @@ class LEn extends L {
 
   @override
   String get expMdFolder => 'Save as a folder of files instead of a zip';
-
-  @override
-  String get nbdPartFilesTip => 'Pictures, PDFs and other files you added';
 
   @override
   String get nbdPartVideosTip => 'Videos and recordings';
@@ -11179,4 +11173,131 @@ class LEn extends L {
 
   @override
   String get partGateOut => 'Output';
+
+  @override
+  String get nbdPartPictures => 'Pictures and files';
+
+  @override
+  String get nbdPartPicturesTip => 'Pictures, PDFs and other files you added';
+
+  @override
+  String get nbdPartDrawings => 'Drawings';
+
+  @override
+  String get nbdPartDrawingsTip => 'Every save of your pen drawings';
+
+  @override
+  String get nbdPartGit => 'Git history';
+
+  @override
+  String get nbdPartGitTip => 'A Git folder kept inside the notebook folder';
+
+  @override
+  String get nbdLargestFiles => 'Largest files';
+
+  @override
+  String get lfTitle => 'Largest files';
+
+  @override
+  String get lfAll => 'All';
+
+  @override
+  String get lfDrawings => 'Drawings';
+
+  @override
+  String get lfPictures => 'Pictures';
+
+  @override
+  String get lfFiles => 'Files';
+
+  @override
+  String lfTotal(String size) {
+    return '$size in files';
+  }
+
+  @override
+  String get lfEmpty => 'Nothing here.';
+
+  @override
+  String get lfBin => 'In the recycle bin';
+
+  @override
+  String lfBinPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfEarlier => 'Earlier saves of drawings';
+
+  @override
+  String get lfEarlierNote =>
+      'No page shows these now. They are kept for earlier versions and sync.';
+
+  @override
+  String get lfUnused => 'Not on any page';
+
+  @override
+  String get lfUnusedNote =>
+      'No page shows these. Openote cannot always tell, so none are removed for you.';
+
+  @override
+  String lfSaves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saves',
+      one: '1 save',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfDrawingSaves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saves of drawings',
+      one: '1 save of drawings',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfPictureCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures',
+      one: '1 picture',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfPdfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs',
+      one: '1 PDF',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
 }

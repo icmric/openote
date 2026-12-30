@@ -4,6 +4,7 @@ import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
     OSError, RandomAccessFile;
 
+import 'largest_files.dart' show SpaceNode;
 import '../core/bytes.dart';
 import '../core/off_thread.dart';
 import 'demo_notebook.dart';
@@ -4225,6 +4226,33 @@ class Repository {
   /// text box holding the card.
   List<String> pageIdsWithLegacyCardLines(String notebookId) =>
       _pagesWith(notebookId, _PageFeature.legacyCard);
+
+  /// Which pages show each stored file, from the container's `blob_refs`.
+  ///
+  /// For *Largest files*, which only reads. `blob_refs` is a projection, so a
+  /// file missing here is not proof that nothing shows it; see
+  /// `store/largest_files.dart`.
+  Map<String, Set<String>> blobOwners(String notebookId) {
+    final out = <String, Set<String>>{};
+    for (final r in _db(notebookId).select('SELECT page_id, hash FROM blob_refs')) {
+      final hash = (r['hash'] as String).replaceFirst('sha256:', '');
+      (out[hash] ??= <String>{}).add(r['page_id'] as String);
+    }
+    return out;
+  }
+
+  /// The notebook's tree as *Largest files* needs it: ids, titles, and whether
+  /// each is in the recycle bin.
+  Map<String, SpaceNode> spaceNodes(String notebookId) => {
+        for (final r in _db(notebookId)
+            .select('SELECT id, kind, parent_id, title, deleted_at FROM nodes'))
+          r['id'] as String: SpaceNode(
+              id: r['id'] as String,
+              kind: r['kind'] as String,
+              title: r['title'] as String,
+              parentId: r['parent_id'] as String?,
+              deleted: r['deleted_at'] != null)
+      };
 
   List<String> pageIdsWithInlineInk(String notebookId) =>
       _pagesWith(notebookId, _PageFeature.inlineInk);

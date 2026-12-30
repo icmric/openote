@@ -678,17 +678,39 @@ extension AppSyncedFolder on AppState {
     }
     final logPath = ref.logDirPath;
     final logDir = Directory(logPath);
+    // What the blobs are, by their first bytes. Off the main isolate: a
+    // notebook with a thousand files opens a thousand files to size them up.
+    final blobsDir = p.join(logPath, 'blobs');
+    final kinds = await offThreadUnlessTesting(
+        () => SpaceTotals.of(scanBlobsFolder(blobsDir)));
     return NotebookStorage(
       containerPath: ref.file,
       containerBytes: _fileBytes(ref.file),
       logPath: logPath,
       logBytes: await _dirBytes(logDir),
-      filesBytes: await _dirBytes(Directory(p.join(logPath, 'blobs'))),
+      filesBytes: await _dirBytes(Directory(blobsDir)),
+      drawingBytes: kinds.drawingBytes,
+      gitBytes: await _dirBytes(Directory(p.join(logPath, '.git'))),
       mediaBytes: MediaStore.totalBytes(ref),
       logExists: logDir.existsSync(),
       containerCloud: cloudFolderContaining(ref.file, also: _syncRoots),
       logCloud: cloudFolderContaining(logPath, also: _syncRoots),
     );
+  }
+
+  /// Every file in [nb]'s notebook folder, placed on a page or in a group, for
+  /// *Largest files*. Reads only.
+  Future<List<LargestRow>> largestFiles(String nb) async {
+    final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull ??
+        _repo.trashedNotebooks.where((n) => n.id == nb).firstOrNull;
+    if (ref == null) return const [];
+    final blobsDir = p.join(ref.logDirPath, 'blobs');
+    final entries =
+        await offThreadUnlessTesting(() => scanBlobsFolder(blobsDir));
+    return buildLargestFiles(
+        entries: entries,
+        refs: _repo.blobOwners(nb),
+        nodes: _repo.spaceNodes(nb));
   }
 
   /// How many of [nb]'s pages still hold handwriting as inline JSON.

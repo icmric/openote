@@ -43,6 +43,9 @@ import 'package:openote/ui/file_link_dialog.dart';
 import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
+import 'package:openote/ui/largest_files_dialog.dart' show showLargestFilesWith;
+import 'package:openote/store/largest_files.dart';
+import 'package:openote/store/space_scan.dart';
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/new_notebook_dialog.dart';
 import 'package:openote/ui/class_found_dialog.dart';
@@ -2580,6 +2583,41 @@ void main() {
             .createSync(recursive: true);
       }
       unawaited(showBackupsOf(c, app, holder));
+    },
+    // Largest files: made-up pages, sizes and files.
+    'largest-files': (t, app, c) async {
+      String h(int n) => n.toRadixString(16).padLeft(64, '0');
+      final nodes = {
+        's1': const SpaceNode(id: 's1', kind: 'section', title: 'Linear algebra'),
+        's2': const SpaceNode(id: 's2', kind: 'section', title: 'Physics'),
+        'p1': const SpaceNode(
+            id: 'p1', kind: 'page', title: 'Lecture slides week 2', parentId: 's1'),
+        'p2': const SpaceNode(
+            id: 'p2', kind: 'page', title: 'Lab photos', parentId: 's2'),
+        'p3': const SpaceNode(
+            id: 'p3', kind: 'page', title: 'Revision map', parentId: 's1'),
+        'p4': const SpaceNode(
+            id: 'p4', kind: 'page', title: 'Old', parentId: 's1', deleted: true),
+      };
+      final entries = [
+        BlobEntry(h(1), 39171110, SpaceKind.pdf),
+        BlobEntry(h(2), 21863220, SpaceKind.pdf),
+        for (var i = 0; i < 6; i++) BlobEntry(h(10 + i), 1100000, SpaceKind.picture),
+        for (var i = 0; i < 40; i++) BlobEntry(h(100 + i), 90000, SpaceKind.drawing),
+        BlobEntry(h(300), 800000, SpaceKind.picture),
+        BlobEntry(h(301), 120000, SpaceKind.other),
+      ];
+      final refs = <String, Set<String>>{
+        h(1): {'p1'},
+        h(2): {'p1'},
+        for (var i = 0; i < 6; i++) h(10 + i): {'p2'},
+        for (var i = 0; i < 4; i++) h(100 + i): {'p3'},
+        h(300): {'p4'},
+      };
+      unawaited(showLargestFilesWith(c,
+          rows: Future.value(
+              buildLargestFiles(entries: entries, refs: refs, nodes: nodes)),
+          onOpenPage: (_) async {}));
     },
     // The OneNote list with two ticked and One notebook chosen.
     'onenote-several': (t, app, c) async {

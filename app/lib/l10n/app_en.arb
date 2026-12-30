@@ -5251,10 +5251,6 @@
       }
     }
   },
-  "nbdPartFiles": "Files",
-  "@nbdPartFiles": {
-    "description": "One kind of thing a notebook takes room for, beside its size."
-  },
   "nbdPartVideos": "Videos",
   "@nbdPartVideos": {
     "description": "One kind of thing a notebook takes room for, beside its size."
@@ -5533,10 +5529,6 @@
   "expMdFolder": "Save as a folder of files instead of a zip",
   "@expMdFolder": {
     "description": "Tick box in the export dialog for the Markdown format."
-  },
-  "nbdPartFilesTip": "Pictures, PDFs and other files you added",
-  "@nbdPartFilesTip": {
-    "description": "Tooltip on the Files part of the notebook space bar legend."
   },
   "nbdPartVideosTip": "Videos and recordings",
   "@nbdPartVideosTip": {
@@ -14729,5 +14721,140 @@
   "partGateOut": "Output",
   "@partGateOut": {
     "description": "A lamp for what comes out of logic gates"
+  },
+  "nbdPartPictures": "Pictures and files",
+  "@nbdPartPictures": {
+    "description": "One kind of thing a notebook takes room for: what the person added, as a name in the space bar legend."
+  },
+  "nbdPartPicturesTip": "Pictures, PDFs and other files you added",
+  "@nbdPartPicturesTip": {
+    "description": "Tooltip on the Pictures and files part of the notebook space bar legend."
+  },
+  "nbdPartDrawings": "Drawings",
+  "@nbdPartDrawings": {
+    "description": "One kind of thing a notebook takes room for: pen drawings, in the space bar legend."
+  },
+  "nbdPartDrawingsTip": "Every save of your pen drawings",
+  "@nbdPartDrawingsTip": {
+    "description": "Tooltip on the Drawings part of the notebook space bar legend. Drawings keep every save."
+  },
+  "nbdPartGit": "Git history",
+  "@nbdPartGit": {
+    "description": "One kind of thing a notebook takes room for: a Git folder left inside the notebook folder. Git is a name and stays."
+  },
+  "nbdPartGitTip": "A Git folder kept inside the notebook folder",
+  "@nbdPartGitTip": {
+    "description": "Tooltip on the Git history part of the notebook space bar legend."
+  },
+  "nbdLargestFiles": "Largest files",
+  "@nbdLargestFiles": {
+    "description": "Button under the notebook space bar that opens the list of the biggest files, page by page."
+  },
+  "lfTitle": "Largest files",
+  "@lfTitle": {
+    "description": "Title of the window listing what takes the space in a notebook, page by page."
+  },
+  "lfAll": "All",
+  "@lfAll": {
+    "description": "Filter in the Largest files window: every kind."
+  },
+  "lfDrawings": "Drawings",
+  "@lfDrawings": {
+    "description": "Filter in the Largest files window: pen drawings."
+  },
+  "lfPictures": "Pictures",
+  "@lfPictures": {
+    "description": "Filter in the Largest files window: pictures."
+  },
+  "lfFiles": "Files",
+  "@lfFiles": {
+    "description": "Filter in the Largest files window: PDFs and other files."
+  },
+  "lfTotal": "{size} in files",
+  "@lfTotal": {
+    "description": "Total beside the filter in the Largest files window, e.g. \"94 MB in files\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfEmpty": "Nothing here.",
+  "@lfEmpty": {
+    "description": "Shown in the Largest files window when the chosen kind has nothing."
+  },
+  "lfBin": "In the recycle bin",
+  "@lfBin": {
+    "description": "Row in the Largest files window: the files of pages in the recycle bin, together."
+  },
+  "lfBinPages": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@lfBinPages": {
+    "description": "Count of pages in the recycle bin row of the Largest files window.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfEarlier": "Earlier saves of drawings",
+  "@lfEarlier": {
+    "description": "Row in the Largest files window: earlier saves of drawings that no page shows any more."
+  },
+  "lfEarlierNote": "No page shows these now. They are kept for earlier versions and sync.",
+  "@lfEarlierNote": {
+    "description": "Second line of the earlier saves row in the Largest files window. Plain: what they are and why they are kept."
+  },
+  "lfUnused": "Not on any page",
+  "@lfUnused": {
+    "description": "Row in the Largest files window: files no page names."
+  },
+  "lfUnusedNote": "No page shows these. Openote cannot always tell, so none are removed for you.",
+  "@lfUnusedNote": {
+    "description": "Second line of the not on any page row in the Largest files window."
+  },
+  "lfSaves": "{count, plural, =1{1 save} other{{count} saves}}",
+  "@lfSaves": {
+    "description": "Count in the earlier saves row: how many saves of drawings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfDrawingSaves": "{count, plural, =1{1 save of drawings} other{{count} saves of drawings}}",
+  "@lfDrawingSaves": {
+    "description": "Count on a page row: how many saves of its drawings the notebook keeps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfPictureCount": "{count, plural, =1{1 picture} other{{count} pictures}}",
+  "@lfPictureCount": {
+    "description": "Count on a row: pictures.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfPdfCount": "{count, plural, =1{1 PDF} other{{count} PDFs}}",
+  "@lfPdfCount": {
+    "description": "Count on a row: PDFs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfFileCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@lfFileCount": {
+    "description": "Count on a row: other files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

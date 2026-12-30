@@ -224,8 +224,11 @@ this). Rules:
 5. At least 3:1 against the surface it sits on, and a segment is never narrower
    than a sliver, so a small part is still seen.
 
-*Files and space*: pages ink · pictures and files fern · videos brass · changes
-kept for sync ink at 45%.
+*Files and space*, in this order (30 December 2026): pages ink · changes kept
+for sync ink at 45% · Git history orchid · pictures and files fern · drawings
+sky · videos brass. *Largest files* (`ui/largest_files_dialog.dart`) uses the
+same colours for its row bars: drawings sky, everything else fern; a bar is as
+long as its row is big beside the biggest, on a grey track.
 
 ### 3.9 Where each colour is used *(operative, added 26 November)*
 

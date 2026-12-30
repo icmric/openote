@@ -6,6 +6,10 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- **Largest files.** *Files and space* in Manage now splits what you added from
+  your drawings, and shows a leftover Git folder on its own line instead of
+  counting it as changes. *Largest files* lists every picture, PDF and drawing
+  save by page, biggest first, and a click opens the page.
 - **Diagrams.** *Insert, Diagram* has flowcharts, mind maps, databases,
   timelines, Gantt charts, circuits and more, and charts of numbers that follow
   a table as you type in it. Press the + beside a shape for the next one,

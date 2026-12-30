@@ -82,6 +82,9 @@ import '../sync/device_label.dart';
 import '../sync/format_gate.dart';
 import '../store/media_gc.dart';
 import '../store/media_store.dart';
+import '../core/off_thread.dart';
+import '../store/space_scan.dart';
+import '../store/largest_files.dart';
 import '../ink/ink_codec.dart';
 import '../ink/ink_storage.dart';
 import '../sync/materializer.dart';
@@ -14460,6 +14463,8 @@ class NotebookStorage {
     required this.logPath,
     required this.logBytes,
     this.filesBytes = 0,
+    this.drawingBytes = 0,
+    this.gitBytes = 0,
     required this.mediaBytes,
     required this.logExists,
     required this.containerCloud,
@@ -14479,10 +14484,24 @@ class NotebookStorage {
   /// The part of [logBytes] that is pictures, PDFs and attached files.
   final int filesBytes;
 
+  /// The part of [filesBytes] that is pen strokes (`OIS1`, every save of every
+  /// drawing). It was counted as "pictures and files" until 30 December 2026,
+  /// when a notebook's 100 MB turned out to be two PDFs and nobody could tell.
+  final int drawingBytes;
+
+  /// The part of [filesBytes] the person added: pictures, PDFs, other files.
+  int get addedBytes => (filesBytes - drawingBytes).clamp(0, filesBytes);
+
+  /// A `.git` folder inside the notebook folder. Its own line in the bar: it is
+  /// not a change the notebook keeps, and a notebook that once had Git on
+  /// carries it into every cloud folder (30 December 2026: 29.8 MB, one commit,
+  /// no remote, read as "changes").
+  final int gitBytes;
+
   /// The part of [logBytes] that is the record of every change, which is
   /// what history and sync are read from.
   int get changesBytes =>
-      (logBytes - filesBytes - mediaBytes).clamp(0, logBytes);
+      (logBytes - filesBytes - mediaBytes - gitBytes).clamp(0, logBytes);
 
   /// The part of [logBytes] that is video and recordings. Broken out because
   /// it is the part that can be gigabytes, and a line labelled "sync log"
