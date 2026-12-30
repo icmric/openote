@@ -362,7 +362,7 @@ extension AppStoredFiles on AppState {
   /// the older second copies of pictures and drawings that only legacy
   /// notebooks carry. The second needs every safety check Tidy up has, and one
   /// more: for a notebook in a cloud drive folder the files must be known to be
-  /// on this device already (Windows can say; elsewhere the button does it), because
+  /// on this device already (only OneDrive on Windows can say; any other drive leaves it to the button), because
   /// checking them would otherwise make the drive download them. Anything that
   /// refuses, refuses quietly and the Tidy up button is still there.
   Future<void> _autoTidy(String nb) async {
@@ -376,11 +376,19 @@ extension AppStoredFiles on AppState {
       var est = _repo.tidyEstimate(nb);
       // A cloud drive's files are only checked when they are known to be on
       // this device already: asking would otherwise make the drive download them.
-      final inCloud =
-          cloudFolderContaining(ref.logDirPath, also: _syncRoots) != null;
-      final blobsLocal = !inCloud ||
-          await filesAllOnDevice('${ref.logDirPath}${Platform.pathSeparator}blobs') ==
-              true;
+      final cloud = cloudFolderContaining(ref.logDirPath, also: _syncRoots);
+      // Only a provider whose "online only" mark is documented is trusted:
+      // OneDrive shows it in the file attributes. Google Drive's streaming
+      // drive is a virtual drive of its own and is not known to mark anything,
+      // so for it (and Dropbox and the rest) nothing is read: the button does
+      // it. Syncthing keeps every file on the device.
+      final blobsLocal = switch (cloud?.kind) {
+        null || CloudKind.syncthing => true,
+        CloudKind.oneDrive => await filesAllOnDevice(
+                '${ref.logDirPath}${Platform.pathSeparator}blobs') ==
+            true,
+        _ => false,
+      };
       if (est.copies > 0 && blobsLocal) {
         final r = await reclaimContainerBlobs(nb, vacuum: false);
         if (r.done) est = _repo.tidyEstimate(nb);
