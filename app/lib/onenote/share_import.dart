@@ -20,7 +20,10 @@ import 'link_browser.dart';
 import 'share_files.dart';
 import 'share_link.dart';
 
-Map<String, dynamic> _parseOne(Uint8List bytes) => parseOneStructured(bytes);
+// Pictures stay as text here: the result is turned into JSON for the writer,
+// which decodes them. Decoded bytes would become a list of numbers on the way.
+Map<String, dynamic> _parseOne(Uint8List bytes) =>
+    parseOneStructured(bytes, decodeImages: false);
 
 /// Reads one `.one` file. A seam so a test needs no native core.
 @visibleForTesting
