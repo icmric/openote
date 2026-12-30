@@ -11,12 +11,25 @@ class ShareCode {
         short = j['short'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
         open = j['mode'] == 'open',
-        link = j['link'] as String?;
+        link = j['link'] as String?,
+        ends = (j['expires'] as num?)?.toInt(),
+        ended = j['state'] == 'expired',
+        passcode = j['passcode'] as String?;
   final String id;
 
   /// The link with its secret, as the server gives it to the notebook's
   /// managers: null for a code made before links had one.
   final String? link;
+
+  /// When the link ends (milliseconds since 1970), or null for never.
+  final int? ends;
+
+  /// The end has passed: nobody new gets in with it.
+  final bool ended;
+
+  /// The passcode, as the server shows it to the notebook's managers; null
+  /// when the link has none.
+  final String? passcode;
 
   /// As the server shows it (`ABCD-EFGH`).
   final String short;
@@ -163,6 +176,13 @@ abstract interface class ShareActions {
 
   /// Let people read the notebook in a web browser ([on]), or not.
   Future<ShareState> setWeb(bool on);
+
+  /// When the link ends ([at]), or never when null. People already added stay.
+  Future<ShareState> setEnds(DateTime? at);
+
+  /// The link's passcode: `on`, `off`, or `new` (the old one and the
+  /// browsers that used it stop).
+  Future<ShareState> setPasscode(String how);
 }
 
 /// One notebook's sharing on [account]'s server. Each change answers with the
@@ -273,6 +293,19 @@ class NotebookSharing implements ShareActions {
   @override
   Future<ShareState> setWeb(bool on) async {
     await account.manage('PUT', '$_n/web', body: {'on': on});
+    return load();
+  }
+
+  @override
+  Future<ShareState> setEnds(DateTime? at) async {
+    await account.manage('PUT', '$_n/link',
+        body: {'ends': at?.millisecondsSinceEpoch});
+    return load();
+  }
+
+  @override
+  Future<ShareState> setPasscode(String how) async {
+    await account.manage('PUT', '$_n/link', body: {'passcode': how});
     return load();
   }
 }

@@ -17795,6 +17795,150 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Output'**
   String get partGateOut;
+
+  /// Share window: the link has no end time. Pressing it opens the list of times.
+  ///
+  /// In en, this message translates to:
+  /// **'Never ends'**
+  String get shareEndsNever;
+
+  /// Share window: the link ends in less than an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Ends in 1 minute} other{Ends in {count} minutes}}'**
+  String shareEndsMinutes(int count);
+
+  /// Share window: the link ends in less than a day.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Ends in 1 hour} other{Ends in {count} hours}}'**
+  String shareEndsHours(int count);
+
+  /// Share window: the link ends on a date. when is a short date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {when}'**
+  String shareEndsOn(String when);
+
+  /// Share window: the link has ended; pressing it lets the owner pick a new end.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get shareEnded;
+
+  /// Share window: menu item, the link never ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get shareEndsNeverItem;
+
+  /// Share window: menu item, the link ends in 30 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'30 minutes'**
+  String get shareEnds30m;
+
+  /// Share window: menu item, the link ends in 6 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'6 hours'**
+  String get shareEnds6h;
+
+  /// Share window: menu item, the link ends in a day.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get shareEnds1d;
+
+  /// Share window: menu item, the link ends in a week.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get shareEnds1w;
+
+  /// Share window: menu item, the link ends in a month.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get shareEnds1mo;
+
+  /// Share window: menu item that opens a calendar to choose when the link ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get shareEndsPick;
+
+  /// Share window: the link has no passcode. Pressing it opens the passcode choices.
+  ///
+  /// In en, this message translates to:
+  /// **'No passcode'**
+  String get shareNoPasscode;
+
+  /// Share window: the link has a passcode. Pressing it shows the passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode on'**
+  String get sharePasscodeOn;
+
+  /// Share window: title of the passcode switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode'**
+  String get sharePasscodeTitle;
+
+  /// Share window: what the passcode does.
+  ///
+  /// In en, this message translates to:
+  /// **'People with the link and the passcode come in without asking.'**
+  String get sharePasscodeHint;
+
+  /// Share window: button that makes another passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'New passcode'**
+  String get sharePasscodeNew;
+
+  /// Share window: tooltip on New passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'The old passcode stops working, and so do browsers that used it.'**
+  String get sharePasscodeNewTip;
+
+  /// Toast after copying the passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode copied'**
+  String get sharePasscodeCopied;
+
+  /// Last line of a copied invitation when the link has a passcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode: {code}'**
+  String sharePasscodeLine(String code);
+
+  /// Label of the box where a link’s passcode is typed (web page and Join).
+  ///
+  /// In en, this message translates to:
+  /// **'Passcode'**
+  String get passcodeLabel;
+
+  /// Error under the passcode box.
+  ///
+  /// In en, this message translates to:
+  /// **'That passcode is not right.'**
+  String get passcodeWrong;
+
+  /// Error when a link’s passcode has been tried wrongly too often.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again in an hour.'**
+  String get passcodeLocked;
+
+  /// Web viewer: the link’s end time has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'This link has ended. Ask the owner for a new one.'**
+  String get viewerEnded;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

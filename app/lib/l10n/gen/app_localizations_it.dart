@@ -11292,4 +11292,99 @@ class LIt extends L {
 
   @override
   String get partGateOut => 'Uscita';
+
+  @override
+  String get shareEndsNever => 'Non scade mai';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Scade tra $count minuti',
+      one: 'Scade tra 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Scade tra $count ore',
+      one: 'Scade tra 1 ora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return 'Scade $when';
+  }
+
+  @override
+  String get shareEnded => 'Scaduto';
+
+  @override
+  String get shareEndsNeverItem => 'Mai';
+
+  @override
+  String get shareEnds30m => '30 minuti';
+
+  @override
+  String get shareEnds6h => '6 ore';
+
+  @override
+  String get shareEnds1d => '1 giorno';
+
+  @override
+  String get shareEnds1w => '1 settimana';
+
+  @override
+  String get shareEnds1mo => '1 mese';
+
+  @override
+  String get shareEndsPick => 'Scegli una data';
+
+  @override
+  String get shareNoPasscode => 'Nessun codice di accesso';
+
+  @override
+  String get sharePasscodeOn => 'Codice di accesso attivo';
+
+  @override
+  String get sharePasscodeTitle => 'Codice di accesso';
+
+  @override
+  String get sharePasscodeHint =>
+      'Chi ha il link e il codice di accesso entra senza chiedere.';
+
+  @override
+  String get sharePasscodeNew => 'Nuovo codice di accesso';
+
+  @override
+  String get sharePasscodeNewTip =>
+      'Il vecchio codice di accesso non funziona più, e nemmeno i browser che lo hanno usato.';
+
+  @override
+  String get sharePasscodeCopied => 'Codice di accesso copiato';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return 'Codice di accesso: $code';
+  }
+
+  @override
+  String get passcodeLabel => 'Codice di accesso';
+
+  @override
+  String get passcodeWrong => 'Quel codice di accesso non è corretto.';
+
+  @override
+  String get passcodeLocked => 'Troppi tentativi. Riprova tra un’ora.';
+
+  @override
+  String get viewerEnded =>
+      'Questo link è scaduto. Chiedine uno nuovo a chi lo ha condiviso.';
 }

@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
@@ -217,6 +218,128 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     return 'read';
   }
 
+  bool _passOpen = false;
+
+  /// The whole invitation: the link and code, and the passcode when there is
+  /// one (sent in the same message, or on its own by hand).
+  String _invite(ShareCode c) {
+    final l = L.of(context);
+    final text = l.shareCopyLinkText(widget.title, _linkOf(c), c.short);
+    return c.passcode == null
+        ? text
+        : '$text\n${l.sharePasscodeLine(c.passcode!)}';
+  }
+
+  /// When the link ends, in words: in minutes or hours while it is near,
+  /// else the date and time.
+  String _endsText(L l, ShareCode c) {
+    final ends = c.ends;
+    if (c.ended) return l.shareEnded;
+    if (ends == null) return l.shareEndsNever;
+    final left = DateTime.fromMillisecondsSinceEpoch(ends).difference(DateTime.now());
+    if (left.inMinutes < 60) {
+      return l.shareEndsMinutes(left.inMinutes < 1 ? 1 : left.inMinutes);
+    }
+    if (left.inHours < 24) return l.shareEndsHours((left.inMinutes / 60).ceil());
+    final at = DateTime.fromMillisecondsSinceEpoch(ends);
+    final loc = Localizations.localeOf(context).toString();
+    return l.shareEndsOn(
+        '${DateFormat.MMMEd(loc).format(at)}, ${DateFormat.jm(loc).format(at)}');
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final day = await showDatePicker(
+        context: context,
+        initialDate: now.add(const Duration(days: 7)),
+        firstDate: now,
+        lastDate: now.add(const Duration(days: 365)));
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+        context: context, initialTime: const TimeOfDay(hour: 17, minute: 0));
+    if (time == null || !mounted) return;
+    final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    await _run(() => widget.sharing.setEnds(at));
+  }
+
+  /// One quiet line under the link: when it ends, and whether it has a
+  /// passcode. Each part opens its own small choice.
+  Widget _linkFacts(ShareCode code) {
+    final l = L.of(context);
+    final on = code.passcode != null;
+    Future<void> inFor(Duration d) =>
+        _run(() => widget.sharing.setEnds(DateTime.now().add(d)));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        MenuAnchor(
+          builder: (context, controller, _) => TextButton(
+              onPressed: isBusy()
+                  ? null
+                  : () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+              child: Text(_endsText(l, code))),
+          menuChildren: [
+            MenuItemButton(
+                onPressed: () => _run(() => widget.sharing.setEnds(null)),
+                child: Text(l.shareEndsNeverItem)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(minutes: 30)),
+                child: Text(l.shareEnds30m)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(hours: 6)),
+                child: Text(l.shareEnds6h)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(days: 1)),
+                child: Text(l.shareEnds1d)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(days: 7)),
+                child: Text(l.shareEnds1w)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(days: 30)),
+                child: Text(l.shareEnds1mo)),
+            MenuItemButton(onPressed: _pickDate, child: Text(l.shareEndsPick)),
+          ],
+        ),
+        Text('·', style: OnoteType.small.quiet(context)),
+        TextButton(
+            onPressed: () => setState(() => _passOpen = !_passOpen),
+            child: Text(on ? l.sharePasscodeOn : l.shareNoPasscode)),
+      ]),
+      if (_passOpen) ...[
+        DialogSwitch(
+          title: l.sharePasscodeTitle,
+          hint: l.sharePasscodeHint,
+          value: on,
+          onChanged: isBusy()
+              ? null
+              : (v) => _run(() => widget.sharing.setPasscode(v ? 'on' : 'off')),
+        ),
+        if (on)
+          DialogSplit(
+            words: SelectableText(code.passcode!,
+                maxLines: 1,
+                style: OnoteType.mono.copyWith(fontSize: 20, letterSpacing: 3)),
+            wide: false,
+            actions: [
+              TextButton(
+                  onPressed: () =>
+                      _copy(code.passcode!, l.sharePasscodeCopied),
+                  child: Text(l.commonCopy)),
+              Tooltip(
+                message: l.sharePasscodeNewTip,
+                child: TextButton(
+                    onPressed: isBusy()
+                        ? null
+                        : () => _run(() => widget.sharing.setPasscode('new')),
+                    child: Text(l.sharePasscodeNew)),
+              ),
+            ],
+          ),
+      ],
+    ]);
+  }
+
   /// The link, with Copy link beside it, and what anyone who has it can do.
   /// With no link yet, one button makes it.
   Widget _linkBlock() {
@@ -253,6 +376,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
           ]),
         ),
       ),
+      if (code != null) _linkFacts(code),
       const SizedBox(height: 8),
       DialogSplit(
         words:
@@ -309,7 +433,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
               onPressed: () => _copy(
-                  l.shareCopyLinkText(widget.title, _linkOf(code), code.short),
+                  _invite(code),
                   l.shareInviteCopied),
               icon: const Icon(Icons.mail_outline, size: OnoteIcon.sm),
               label: Text(l.shareCopyInvite)),
