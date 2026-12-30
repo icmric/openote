@@ -454,6 +454,21 @@ describe('a link can end, and can need a passcode (owner, 30 Dec 2026)', () => {
     expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.body.state).toBe('approved');
   });
 
+  it('wrong passcodes from one network hold that network only: others, even a whole class, still get in', async () => {
+    const t = await eric();
+    const c = await t.code('write', 'approve');
+    await put(t, { passcode: 'on' });
+    const pass = (await sharing(t)).codes[0].passcode as string;
+    const real = t.s.fetch.bind(t.s);
+    const from = (ip: string) => { t.s.fetch = ((p: string, i?: RequestInit) => real(p, { ...i, ip } as RequestInit)) as typeof t.s.fetch; };
+    from('198.51.100.5');
+    let last = 0;
+    for (let i = 0; i < 11; i++) last = (await joinWith(t, '', { code: c.short, passcode: 'AAAAAAAA' }, false)).r.status;
+    expect(last).toBe(429);
+    from('192.0.2.77');
+    expect((await joinWith(t, '', { code: c.short, passcode: pass }, false)).r.body.state).toBe('approved');
+  });
+
   it('a new passcode stops the old one and the browsers that used it; a new code keeps the passcode and the end', async () => {
     const t = await eric();
     await t.code('read', 'approve');
