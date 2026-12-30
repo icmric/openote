@@ -54,11 +54,16 @@ Map<String, dynamic> parseOnepkgStructured(Uint8List bytes) {
 }
 
 /// Same, for a single `.one` section.
-Map<String, dynamic> parseOneStructured(Uint8List bytes) {
+///
+/// [decodeImages] false leaves each picture as `data_base64`: for a caller that
+/// turns the result into JSON and hands it on, where bytes would become a list
+/// of numbers (the link import did, and its last step failed on it).
+Map<String, dynamic> parseOneStructured(Uint8List bytes,
+    {bool decodeImages = true}) {
   final core = OnoteCore.instance;
   if (core == null) throw StateError('core unavailable');
   final result = jsonDecode(core.importOne(bytes)) as Map<String, dynamic>;
-  if (result['ok'] == true) {
+  if (decodeImages && result['ok'] == true) {
     for (final page in (result['pages'] as List? ?? const [])) {
       decodePageImagesInPlace((page as Map).cast<String, dynamic>());
     }
@@ -76,6 +81,11 @@ Map<String, dynamic> parseOneStructured(Uint8List bytes) {
 void decodePageImagesInPlace(Map<String, dynamic> page) {
   for (final imgRaw in (page['images'] as List? ?? const [])) {
     final img = imgRaw as Map;
+    final had = img['bytes'];
+    // Bytes that went through JSON come back as a list of numbers.
+    if (had is List && had is! Uint8List) {
+      img['bytes'] = Uint8List.fromList(had.cast<int>());
+    }
     final b64 = img.remove('data_base64') as String?;
     if (b64 == null || b64.isEmpty) continue;
     try {

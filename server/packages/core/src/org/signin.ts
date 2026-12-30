@@ -19,9 +19,8 @@ import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/byte
 import { BUILT_IN, isBuiltIn, type BuiltInProvider } from '../auth/builtin.js';
 import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, MICROSOFT_ANY, MICROSOFT_PERSONAL, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
 import type { OrgActor } from './actor.js';
-import { bodyOf, type Call } from './gate.js';
+import { bodyOf, requireAdmin, type Call } from './gate.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
-import { requireAdmin } from './manage.js';
 import * as pages from './pages.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';

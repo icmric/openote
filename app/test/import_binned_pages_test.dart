@@ -2,6 +2,7 @@
 // remembers its id so the job can put it in the recycle bin. Listed pages are
 // never named.
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart' show Locale;
 
@@ -111,5 +112,33 @@ void main() {
     final text = blocks.singleWhere((b) => b.type == BlockType.text);
     expect(text.content['text'], contains(kMissingPictureToken));
     expect(lastLinkPageIds, isNotEmpty, reason: 'the page is settled once the words are known');
+  });
+
+  test('pictures that went through JSON as lists of numbers still import', () {
+    // The link import turns its parsed sections into JSON for the writer. A
+    // picture already decoded to bytes comes back from that as a plain list,
+    // and the last step of the import failed on it ("List<dynamic> is not a
+    // subtype of Uint8List?").
+    final sink = _Sink();
+    resetImportReport();
+    final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    final page = {
+      'title': 'Pictures',
+      'boxes': <Object>[],
+      'ink': <Object>[],
+      'images': [
+        {'x': 100.0, 'y': 100.0, 'disp_w': 50.0, 'disp_h': 50.0, 'width': 1, 'height': 1, 'bytes': Uint8List.fromList(png)},
+        {'x': 200.0, 'y': 100.0, 'disp_w': 50.0, 'disp_h': 50.0, 'width': 1, 'height': 1, 'data_base64': base64Encode(png)},
+      ],
+    };
+    final back = (jsonDecode(jsonEncode(page)) as Map).cast<String, dynamic>();
+    expect((back['images'] as List).first['bytes'], isA<List<dynamic>>());
+    decodePageImagesInPlace(back);
+    for (final img in back['images'] as List) {
+      expect(img['bytes'], isA<Uint8List>());
+    }
+    importPagesForTest(sink, 'sec', [back]);
+    expect(sink.pages.values.single.where((b) => b.type == BlockType.image).length, 2);
   });
 }

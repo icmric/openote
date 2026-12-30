@@ -1355,7 +1355,7 @@
   "linkStageOpening": "Der Link wird geöffnet…",
   "linkStageWaiting": "Warten, bis Microsoft das Notizbuch zeigt…",
   "linkStageListing": "Die Dateien des Notizbuchs werden aufgelistet…",
-  "linkStageDownloading": "Datei {done} von {total} wird heruntergeladen…",
+  "linkStageDownloading": "Abschnitt {done} von {total} wird heruntergeladen…",
   "oneNoteLinkHint": "Oder füge einen Notizbuch-Link ein",
   "linkStageReading": "Abschnitt {done} von {total} wird gelesen…",
   "linkAmountOf": "{done} von {total} MB",

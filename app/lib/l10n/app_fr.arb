@@ -1355,7 +1355,7 @@
   "linkStageOpening": "Ouverture du lien…",
   "linkStageWaiting": "Attente que Microsoft affiche le carnet…",
   "linkStageListing": "Liste des fichiers du carnet…",
-  "linkStageDownloading": "Téléchargement du fichier {done} sur {total}…",
+  "linkStageDownloading": "Téléchargement de la section {done} sur {total}…",
   "oneNoteLinkHint": "Ou collez un lien de carnet",
   "linkStageReading": "Lecture de la section {done} sur {total}…",
   "linkAmountOf": "{done} sur {total} Mo",

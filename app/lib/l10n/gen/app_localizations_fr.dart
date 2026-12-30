@@ -5428,7 +5428,7 @@ class LFr extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Téléchargement du fichier $done sur $total…';
+    return 'Téléchargement de la section $done sur $total…';
   }
 
   @override

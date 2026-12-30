@@ -7,8 +7,7 @@ import { json } from '../http/respond.js';
 import { fromUtf8 } from '../auth/bytes.js';
 import type { Route } from '../http/router.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
-import { requireAdmin } from './manage.js';
+import { requireAdmin, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 

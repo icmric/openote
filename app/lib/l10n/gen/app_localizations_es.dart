@@ -5412,7 +5412,7 @@ class LEs extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Descargando el archivo $done de $total…';
+    return 'Descargando la sección $done de $total…';
   }
 
   @override

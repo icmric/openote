@@ -5408,7 +5408,7 @@ class LPt extends L {
 
   @override
   String linkStageDownloading(int done, int total) {
-    return 'Baixando o arquivo $done de $total…';
+    return 'Baixando a seção $done de $total…';
   }
 
   @override

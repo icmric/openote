@@ -1355,7 +1355,7 @@
   "linkStageOpening": "Abrindo o link…",
   "linkStageWaiting": "Aguardando a Microsoft mostrar o caderno…",
   "linkStageListing": "Listando os arquivos do caderno…",
-  "linkStageDownloading": "Baixando o arquivo {done} de {total}…",
+  "linkStageDownloading": "Baixando a seção {done} de {total}…",
   "oneNoteLinkHint": "Ou cole o link de um caderno",
   "linkStageReading": "Lendo a seção {done} de {total}…",
   "linkAmountOf": "{done} de {total} MB",
