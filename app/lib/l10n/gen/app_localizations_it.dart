@@ -11359,7 +11359,7 @@ class LIt extends L {
 
   @override
   String get lfUnusedNote =>
-      'Nessuna pagina li mostra. Openote non sempre può saperlo, quindi non ne viene rimosso nessuno per te.';
+      'Nessuna pagina li mostra. I file di meno di 14 giorni restano, nel caso una pagina stia ancora arrivando.';
 
   @override
   String lfSaves(int count) {
@@ -11414,5 +11414,85 @@ class LIt extends L {
       one: '1 file',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Elimina';
+
+  @override
+  String get lfShowFiles => 'Mostra i file';
+
+  @override
+  String get lfHideFiles => 'Nascondi i file';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Immagine';
+
+  @override
+  String get lfOneFile => 'File';
+
+  @override
+  String get lfDeleteTitle => 'Eliminare questo file?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'Questo elimina $size per sempre.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Viene tolto dalle $count pagine che lo mostrano ($names).',
+      one: 'Viene tolto dalla pagina che lo mostra ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'Le versioni precedenti di quelle pagine non potranno più mostrarlo.';
+
+  @override
+  String get lfDeleteShared =>
+      'Questo quaderno è condiviso, quindi viene eliminato per tutti quelli con cui è condiviso.';
+
+  @override
+  String get lfDeleteServer => 'Un server tiene per ora la propria copia.';
+
+  @override
+  String get lfDeleteNoUndo => 'Non si può annullare.';
+
+  @override
+  String get lfDeleteRefused =>
+      'Non eliminato. Il testo di una pagina cita questo file, quindi resta.';
+
+  @override
+  String get lfEarlierTitle => 'Eliminare i salvataggi precedenti?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'Questo elimina $size di salvataggi precedenti dei disegni che nessuna pagina mostra. I tuoi disegni restano come sono. I salvataggi degli ultimi 14 giorni restano. Le versioni precedenti di una pagina non potranno più mostrarne i disegni più vecchi.';
+  }
+
+  @override
+  String get lfEarlierNone =>
+      'Nessun salvataggio precedente è ancora abbastanza vecchio da eliminare.';
+
+  @override
+  String get lfDeleteNothing => 'Non è stato eliminato nulla.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Eliminato. $size liberati su questo dispositivo.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Eliminato. $size liberati, ma un altro programma usa alcuni file, quindi restano per ora.';
   }
 }

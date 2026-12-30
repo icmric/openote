@@ -11350,7 +11350,7 @@ class LEs extends L {
 
   @override
   String get lfUnusedNote =>
-      'Ninguna página los muestra. Openote no siempre puede saberlo, así que no se quita ninguno por usted.';
+      'Ninguna página los muestra. Los archivos de menos de 14 días se conservan, por si una página aún está llegando.';
 
   @override
   String lfSaves(int count) {
@@ -11405,5 +11405,86 @@ class LEs extends L {
       one: '1 archivo',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Eliminar';
+
+  @override
+  String get lfShowFiles => 'Mostrar archivos';
+
+  @override
+  String get lfHideFiles => 'Ocultar archivos';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Imagen';
+
+  @override
+  String get lfOneFile => 'Archivo';
+
+  @override
+  String get lfDeleteTitle => '¿Eliminar este archivo?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'Esto elimina $size para siempre.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se quita de las $count páginas que lo muestran ($names).',
+      one: 'Se quita de la página que lo muestra ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'Las versiones anteriores de esas páginas ya no podrán mostrarlo.';
+
+  @override
+  String get lfDeleteShared =>
+      'Este cuaderno está compartido, así que se elimina para todos los que lo comparten.';
+
+  @override
+  String get lfDeleteServer =>
+      'Un servidor conserva su propia copia por ahora.';
+
+  @override
+  String get lfDeleteNoUndo => 'Esto no se puede deshacer.';
+
+  @override
+  String get lfDeleteRefused =>
+      'No se eliminó. El texto de una página nombra este archivo, así que se queda.';
+
+  @override
+  String get lfEarlierTitle => '¿Eliminar guardados anteriores?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'Esto elimina $size de guardados anteriores de dibujos que ninguna página muestra. Sus dibujos se quedan como están. Se conservan los guardados de los últimos 14 días. Las versiones anteriores de una página ya no podrán mostrar sus dibujos más antiguos.';
+  }
+
+  @override
+  String get lfEarlierNone =>
+      'Todavía no hay guardados anteriores lo bastante antiguos para eliminar.';
+
+  @override
+  String get lfDeleteNothing => 'No se eliminó nada.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Eliminado. Se liberaron $size en este dispositivo.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Eliminado. Se liberaron $size, pero otro programa usa algunos archivos, así que se quedan por ahora.';
   }
 }

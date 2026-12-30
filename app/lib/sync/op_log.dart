@@ -150,6 +150,34 @@ class OpLogStore {
     return canonical;
   }
 
+  /// **Delete one file's bytes, on purpose** (*Largest files* ▸ *Delete*).
+  ///
+  /// Every spelling of it goes: the canonical name, the old bare name, and the
+  /// numbered copies a cloud client makes. A hash that is not a blob hash
+  /// deletes nothing. Returns the bytes freed; a file that cannot be removed
+  /// (a cloud client holding it) is left and counted as not freed, and the
+  /// caller says so.
+  int deleteBlob(String hash) {
+    final bare = validBlobHash(hash);
+    if (bare == null) return 0;
+    var freed = 0;
+    void drop(File? f) {
+      if (f == null || !f.existsSync()) return;
+      try {
+        final n = f.lengthSync();
+        f.deleteSync();
+        freed += n;
+      } catch (_) {/* held by something: left, not counted */}
+    }
+
+    drop(blobFileCanonical(bare));
+    drop(blobFileLegacy(bare));
+    for (final f in renamedBlobCopies()[bare] ?? const <File>[]) {
+      drop(f);
+    }
+    return freed;
+  }
+
   bool hasBlob(String hash) =>
       (blobFileCanonical(hash)?.existsSync() ?? false) ||
       (blobFileLegacy(hash)?.existsSync() ?? false);

@@ -14808,7 +14808,7 @@
   "@lfUnused": {
     "description": "Row in the Largest files window: files no page names."
   },
-  "lfUnusedNote": "No page shows these. Openote cannot always tell, so none are removed for you.",
+  "lfUnusedNote": "No page shows these. Files under 14 days old are kept, in case a page is still arriving.",
   "@lfUnusedNote": {
     "description": "Second line of the not on any page row in the Largest files window."
   },
@@ -14854,6 +14854,114 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "lfDelete": "Delete",
+  "@lfDelete": {
+    "description": "Button that deletes a file or earlier saves in the Largest files window."
+  },
+  "lfShowFiles": "Show files",
+  "@lfShowFiles": {
+    "description": "Tooltip: show the files in a row of the Largest files window."
+  },
+  "lfHideFiles": "Hide files",
+  "@lfHideFiles": {
+    "description": "Tooltip: hide the files in a row of the Largest files window."
+  },
+  "lfOnePdf": "PDF",
+  "@lfOnePdf": {
+    "description": "One PDF, on a file line of the Largest files window."
+  },
+  "lfOnePicture": "Picture",
+  "@lfOnePicture": {
+    "description": "One picture, on a file line of the Largest files window."
+  },
+  "lfOneFile": "File",
+  "@lfOneFile": {
+    "description": "One other file, on a file line of the Largest files window."
+  },
+  "lfDeleteTitle": "Delete this file?",
+  "@lfDeleteTitle": {
+    "description": "Question title before deleting one file."
+  },
+  "lfDeleteWhat": "This deletes {size} for good.",
+  "@lfDeleteWhat": {
+    "description": "First sentence of the delete question: how much is deleted.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfDeleteFromPages": "{count, plural, =1{It comes off the page that shows it ({names}).} other{It comes off the {count} pages that show it ({names}).}}",
+  "@lfDeleteFromPages": {
+    "description": "Sentence of the delete question: the file's boxes come off these pages.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "lfDeleteHistory": "Earlier versions of those pages can no longer show it.",
+  "@lfDeleteHistory": {
+    "description": "Sentence of the delete question: earlier versions cannot show it."
+  },
+  "lfDeleteShared": "This notebook is shared, so it goes for everyone who shares it.",
+  "@lfDeleteShared": {
+    "description": "Sentence of the delete question on a shared notebook."
+  },
+  "lfDeleteServer": "A server keeps its own copy for now.",
+  "@lfDeleteServer": {
+    "description": "Sentence of the delete question on a notebook that uses a server."
+  },
+  "lfDeleteNoUndo": "This can’t be undone.",
+  "@lfDeleteNoUndo": {
+    "description": "Last sentence of a delete question."
+  },
+  "lfDeleteRefused": "Not deleted. Writing on a page names this file, so it stays.",
+  "@lfDeleteRefused": {
+    "description": "Shown when a file cannot be deleted because a page's own writing names it."
+  },
+  "lfEarlierTitle": "Delete earlier saves?",
+  "@lfEarlierTitle": {
+    "description": "Question title before deleting earlier saves of drawings."
+  },
+  "lfEarlierBody": "This deletes {size} of earlier saves of drawings that no page shows. Your drawings stay as they are. Saves from the last 14 days are kept. Earlier versions of a page can no longer show its older drawings.",
+  "@lfEarlierBody": {
+    "description": "Question before deleting earlier saves of drawings.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfEarlierNone": "No earlier saves are old enough to delete yet.",
+  "@lfEarlierNone": {
+    "description": "Shown when no earlier saves of drawings are old enough to delete."
+  },
+  "lfDeleteNothing": "Nothing was deleted.",
+  "@lfDeleteNothing": {
+    "description": "Shown when a delete removed nothing."
+  },
+  "lfDeleted": "Deleted. {size} freed on this device.",
+  "@lfDeleted": {
+    "description": "Shown after a delete: how much space came back on this device.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfDeletedStuck": "Deleted. {size} freed, but another program is using some files, so they stay for now.",
+  "@lfDeletedStuck": {
+    "description": "Shown after a delete when some files are in use by another program.",
+    "placeholders": {
+      "size": {
+        "type": "String"
       }
     }
   }

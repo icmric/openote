@@ -43,7 +43,7 @@ import 'package:openote/ui/file_link_dialog.dart';
 import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
-import 'package:openote/ui/largest_files_dialog.dart' show showLargestFilesWith;
+import 'package:openote/ui/largest_files_dialog.dart' show showLargestFilesWith, LargestFilesHooks;
 import 'package:openote/store/largest_files.dart';
 import 'package:openote/store/space_scan.dart';
 import 'package:openote/ui/onenote_cloud_dialog.dart';
@@ -2615,9 +2615,24 @@ void main() {
         h(300): {'p4'},
       };
       unawaited(showLargestFilesWith(c,
-          rows: Future.value(
-              buildLargestFiles(entries: entries, refs: refs, nodes: nodes)),
-          onOpenPage: (_) async {}));
+          load: () async =>
+              buildLargestFiles(entries: entries, refs: refs, nodes: nodes),
+          onOpenPage: (_) async {},
+          hooks: LargestFilesHooks(
+            canDelete: true,
+            shared: true,
+            onServer: true,
+            plan: (_) => const FileDeletePlan(
+                hashes: [],
+                bytes: 0,
+                pages: 0,
+                pageNames: [],
+                refusedPages: [],
+                refusedHashes: {}),
+            run: (_) async => const FileDeleteResult(
+                deleted: 0, freed: 0, pages: 0),
+            earlierSaves: () async => const {},
+          )));
     },
     // The OneNote list with two ticked and One notebook chosen.
     'onenote-several': (t, app, c) async {

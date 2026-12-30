@@ -157,6 +157,7 @@ part 'app_state/handouts.dart';
 part 'app_state/imports.dart';
 part 'app_state/page_tree.dart';
 part 'app_state/servers.dart';
+part 'app_state/stored_files.dart';
 part 'app_state/synced_folder.dart';
 part 'app_state/versions.dart';
 
@@ -3178,6 +3179,7 @@ class AppState extends ChangeNotifier
     // only after the writes landed: a crash mid-pull must re-apply rather
     // than skip.
     r.commitPulled(_repo.setSetting);
+    _dropForgottenBlobs(nb, r, pending);
 
     // Re-read the tree. The open page was handed over in its own turn of the
     // page phase, with the user's edits recorded first (finding C): reloading

@@ -11379,7 +11379,7 @@ class LDe extends L {
 
   @override
   String get lfUnusedNote =>
-      'Keine Seite zeigt diese. Openote kann das nicht immer sicher feststellen, daher wird nichts für Sie entfernt.';
+      'Keine Seite zeigt diese. Dateien unter 14 Tagen bleiben erhalten, falls eine Seite noch ankommt.';
 
   @override
   String lfSaves(int count) {
@@ -11434,5 +11434,85 @@ class LDe extends L {
       one: '1 Datei',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Löschen';
+
+  @override
+  String get lfShowFiles => 'Dateien anzeigen';
+
+  @override
+  String get lfHideFiles => 'Dateien ausblenden';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Bild';
+
+  @override
+  String get lfOneFile => 'Datei';
+
+  @override
+  String get lfDeleteTitle => 'Diese Datei löschen?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'Damit werden $size endgültig gelöscht.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Es wird von den $count Seiten entfernt, die es zeigen ($names).',
+      one: 'Es wird von der Seite entfernt, die es zeigt ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'Frühere Versionen dieser Seiten können es nicht mehr zeigen.';
+
+  @override
+  String get lfDeleteShared =>
+      'Dieses Notizbuch ist geteilt, daher wird es für alle gelöscht, die es teilen.';
+
+  @override
+  String get lfDeleteServer => 'Ein Server behält vorerst seine eigene Kopie.';
+
+  @override
+  String get lfDeleteNoUndo => 'Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get lfDeleteRefused =>
+      'Nicht gelöscht. Text auf einer Seite nennt diese Datei, deshalb bleibt sie.';
+
+  @override
+  String get lfEarlierTitle => 'Frühere Speicherungen löschen?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'Damit werden $size früherer Speicherungen von Zeichnungen gelöscht, die keine Seite zeigt. Ihre Zeichnungen bleiben unverändert. Speicherungen der letzten 14 Tage bleiben erhalten. Frühere Versionen einer Seite können ihre älteren Zeichnungen nicht mehr zeigen.';
+  }
+
+  @override
+  String get lfEarlierNone =>
+      'Noch keine frühere Speicherung ist alt genug zum Löschen.';
+
+  @override
+  String get lfDeleteNothing => 'Es wurde nichts gelöscht.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Gelöscht. $size auf diesem Gerät frei.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Gelöscht. $size frei, aber ein anderes Programm verwendet einige Dateien, sie bleiben vorerst.';
   }
 }

@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import 'icon_tap.dart';
 import '../store/largest_files.dart';
 import '../store/space_scan.dart';
 import '../theme/section_palette.dart';
@@ -28,30 +29,67 @@ Color spaceKindColor(BuildContext context, SpaceKind k) => switch (k) {
       _ => sectionColorIn(context, 'fern'),
     };
 
-/// Opens the list for [notebookId]. [rows] and [onOpenPage] are what the app
+/// What the list can do to the notebook. Absent in a harness that only draws.
+class LargestFilesHooks {
+  const LargestFilesHooks({
+    required this.canDelete,
+    required this.shared,
+    required this.onServer,
+    required this.plan,
+    required this.run,
+    required this.earlierSaves,
+  });
+
+  /// False on a notebook this person may only read.
+  final bool canDelete;
+
+  /// The notebook is shared: a delete goes for everyone.
+  final bool shared;
+
+  /// The notebook syncs through a server, which keeps its own copy for now.
+  final bool onServer;
+
+  final FileDeletePlan Function(Map<String, int> sizes) plan;
+  final Future<FileDeleteResult> Function(Map<String, int> sizes) run;
+  final Future<Map<String, int>> Function() earlierSaves;
+}
+
+/// Opens the list for [notebookId]. [load] and [onOpenPage] are what the app
 /// supplies; they are parameters so the window is drawn and tested without a
 /// notebook.
-Future<void> showLargestFiles(BuildContext context, AppState app,
-        String notebookId) =>
+Future<void> showLargestFiles(
+        BuildContext context, AppState app, String notebookId) =>
     showLargestFilesWith(context,
-        rows: app.largestFiles(notebookId),
+        load: () => app.largestFiles(notebookId),
         onOpenPage: (pageId) async {
           await app.selectNotebook(notebookId);
           await app.selectPage(pageId);
-        });
+        },
+        hooks: LargestFilesHooks(
+          canDelete: !app.notebookIsReadOnly(notebookId),
+          shared: app.notebookIsShared(notebookId),
+          onServer: app.storedFilesOnServer(notebookId),
+          plan: (sizes) => app.planFileDelete(notebookId, sizes),
+          run: (sizes) => app.deleteStoredFiles(notebookId, sizes),
+          earlierSaves: () => app.deletableEarlierSaves(notebookId),
+        ));
 
 Future<void> showLargestFilesWith(BuildContext context,
-        {required Future<List<LargestRow>> rows,
-        required Future<void> Function(String pageId) onOpenPage}) =>
+        {required Future<List<LargestRow>> Function() load,
+        required Future<void> Function(String pageId) onOpenPage,
+        LargestFilesHooks? hooks}) =>
     showOnoteDialog<void>(
       context: context,
-      builder: (ctx) => _LargestFilesDialog(rows: rows, onOpenPage: onOpenPage),
+      builder: (ctx) =>
+          _LargestFilesDialog(load: load, onOpenPage: onOpenPage, hooks: hooks),
     );
 
 class _LargestFilesDialog extends StatefulWidget {
-  const _LargestFilesDialog({required this.rows, required this.onOpenPage});
-  final Future<List<LargestRow>> rows;
+  const _LargestFilesDialog(
+      {required this.load, required this.onOpenPage, this.hooks});
+  final Future<List<LargestRow>> Function() load;
   final Future<void> Function(String pageId) onOpenPage;
+  final LargestFilesHooks? hooks;
 
   @override
   State<_LargestFilesDialog> createState() => _LargestFilesDialogState();
@@ -59,6 +97,10 @@ class _LargestFilesDialog extends StatefulWidget {
 
 class _LargestFilesDialogState extends State<_LargestFilesDialog> {
   _Show _show = _Show.all;
+  late Future<List<LargestRow>> _rows = widget.load();
+  final Set<int> _expanded = {};
+  bool _busy = false;
+  String? _said;
 
   /// The bytes of [r] this filter shows.
   int _bytesOf(LargestRow r) => switch (_show) {
@@ -90,7 +132,7 @@ class _LargestFilesDialogState extends State<_LargestFilesDialog> {
     return parts.join(', ');
   }
 
-  Widget _row(BuildContext context, LargestRow r, int biggest,
+  Widget _row(BuildContext context, LargestRow r, int biggest, int index,
       {bool first = false}) {
     final l = L.of(context);
     final s = context.surfaces;
@@ -147,6 +189,7 @@ class _LargestFilesDialogState extends State<_LargestFilesDialog> {
           child: Text(formatBytes(l, bytes),
               textAlign: TextAlign.end, style: OnoteType.small),
         ),
+        SizedBox(width: 40, child: _trailing(context, r, index)),
       ]),
     );
     return Column(mainAxisSize: MainAxisSize.min, children: [
@@ -157,7 +200,150 @@ class _LargestFilesDialogState extends State<_LargestFilesDialog> {
               onTap: () => _open(r),
               child: row)
           : row,
+      if (_expanded.contains(index)) ..._fileLines(context, r),
     ]);
+  }
+
+  /// The files a row can delete: not drawings a page still shows, and nothing
+  /// in the recycle bin (empty it, or restore the page, first).
+  List<BlobEntry> _deletable(LargestRow r) => switch (r.group) {
+        LargestGroup.page || LargestGroup.unused => [
+            for (final f in r.files)
+              if (f.kind != SpaceKind.drawing) f
+          ],
+        _ => const [],
+      };
+
+  Widget _trailing(BuildContext context, LargestRow r, int index) {
+    final l = L.of(context);
+    if (widget.hooks == null) return const SizedBox.shrink();
+    if (r.group == LargestGroup.earlierDrawings) {
+      return IconTap(
+          icon: Icons.delete_outline,
+          label: l.lfDelete,
+          color: context.surfaces.danger,
+          onPressed: _busy || !widget.hooks!.canDelete ? null : _deleteEarlier);
+    }
+    if (_deletable(r).isEmpty) return const SizedBox.shrink();
+    final open = _expanded.contains(index);
+    return IconTap(
+        icon: open ? Icons.expand_less : Icons.expand_more,
+        label: open ? l.lfHideFiles : l.lfShowFiles,
+        onPressed: () =>
+            setState(() => open ? _expanded.remove(index) : _expanded.add(index)));
+  }
+
+  /// One line per deletable file, under its row.
+  List<Widget> _fileLines(BuildContext context, LargestRow r) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final hooks = widget.hooks!;
+    return [
+      for (final f in _deletable(r))
+        Container(
+          color: s.textPrimary.withValues(alpha: .04),
+          padding: const EdgeInsets.fromLTRB(44, 4, 12, 4),
+          child: Row(children: [
+            Icon(
+                f.kind == SpaceKind.pdf
+                    ? Icons.picture_as_pdf_outlined
+                    : f.kind == SpaceKind.picture
+                        ? Icons.image_outlined
+                        : Icons.insert_drive_file_outlined,
+                size: OnoteIcon.sm,
+                color: s.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(
+                    switch (f.kind) {
+                      SpaceKind.pdf => l.lfOnePdf,
+                      SpaceKind.picture => l.lfOnePicture,
+                      _ => l.lfOneFile,
+                    },
+                    style: OnoteType.small)),
+            Text(formatBytes(l, f.bytes),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
+            const SizedBox(width: 12),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: s.danger,
+                  visualDensity: VisualDensity.compact),
+              onPressed: _busy || !hooks.canDelete ? null : () => _deleteOne(f),
+              child: Text(l.lfDelete),
+            ),
+          ]),
+        ),
+    ];
+  }
+
+  /// What every question adds about who else loses the file.
+  String _where(L l) => [
+        if (widget.hooks!.shared) l.lfDeleteShared,
+        if (widget.hooks!.onServer) l.lfDeleteServer,
+      ].join(' ');
+
+  Future<void> _deleteOne(BlobEntry f) async {
+    final l = L.of(context);
+    final hooks = widget.hooks!;
+    final plan = hooks.plan({f.hash: f.bytes});
+    if (plan.isEmpty) {
+      setState(() => _said = l.lfDeleteRefused);
+      return;
+    }
+    final body = [
+      l.lfDeleteWhat(formatBytes(l, plan.bytes)),
+      if (plan.pages > 0) l.lfDeleteFromPages(plan.pages, plan.pageNames.join(', ')),
+      l.lfDeleteHistory,
+      _where(l),
+      l.lfDeleteNoUndo,
+    ].where((x) => x.isNotEmpty).join(' ');
+    final ok = await confirmAction(context,
+        title: l.lfDeleteTitle, body: body, confirm: l.lfDelete, danger: true);
+    if (!ok || !mounted) return;
+    await _run({f.hash: f.bytes});
+  }
+
+  Future<void> _deleteEarlier() async {
+    final l = L.of(context);
+    final hooks = widget.hooks!;
+    setState(() => _busy = true);
+    final sizes = await hooks.earlierSaves();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (sizes.isEmpty) {
+      setState(() => _said = l.lfEarlierNone);
+      return;
+    }
+    final size = sizes.values.fold(0, (a, b) => a + b);
+    final body = [
+      l.lfEarlierBody(formatBytes(l, size)),
+      _where(l),
+      l.lfDeleteNoUndo,
+    ].where((x) => x.isNotEmpty).join(' ');
+    final ok = await confirmAction(context,
+        title: l.lfEarlierTitle, body: body, confirm: l.lfDelete, danger: true);
+    if (!ok || !mounted) return;
+    await _run(sizes);
+  }
+
+  Future<void> _run(Map<String, int> sizes) async {
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _said = null;
+    });
+    final r = await widget.hooks!.run(sizes);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _said = r.deleted == 0
+          ? l.lfDeleteNothing
+          : r.stuck > 0
+              ? l.lfDeletedStuck(formatBytes(l, r.freed))
+              : l.lfDeleted(formatBytes(l, r.freed));
+      _rows = widget.load();
+      _expanded.clear();
+    });
   }
 
   /// The row's kinds side by side, in the bar's colours. The track is grey,
@@ -208,7 +394,7 @@ class _LargestFilesDialogState extends State<_LargestFilesDialog> {
       content: SizedBox(
         width: 560,
         child: FutureBuilder<List<LargestRow>>(
-          future: widget.rows,
+          future: _rows,
           builder: (_, snap) {
             final all = snap.data;
             if (all == null) {
@@ -255,6 +441,12 @@ class _LargestFilesDialogState extends State<_LargestFilesDialog> {
                           style: OnoteType.caption
                               .copyWith(color: s.textSecondary)),
                     ]),
+                    if (_said != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_said!,
+                          style: OnoteType.small
+                              .copyWith(color: s.textSecondary)),
+                    ],
                     const SizedBox(height: 10),
                     if (rows.isEmpty)
                       Text(l.lfEmpty,
@@ -273,7 +465,7 @@ class _LargestFilesDialogState extends State<_LargestFilesDialog> {
                               padding: EdgeInsets.zero,
                               children: [
                                 for (var i = 0; i < rows.length; i++)
-                                  _row(context, rows[i], _bytesOf(rows.first),
+                                  _row(context, rows[i], _bytesOf(rows.first), i,
                                       first: i == 0),
                               ],
                             ),

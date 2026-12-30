@@ -11330,7 +11330,7 @@ class LPt extends L {
 
   @override
   String get lfUnusedNote =>
-      'Nenhuma página mostra isso. O Openote nem sempre consegue saber, então nada é removido por você.';
+      'Nenhuma página mostra isso. Arquivos com menos de 14 dias são mantidos, caso uma página ainda esteja chegando.';
 
   @override
   String lfSaves(int count) {
@@ -11385,5 +11385,86 @@ class LPt extends L {
       one: '1 arquivo',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Excluir';
+
+  @override
+  String get lfShowFiles => 'Mostrar arquivos';
+
+  @override
+  String get lfHideFiles => 'Ocultar arquivos';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Imagem';
+
+  @override
+  String get lfOneFile => 'Arquivo';
+
+  @override
+  String get lfDeleteTitle => 'Excluir este arquivo?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'Isto exclui $size para sempre.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ele sai das $count páginas que o mostram ($names).',
+      one: 'Ele sai da página que o mostra ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'As versões anteriores dessas páginas não poderão mais mostrá-lo.';
+
+  @override
+  String get lfDeleteShared =>
+      'Este caderno é compartilhado, então é excluído para todos que o compartilham.';
+
+  @override
+  String get lfDeleteServer =>
+      'Um servidor mantém sua própria cópia por enquanto.';
+
+  @override
+  String get lfDeleteNoUndo => 'Isto não pode ser desfeito.';
+
+  @override
+  String get lfDeleteRefused =>
+      'Não excluído. O texto de uma página cita este arquivo, então ele fica.';
+
+  @override
+  String get lfEarlierTitle => 'Excluir salvamentos anteriores?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'Isto exclui $size de salvamentos anteriores de desenhos que nenhuma página mostra. Seus desenhos continuam como estão. Os salvamentos dos últimos 14 dias são mantidos. As versões anteriores de uma página não poderão mais mostrar seus desenhos mais antigos.';
+  }
+
+  @override
+  String get lfEarlierNone =>
+      'Nenhum salvamento anterior é antigo o bastante para excluir ainda.';
+
+  @override
+  String get lfDeleteNothing => 'Nada foi excluído.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Excluído. $size liberados neste dispositivo.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Excluído. $size liberados, mas outro programa está usando alguns arquivos, então eles ficam por enquanto.';
   }
 }

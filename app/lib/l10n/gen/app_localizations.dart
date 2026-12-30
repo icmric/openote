@@ -17901,7 +17901,7 @@ abstract class L {
   /// Second line of the not on any page row in the Largest files window.
   ///
   /// In en, this message translates to:
-  /// **'No page shows these. Openote cannot always tell, so none are removed for you.'**
+  /// **'No page shows these. Files under 14 days old are kept, in case a page is still arriving.'**
   String get lfUnusedNote;
 
   /// Count in the earlier saves row: how many saves of drawings.
@@ -17933,6 +17933,126 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file} other{{count} files}}'**
   String lfFileCount(int count);
+
+  /// Button that deletes a file or earlier saves in the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get lfDelete;
+
+  /// Tooltip: show the files in a row of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'Show files'**
+  String get lfShowFiles;
+
+  /// Tooltip: hide the files in a row of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide files'**
+  String get lfHideFiles;
+
+  /// One PDF, on a file line of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get lfOnePdf;
+
+  /// One picture, on a file line of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get lfOnePicture;
+
+  /// One other file, on a file line of the Largest files window.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get lfOneFile;
+
+  /// Question title before deleting one file.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this file?'**
+  String get lfDeleteTitle;
+
+  /// First sentence of the delete question: how much is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes {size} for good.'**
+  String lfDeleteWhat(String size);
+
+  /// Sentence of the delete question: the file's boxes come off these pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{It comes off the page that shows it ({names}).} other{It comes off the {count} pages that show it ({names}).}}'**
+  String lfDeleteFromPages(int count, String names);
+
+  /// Sentence of the delete question: earlier versions cannot show it.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions of those pages can no longer show it.'**
+  String get lfDeleteHistory;
+
+  /// Sentence of the delete question on a shared notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'This notebook is shared, so it goes for everyone who shares it.'**
+  String get lfDeleteShared;
+
+  /// Sentence of the delete question on a notebook that uses a server.
+  ///
+  /// In en, this message translates to:
+  /// **'A server keeps its own copy for now.'**
+  String get lfDeleteServer;
+
+  /// Last sentence of a delete question.
+  ///
+  /// In en, this message translates to:
+  /// **'This can’t be undone.'**
+  String get lfDeleteNoUndo;
+
+  /// Shown when a file cannot be deleted because a page's own writing names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not deleted. Writing on a page names this file, so it stays.'**
+  String get lfDeleteRefused;
+
+  /// Question title before deleting earlier saves of drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete earlier saves?'**
+  String get lfEarlierTitle;
+
+  /// Question before deleting earlier saves of drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes {size} of earlier saves of drawings that no page shows. Your drawings stay as they are. Saves from the last 14 days are kept. Earlier versions of a page can no longer show its older drawings.'**
+  String lfEarlierBody(String size);
+
+  /// Shown when no earlier saves of drawings are old enough to delete.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier saves are old enough to delete yet.'**
+  String get lfEarlierNone;
+
+  /// Shown when a delete removed nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted.'**
+  String get lfDeleteNothing;
+
+  /// Shown after a delete: how much space came back on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted. {size} freed on this device.'**
+  String lfDeleted(String size);
+
+  /// Shown after a delete when some files are in use by another program.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted. {size} freed, but another program is using some files, so they stay for now.'**
+  String lfDeletedStuck(String size);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

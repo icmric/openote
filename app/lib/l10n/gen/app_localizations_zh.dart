@@ -10740,7 +10740,7 @@ class LZh extends L {
   String get lfUnused => '不在任何页面上';
 
   @override
-  String get lfUnusedNote => '没有页面显示这些内容。Openote 不一定能确定，所以不会替你删除。';
+  String get lfUnusedNote => '没有页面显示这些内容。不足 14 天的文件会保留，以防页面还在同步中。';
 
   @override
   String lfSaves(int count) {
@@ -10765,5 +10765,75 @@ class LZh extends L {
   @override
   String lfFileCount(int count) {
     return '$count 个文件';
+  }
+
+  @override
+  String get lfDelete => '删除';
+
+  @override
+  String get lfShowFiles => '显示文件';
+
+  @override
+  String get lfHideFiles => '隐藏文件';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => '图片';
+
+  @override
+  String get lfOneFile => '文件';
+
+  @override
+  String get lfDeleteTitle => '删除此文件？';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return '这将永久删除 $size。';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    return '它会从显示它的 $count 个页面中移除（$names）。';
+  }
+
+  @override
+  String get lfDeleteHistory => '这些页面的早期版本将无法再显示它。';
+
+  @override
+  String get lfDeleteShared => '此笔记本是共享的，所以会为所有共享者删除。';
+
+  @override
+  String get lfDeleteServer => '服务器暂时会保留它自己的副本。';
+
+  @override
+  String get lfDeleteNoUndo => '此操作无法撤销。';
+
+  @override
+  String get lfDeleteRefused => '未删除。某个页面的文字引用了此文件，所以保留。';
+
+  @override
+  String get lfEarlierTitle => '删除早期保存？';
+
+  @override
+  String lfEarlierBody(String size) {
+    return '这将删除 $size 没有页面显示的绘图早期保存。你的绘图保持不变。最近 14 天的保存会保留。页面的早期版本将无法再显示其较早的绘图。';
+  }
+
+  @override
+  String get lfEarlierNone => '还没有足够旧的早期保存可以删除。';
+
+  @override
+  String get lfDeleteNothing => '没有删除任何内容。';
+
+  @override
+  String lfDeleted(String size) {
+    return '已删除。此设备释放了 $size。';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return '已删除。释放了 $size，但另一个程序正在使用部分文件，所以暂时保留。';
   }
 }

@@ -11392,7 +11392,7 @@ class LFr extends L {
 
   @override
   String get lfUnusedNote =>
-      'Aucune page ne les affiche. Openote ne peut pas toujours le savoir, donc rien n’est supprimé pour vous.';
+      'Aucune page ne les affiche. Les fichiers de moins de 14 jours sont conservés, au cas où une page arrive encore.';
 
   @override
   String lfSaves(int count) {
@@ -11447,5 +11447,86 @@ class LFr extends L {
       one: '1 fichier',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Supprimer';
+
+  @override
+  String get lfShowFiles => 'Afficher les fichiers';
+
+  @override
+  String get lfHideFiles => 'Masquer les fichiers';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Image';
+
+  @override
+  String get lfOneFile => 'Fichier';
+
+  @override
+  String get lfDeleteTitle => 'Supprimer ce fichier ?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'Cela supprime $size définitivement.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Il est retiré des $count pages qui l’affichent ($names).',
+      one: 'Il est retiré de la page qui l’affiche ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'Les versions précédentes de ces pages ne pourront plus l’afficher.';
+
+  @override
+  String get lfDeleteShared =>
+      'Ce carnet est partagé, donc il est supprimé pour tous ceux qui le partagent.';
+
+  @override
+  String get lfDeleteServer =>
+      'Un serveur garde sa propre copie pour le moment.';
+
+  @override
+  String get lfDeleteNoUndo => 'Cette action est irréversible.';
+
+  @override
+  String get lfDeleteRefused =>
+      'Non supprimé. Le texte d’une page nomme ce fichier, donc il reste.';
+
+  @override
+  String get lfEarlierTitle => 'Supprimer les enregistrements précédents ?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'Cela supprime $size d’enregistrements précédents de dessins qu’aucune page n’affiche. Vos dessins restent tels quels. Les enregistrements des 14 derniers jours sont conservés. Les versions précédentes d’une page ne pourront plus afficher ses anciens dessins.';
+  }
+
+  @override
+  String get lfEarlierNone =>
+      'Aucun enregistrement précédent n’est encore assez ancien pour être supprimé.';
+
+  @override
+  String get lfDeleteNothing => 'Rien n’a été supprimé.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Supprimé. $size libérés sur cet appareil.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Supprimé. $size libérés, mais un autre programme utilise certains fichiers, ils restent pour le moment.';
   }
 }

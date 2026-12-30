@@ -11244,7 +11244,7 @@ class LEn extends L {
 
   @override
   String get lfUnusedNote =>
-      'No page shows these. Openote cannot always tell, so none are removed for you.';
+      'No page shows these. Files under 14 days old are kept, in case a page is still arriving.';
 
   @override
   String lfSaves(int count) {
@@ -11299,5 +11299,84 @@ class LEn extends L {
       one: '1 file',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Delete';
+
+  @override
+  String get lfShowFiles => 'Show files';
+
+  @override
+  String get lfHideFiles => 'Hide files';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Picture';
+
+  @override
+  String get lfOneFile => 'File';
+
+  @override
+  String get lfDeleteTitle => 'Delete this file?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'This deletes $size for good.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'It comes off the $count pages that show it ($names).',
+      one: 'It comes off the page that shows it ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'Earlier versions of those pages can no longer show it.';
+
+  @override
+  String get lfDeleteShared =>
+      'This notebook is shared, so it goes for everyone who shares it.';
+
+  @override
+  String get lfDeleteServer => 'A server keeps its own copy for now.';
+
+  @override
+  String get lfDeleteNoUndo => 'This can’t be undone.';
+
+  @override
+  String get lfDeleteRefused =>
+      'Not deleted. Writing on a page names this file, so it stays.';
+
+  @override
+  String get lfEarlierTitle => 'Delete earlier saves?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'This deletes $size of earlier saves of drawings that no page shows. Your drawings stay as they are. Saves from the last 14 days are kept. Earlier versions of a page can no longer show its older drawings.';
+  }
+
+  @override
+  String get lfEarlierNone => 'No earlier saves are old enough to delete yet.';
+
+  @override
+  String get lfDeleteNothing => 'Nothing was deleted.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Deleted. $size freed on this device.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Deleted. $size freed, but another program is using some files, so they stay for now.';
   }
 }
