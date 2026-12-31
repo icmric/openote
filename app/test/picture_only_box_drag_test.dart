@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/canvas/block_view.dart';
 
 void main() {
-  const h = 'a' * 64;
+  final h = 'a' * 64;
   test('one picture and nothing else counts', () {
     expect(pictureOnlyText('![](sha256:$h)'), isTrue);
     expect(pictureOnlyText('  ![alt](sha256:$h =200x100)\n'), isTrue);
