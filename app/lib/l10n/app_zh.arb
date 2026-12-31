@@ -1,5 +1,7 @@
 {
   "@@locale": "zh",
+  "drawSpace": "空白",
+  "barToolSpace": "向下或向旁边拖动以腾出空间。往回拖动即可收回。",
   "atomNewerVersion": "由 Openote {version} 创建",
   "atomNewerVersionUnknown": "由较新版本的 Openote 创建",
   "atomUpdateToView": "请更新 Openote 以查看",

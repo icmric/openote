@@ -9,6 +9,13 @@ class LEs extends L {
   LEs([String locale = 'es']) : super(locale);
 
   @override
+  String get drawSpace => 'Espacio';
+
+  @override
+  String get barToolSpace =>
+      'Arrastra hacia abajo o hacia un lado para hacer sitio. Arrastra hacia atrás para quitarlo.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Creado en Openote $version';
   }

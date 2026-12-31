@@ -1,5 +1,7 @@
 {
   "@@locale": "pt",
+  "drawSpace": "Espaço",
+  "barToolSpace": "Arraste para baixo ou para o lado para abrir espaço. Arraste de volta para tirá-lo.",
   "atomNewerVersion": "Criado no Openote {version}",
   "atomNewerVersionUnknown": "Criado numa versão mais recente do Openote",
   "atomUpdateToView": "Atualize o Openote para o ver",

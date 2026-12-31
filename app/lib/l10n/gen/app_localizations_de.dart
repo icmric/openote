@@ -9,6 +9,13 @@ class LDe extends L {
   LDe([String locale = 'de']) : super(locale);
 
   @override
+  String get drawSpace => 'Abstand';
+
+  @override
+  String get barToolSpace =>
+      'Zieh nach unten oder zur Seite, um Platz zu schaffen. Zieh zurück, um ihn wieder zu entfernen.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Erstellt mit Openote $version';
   }

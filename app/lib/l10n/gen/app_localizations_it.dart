@@ -9,6 +9,13 @@ class LIt extends L {
   LIt([String locale = 'it']) : super(locale);
 
   @override
+  String get drawSpace => 'Spazio';
+
+  @override
+  String get barToolSpace =>
+      'Trascina in basso o di lato per fare spazio. Trascina indietro per toglierlo.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Creato con Openote $version';
   }

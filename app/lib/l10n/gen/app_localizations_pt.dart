@@ -9,6 +9,13 @@ class LPt extends L {
   LPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get drawSpace => 'Espaço';
+
+  @override
+  String get barToolSpace =>
+      'Arraste para baixo ou para o lado para abrir espaço. Arraste de volta para tirá-lo.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Criado no Openote $version';
   }

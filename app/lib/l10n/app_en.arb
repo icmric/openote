@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "drawSpace": "Space",
+  "@drawSpace": {
+    "description": "Draw: the name under the Space tool."
+  },
+  "barToolSpace": "Drag down or across to make room. Drag back to take it away.",
+  "@barToolSpace": {
+    "description": "Tooltip: drag across the page to push everything past the line apart, making room to write."
+  },
   "@@x-notes": "The English template, and the source of truth for every other language. Rules for anyone adding a string: name it <surface><Thing> so a grep for the surface finds all of it; give every message an @-entry saying WHERE it appears and what any placeholder holds, because a translator sees the string and nothing else; and never build a sentence by concatenating fragments — word order is not the same everywhere. Illustrations in this app are painted, not written, so there is deliberately nothing in them to translate.",
   "atomNewerVersion": "Made in Openote {version}",
   "@atomNewerVersion": {

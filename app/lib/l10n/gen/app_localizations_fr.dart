@@ -9,6 +9,13 @@ class LFr extends L {
   LFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get drawSpace => 'Espace';
+
+  @override
+  String get barToolSpace =>
+      'Fais glisser vers le bas ou sur le côté pour faire de la place. Fais glisser en arrière pour la retirer.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Créé dans Openote $version';
   }

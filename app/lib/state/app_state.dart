@@ -162,7 +162,7 @@ part 'app_state/stored_files.dart';
 part 'app_state/synced_folder.dart';
 part 'app_state/versions.dart';
 
-enum Tool { select, text, pen, highlighter, eraser, lasso }
+enum Tool { select, text, pen, highlighter, eraser, lasso, space }
 
 /// How the eraser removes ink (INK-6).
 enum EraserMode {

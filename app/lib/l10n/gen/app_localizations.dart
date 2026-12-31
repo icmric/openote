@@ -107,6 +107,18 @@ abstract class L {
     Locale('zh')
   ];
 
+  /// Draw: the name under the Space tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get drawSpace;
+
+  /// Tooltip: drag across the page to push everything past the line apart, making room to write.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag down or across to make room. Drag back to take it away.'**
+  String get barToolSpace;
+
   /// Shown inside a box where a table or similar should be, on a device whose Openote is too old to draw it. {version} is the version it was made in, e.g. "1.1.0".
   ///
   /// In en, this message translates to:

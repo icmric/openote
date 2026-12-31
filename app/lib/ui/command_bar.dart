@@ -1630,6 +1630,7 @@ class _CommandBarState extends State<CommandBar>
           glyph: const _EraserGlyph()),
       tool(Tool.lasso, l.drawLasso, l.barToolLasso,
           icon: Icons.gesture_outlined),
+      tool(Tool.space, l.drawSpace, l.barToolSpace, icon: Icons.unfold_more),
       _divider,
       // Two rows of three, so six shapes cost the width of three.
       ToolbarControl(

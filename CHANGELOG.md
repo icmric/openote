@@ -11,6 +11,7 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- **Space tool (#119).** In Draw, next to Lasso: press on the page and drag down or across to make room for more writing in the middle of a page, like OneNote's Insert Space. Drag back to take the room away again. One undo puts it all back.
 - **Largest files.** *Files and space* in Manage now splits what you added from
   your drawings, and shows a leftover Git folder on its own line instead of
   counting it as changes. *Largest files* lists every picture, PDF and drawing

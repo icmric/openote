@@ -28,6 +28,7 @@ import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/diagram_blocks.dart' show isFrame;
 import '../state/app_state.dart';
+import '../state/insert_space.dart';
 import '../state/diagram_follow.dart';
 import '../state/flowchart_ops.dart';
 import '../ui/flow_choices.dart';
@@ -315,6 +316,9 @@ class _PageCanvasState extends State<PageCanvas> {
   // Lasso-select (INK-7): the freeform loop being drawn, in page space.
   List<Offset>? _lasso;
 
+  /// The drag of the Space tool in progress (#119), or null.
+  SpaceInsert? _space;
+
   AppState get app => widget.state;
   CanvasController get controller => app.canvas;
 
@@ -545,6 +549,7 @@ class _PageCanvasState extends State<PageCanvas> {
   }
 
   bool get _lassoTool => app.tool == Tool.lasso;
+  bool get _spaceTool => app.tool == Tool.space;
 
   /// Decoded strokes per ink block, tagged with the `updatedAt` they were
   /// decoded at: strokes are decoded once per edit, not on every frame
@@ -1264,6 +1269,38 @@ class _PageCanvasState extends State<PageCanvas> {
     }
     _eraseUndoPushed = false;
     return true;
+  }
+
+  // ── Insert space (#119) ─────────────────────────────────────────────────
+
+  void _gapDown(PointerDownEvent e) {
+    app.claimedPointers.remove(e.pointer);
+    setState(() => _space = SpaceInsert(
+        app, _clampToPagePoint(controller.screenToPage(e.localPosition))));
+  }
+
+  void _gapMove(PointerMoveEvent e) {
+    final s = _space;
+    if (s == null) return;
+    s.update(controller.screenToPage(e.localPosition));
+    setState(() {});
+  }
+
+  void _gapEnd(PointerEvent e) => setState(() => _space = null);
+
+  /// The page under the Space tool.
+  Widget _gapPointers(Widget canvas) {
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) {
+        if (app.claimedPointers.remove(e.pointer)) return;
+        _gapDown(e);
+      },
+      onPointerMove: _gapMove,
+      onPointerUp: _gapEnd,
+      onPointerCancel: _gapEnd,
+      child: canvas,
+    );
   }
 
   // ── Lasso-select ink (INK-7) ────────────────────────────────────────────
@@ -2694,6 +2731,13 @@ class _PageCanvasState extends State<PageCanvas> {
                         // else rebuilt the canvas. Reported: *"the lasso works
                         // however doesnt show the outline as it gets drawn."*
                         lasso: _lasso == null ? null : List.of(_lasso!),
+                        space: _space == null
+                            ? null
+                            : (
+                                from: _space!.origin,
+                                to: _space!.edge,
+                                vertical: _space!.vertical,
+                              ),
                         eraserAt: _eraserAt,
                         color: Theme.of(context).colorScheme.primary,
                         halo: context.surfaces.canvas,
@@ -2753,7 +2797,9 @@ class _PageCanvasState extends State<PageCanvas> {
     // A stroke's owner is only meaningful while an ink tool is in hand; a
     // tool change mid-stroke must not leave a stale one behind (#74).
     if (!_inkTool || _lassoTool) _inkPointer = null;
-    if (_lassoTool) {
+    if (_spaceTool) {
+      canvas = _gapPointers(canvas);
+    } else if (_lassoTool) {
       canvas = _lassoPointers(canvas);
     } else if (_inkTool) {
       canvas = _inkPointers(canvas);
@@ -2856,6 +2902,7 @@ class _PageCanvasState extends State<PageCanvas> {
           Tool.pen || Tool.highlighter => SystemMouseCursors.precise,
           Tool.eraser => SystemMouseCursors.cell,
           Tool.lasso => SystemMouseCursors.precise,
+          Tool.space => SystemMouseCursors.precise,
           _ => MouseCursor.defer,
         },
         child: canvas,
@@ -3037,6 +3084,7 @@ class OverlayPainter extends CustomPainter {
     required this.inkSelections,
     this.inkFrame,
     required this.lasso,
+    this.space,
     required this.color,
     required this.halo,
     required this.eraserAt,
@@ -3053,6 +3101,10 @@ class OverlayPainter extends CustomPainter {
   final List<Rect> inkSelections;
   final OrientedFrame? inkFrame;
   final List<Offset>? lasso;
+
+  /// The Space tool's drag: where the line was put down, where it has been
+  /// dragged to, and which way it runs (null until it is far enough to tell).
+  final ({Offset from, Offset to, bool? vertical})? space;
   final Color color;
 
   /// Drawn under the outline so it reads on any background. The page's own
@@ -3138,6 +3190,8 @@ class OverlayPainter extends CustomPainter {
             ..strokeJoin = StrokeJoin.round
             ..color = color);
     }
+    final gap = space;
+    if (gap != null) _paintSpace(canvas, size, gap);
     if (marquee != null) {
       final r = Rect.fromPoints(controller.pageToScreen(marquee!.topLeft),
           controller.pageToScreen(marquee!.bottomRight));
@@ -3180,6 +3234,32 @@ class OverlayPainter extends CustomPainter {
     }
   }
 
+  /// Two dashed lines, the one put down and the one dragged to, with the room
+  /// between them tinted. Before the drag has a direction there is just the
+  /// one point, so nothing is drawn.
+  void _paintSpace(Canvas canvas, Size size,
+      ({Offset from, Offset to, bool? vertical}) gap) {
+    final vertical = gap.vertical;
+    if (vertical == null) return;
+    final a = controller.pageToScreen(gap.from);
+    final b = controller.pageToScreen(gap.to);
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = color;
+    if (vertical) {
+      canvas.drawRect(Rect.fromLTRB(0, math.min(a.dy, b.dy), size.width, math.max(a.dy, b.dy)),
+          Paint()..color = color.withValues(alpha: .08));
+      _dashedLine(canvas, Offset(0, a.dy), Offset(size.width, a.dy), line);
+      _dashedLine(canvas, Offset(0, b.dy), Offset(size.width, b.dy), line);
+    } else {
+      canvas.drawRect(Rect.fromLTRB(math.min(a.dx, b.dx), 0, math.max(a.dx, b.dx), size.height),
+          Paint()..color = color.withValues(alpha: .08));
+      _dashedLine(canvas, Offset(a.dx, 0), Offset(a.dx, size.height), line);
+      _dashedLine(canvas, Offset(b.dx, 0), Offset(b.dx, size.height), line);
+    }
+  }
+
   void _dashedLine(Canvas canvas, Offset a, Offset b, Paint p) {
     const dash = 6.0, gap = 4.0;
     final total = (b - a).distance;
@@ -3207,6 +3287,7 @@ class OverlayPainter extends CustomPainter {
       !listEquals(old.inkSelections, inkSelections) ||
       old.inkFrame != inkFrame ||
       old.lasso != lasso ||
+      old.space != space ||
       (lasso?.length ?? 0) != (old.lasso?.length ?? 0) ||
       old.controller.offset != controller.offset ||
       old.controller.scale != controller.scale;

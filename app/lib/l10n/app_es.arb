@@ -1,5 +1,7 @@
 {
   "@@locale": "es",
+  "drawSpace": "Espacio",
+  "barToolSpace": "Arrastra hacia abajo o hacia un lado para hacer sitio. Arrastra hacia atrás para quitarlo.",
   "atomNewerVersion": "Creado en Openote {version}",
   "atomNewerVersionUnknown": "Creado en una versión más reciente de Openote",
   "atomUpdateToView": "Actualiza Openote para verlo",

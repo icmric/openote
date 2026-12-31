@@ -9,6 +9,12 @@ class LZh extends L {
   LZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get drawSpace => '空白';
+
+  @override
+  String get barToolSpace => '向下或向旁边拖动以腾出空间。往回拖动即可收回。';
+
+  @override
   String atomNewerVersion(String version) {
     return '由 Openote $version 创建';
   }

@@ -9,6 +9,13 @@ class LEn extends L {
   LEn([String locale = 'en']) : super(locale);
 
   @override
+  String get drawSpace => 'Space';
+
+  @override
+  String get barToolSpace =>
+      'Drag down or across to make room. Drag back to take it away.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Made in Openote $version';
   }
