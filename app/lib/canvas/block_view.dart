@@ -96,6 +96,12 @@ double? autoWidthEdgeCap({
 /// hit-testable, while the content still paints at exactly (b.x, b.y).
 const double _kChromePad = 8;
 
+final _onlyAPicture =
+    RegExp(r'^\s*!\[[^\]]*\]\(sha256:[0-9a-fA-F]+(?:\s+=\d+x\d+)?\)\s*$');
+
+/// Whether [markdown] is exactly one picture and no other words.
+bool pictureOnlyText(String markdown) => _onlyAPicture.hasMatch(markdown);
+
 /// Height of the move bar — the strip above the content that is the ONLY place
 /// a drag moves the container. OneNote's model, and the reason for it is that
 /// a click-drag inside a text box means "select this text" to everyone who has
@@ -271,6 +277,15 @@ class _BlockViewState extends State<BlockView> {
       b.type == BlockType.math ||
       b.type == BlockType.table;
 
+  /// A text box holding one picture and nothing else (what a pasted or
+  /// dropped picture makes). Grabbing the picture moves the box (#121), the
+  /// way an imported OneNote picture moves, so such a box is not "text to
+  /// select" until it is chosen: the first click chooses it and a second one
+  /// puts the caret in. Any word beside the picture makes it an ordinary box.
+  bool get _pictureOnly =>
+      b.type == BlockType.text &&
+      pictureOnlyText(b.content['text'] as String? ?? '');
+
   void _tap() {
     // The gesture scrolled the page; it was not a tap on this box.
     if (_touchPanning) {
@@ -304,6 +319,8 @@ class _BlockViewState extends State<BlockView> {
     }
     if (shift) {
       app.select(b.id, additive: true);
+    } else if (_pictureOnly && !selected) {
+      app.select(b.id);
     } else if (_editableType) {
       // Where the click landed, so the caret goes there instead of jumping to
       // the end of the block. Only types whose editors CONSUME the token may
@@ -457,6 +474,8 @@ class _BlockViewState extends State<BlockView> {
     if (_pressTookGroup) return;
     if (!_textDragging && (e.position - from).distance < 4) return;
     if (HardwareKeyboard.instance.isAltPressed) return; // Alt-drag moves
+    // A picture on its own has no words to select: the drag moves the box.
+    if (_pictureOnly && !editing) return;
     if (!_textDragging) {
       _textDragging = true;
       if (!editing) {
@@ -578,7 +597,7 @@ class _BlockViewState extends State<BlockView> {
     // bar, or by Alt-drag, like a text box.
     _bodyDragMoves = _locked
         ? false
-        : (!_editableType &&
+        : ((!_editableType || _pictureOnly) &&
                 b.type != BlockType.embed &&
                 b.type != BlockType.board &&
                 b.type != BlockType.graph &&
