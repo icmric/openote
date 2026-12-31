@@ -107,7 +107,7 @@ abstract class L {
     Locale('zh')
   ];
 
-  /// Draw: the name under the Space tool.
+  /// Page tab: the name under the Space tool.
   ///
   /// In en, this message translates to:
   /// **'Space'**

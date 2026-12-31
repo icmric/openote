@@ -2,7 +2,7 @@
   "@@locale": "en",
   "drawSpace": "Space",
   "@drawSpace": {
-    "description": "Draw: the name under the Space tool."
+    "description": "Page tab: the name under the Space tool."
   },
   "barToolSpace": "Drag down or across to make room. Drag back to take it away.",
   "@barToolSpace": {

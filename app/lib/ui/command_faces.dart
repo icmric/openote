@@ -160,6 +160,17 @@ List<ToolbarControl> pageControls(BuildContext context, AppState app) {
       selected: app.snapToGrid,
       onPressed: app.toggleSnap,
     ),
+    // Insert space (#119) lives with the page's own layout, and not in Draw,
+    // where one more tool tips a 1366px window into the slim row.
+    namedControl(
+      context,
+      icon: Icons.unfold_more,
+      label: l.drawSpace,
+      tooltip: l.barToolSpace,
+      selected: app.tool == Tool.space,
+      onPressed: () =>
+          app.setTool(app.tool == Tool.space ? Tool.select : Tool.space),
+    ),
     divider,
     glyphControl(Icons.remove, l.objectRowZoomOut(keysIn(l, 'Ctrl+-')),
         () => app.canvas.setZoom(app.canvas.scale / 1.2),
