@@ -48,6 +48,7 @@ import 'fix_notice.dart';
 import 'inline_atom_view.dart' show InlineAtomHost;
 import 'inline_math_editor.dart';
 import 'list_editing.dart';
+import 'picture_move.dart';
 import 'math_paste_formatter.dart';
 import 'live_markdown_controller.dart';
 import 'onote_text_editor.dart';
@@ -374,6 +375,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     controller.onSelfEdit = () => onChanged(controller.text);
     // Forwarded, not handled: only the host may touch the block (ADR-0004).
     controller.requestExtraWidth = (extra) => requestExtraWidth?.call(extra);
+    controller.onPictureDrag = _pictureDrag;
     controller.onMathTap = (start, end, latex, _, tapGlobal) =>
         enterInlineMath(start, end, latex, atStart: false, tapGlobal: tapGlobal);
     controller.mathEditorBuilder = _buildInlineEditor;
@@ -1105,6 +1107,153 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// so that stays that function's stricter job) but never strictly INSIDE
   /// one, because there is nothing else at those offsets to place a caret
   /// for.
+  // ── Dragging a picture by the picture (#121) ───────────────────────────
+
+  OverlayEntry? _dropEntry;
+  final ValueNotifier<Rect?> _dropAt = ValueNotifier<Rect?>(null);
+  Offset? _dragFrom;
+  double _lineTop = 0;
+
+  /// Where between lines a drop at [global] would land: the gap number, and
+  /// the thin line to show (in window coordinates). Null outside the box.
+  ({int gap, Rect line})? _dropTarget(Offset global) {
+    final st = _editableState();
+    if (st == null) return null;
+    try {
+      final r = st.renderEditable;
+      if (!r.hasSize) return null;
+      final whole = r.localToGlobal(Offset.zero) & r.size;
+      if (!whole.inflate(24).contains(global)) return null;
+      final at = r.getPositionForPoint(global).offset;
+      final text = controller.text;
+      final lineStart = text.lastIndexOf('\n', (at - 1).clamp(0, text.length)) + 1;
+      final nl = text.indexOf('\n', at);
+      final lineEnd = nl < 0 ? text.length : nl;
+      final boxes = r.getBoxesForSelection(TextSelection(
+          baseOffset: lineStart,
+          extentOffset: lineEnd > lineStart ? lineStart + 1 : lineStart));
+      final rect = boxes.isNotEmpty
+          ? boxes.first.toRect()
+          : r.getLocalRectForCaret(TextPosition(offset: lineStart));
+      final upper = r.globalToLocal(global).dy < rect.center.dy;
+      final gap = gapAt(text, at, upperHalf: upper);
+      final y = upper ? rect.top : rect.bottom;
+      final g = r.localToGlobal(Offset(0, y));
+      return (gap: gap, line: Rect.fromLTWH(whole.left, g.dy - 1, whole.width, 2));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _showDrop(Rect? line) {
+    final ctx = _lastContext;
+    if (_disposed || ctx == null || !ctx.mounted) return;
+    final overlay = Overlay.maybeOf(ctx);
+    final box = overlay?.context.findRenderObject();
+    if (overlay == null || box is! RenderBox || !box.hasSize) return;
+    _dropAt.value =
+        line == null ? null : box.globalToLocal(line.topLeft) & line.size;
+    if (_dropEntry == null && line != null) {
+      final entry = OverlayEntry(
+        builder: (context) => IgnorePointer(
+          child: ValueListenableBuilder<Rect?>(
+            valueListenable: _dropAt,
+            builder: (context, at, _) => at == null
+                ? const SizedBox.shrink()
+                : Stack(children: [
+                    Positioned.fromRect(
+                        rect: at,
+                        child: ColoredBox(
+                            color: Theme.of(context).colorScheme.primary)),
+                  ]),
+          ),
+        ),
+      );
+      _dropEntry = entry;
+      overlay.insert(entry);
+    }
+  }
+
+  void _hideDrop() {
+    _dropAt.value = null;
+    _dropEntry?.remove();
+    _dropEntry = null;
+  }
+
+  void _pictureDrag(int start, int end, String line, PictureDrag phase,
+      Offset global) {
+    if (_disposed) return;
+    switch (phase) {
+      case PictureDrag.start:
+        _dragFrom = global;
+        _lineTop = 0;
+        try {
+          final r = _editableState()?.renderEditable;
+          if (r != null && r.hasSize) {
+            _lineTop = r.getLocalRectForCaret(TextPosition(offset: start)).top;
+          }
+        } catch (_) {}
+      case PictureDrag.update:
+        _showDrop(_dropTarget(global)?.line);
+      case PictureDrag.cancel:
+        _hideDrop();
+      case PictureDrag.end:
+        _hideDrop();
+        final text = controller.text;
+        if (start < 0 || end > text.length || text.substring(start, end) != line) {
+          return;
+        }
+        final target = _dropTarget(global);
+        if (target != null) {
+          final moved = movePictureLine(text, start, end, target.gap);
+          if (moved == null) return;
+          controller.value = TextEditingValue(
+            text: moved.text,
+            selection: TextSelection(
+                baseOffset: moved.lineStart,
+                extentOffset: moved.lineStart + line.length),
+          );
+          controller.onSelfEdit?.call();
+          return;
+        }
+        _pullOut(start, end, line, global);
+    }
+  }
+
+  /// Dropped outside its box: the picture goes into a new box of its own,
+  /// where it was let go. Made before it is taken out, so nothing is lost.
+  void _pullOut(int start, int end, String line, Offset global) {
+    final from = _dragFrom, host = app.blockById(blockId);
+    if (from == null || host == null) return;
+    final scale = app.canvas.scale;
+    final picture = line.trim();
+    app.pushUndo();
+    final made = app.addBlock(
+      Block(
+        type: BlockType.text,
+        x: host.x + (global.dx - from.dx) / scale,
+        y: host.y + _lineTop + (global.dy - from.dy) / scale,
+        w: host.w,
+        content: {'text': picture, 'autoWidth': false},
+      ),
+      recordUndo: false,
+    );
+    final text = controller.text;
+    var a = start, b = end;
+    if (b < text.length) {
+      b++; // its line break goes with it
+    } else if (a > 0) {
+      a--;
+    }
+    controller.value = TextEditingValue(
+      text: text.replaceRange(a, b, ''),
+      selection: TextSelection.collapsed(
+          offset: a > text.length - (b - a) ? text.length - (b - a) : a),
+    );
+    controller.onSelfEdit?.call();
+    app.select(made.id);
+  }
+
   /// **The first click into a box selects a picture it lands on** — the
   /// same as a click on one once the box is open (`_EditImage.onPick`). Only
   /// a click ON the picture: one beside it on its line is a caret after it.
@@ -2583,6 +2732,8 @@ class _LiveMarkdownSession extends OnoteEditSession {
   @override
   void dispose() {
     _disposed = true;
+    _hideDrop();
+    _dropAt.dispose();
     _dismissNotice();
     _noticeAt.dispose();
     // The one exit path runs even on teardown, so Alt+= followed by clicking
