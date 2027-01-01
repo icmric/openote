@@ -7,7 +7,7 @@ void main() {
   final start = 4, end = 4 + pic.length;
 
   test('moves a picture below a later line', () {
-    final m = movePictureLine(text, start, end, 3)!;
+    final m = movePictureLine(text, start, end, 4)!;
     expect(m.text, 'one\ntwo\nthree\n$pic');
     expect(m.text.substring(m.lineStart).startsWith(pic), isTrue);
   });
