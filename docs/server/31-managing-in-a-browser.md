@@ -126,12 +126,35 @@ runs all of it in Chromium, with its stand-in for a fingerprint reader.
 
 **How a big change is confirmed.** The server refuses it with `passkey_required` and a challenge it keeps with the
 method, the path, the query and a hash of the body. The page asks for the passkey and sends the same request again with
-the header `Openote-Passkey` (`id.authData.clientData.signature`, each base64url). A challenge works once, for one
-minute and for the browser it was given to.
+the header `Openote-Passkey` (`id.authData.clientData.signature`, each base64url). A challenge works once, for five
+minutes (time to fetch a phone and scan the browser's code) and for the browser it was given to.
 
 **Saving a passkey** needs a code or *Open* from the app in the last ten minutes, good for one passkey, or a passkey
 already saved. An organisation's own sign-in doesn't count. Removing a passkey signs out the browsers it signed in.
 Passkeys work only at the address they were made at.
+
+**The first big change** offers *Add passkey* on the spot and then goes on with the change. *Add passkey* says it needs
+a new code before the browser makes one, so no passkey is left behind that the server would not keep.
+
+**Browsers and systems** (checked 2 January 2027 against [passkeys.dev](https://passkeys.dev/device-support/)). Nobody
+needs a passkey to sign in or for everyday work, and there is never a weaker way to make a big change: the app is the
+other way, and everyone who manages has it.
+
+| Where | What works |
+|---|---|
+| Chrome, Edge on Windows, Mac, Linux | The device's own, a phone by QR code, a security key. On Linux a phone or a key |
+| Firefox 119 or later | The device's own on Windows and Mac. On Linux a security key with a PIN, or a password manager's extension |
+| Safari 16 or later, iPhone, iPad | The device's own, a phone, a security key |
+| Android | The device's own |
+| An address that is only numbers, a page without https, an older browser | None. *Passkeys don't work here* on Account, and a big change says *Do this in the Openote app* |
+| Cancelled, or none on this device | *Nothing changed. Try again or do it in the Openote app.* At sign-in, *or use a code* |
+
+Some browsers ask only just after a press, and a slow connection can lose it. The page then shows one small dialog with
+the button again (`viewer/panel_passkeys.dart`).
+
+`tools/viewer-browser/real.cjs` runs the page in Chrome, Edge, Firefox and Safari through their own drivers (the *viewer
+browser* workflow: Windows, Mac and Linux). Safari has no stand-in for a fingerprint reader, so there it goes up to the
+browser's own question. Windows Hello, Touch ID, Face ID, a phone by QR code and security keys need a real device.
 
 A request a new admin made in a browser still stands when that browser runs out or they sign it out, and not when
 someone else removed it.

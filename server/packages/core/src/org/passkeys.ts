@@ -1,6 +1,6 @@
 // Passkeys for managing the server in a browser (docs/server/31 §2): save one, sign in with it, and use it again for
 // each big change. A change is tied to its passkey by the challenge, which the server keeps with the method, the path
-// and a hash of the body, for one use within a minute.
+// and a hash of the body, for one use within five.
 import { b64url, hex, randomBytes, sha256, utf8 } from '../auth/bytes.js';
 import { challengeIn, readCreated, rpIdOf, verifyAssertion, type Assertion, type Created } from '../auth/passkey.js';
 import { fail } from '../http/errors.js';
@@ -13,11 +13,18 @@ import * as panel from './panel.js';
 import { Q } from './queries.js';
 import type { PasskeyRow, PersonRow } from './rows.js';
 
-const ASK_MS = 60_000;
+/** Long enough to fetch a phone and scan the browser's code with it. The page waits as long. */
+const ASK_MS = 5 * 60_000;
 /** How long after signing in with a code from the app a browser may save a passkey on that code's word. */
 export const FRESH_MS = 10 * 60_000;
 const EACH = 10;
 const SAVE = 'save';
+const SIGN_IN = 'sign-in';
+/** Anyone may ask to sign in, so the open questions have a ceiling of their own. */
+const SIGN_INS_OPEN_MAX = 2000;
+const SIGN_INS_PER_NETWORK_HOUR = 300;
+/** Kept apart from what a signed-in browser of that id is being asked, which asking here must never push out. */
+const joining = (device: string): string => `join:${device}`;
 
 const now = (a: OrgActor) => a.env.clock.now();
 
@@ -30,6 +37,14 @@ function ask(a: OrgActor, device: string, purpose: string): string {
   a.env.sql.run(Q.passkeyAskTrim, device, device);
   a.env.sql.run(Q.passkeyAskInsert, nonce, device, purpose, now(a) + ASK_MS);
   return nonce;
+}
+
+/** `POST /session/challenge` with `passkey`: what a saved passkey signs to sign a browser in. */
+export function askToSignIn(a: OrgActor, call: Call, device: string): Response {
+  a.rate('passkey', call.ip, 'hit', SIGN_INS_PER_NETWORK_HOUR);
+  a.env.sql.run(Q.passkeyAskPrune, now(a));
+  if (a.env.sql.one<{ n: number }>(Q.passkeyAskCount, SIGN_IN)!.n >= SIGN_INS_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });
+  return json({ nonce: ask(a, joining(device), SIGN_IN), expires: now(a) + ASK_MS });
 }
 
 /** Takes the challenge `clientData` answers, once; null when it was not asked of this device for this purpose. */
@@ -71,6 +86,9 @@ export async function confirm(a: OrgActor, req: Request, call: Call, w: Who): Pr
 export function start(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const p = w.person;
+  // Said before the browser makes one, so none is left on the device that the server would not keep.
+  const here = panel.of(a, w.device.id);
+  if (here && !panel.maySaveFirst(a, here) && !usable(a, p.id, call.origin).length) fail('forbidden', 'needs a new code', { reason: 'passkey_required', passkeys: [] });
   return json({
     challenge: ask(a, w.device.id, SAVE),
     rp: { id: rpIdOf(call.origin), name: a.org().name },
@@ -100,11 +118,11 @@ export async function save(a: OrgActor, call: Call): Promise<Response> {
   return json({ id: made.id }, 201);
 }
 
-/** Who a passkey signs in, for `POST /join` with `panel` and `passkey`. The challenge is the one of `POST /session/challenge`. */
+/** Who a passkey signs in, for `POST /join` with `panel` and `passkey`. The challenge is `askToSignIn`'s. */
 export async function whoSignsIn(a: OrgActor, call: Call, device: string, b: Assertion): Promise<{ person: PersonRow; key: string }> {
-  const nonce = challengeIn(b.clientData);
+  const nonce = take(a, joining(device), SIGN_IN, b.clientData);
   const k = a.env.sql.one<PasskeyRow>(Q.passkeyGet, b.id);
-  const ok = nonce && a.env.sql.one(Q.challengeTake, nonce, device, now(a)) && (await use(a, call.origin, nonce, k, b));
+  const ok = nonce && (await use(a, call.origin, nonce, k, b));
   if (!ok) fail('not_found', 'no such passkey', { reason: 'passkey' });
   return { person: a.env.sql.one<PersonRow>(Q.personGet, k!.person_id)!, key: k!.id };
 }

@@ -1,11 +1,12 @@
-# The web viewer in a real browser (docs/server/27): builds the viewer, serves it from a local server, and opens a view
+# The web pages in real browsers (docs/server/27, 31): builds the viewer, serves it from a local server, and opens a view
 # link in Chromium. It must open with no name, a wrong secret and a stopped link must be refused, and a typed code alone
-# must still ask. Runs when the viewer, the sharing code or the test changes, and by hand.
+# must still ask. Then managing the server, in Chrome, Edge, Firefox and Safari on Windows, Mac and Linux. Runs when the
+# viewer, the sharing code or the test changes, and by hand.
 name: viewer browser
 on:
   workflow_dispatch:
   push:
-    paths: ['app/lib/viewer/**', 'app/lib/main_viewer.dart', 'app/web_viewer/**', 'tools/build_viewer.sh', 'tools/viewer-browser/**', 'server/packages/core/src/org/**', '.github/workflows/viewer-browser.yml']
+    paths: ['app/lib/viewer/**', 'app/lib/main_viewer.dart', 'app/lib/sync/passkeys.dart', 'app/lib/ui/server_*.dart', 'app/web_viewer/**', 'tools/build_viewer.sh', 'tools/viewer-browser/**', 'server/packages/core/src/org/**', 'server/packages/core/src/auth/**', '.github/workflows/viewer-browser.yml']
 permissions:
   contents: read
 jobs:
@@ -28,6 +29,11 @@ jobs:
       - name: Build the server
         working-directory: server
         run: npm ci && npm run build && npm run bundle:node
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viewer
+          path: ${{ runner.temp }}/viewer
+          retention-days: 3
       - name: Install the browser
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm i playwright@1 > /dev/null
@@ -40,3 +46,51 @@ jobs:
           name: viewer-opened
           path: ${{ runner.temp }}/viewer-opened.png
           if-no-files-found: ignore
+
+  manage:
+    name: manage in ${{ matrix.browser }} (${{ matrix.os }}${{ matrix.host && ', bare address' }})
+    needs: browser
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        browser: [chrome, edge, firefox]
+        include:
+          - { os: macos-latest, browser: safari }
+          # No browser has passkeys at an address that is only numbers.
+          - { os: ubuntu-latest, browser: firefox, host: 127.0.0.1 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: viewer
+          path: viewer-built
+      - name: Build the server
+        working-directory: server
+        run: npm ci && npm run build && npm run bundle:node
+      - name: Install what drives the browser
+        run: mkdir -p drive shots && cd drive && npm init -y > /dev/null && npm i selenium-webdriver@4 > /dev/null
+      - name: Let Safari be driven
+        if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - name: Manage the server
+        env:
+          BROWSER: ${{ matrix.browser }}
+          HOST_NAME: ${{ matrix.host || 'localhost' }}
+          PASSKEYS: ${{ matrix.host && 'none' || (matrix.browser == 'safari' && 'maybe' || 'yes') }}
+        run: NODE_PATH="$PWD/drive/node_modules" SHOTS="$PWD/shots" bash tools/viewer-browser/run.sh "$PWD/viewer-built"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: manage-${{ matrix.os }}-${{ matrix.browser }}${{ matrix.host && '-bare' }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7

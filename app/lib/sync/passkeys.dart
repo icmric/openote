@@ -4,6 +4,10 @@
 library;
 
 abstract interface class Passkeys {
+  /// Whether the browser would ask right now. Some do so only just after a
+  /// press.
+  bool get ready;
+
   /// Asks for a passkey, checked with a fingerprint, face or PIN, to sign
   /// [challenge]; one of [ids], or with none named any saved for this server.
   /// Answers `id`, `authData`, `clientData` and `signature`.
@@ -16,6 +20,9 @@ abstract interface class Passkeys {
 }
 
 class PasskeyNotUsed implements Exception {}
+
+/// This device already has a passkey for the server.
+class PasskeyKnown extends PasskeyNotUsed {}
 
 /// The header that carries a passkey's word for one change.
 Map<String, String> passkeyHeader(Map<String, String> a) => {

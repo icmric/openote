@@ -11351,7 +11351,22 @@ class LZh extends L {
   String get passkeyNeedsCode => '请使用新代码登录后再添加通行密钥。';
 
   @override
-  String get passkeyNotUsed => '未使用通行密钥。没有任何更改。';
+  String get passkeyNotUsed => '没有任何更改。请重试，或在 Openote 应用中操作。';
+
+  @override
+  String get passkeySignInNot => '未使用通行密钥。请重试或使用代码。';
+
+  @override
+  String get passkeyPress => '用于确认是你本人。';
+
+  @override
+  String get passkeyOffer => '重要更改需要通行密钥。它使用你的指纹、面容或 PIN。';
+
+  @override
+  String get passkeyKnown => '此设备已有通行密钥。';
+
+  @override
+  String get passkeysNotHere => '通行密钥在这里无法使用。请在 Openote 应用中进行重要更改。';
 
   @override
   String get passkeyUnknown => '此通行密钥在这里无法使用。';

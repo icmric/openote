@@ -3169,7 +3169,12 @@
   "passkeyUse": "使用通行密钥",
   "passkeyNeeded": "请先在“账户”中添加通行密钥。",
   "passkeyNeedsCode": "请使用新代码登录后再添加通行密钥。",
-  "passkeyNotUsed": "未使用通行密钥。没有任何更改。",
+  "passkeyNotUsed": "没有任何更改。请重试，或在 Openote 应用中操作。",
+  "passkeySignInNot": "未使用通行密钥。请重试或使用代码。",
+  "passkeyPress": "用于确认是你本人。",
+  "passkeyOffer": "重要更改需要通行密钥。它使用你的指纹、面容或 PIN。",
+  "passkeyKnown": "此设备已有通行密钥。",
+  "passkeysNotHere": "通行密钥在这里无法使用。请在 Openote 应用中进行重要更改。",
   "passkeyUnknown": "此通行密钥在这里无法使用。",
   "serverActPasskeyAdd": "{who} 添加了通行密钥",
   "serverActPasskeyRemove": "{who} 移除了通行密钥"

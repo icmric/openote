@@ -18975,8 +18975,38 @@ abstract class L {
   /// Error: the browser asked for the passkey and the person cancelled.
   ///
   /// In en, this message translates to:
-  /// **'The passkey wasn’t used. Nothing changed.'**
+  /// **'Nothing changed. Try again or do it in the Openote app.'**
   String get passkeyNotUsed;
+
+  /// Error on the sign-in page: the passkey was cancelled or there is none here. The code box is beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'The passkey wasn’t used. Try again or use a code.'**
+  String get passkeySignInNot;
+
+  /// In a small dialog titled Use a passkey or Add passkey, above its button. It is the passkey.
+  ///
+  /// In en, this message translates to:
+  /// **'It confirms it’s you.'**
+  String get passkeyPress;
+
+  /// In the Add passkey dialog, shown when a change needs a passkey and the person has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Big changes need a passkey. It uses your fingerprint, face or PIN.'**
+  String get passkeyOffer;
+
+  /// Error when adding a passkey on a device that has one for this server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device already has a passkey.'**
+  String get passkeyKnown;
+
+  /// On Account, in a browser or at an address where passkeys cannot work.
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys don’t work here. Make big changes in the Openote app.'**
+  String get passkeysNotHere;
 
   /// Error: the passkey is not one this server knows, or it was removed.
   ///

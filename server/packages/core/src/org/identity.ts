@@ -16,6 +16,7 @@ import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import * as panel from './panel.js';
+import * as passkeys from './passkeys.js';
 import type { Assertion } from '../auth/passkey.js';
 import { can, opensTeams, rolesOf, signInCodeStands, ticksOf } from './permissions.js';
 import { addLead, firstRole } from './roles.js';
@@ -151,11 +152,12 @@ const CHALLENGES_OPEN_MAX = 20_000;
 /** `POST /session/challenge`: something new for a device to sign. */
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
-  const { device } = bodyOf<{ device: string }>(call, 'http', 'challengeRequest');
+  const { device, passkey } = bodyOf<{ device: string; passkey?: boolean }>(call, 'http', 'challengeRequest');
   const now = a.env.clock.now();
   // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
   // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
   a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
+  if (passkey) return passkeys.askToSignIn(a, call, device);
   a.env.sql.run(Q.challengePrune, now);
   if (a.env.sql.one<{ n: number }>(Q.challengeCount)!.n >= CHALLENGES_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));

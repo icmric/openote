@@ -64,6 +64,7 @@ export const Q = {
   passkeyDelete: 'DELETE FROM passkey WHERE id = ?',
   passkeyAskInsert: 'INSERT INTO passkey_ask (nonce, device_id, purpose, expires_at) VALUES (?, ?, ?, ?)',
   passkeyAskTake: 'DELETE FROM passkey_ask WHERE nonce = ? AND device_id = ? AND purpose = ? AND expires_at > ? RETURNING nonce',
+  passkeyAskCount: 'SELECT COUNT(*) AS n FROM passkey_ask WHERE purpose = ?',
   passkeyAskPrune: 'DELETE FROM passkey_ask WHERE expires_at <= ?',
   // A browser keeps the newest few, so asking over and over fills nothing.
   passkeyAskTrim: 'DELETE FROM passkey_ask WHERE device_id = ? AND nonce NOT IN (SELECT nonce FROM passkey_ask WHERE device_id = ? ORDER BY expires_at DESC LIMIT 7)',

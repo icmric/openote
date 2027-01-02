@@ -12046,7 +12046,25 @@ class LIt extends L {
 
   @override
   String get passkeyNotUsed =>
-      'La passkey non è stata usata. Non è cambiato nulla.';
+      'Non è cambiato nulla. Riprova o fallo nell’app Openote.';
+
+  @override
+  String get passkeySignInNot =>
+      'La passkey non è stata usata. Riprova o usa un codice.';
+
+  @override
+  String get passkeyPress => 'Conferma che sei tu.';
+
+  @override
+  String get passkeyOffer =>
+      'Le modifiche importanti richiedono una passkey. Usa la tua impronta, il tuo volto o il tuo PIN.';
+
+  @override
+  String get passkeyKnown => 'Questo dispositivo ha già una passkey.';
+
+  @override
+  String get passkeysNotHere =>
+      'Le passkey non funzionano qui. Fai le modifiche importanti nell’app Openote.';
 
   @override
   String get passkeyUnknown => 'Questa passkey non funziona qui.';

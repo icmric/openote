@@ -711,12 +711,12 @@ class _ServerPageState extends State<ServerPage> {
                     current: () => app.archiveAuto(a.org),
                     start: (folder) => app.startArchiveCopies(a, folder),
                     stop: () => app.stopArchiveCopies(a.org)))),
+        ServerBrowserSection(account: a),
         DialogHeading(l.serverSafetyHeading),
         PageRow(l.serverMailButton,
             hint: l.serverMailTip,
             action: rowButton(
                 l.commonOpen, () => showServerMailDialog(context, a))),
-        ServerBrowserSection(account: a),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,

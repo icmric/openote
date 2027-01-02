@@ -175,6 +175,9 @@
       "properties": {
         "device": {
           "$ref": "common.schema.json#/$defs/deviceId"
+        },
+        "passkey": {
+          "type": "boolean"
         }
       },
       "required": [

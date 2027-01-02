@@ -3169,7 +3169,12 @@
   "passkeyUse": "Usar una llave de acceso",
   "passkeyNeeded": "Para hacer esto, añade una llave de acceso en Cuenta.",
   "passkeyNeedsCode": "Inicia sesión con un código nuevo para añadir una llave de acceso.",
-  "passkeyNotUsed": "No se usó la llave de acceso. No cambió nada.",
+  "passkeyNotUsed": "No cambió nada. Inténtalo de nuevo o hazlo en la aplicación Openote.",
+  "passkeySignInNot": "No se usó la llave de acceso. Inténtalo de nuevo o usa un código.",
+  "passkeyPress": "Confirma que eres tú.",
+  "passkeyOffer": "Los cambios importantes necesitan una llave de acceso. Usa tu huella, tu cara o tu PIN.",
+  "passkeyKnown": "Este dispositivo ya tiene una llave de acceso.",
+  "passkeysNotHere": "Las llaves de acceso no funcionan aquí. Haz los cambios importantes en la aplicación Openote.",
   "passkeyUnknown": "Esta llave de acceso no funciona aquí.",
   "serverActPasskeyAdd": "{who} añadió una llave de acceso",
   "serverActPasskeyRemove": "{who} quitó una llave de acceso"

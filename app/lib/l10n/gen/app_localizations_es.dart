@@ -12039,7 +12039,26 @@ class LEs extends L {
       'Inicia sesión con un código nuevo para añadir una llave de acceso.';
 
   @override
-  String get passkeyNotUsed => 'No se usó la llave de acceso. No cambió nada.';
+  String get passkeyNotUsed =>
+      'No cambió nada. Inténtalo de nuevo o hazlo en la aplicación Openote.';
+
+  @override
+  String get passkeySignInNot =>
+      'No se usó la llave de acceso. Inténtalo de nuevo o usa un código.';
+
+  @override
+  String get passkeyPress => 'Confirma que eres tú.';
+
+  @override
+  String get passkeyOffer =>
+      'Los cambios importantes necesitan una llave de acceso. Usa tu huella, tu cara o tu PIN.';
+
+  @override
+  String get passkeyKnown => 'Este dispositivo ya tiene una llave de acceso.';
+
+  @override
+  String get passkeysNotHere =>
+      'Las llaves de acceso no funcionan aquí. Haz los cambios importantes en la aplicación Openote.';
 
   @override
   String get passkeyUnknown => 'Esta llave de acceso no funciona aquí.';

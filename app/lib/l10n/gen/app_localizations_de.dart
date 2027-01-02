@@ -12070,7 +12070,25 @@ class LDe extends L {
 
   @override
   String get passkeyNotUsed =>
-      'Der Passkey wurde nicht verwendet. Nichts wurde geändert.';
+      'Nichts wurde geändert. Versuche es noch einmal oder mach es in der Openote-App.';
+
+  @override
+  String get passkeySignInNot =>
+      'Der Passkey wurde nicht verwendet. Versuche es noch einmal oder nimm einen Code.';
+
+  @override
+  String get passkeyPress => 'Damit bestätigst du, dass du es bist.';
+
+  @override
+  String get passkeyOffer =>
+      'Große Änderungen brauchen einen Passkey. Er nutzt deinen Fingerabdruck, dein Gesicht oder deine PIN.';
+
+  @override
+  String get passkeyKnown => 'Dieses Gerät hat schon einen Passkey.';
+
+  @override
+  String get passkeysNotHere =>
+      'Passkeys funktionieren hier nicht. Mach große Änderungen in der Openote-App.';
 
   @override
   String get passkeyUnknown => 'Dieser Passkey funktioniert hier nicht.';

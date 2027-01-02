@@ -11816,7 +11816,7 @@ class LPt extends L {
   String get panelEnded => 'Você saiu.';
 
   @override
-  String get serverErrAppOnly => 'Faça isto na aplicação Openote.';
+  String get serverErrAppOnly => 'Faça isso no aplicativo Openote.';
 
   @override
   String get serverActInBrowser => 'Num navegador';
@@ -12019,7 +12019,26 @@ class LPt extends L {
       'Entre com um novo código para adicionar uma chave de acesso.';
 
   @override
-  String get passkeyNotUsed => 'A chave de acesso não foi usada. Nada mudou.';
+  String get passkeyNotUsed =>
+      'Nada mudou. Tente de novo ou faça isso no aplicativo Openote.';
+
+  @override
+  String get passkeySignInNot =>
+      'A chave de acesso não foi usada. Tente de novo ou use um código.';
+
+  @override
+  String get passkeyPress => 'Ela confirma que é você.';
+
+  @override
+  String get passkeyOffer =>
+      'Mudanças importantes precisam de uma chave de acesso. Ela usa sua digital, seu rosto ou seu PIN.';
+
+  @override
+  String get passkeyKnown => 'Este dispositivo já tem uma chave de acesso.';
+
+  @override
+  String get passkeysNotHere =>
+      'As chaves de acesso não funcionam aqui. Faça mudanças importantes no aplicativo Openote.';
 
   @override
   String get passkeyUnknown => 'Esta chave de acesso não funciona aqui.';

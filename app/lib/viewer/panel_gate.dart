@@ -22,6 +22,7 @@ import '../theme/tokens.dart';
 import '../ui/join_server_dialog.dart' show serverProblemText;
 import '../ui/onote_dialog.dart';
 import '../ui/server_window.dart';
+import 'panel_passkeys.dart';
 
 /// How long the page may go untouched before it signs out. The server ends it
 /// after the same time without a request.
@@ -93,6 +94,31 @@ class _PanelGateState extends State<PanelGate> {
 
   void _touch([Object? _]) => _touched = DateTime.now();
 
+  late final Passkeys? _passkeys = switch (widget.passkeys) {
+    final p? => PromptedPasskeys(p, _press),
+    null => null,
+  };
+
+  Future<bool> _press({required bool adding}) async {
+    if (!mounted) return false;
+    final l = L.of(context);
+    final what = adding ? l.passkeyAdd : l.passkeyUse;
+    return confirmAction(context,
+        title: what, body: l.passkeyPress, confirm: what);
+  }
+
+  /// The first big change: a passkey is added on the spot.
+  Future<bool> _offer(ServerAccount a) async {
+    if (!mounted || _account != a) return false;
+    final l = L.of(context);
+    if (!await confirmAction(context,
+        title: l.passkeyAdd, body: l.passkeyOffer, confirm: l.passkeyAdd)) {
+      return false;
+    }
+    await a.addPasskey(widget.browser);
+    return true;
+  }
+
   Future<void> _signIn({String? token, bool passkey = false}) async {
     final l = L.of(context);
     setState(() {
@@ -104,7 +130,7 @@ class _PanelGateState extends State<PanelGate> {
           workspace: widget.app.workspacePath,
           address: widget.address,
           code: token == null && !passkey ? _code.text : null,
-          passkeys: passkey ? widget.passkeys : null,
+          passkeys: passkey ? _passkeys : null,
           token: token,
           // stays-english: the server keeps the person's own name, not this.
           name: widget.browser ?? 'Browser',
@@ -116,7 +142,8 @@ class _PanelGateState extends State<PanelGate> {
       await a.ensureSession();
       if (!mounted) return;
       a.onSignedOut = (_) => _end(a);
-      a.passkeys = widget.passkeys;
+      a.passkeys = _passkeys;
+      a.offerPasskey = () => _offer(a);
       _code.clear();
       _touch();
       _idle?.cancel();
@@ -140,6 +167,7 @@ class _PanelGateState extends State<PanelGate> {
         'not_admin' => l.panelNotAdmin,
         'passkey' => l.passkeyUnknown,
         _ => switch (e.code) {
+            'passkey_not_used' => l.passkeySignInNot,
             'not_found' ||
             'code_closed' ||
             'bad_code' =>

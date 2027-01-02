@@ -255,8 +255,11 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
             ? l.passkeyNeeded
             : l.passkeyUnknown,
       'passkey_not_used' => l.passkeyNotUsed,
+      'passkey_known' => l.passkeyKnown,
       'passkey_needs_code' => l.passkeyNeedsCode,
       'bad_request' when e.extra['reason'] == 'passkey' => l.passkeyUnknown,
+      'forbidden' when e.extra['reason'] == 'passkey_known' =>
+        l.passkeyKnown,
       'forbidden' when e.extra['reason'] == 'outranked' =>
         l.roleErrOutranked,
       'forbidden' when e.extra['reason'] == 'role_opens' => l.roleErrOpens,

@@ -286,7 +286,8 @@ class DialogRow extends StatelessWidget {
 }
 
 /// Words with what can be done about them at the end of the row. On a phone,
-/// [wide] actions go under the words, which would have no room beside them.
+/// [wide] actions go under the words, which would have no room beside them, and
+/// with larger words so does a single one.
 class DialogSplit extends StatelessWidget {
   const DialogSplit(
       {super.key,
@@ -302,7 +303,8 @@ class DialogSplit extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       LayoutBuilder(builder: (context, box) {
-        final under = wide && box.maxWidth < 360;
+        final under = box.maxWidth <
+            (wide ? 360 : MediaQuery.textScalerOf(context).scale(240));
         return ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
@@ -319,7 +321,7 @@ class DialogSplit extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                             words,
-                            const SizedBox(height: 4),
+                            if (actions.isNotEmpty) const SizedBox(height: 4),
                             Wrap(
                                 spacing: 4,
                                 crossAxisAlignment: WrapCrossAlignment.center,

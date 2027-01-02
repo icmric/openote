@@ -12080,7 +12080,25 @@ class LFr extends L {
 
   @override
   String get passkeyNotUsed =>
-      'La clé d’accès n’a pas été utilisée. Rien n’a changé.';
+      'Rien n’a changé. Réessayez ou faites-le dans l’application Openote.';
+
+  @override
+  String get passkeySignInNot =>
+      'La clé d’accès n’a pas été utilisée. Réessayez ou utilisez un code.';
+
+  @override
+  String get passkeyPress => 'Elle confirme que c’est bien vous.';
+
+  @override
+  String get passkeyOffer =>
+      'Les changements importants demandent une clé d’accès. Elle utilise votre empreinte, votre visage ou votre code PIN.';
+
+  @override
+  String get passkeyKnown => 'Cet appareil a déjà une clé d’accès.';
+
+  @override
+  String get passkeysNotHere =>
+      'Les clés d’accès ne fonctionnent pas ici. Faites les changements importants dans l’application Openote.';
 
   @override
   String get passkeyUnknown => 'Cette clé d’accès ne fonctionne pas ici.';

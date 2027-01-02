@@ -2496,7 +2496,7 @@ void main() {
     'server-browser': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => AlertDialog(
-            title: Text(L.of(c).serverSafetyHeading),
+            title: Text(L.of(c).serverHeading),
             content: SizedBox(
                 width: 560,
                 child: ServerBrowserSection(
