@@ -11889,7 +11889,7 @@ class LIt extends L {
 
   @override
   String get roleManagePeopleTip =>
-      'Vedere gli indirizzi email, sospendere persone e disconnettere dispositivi';
+      'Vedere gli indirizzi email e sospendere persone. Creare codici per accedere al loro posto, che aprono i loro quaderni';
 
   @override
   String get roleActivity => 'Vedere le attività';

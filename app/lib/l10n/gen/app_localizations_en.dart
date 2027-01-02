@@ -11769,7 +11769,7 @@ class LEn extends L {
 
   @override
   String get roleManagePeopleTip =>
-      'See email addresses, suspend people and sign devices out';
+      'See email addresses and suspend people. Make codes that sign in as them, which opens their notebooks';
 
   @override
   String get roleActivity => 'See activity';

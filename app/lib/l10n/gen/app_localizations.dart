@@ -18729,7 +18729,7 @@ abstract class L {
   /// Tooltip for the tick Look after people.
   ///
   /// In en, this message translates to:
-  /// **'See email addresses, suspend people and sign devices out'**
+  /// **'See email addresses and suspend people. Make codes that sign in as them, which opens their notebooks'**
   String get roleManagePeopleTip;
 
   /// A tick on a role: read the server's activity list.

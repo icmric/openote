@@ -24173,6 +24173,7 @@ var editsMemberPages = (a, p) => (p.role === "admin" ? presetTicks(a, "lead") : 
 function requireCan(a, w, what) {
   if (!can(a, w.person, what)) fail("forbidden", `needs ${what}`, { reason: "role" });
 }
+var opensTeams = (a, p) => p.role !== "admin" && (can(a, p, "teams.run") || can(a, p, "people.letIn"));
 var mayLead = (a, p) => p.role !== "member" || can(a, p, "teams.make");
 function mayActOn(a, w, p) {
   if (w.person.role === "admin") return true;
@@ -28020,7 +28021,7 @@ async function join(a, req, call) {
   code.scope === "device" && code.created_by === "sso" || code.scope === "device" && !replaces || // The person was shown which device is signed out before they let this one in.
   code.bound_key !== null && replaces?.id === code.replaces_device || // The recovery code on a personal server: its owner lost every device, so nobody is left to
   // approve the one this replaces (pages.ts recoverFinish).
-  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open" || // The secret in a view link is the approval to view (an edit link still asks).
+  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" && !(asPerson && opensTeams(a, asPerson)) || code.scope === "notebook" && code.mode === "open" || // The secret in a view link is the approval to view (an edit link still asks).
   code.scope === "notebook" && b.token !== void 0 && code.level === "read" || // The passcode was right: that is the approval, to view or to edit.
   withPasscode;
   if (autoApprove) approve2(a, id, null);

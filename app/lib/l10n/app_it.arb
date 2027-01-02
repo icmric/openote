@@ -3128,7 +3128,7 @@
   "roleSeePeople": "Trovare chiunque per nome",
   "roleLetIn": "Fare entrare nei team",
   "roleManagePeople": "Occuparsi delle persone",
-  "roleManagePeopleTip": "Vedere gli indirizzi email, sospendere persone e disconnettere dispositivi",
+  "roleManagePeopleTip": "Vedere gli indirizzi email e sospendere persone. Creare codici per accedere al loro posto, che aprono i loro quaderni",
   "roleActivity": "Vedere le attività",
   "roleMemberPages": "Scrivere sulle pagine dei membri",
   "roleErrTaken": "Un altro ruolo ha questo nome.",

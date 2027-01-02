@@ -11882,7 +11882,7 @@ class LEs extends L {
 
   @override
   String get roleManagePeopleTip =>
-      'Ver correos, suspender a personas y cerrar la sesión de dispositivos';
+      'Ver correos y suspender a personas. Crear códigos para entrar como ellas, lo que abre sus cuadernos';
 
   @override
   String get roleActivity => 'Ver la actividad';

@@ -11914,7 +11914,7 @@ class LDe extends L {
 
   @override
   String get roleManagePeopleTip =>
-      'E-Mail-Adressen sehen, Personen sperren und Geräte abmelden';
+      'E-Mail-Adressen sehen und Personen sperren. Codes erstellen, die als diese Person anmelden und ihre Notizbücher öffnen';
 
   @override
   String get roleActivity => 'Aktivität sehen';

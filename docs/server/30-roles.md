@@ -50,9 +50,11 @@ going back, moving the server, email alerts, settings, and signing everyone out.
 1. **Nobody acts on someone who can do more than they can** (`mayActOn`). Suspending, signing a device out and making
    a sign-in code are refused on an admin, on anyone with a tick the caller lacks, and on anyone whose roles open a
    collection theirs do not. A sign-in code *is* that person, so without this rule one tick would become every tick.
+   It also opens that person's notebooks, for whoever has `people.manage` as for an admin: the tick's tooltip says so.
 2. **Running every team does not open its notebooks.** With `teams.run` or `people.letIn` nobody puts themselves in a
-   team, makes themselves its lead, or answers their own request to join it. They could still let in someone else, or
-   use a team's join code; both are in the log, which they cannot change.
+   team, makes themselves its lead, or answers their own request to join it. An open team's code makes them wait as
+   well, since they could have opened it. They could still let in someone else, which is in the log and which they
+   cannot change.
 3. **Only an admin puts something where a role opens it.** `collections.arrange` alone may move things out of such a
    collection, not in, or arranging would be a way to read.
 4. **A tick the server does not know gives nothing.** A role that is gone gives nothing. A share link's viewer holds no role.

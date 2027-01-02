@@ -15453,7 +15453,7 @@
   "@roleManagePeople": {
     "description": "A tick on a role."
   },
-  "roleManagePeopleTip": "See email addresses, suspend people and sign devices out",
+  "roleManagePeopleTip": "See email addresses and suspend people. Make codes that sign in as them, which opens their notebooks",
   "@roleManagePeopleTip": {
     "description": "Tooltip for the tick Look after people."
   },

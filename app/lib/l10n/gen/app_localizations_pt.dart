@@ -11863,7 +11863,7 @@ class LPt extends L {
 
   @override
   String get roleManagePeopleTip =>
-      'Ver e-mails, suspender pessoas e desconectar dispositivos';
+      'Ver e-mails e suspender pessoas. Criar códigos para entrar como elas, o que abre os cadernos delas';
 
   @override
   String get roleActivity => 'Ver a atividade';

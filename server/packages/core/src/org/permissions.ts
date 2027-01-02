@@ -116,6 +116,9 @@ export const managesServer = (a: OrgActor, p: PersonRow): boolean => {
   return (['people.manage', 'people.letIn', 'teams.run', 'collections.arrange', 'activity.see'] as const).some((x) => t.has(x));
 };
 
+/** Whether [p], who is no admin, can open any team to others. An open team's code does not let them in by itself: somebody else does. */
+export const opensTeams = (a: OrgActor, p: PersonRow): boolean => p.role !== 'admin' && (can(a, p, 'teams.run') || can(a, p, 'people.letIn'));
+
 /** Whether [p] may be put in charge of a team: a member may not, unless they can make teams themselves. */
 export const mayLead = (a: OrgActor, p: PersonRow): boolean => p.role !== 'member' || can(a, p, 'teams.make');
 

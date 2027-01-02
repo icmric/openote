@@ -298,9 +298,14 @@ describe('nobody acts on someone who can do more than they can', () => {
     expect((await as(kim, 'POST', `/api/v1/spaces/${art.id}/handover`, { to: me, confirm: 'Art' })).status).toBe(403);
     expect((await as(kim, 'PATCH', `/api/v1/spaces/${t.id}/members/${me}`, { spaceRole: 'lead' })).status).toBe(403);
     expect((await as(kim, 'DELETE', `/api/v1/spaces/${art.id}`)).status).toBe(403);
+    // Nor by opening it to everyone and using its code: they wait, where someone with no say in teams is let in.
+    await as(kim, 'PATCH', `/api/v1/spaces/${art.id}`, { joinMode: 'open' });
+    const code = (await as(kim, 'POST', '/api/v1/org/codes', { scope: 'space', space: art.id })).body.short;
+    expect((await j(await kim.join(code, 'Kim'))).body.state).toBe('pending');
+    const lee = await into(t.code, 'Lee');
+    expect((await j(await lee.join(code, 'Lee'))).body.state).toBe('approved');
     // Their own request to join is somebody else's to answer.
     await as(kim, 'PATCH', `/api/v1/spaces/${art.id}`, { joinMode: 'approve' });
-    await kim.join(art.code, 'Kim');
     const wait = (await as(kim, 'GET', '/api/v1/org/requests')).body.items[0];
     expect((await as(kim, 'POST', `/api/v1/org/requests/${wait.id}/approve`)).status).toBe(403);
     expect(Object.keys(await books(kim))).not.toContain(s.sqlOf('org', 'org').one<{ id: string }>("SELECT id FROM notebook WHERE space_id = ? AND kind = 'shared'", art.id)!.id);

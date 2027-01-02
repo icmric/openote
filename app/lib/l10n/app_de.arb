@@ -3128,7 +3128,7 @@
   "roleSeePeople": "Alle nach Namen finden",
   "roleLetIn": "Personen in Teams lassen",
   "roleManagePeople": "Personen betreuen",
-  "roleManagePeopleTip": "E-Mail-Adressen sehen, Personen sperren und Geräte abmelden",
+  "roleManagePeopleTip": "E-Mail-Adressen sehen und Personen sperren. Codes erstellen, die als diese Person anmelden und ihre Notizbücher öffnen",
   "roleActivity": "Aktivität sehen",
   "roleMemberPages": "Auf Seiten von Mitgliedern schreiben",
   "roleErrTaken": "Eine andere Rolle heißt schon so.",

@@ -11922,7 +11922,7 @@ class LFr extends L {
 
   @override
   String get roleManagePeopleTip =>
-      'Voir les e-mails, suspendre des personnes et déconnecter des appareils';
+      'Voir les e-mails et suspendre des personnes. Créer des codes pour se connecter à leur place, ce qui ouvre leurs carnets';
 
   @override
   String get roleActivity => 'Voir l’activité';

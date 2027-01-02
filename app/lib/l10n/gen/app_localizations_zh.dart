@@ -11206,7 +11206,7 @@ class LZh extends L {
   String get roleManagePeople => '管理人员';
 
   @override
-  String get roleManagePeopleTip => '查看邮箱、暂停人员并注销设备';
+  String get roleManagePeopleTip => '查看邮箱并暂停人员。生成可以其身份登录的代码，从而打开其笔记本';
 
   @override
   String get roleActivity => '查看活动';

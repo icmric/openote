@@ -3128,7 +3128,7 @@
   "roleSeePeople": "按姓名查找所有人",
   "roleLetIn": "允许他人加入团队",
   "roleManagePeople": "管理人员",
-  "roleManagePeopleTip": "查看邮箱、暂停人员并注销设备",
+  "roleManagePeopleTip": "查看邮箱并暂停人员。生成可以其身份登录的代码，从而打开其笔记本",
   "roleActivity": "查看活动",
   "roleMemberPages": "在成员页面上书写",
   "roleErrTaken": "已有同名角色。",
