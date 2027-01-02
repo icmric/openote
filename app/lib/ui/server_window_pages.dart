@@ -14,6 +14,7 @@ import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
 import '../theme/tokens.dart';
+import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'compact_choice.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
@@ -504,6 +505,13 @@ class AccountPage extends StatelessWidget {
             await showYourDevicesDialog(context, host.app);
             await host.reload();
           }),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+              onPressed: () async {
+                await showAddDeviceDialog(context, host.app, account: a);
+                await host.reload();
+              },
+              child: Text(l.serversAddDevice)),
         ]),
         if (OwnDevicesState.crossServer)
           DialogSwitch(

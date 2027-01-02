@@ -7619,7 +7619,7 @@ class LFr extends L {
 
   @override
   String get addDeviceBody =>
-      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, y compris administrateur. Les carnets que vous avez créés viennent avec.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, y compris administrateur. Les carnets que vous avez créés viennent avec.';
 
   @override
   String get addDeviceExpiry => 'Fonctionne une fois, pendant 15 minutes.';
@@ -8498,7 +8498,7 @@ class LFr extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Rejoignez mon serveur Openote en tant que personnel : ouvrez Openote, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez $address et $code.';
+    return 'Rejoignez mon serveur Openote en tant que personnel : ouvrez Openote, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez $address et $code.';
   }
 
   @override
@@ -10197,7 +10197,7 @@ class LFr extends L {
 
   @override
   String get addDeviceHow =>
-      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez ceci.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -11806,4 +11806,27 @@ class LFr extends L {
 
   @override
   String get serverPeopleAllRoles => 'Tous';
+
+  @override
+  String get serverErrNotAllowed =>
+      'Ce compte ne peut pas faire cela sur ce serveur.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote n’a pas pu se connecter au serveur. Fermez cette fenêtre et rouvrez-la.';
+
+  @override
+  String get serverErrPaused =>
+      'Votre accès à ce serveur est suspendu. Demandez à un administrateur.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'Cet appareil a été déconnecté du serveur. Rejoignez-le à nouveau pour l’utiliser.';
+
+  @override
+  String get serverErrUpdating =>
+      'Le serveur se met à jour. Réessayez dans une minute.';
+
+  @override
+  String get serverErrTooBig => 'C’est plus que ce que ce serveur autorise.';
 }

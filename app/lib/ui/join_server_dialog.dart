@@ -248,6 +248,12 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
+      'forbidden' => l.serverErrNotAllowed,
+      'unauthorised' || 'bad_signature' || 'replayed' => l.serverErrSignedOut,
+      'person_suspended' => l.serverErrPaused,
+      'device_revoked' => l.serverErrDeviceOut,
+      'maintenance' => l.serverErrUpdating,
+      'over_limit' || 'file_too_large' || 'too_large' => l.serverErrTooBig,
       _ => l.serverErrGeneric,
     };
 

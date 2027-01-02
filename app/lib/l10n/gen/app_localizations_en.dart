@@ -7521,7 +7521,7 @@ class LEn extends L {
 
   @override
   String get addDeviceBody =>
-      'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.';
+      'On the new device, choose Add notebook, then Join with a code or link, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.';
 
   @override
   String get addDeviceExpiry => 'Works once, for 15 minutes.';
@@ -8383,7 +8383,7 @@ class LEn extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type $address and $code.';
+    return 'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code or link, and type $address and $code.';
   }
 
   @override
@@ -10058,7 +10058,7 @@ class LEn extends L {
 
   @override
   String get addDeviceHow =>
-      'On the new device, choose Add notebook, then Join with a code, and type this.';
+      'On the new device, choose Add notebook, then Join with a code or link, and type this.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -11653,4 +11653,27 @@ class LEn extends L {
 
   @override
   String get serverPeopleAllRoles => 'Everyone';
+
+  @override
+  String get serverErrNotAllowed =>
+      'This account can’t do that on this server.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote couldn’t sign in to the server. Close this window and open it again.';
+
+  @override
+  String get serverErrPaused =>
+      'Your access to this server is paused. Ask an admin.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'This device was signed out of the server. Join it again to use it.';
+
+  @override
+  String get serverErrUpdating =>
+      'The server is updating. Try again in a minute.';
+
+  @override
+  String get serverErrTooBig => 'That’s more than this server allows.';
 }

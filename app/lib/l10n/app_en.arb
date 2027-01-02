@@ -9900,7 +9900,7 @@
   "@serversForgetOld": {
     "description": "Button beside the error that an address now belongs to another organisation."
   },
-  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
+  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code or link, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
   "@addDeviceBody": {
     "description": "Add device: how to use the code on the other device."
   },
@@ -11084,7 +11084,7 @@
   "@serverStaffNoCode": {
     "description": "People: there is no staff join code yet."
   },
-  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.",
+  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code or link, and type {address} and {code}.",
   "@serverStaffCopyText": {
     "description": "What Copy puts on the clipboard for the staff join code.",
     "placeholders": {
@@ -13381,7 +13381,7 @@
       }
     }
   },
-  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
+  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code or link, and type this.",
   "@addDeviceHow": {
     "description": "Add device: what to do on the other device with the code below it."
   },
@@ -15312,5 +15312,29 @@
   "serverPeopleAllRoles": "Everyone",
   "@serverPeopleAllRoles": {
     "description": "The choice on the People page's role filter that shows every role."
+  },
+  "serverErrNotAllowed": "This account can’t do that on this server.",
+  "@serverErrNotAllowed": {
+    "description": "A server refused something this account may not do (no reason given)."
+  },
+  "serverErrSignedOut": "Openote couldn’t sign in to the server. Close this window and open it again.",
+  "@serverErrSignedOut": {
+    "description": "The server did not accept Openote's signed request, or there was none."
+  },
+  "serverErrPaused": "Your access to this server is paused. Ask an admin.",
+  "@serverErrPaused": {
+    "description": "The person's access to the server is suspended."
+  },
+  "serverErrDeviceOut": "This device was signed out of the server. Join it again to use it.",
+  "@serverErrDeviceOut": {
+    "description": "This device was signed out of the server (removed by its owner or an admin)."
+  },
+  "serverErrUpdating": "The server is updating. Try again in a minute.",
+  "@serverErrUpdating": {
+    "description": "The server is being updated or moved and cannot answer yet."
+  },
+  "serverErrTooBig": "That’s more than this server allows.",
+  "@serverErrTooBig": {
+    "description": "What was sent is more than the server's limits allow."
   }
 }

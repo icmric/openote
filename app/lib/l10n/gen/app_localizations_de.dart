@@ -7615,7 +7615,7 @@ class LDe extends L {
 
   @override
   String get addDeviceBody =>
-      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin. Die Notizbücher, die du angelegt hast, kommen mit.';
+      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code oder Link beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin. Die Notizbücher, die du angelegt hast, kommen mit.';
 
   @override
   String get addDeviceExpiry => 'Gilt einmal, 15 Minuten lang.';
@@ -8487,7 +8487,7 @@ class LDe extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit Code beitreten, und gib $address und $code ein.';
+    return 'Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit Code oder Link beitreten, und gib $address und $code ein.';
   }
 
   @override
@@ -10183,7 +10183,7 @@ class LDe extends L {
 
   @override
   String get addDeviceHow =>
-      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein.';
+      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code oder Link beitreten, und gib das hier ein.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -11797,4 +11797,27 @@ class LDe extends L {
 
   @override
   String get serverPeopleAllRoles => 'Alle';
+
+  @override
+  String get serverErrNotAllowed =>
+      'Dieses Konto darf das auf diesem Server nicht.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote konnte sich nicht beim Server anmelden. Schließe dieses Fenster und öffne es erneut.';
+
+  @override
+  String get serverErrPaused =>
+      'Dein Zugang zu diesem Server ist pausiert. Frag einen Admin.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'Dieses Gerät wurde vom Server abgemeldet. Tritt erneut bei, um ihn zu nutzen.';
+
+  @override
+  String get serverErrUpdating =>
+      'Der Server wird gerade aktualisiert. Versuche es in einer Minute erneut.';
+
+  @override
+  String get serverErrTooBig => 'Das ist mehr, als dieser Server erlaubt.';
 }

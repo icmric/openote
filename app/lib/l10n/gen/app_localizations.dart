@@ -11552,7 +11552,7 @@ abstract class L {
   /// Add device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
+  /// **'On the new device, choose Add notebook, then Join with a code or link, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
   String get addDeviceBody;
 
   /// Add device: how long the code lasts.
@@ -12992,7 +12992,7 @@ abstract class L {
   /// What Copy puts on the clipboard for the staff join code.
   ///
   /// In en, this message translates to:
-  /// **'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.'**
+  /// **'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code or link, and type {address} and {code}.'**
   String serverStaffCopyText(String address, String code);
 
   /// Confirm: make someone an admin of the server.
@@ -15825,7 +15825,7 @@ abstract class L {
   /// Add device: what to do on the other device with the code below it.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, choose Add notebook, then Join with a code, and type this.'**
+  /// **'On the new device, choose Add notebook, then Join with a code or link, and type this.'**
   String get addDeviceHow;
 
   /// Add device: warning under the code.
@@ -18515,6 +18515,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Everyone'**
   String get serverPeopleAllRoles;
+
+  /// A server refused something this account may not do (no reason given).
+  ///
+  /// In en, this message translates to:
+  /// **'This account can’t do that on this server.'**
+  String get serverErrNotAllowed;
+
+  /// The server did not accept Openote's signed request, or there was none.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t sign in to the server. Close this window and open it again.'**
+  String get serverErrSignedOut;
+
+  /// The person's access to the server is suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to this server is paused. Ask an admin.'**
+  String get serverErrPaused;
+
+  /// This device was signed out of the server (removed by its owner or an admin).
+  ///
+  /// In en, this message translates to:
+  /// **'This device was signed out of the server. Join it again to use it.'**
+  String get serverErrDeviceOut;
+
+  /// The server is being updated or moved and cannot answer yet.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is updating. Try again in a minute.'**
+  String get serverErrUpdating;
+
+  /// What was sent is more than the server's limits allow.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s more than this server allows.'**
+  String get serverErrTooBig;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

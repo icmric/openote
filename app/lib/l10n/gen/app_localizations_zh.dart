@@ -7194,7 +7194,7 @@ class LZh extends L {
 
   @override
   String get addDeviceBody =>
-      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
+      '在新设备上，选择“添加笔记本”，然后选择“用代码或链接加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
 
   @override
   String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
@@ -8012,7 +8012,7 @@ class LZh extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return '以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码加入”，然后输入 $address 和 $code。';
+    return '以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码或链接加入”，然后输入 $address 和 $code。';
   }
 
   @override
@@ -9594,7 +9594,7 @@ class LZh extends L {
   }
 
   @override
-  String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。';
+  String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码或链接加入”，并输入以下内容。';
 
   @override
   String get addDeviceOnlyYours => '仅用于你自己的设备。切勿念给或发给任何人。';
@@ -11099,4 +11099,22 @@ class LZh extends L {
 
   @override
   String get serverPeopleAllRoles => '所有人';
+
+  @override
+  String get serverErrNotAllowed => '此账户无法在这台服务器上执行该操作。';
+
+  @override
+  String get serverErrSignedOut => 'Openote 无法登录服务器。请关闭此窗口再重新打开。';
+
+  @override
+  String get serverErrPaused => '你对此服务器的访问已暂停。请询问管理员。';
+
+  @override
+  String get serverErrDeviceOut => '此设备已从服务器退出登录。请重新加入后再使用。';
+
+  @override
+  String get serverErrUpdating => '服务器正在更新。请一分钟后再试。';
+
+  @override
+  String get serverErrTooBig => '这超出了此服务器允许的范围。';
 }

@@ -7588,7 +7588,7 @@ class LEs extends L {
 
   @override
   String get addDeviceBody =>
-      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador. Los cuadernos que creaste vienen con él.';
+      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código o enlace, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador. Los cuadernos que creaste vienen con él.';
 
   @override
   String get addDeviceExpiry => 'Funciona una vez, durante 15 minutos.';
@@ -8459,7 +8459,7 @@ class LEs extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir cuaderno, luego Unirse con un código, y escribe $address y $code.';
+    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir cuaderno, luego Unirse con un código o enlace, y escribe $address y $code.';
   }
 
   @override
@@ -10154,7 +10154,7 @@ class LEs extends L {
 
   @override
   String get addDeviceHow =>
-      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto.';
+      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código o enlace, y escribe esto.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -11766,4 +11766,27 @@ class LEs extends L {
 
   @override
   String get serverPeopleAllRoles => 'Todos';
+
+  @override
+  String get serverErrNotAllowed =>
+      'Esta cuenta no puede hacer eso en este servidor.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote no pudo iniciar sesión en el servidor. Cierra esta ventana y ábrela de nuevo.';
+
+  @override
+  String get serverErrPaused =>
+      'Tu acceso a este servidor está en pausa. Pregunta a un administrador.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'Este dispositivo se desconectó del servidor. Únete de nuevo para usarlo.';
+
+  @override
+  String get serverErrUpdating =>
+      'El servidor se está actualizando. Inténtalo de nuevo en un minuto.';
+
+  @override
+  String get serverErrTooBig => 'Eso supera lo que permite este servidor.';
 }
