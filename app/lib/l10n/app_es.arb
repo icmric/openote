@@ -2189,6 +2189,7 @@
   "serverSignInSave": "Guardar",
   "serverSignInTurnOff": "Desactivar",
   "serverSignInTurnOffBody": "Las personas ya no podrán iniciar sesión en dispositivos nuevos con Google o Microsoft. Las cuentas ya vinculadas siguen vinculadas.",
+  "serverSignInCustomOffBody": "Todos siguen con la sesión iniciada en los dispositivos que usan ahora. En un dispositivo nuevo necesitan un código de un administrador.",
   "hintCapitalsText": "Openote pone mayúscula al empezar las frases.",
   "hintTurnOff": "Desactivar",
   "serverShareSpace": "Espacio por persona",

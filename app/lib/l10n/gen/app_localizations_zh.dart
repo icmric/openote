@@ -8146,6 +8146,9 @@ class LZh extends L {
       '人们将无法再在新设备上用 Google 或 Microsoft 登录。已关联的账户保持关联。';
 
   @override
+  String get serverSignInCustomOffBody => '所有人在现在使用的设备上保持登录。在新设备上需要管理员提供的代码。';
+
+  @override
   String get hintCapitalsText => 'Openote 会在句首自动大写。';
 
   @override

@@ -13241,6 +13241,12 @@ abstract class L {
   /// **'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.'**
   String get serverSignInTurnOffBody;
 
+  /// Asked before an organisation's own sign-in is turned off: who stays signed in, and how people get in on a new device
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone stays signed in on the devices they use now. On a new device they need a code from an admin.'**
+  String get serverSignInCustomOffBody;
+
   /// A one-line hint shown after the person takes back an automatic capital letter. Says what Openote just did; the button turns it off.
   ///
   /// In en, this message translates to:

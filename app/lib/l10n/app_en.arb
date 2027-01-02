@@ -11274,6 +11274,10 @@
   "@serverSignInTurnOffBody": {
     "description": "Account sign-in window: confirms turning sign-in off."
   },
+  "serverSignInCustomOffBody": "Everyone stays signed in on the devices they use now. On a new device they need a code from an admin.",
+  "@serverSignInCustomOffBody": {
+    "description": "Asked before an organisation's own sign-in is turned off: who stays signed in, and how people get in on a new device"
+  },
   "hintCapitalsText": "Openote adds capitals at the start of sentences.",
   "hintTurnOff": "Turn off",
   "@hintCapitalsText": {

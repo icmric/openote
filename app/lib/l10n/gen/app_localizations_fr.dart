@@ -8653,6 +8653,10 @@ class LFr extends L {
       'Les personnes ne pourront plus se connecter sur de nouveaux appareils avec Google ou Microsoft. Les comptes déjà liés restent liés.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Chacun reste connecté sur les appareils qu’il utilise actuellement. Sur un nouvel appareil, il faut un code d’un administrateur.';
+
+  @override
   String get hintCapitalsText =>
       'Openote met une majuscule en début de phrase.';
 

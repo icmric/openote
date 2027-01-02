@@ -8599,6 +8599,10 @@ class LPt extends L {
       'As pessoas não vão mais poder entrar em novos dispositivos com o Google ou a Microsoft. As contas já vinculadas continuam vinculadas.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Todos continuam conectados nos dispositivos que usam agora. Em um dispositivo novo, precisam de um código de um administrador.';
+
+  @override
   String get hintCapitalsText =>
       'O Openote põe maiúscula no início das frases.';
 

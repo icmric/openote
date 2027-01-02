@@ -8535,6 +8535,10 @@ class LEn extends L {
       'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Everyone stays signed in on the devices they use now. On a new device they need a code from an admin.';
+
+  @override
   String get hintCapitalsText =>
       'Openote adds capitals at the start of sentences.';
 

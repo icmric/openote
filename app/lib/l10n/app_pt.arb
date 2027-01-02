@@ -2189,6 +2189,7 @@
   "serverSignInSave": "Salvar",
   "serverSignInTurnOff": "Desativar",
   "serverSignInTurnOffBody": "As pessoas não vão mais poder entrar em novos dispositivos com o Google ou a Microsoft. As contas já vinculadas continuam vinculadas.",
+  "serverSignInCustomOffBody": "Todos continuam conectados nos dispositivos que usam agora. Em um dispositivo novo, precisam de um código de um administrador.",
   "hintCapitalsText": "O Openote põe maiúscula no início das frases.",
   "hintTurnOff": "Desativar",
   "serverShareSpace": "Espaço por pessoa",

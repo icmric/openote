@@ -516,6 +516,20 @@ class _OwnSignInDialogState extends State<_OwnSignInDialog> with ServerCalls {
         if (mounted) Navigator.pop(context, saved);
       });
 
+  Future<void> _turnOff() async {
+    final l = L.of(context);
+    final ok = await confirmAction(context,
+        title: l.serverSignInTurnOff,
+        body: l.serverSignInCustomOffBody,
+        confirm: l.serverSignInTurnOff);
+    if (!ok || !mounted) return;
+    await run(() async {
+      // stays-english: an HTTP method, never shown
+      final off = await widget.call('DELETE', '$_path/custom');
+      if (mounted) Navigator.pop(context, off);
+    });
+  }
+
   Widget _field(TextEditingController c, String label, {bool mono = false}) =>
       Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -541,6 +555,10 @@ class _OwnSignInDialogState extends State<_OwnSignInDialog> with ServerCalls {
           _field(_domains, l.serverSignInCustomDomains),
         ]),
         actions: [
+          if ((widget.now['issuer'] as String? ?? '').isNotEmpty)
+            TextButton(
+                onPressed: isBusy() ? null : _turnOff,
+                child: Text(l.serverSignInTurnOff)),
           TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(l.commonCancel)),

@@ -8614,6 +8614,10 @@ class LEs extends L {
       'Las personas ya no podrán iniciar sesión en dispositivos nuevos con Google o Microsoft. Las cuentas ya vinculadas siguen vinculadas.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Todos siguen con la sesión iniciada en los dispositivos que usan ahora. En un dispositivo nuevo necesitan un código de un administrador.';
+
+  @override
   String get hintCapitalsText =>
       'Openote pone mayúscula al empezar las frases.';
 

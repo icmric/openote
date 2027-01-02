@@ -8640,6 +8640,10 @@ class LDe extends L {
       'Personen können sich auf neuen Geräten nicht mehr mit Google oder Microsoft anmelden. Bereits verknüpfte Konten bleiben verknüpft.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Alle bleiben auf den Geräten angemeldet, die sie jetzt nutzen. Auf einem neuen Gerät brauchen sie einen Code von einem Admin.';
+
+  @override
   String get hintCapitalsText => 'Openote schreibt Satzanfänge groß.';
 
   @override

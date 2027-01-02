@@ -295,6 +295,55 @@ void main() {
     });
 
     testWidgets(
+        'their own sign-in turns off after asking, and only when it is set up',
+        (t) async {
+      const on = {
+        'issuer': 'https://login.riverside.example/oauth',
+        'clientId': 'abc',
+        'domains': ['riverside.example'],
+      };
+      answer = {...cfg(), ...on};
+      final l = await open(t, admin: true);
+      final row = find.widgetWithText(PageRow, l.serverSignInCustomTitle);
+      Future<void> openIt() async {
+        await t.tap(
+            find.descendant(of: row, matching: find.text(l.commonOpen)));
+        await t.pumpAndSettle();
+      }
+
+      Finder inTop(String text) => find.descendant(
+          of: find.byType(AlertDialog).last, matching: find.text(text));
+      Iterable<(String, String, Object?)> deletes() =>
+          calls.where((c) => c.$1 == 'DELETE');
+
+      await openIt();
+      await t.tap(inTop(l.serverSignInTurnOff));
+      await t.pumpAndSettle();
+      expect(find.text(l.serverSignInCustomOffBody), findsOneWidget);
+      await t.tap(inTop(l.commonCancel));
+      await t.pumpAndSettle();
+      expect(deletes(), isEmpty, reason: 'nothing happens before the answer');
+
+      await t.tap(inTop(l.serverSignInTurnOff));
+      await t.pumpAndSettle();
+      answer = {'issuer': '', 'clientId': '', 'domains': <String>[]};
+      await t.tap(find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.widgetWithText(FilledButton, l.serverSignInTurnOff)));
+      await t.pumpAndSettle();
+      expect(deletes().single.$2, '/api/v1/org/sign-in/custom');
+      expect(
+          find.descendant(
+              of: row, matching: find.text(l.serverSignInCustomHint)),
+          findsOneWidget,
+          reason: 'the row no longer names whose people may join');
+
+      await openIt();
+      expect(inTop(l.serverSignInTurnOff), findsNothing,
+          reason: 'nothing to turn off now');
+    });
+
+    testWidgets(
         'an admin adds their own organisation by signing in, with no ID typed',
         (t) async {
       answer = {

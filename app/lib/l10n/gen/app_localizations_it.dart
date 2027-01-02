@@ -8625,6 +8625,10 @@ class LIt extends L {
       'Le persone non potranno più accedere sui nuovi dispositivi con Google o Microsoft. Gli account già collegati restano collegati.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Tutti restano connessi sui dispositivi che usano ora. Su un dispositivo nuovo serve un codice di un amministratore.';
+
+  @override
   String get hintCapitalsText => 'Openote mette la maiuscola a inizio frase.';
 
   @override
