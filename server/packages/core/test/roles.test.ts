@@ -287,6 +287,25 @@ describe('nobody acts on someone who can do more than they can', () => {
     expect((await as(teacher, 'POST', `/api/v1/org/people/${kim.person!.id}/sign-in-code`)).body).toMatchObject({ reason: 'outranked' });
   });
 
+  it('a sign-in code made before someone could do more does not open what they can do now', async () => {
+    const { s, admin, ok, team, into, role, give } = await org();
+    const t = await team('Maths');
+    const kim = await into(t.code, 'Kim');
+    await give(kim, await role('Helper', ['people.manage', 'notebooks.make']));
+    const log = await role('Log', ['activity.see']);
+    const use = async (by: TestDevice, name: string, then: (id: string) => Promise<unknown>) => {
+      const id = (await into(t.code, name)).person!.id;
+      const { code } = await ok(by, 'POST', `/api/v1/org/people/${id}/sign-in-code`);
+      await then(id);
+      return j(await (await s.device()).join(code, name));
+    };
+    expect((await use(kim, 'Ann', async () => {})).body.state).toBe('approved');
+    expect((await use(kim, 'Bob', (id) => ok(admin, 'PUT', `/api/v1/org/people/${id}/roles`, { roles: [log] }))).body).toMatchObject({ error: 'code_closed' });
+    expect((await use(kim, 'Cat', (id) => ok(admin, 'PATCH', `/api/v1/org/people/${id}`, { role: 'admin', confirm: 'Cat' }))).body).toMatchObject({ error: 'code_closed' });
+    // Nor once whoever made it may no longer look after people.
+    expect((await use(kim, 'Dan', () => give(kim, 'member'))).body).toMatchObject({ error: 'code_closed' });
+  });
+
   it('running every team does not let someone put themselves in one, take it over or delete it', async () => {
     const { s, as, team, into, role, give, books } = await org();
     const t = await team('Maths');

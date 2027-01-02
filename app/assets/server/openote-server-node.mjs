@@ -24181,6 +24181,13 @@ function mayActOn(a, w, p) {
   const mine2 = ticksOf(a, w.person);
   return [...ticksOf(a, p)].every((t) => mine2.has(t)) && opensNoMore(a, w.person, p);
 }
+var maySignInAs = (a, w, p) => can(a, w.person, "people.manage") || w.person.role === "lead" && p.role === "member" && a.env.sql.one(Q.isLeadOfMember, w.person.id, p.id) !== void 0;
+function signInCodeStands(a, code, p) {
+  const maker = code.created_by !== p.id ? a.env.sql.one(Q.personGet, code.created_by) : void 0;
+  if (!maker) return true;
+  if (p.role === "admin" && (p.admin_since ?? 0) > code.created_at) return false;
+  return maker.status === "active" && maySignInAs(a, { person: maker }, p) && mayActOn(a, { person: maker }, p);
+}
 var opened = (a, p) => hasRoles(a) ? rolesOf(a, p).flatMap((id) => a.env.sql.all(Q.roleOpens, id)) : [];
 function opensNoMore(a, me, p) {
   const theirs = opened(a, p);
@@ -25516,8 +25523,7 @@ async function signInCode(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
   if (p.status !== "active") fail("forbidden", "not active");
-  const leads = w.person.role === "lead" && p.role === "member" && leadsMember(a, w, id);
-  if (!leads && !can(a, w.person, "people.manage")) fail("forbidden");
+  if (!maySignInAs(a, w, p)) fail("forbidden");
   if (!mayActOn(a, w, p)) fail("forbidden", "they can do more than you", { reason: "outranked" });
   if (p.role === "admin") confirmed(call, p.name);
   if (p.role === "admin" && p.id !== w.person.id && activeAdmins(a) >= 2) {
@@ -27801,6 +27807,7 @@ function closedReason(a, code) {
   if ((code.scope === "device" || code.scope === "admin") && code.person_id) {
     const p = a.env.sql.one(Q.personGet, code.person_id);
     if (!p || p.status !== "active") return "closed";
+    if (code.scope === "device" && !signInCodeStands(a, code, p)) return "closed";
   }
   return null;
 }

@@ -4,7 +4,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
-import { can, mayActOn, requireCan, rolesOf } from './permissions.js';
+import { can, mayActOn, maySignInAs, requireCan, rolesOf } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -437,8 +437,7 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
   const w = call.who!;
   const p = personOr404(a, id);
   if (p.status !== 'active') fail('forbidden', 'not active');
-  const leads = w.person.role === 'lead' && p.role === 'member' && leadsMember(a, w, id);
-  if (!leads && !can(a, w.person, 'people.manage')) fail('forbidden');
+  if (!maySignInAs(a, w, p)) fail('forbidden');
   if (!mayActOn(a, w, p)) fail('forbidden', 'they can do more than you', { reason: 'outranked' });
   if (p.role === 'admin') confirmed(call, p.name);
   // A code that signs in as another admin needs a second admin to have agreed to it first; the

@@ -15,7 +15,7 @@ import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
-import { can, opensTeams, rolesOf, ticksOf } from './permissions.js';
+import { can, opensTeams, rolesOf, signInCodeStands, ticksOf } from './permissions.js';
 import { addLead, firstRole } from './roles.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
@@ -96,6 +96,7 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
   if ((code.scope === 'device' || code.scope === 'admin') && code.person_id) {
     const p = a.env.sql.one<PersonRow>(Q.personGet, code.person_id);
     if (!p || p.status !== 'active') return 'closed';
+    if (code.scope === 'device' && !signInCodeStands(a, code, p)) return 'closed';
   }
   return null;
 }

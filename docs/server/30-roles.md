@@ -51,6 +51,7 @@ going back, moving the server, email alerts, settings, and signing everyone out.
    a sign-in code are refused on an admin, on anyone with a tick the caller lacks, and on anyone whose roles open a
    collection theirs do not. A sign-in code *is* that person, so without this rule one tick would become every tick.
    It also opens that person's notebooks, for whoever has `people.manage` as for an admin: the tick's tooltip says so.
+   Both checks are made again when the code is **used**: it lasts a day, and the person may have been given more by then.
 2. **Running every team does not open its notebooks.** With `teams.run` or `people.letIn` nobody puts themselves in a
    team, makes themselves its lead, or answers their own request to join it. An open team's code makes them wait as
    well, since they could have opened it. They could still let in someone else, which is in the log and which they

@@ -7,7 +7,7 @@ import { fail } from '../http/errors.js';
 import type { OrgActor } from './actor.js';
 import type { Who } from './gate.js';
 import { Q } from './queries.js';
-import type { PersonRow, RoleRow } from './rows.js';
+import type { CodeRow, PersonRow, RoleRow } from './rows.js';
 
 export const PERMISSIONS = [
   /** Make a notebook of their own here. */
@@ -126,11 +126,26 @@ export const mayLead = (a: OrgActor, p: PersonRow): boolean => p.role !== 'membe
  * Whether [w] may act on [p]: suspend them, sign a device out, or make a code that signs in as them. Never on
  * an admin, and never on someone who can do a thing [w] cannot, because a sign-in code is that person.
  */
-export function mayActOn(a: OrgActor, w: Who, p: PersonRow): boolean {
+export function mayActOn(a: OrgActor, w: Pick<Who, 'person'>, p: PersonRow): boolean {
   if (w.person.role === 'admin') return true; // admins acting on admins have rules of their own (manage.ts)
   if (p.role === 'admin') return false;
   const mine = ticksOf(a, w.person);
   return [...ticksOf(a, p)].every((t) => mine.has(t)) && opensNoMore(a, w.person, p);
+}
+
+/** Whether [w] may make a code that signs in as [p]: whoever looks after people, and a lead for members of their teams. */
+export const maySignInAs = (a: OrgActor, w: Pick<Who, 'person'>, p: PersonRow): boolean =>
+  can(a, w.person, 'people.manage') || (w.person.role === 'lead' && p.role === 'member' && a.env.sql.one(Q.isLeadOfMember, w.person.id, p.id) !== undefined);
+
+/**
+ * Whether a sign-in code somebody else made still stands. It is asked again when the code is used, a day later perhaps:
+ * the person may have been given more since, or be an admin now, or its maker may look after nobody any more.
+ */
+export function signInCodeStands(a: OrgActor, code: CodeRow, p: PersonRow): boolean {
+  const maker = code.created_by !== p.id ? a.env.sql.one<PersonRow>(Q.personGet, code.created_by) : undefined;
+  if (!maker) return true; // their own, or one the server made after a sign-in or a recovery code
+  if (p.role === 'admin' && (p.admin_since ?? 0) > code.created_at) return false;
+  return maker.status === 'active' && maySignInAs(a, { person: maker }, p) && mayActOn(a, { person: maker }, p);
 }
 
 const opened = (a: OrgActor, p: PersonRow) =>
