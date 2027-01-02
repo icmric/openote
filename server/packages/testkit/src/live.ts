@@ -85,6 +85,9 @@ class TestLiveSocket implements LiveSocket {
   buffered(): number {
     return 0;
   }
+  drained(_bytes: number): Promise<boolean> {
+    return Promise.resolve(this.end.open);
+  }
 }
 
 /**

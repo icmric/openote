@@ -114,6 +114,7 @@ function socketOf(ws: WebSocket): LiveSocket {
     attachment: <T>() => (ws.deserializeAttachment() as T | null) ?? null,
     attach: (value) => ws.serializeAttachment(value),
     buffered: () => 0,
+    drained: () => Promise.resolve(true),
   };
 }
 

@@ -258,6 +258,16 @@ class ServerBridge implements NotebookBridge {
   Timer? _wakeTimer;
   int _sendEvery = 2000;
 
+  /// The server says no other device has this notebook open, so its slow pace
+  /// is only to save work: what waits may go sooner ([_keepPace]).
+  bool _alone = false;
+
+  void _setPace(Map<String, dynamic> h) {
+    _sendEvery = _paceFrom(h);
+    _alone = h['alone'] == true;
+    _wakePace();
+  }
+
   /// The server's pace, kept to what the protocol allows: never faster than
   /// [kFastestSend] (a server may ask for half a second while someone types,
   /// spec 15 §6.4), never slower than ten seconds. Two seconds until it says.
@@ -315,13 +325,25 @@ class ServerBridge implements NotebookBridge {
   Future<void>? _stopping;
   bool _startAfterStop = false;
 
+  /// Sends everything there is now, for closing the notebook or the app: also
+  /// what a push that is running waits to send, or came after it read.
+  Future<PushReport> sendAll() async {
+    while (_pushing) {
+      _hurryNow();
+      await _sending;
+    }
+    final last = push();
+    _hurryNow();
+    return last;
+  }
+
   Future<void> _stop() async {
     // Send what is left first, so closing a notebook straight after typing
     // does not leave the last edits on this device only. Bounded: a dead
     // connection must not hold the switch up.
     if (_running && _welcomed && canWrite) {
       try {
-        await push().timeout(const Duration(seconds: 5));
+        await sendAll().timeout(const Duration(seconds: 5));
       } catch (_) {/* what is left is sent next time; the dot says so */}
     }
     try {
@@ -484,7 +506,7 @@ class ServerBridge implements NotebookBridge {
         await store.primeLastSeq(serverDevice);
         if (gen != _gen || !_running) return null;
         final r = inbox.welcome(h);
-        _sendEvery = _paceFrom(h);
+        _setPace(h);
         _welcomed = true;
         _offlineTimer?.cancel();
         _set(ServerLinkState.connected);
@@ -524,7 +546,7 @@ class ServerBridge implements NotebookBridge {
         if (state.state == 'deleted') _stopFor(ServerProblemKind.noAccess);
         onChanged?.call();
       case 'pace':
-        _sendEvery = _paceFrom(h);
+        _setPace(h);
       case 'bye':
         final reason = h['reason'];
         // "Sign everyone out" ends this token, not this device: the close
@@ -730,7 +752,49 @@ class ServerBridge implements NotebookBridge {
   /// more before it stops, so the last words typed are not left behind, and
   /// one that ended early (a reconnect during a send) runs again.
   bool _pushAgain = false;
-  DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Since the last batch went out; null before the first. Not the time of
+  /// day, which a person may change.
+  Stopwatch? _lastPush;
+
+  /// The push that is running, for [_stop] to wait for.
+  Future<PushReport>? _sending;
+
+  /// The notebook is being closed or the app left: what waits goes now.
+  bool _hurry = false;
+  Completer<void>? _paceWait;
+
+  void _wakePace() {
+    final w = _paceWait;
+    if (w != null && !w.isCompleted) w.complete();
+  }
+
+  void _hurryNow() {
+    if (!_pushing) return;
+    _hurry = true;
+    _wakePace();
+  }
+
+  /// Waits until the next batch may go (spec 15 §6.4), or sooner when the
+  /// pace changes meanwhile: someone opened this notebook, or it is being
+  /// closed. [more]: this is not all there is to send. Returns whether it
+  /// waited at all.
+  Future<bool> _keepPace(LiveChannel ch, {required bool more}) async {
+    var waited = false;
+    while (_ch == ch) {
+      final every =
+          _alone && (_hurry || more) ? kFastestSend : _sendEvery;
+      final left = every - (_lastPush?.elapsedMilliseconds ?? every);
+      if (left <= 0) break;
+      waited = true;
+      final w = _paceWait = Completer<void>();
+      final t = Timer(Duration(milliseconds: left), _wakePace);
+      await w.future;
+      t.cancel();
+      _paceWait = null;
+    }
+    return waited;
+  }
   int _ref = 0;
   final Map<int, Completer<Map<String, dynamic>>> _pending = {};
 
@@ -747,6 +811,7 @@ class ServerBridge implements NotebookBridge {
   }
 
   void _failPending() {
+    _wakePace(); // the connection it waits for is gone
     for (final c in _pending.values) {
       if (!c.isCompleted) c.completeError(ServerProblem('offline'));
     }
@@ -754,13 +819,17 @@ class ServerBridge implements NotebookBridge {
   }
 
   @override
-  Future<PushReport> push() async {
-    final report = PushReport();
-    final ch = _ch;
+  Future<PushReport> push() {
     if (_pushing) {
       _pushAgain = true;
-      return report;
+      return Future.value(PushReport());
     }
+    return _sending = _push();
+  }
+
+  Future<PushReport> _push() async {
+    final report = PushReport();
+    final ch = _ch;
     if (ch == null || !_welcomed || !canWrite) return report;
     if (ownDevice() != serverDevice) {
       _problem = ServerProblemKind.otherId;
@@ -773,7 +842,14 @@ class ServerBridge implements NotebookBridge {
       if (_heldDue) report.blobs += await _uploadPictures(const []);
       while (_ch == ch && canWrite) {
         _pushAgain = false;
-        final ops = await _ownAfter(_sent);
+        var ops = await _ownAfter(_sent);
+        if (ops.isNotEmpty &&
+            await _keepPace(ch, more: groupOps(ops).length < ops.length)) {
+          // What was typed during the wait goes along.
+          if (_ch != ch) break;
+          _pushAgain = false;
+          ops = await _ownAfter(_sent);
+        }
         if (ops.isEmpty) {
           // A push asked for since the read began may have saved more.
           if (_pushAgain) continue;
@@ -788,10 +864,6 @@ class ServerBridge implements NotebookBridge {
         }
         final group = groupOps(ops);
         report.blobs += await _uploadPictures(group);
-        // One push per sendEvery (spec 15 §6.4).
-        final since = DateTime.now().difference(_lastPush);
-        final gap = Duration(milliseconds: _sendEvery) - since;
-        if (gap > Duration.zero) await Future<void>.delayed(gap);
         if (_ch != ch) break;
         final ok = await _send(ch, group);
         if (!ok) break;
@@ -806,6 +878,7 @@ class ServerBridge implements NotebookBridge {
       }
     } finally {
       _pushing = false;
+      _hurry = false;
       report.milliseconds = sw.elapsedMilliseconds;
     }
     if (_pushAgain) {
@@ -918,7 +991,7 @@ class ServerBridge implements NotebookBridge {
     final ref = ++_ref;
     final answer = Completer<Map<String, dynamic>>();
     _pending[ref] = answer;
-    _lastPush = DateTime.now();
+    _lastPush = Stopwatch()..start();
     ch.sendFrame({
       't': 'push',
       'ref': ref,

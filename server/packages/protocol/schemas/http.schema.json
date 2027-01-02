@@ -240,6 +240,10 @@
             },
             "role": {
               "$ref": "common.schema.json#/$defs/role"
+            },
+            "answers": {
+              "description": "Whether this person could be asked to let someone in. When false, their app does not look for requests. Missing from a server from before it",
+              "type": "boolean"
             }
           },
           "required": [

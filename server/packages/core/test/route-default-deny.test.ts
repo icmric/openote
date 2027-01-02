@@ -14,6 +14,7 @@ const MEMBER_MAY = new Set([
   'GET /api/v1/org/sign-in/custom',
   'GET /api/v1/org/sign-in/orgs',
   'GET /api/v1/org/requests',
+  'GET /api/v1/org/waiting',
   'GET /api/v1/org/codes',
   'POST /api/v1/org/codes',
   'POST /api/v1/notebooks',

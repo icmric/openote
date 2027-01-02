@@ -242,6 +242,20 @@ class ServerAccount {
   /// for what is offered: the server decides again every time.
   Set<String>? can;
 
+  /// Whether this person could be asked to let someone in, as the last session
+  /// said. Null from a server from before it told.
+  bool? _answers;
+
+  /// What waits for this person's answer, as a mark that changes when it does:
+  /// empty when nothing waits, null when the server cannot say and its lists
+  /// must be asked for. A device with nothing to answer does not ask.
+  Future<String?> waitingMark() async {
+    await ensureSession();
+    final answers = _answers;
+    if (answers == null) return null;
+    return answers ? client.waitingMark() : '';
+  }
+
   /// Whether this server has roles an admin makes.
   bool get hasRoles => can != null && kind != 'personal';
 
@@ -876,6 +890,7 @@ class ServerAccount {
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
+    _answers = fresh.person['answers'] as bool?;
     final ticks = fresh.person['can'];
     can = ticks is List ? {...ticks.whereType<String>()} : null;
     final pn = fresh.person['name'];
@@ -951,6 +966,9 @@ class ServerAccount {
       await ensureSession();
       final id = _identity;
       if (id == null) throw ServerProblem('no_key');
+      // Something shared now may be asked for at once, before the next sign-in
+      // says so.
+      if (method != 'GET' && _answers == false) _answers = true;
       try {
         return await client.manage(method, path, id,
             body: body, timeout: timeout);

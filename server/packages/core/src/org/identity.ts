@@ -2,14 +2,15 @@
 import { orgPublicKey } from './orgkey.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
+import { b64url, fromB64url, sameBytes, sha256, utf8 } from '../auth/bytes.js';
 import { sessionText, verifyEd25519 } from '../auth/sign.js';
-import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
+import { makeNonce, makeToken, parseSessionKeys, readNonce, TOKEN_LIFETIME_MS } from '../auth/token.js';
 import { linkPasscode, linkToken } from './orgkey.js';
 import { newLinkToken, newLongCode, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
+import { answersRequests } from './manage.js';
 import { networkOf, type OrgActor } from './actor.js';
 import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
@@ -150,29 +151,25 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
 
 // ---------------------------------------------------------------- sessions
 
-/** For devices this server does not know: anyone can make those up. */
-const CHALLENGES_PER_NETWORK_HOUR = 6000;
-/** For each device that belongs here, so a school of any size can sit behind one address and nobody in it can use up everyone's. */
-const CHALLENGES_PER_DEVICE_HOUR = 120;
-const CHALLENGES_OPEN_MAX = 20_000;
+const CHALLENGE_MS = 60_000;
 
-/** `POST /session/challenge`: something new for a device to sign. */
-export function challenge(a: OrgActor, call: Call): Response {
+async function sessionKeys(a: OrgActor) {
+  const keys = parseSessionKeys(await a.env.secrets.get('SESSION_KEY'));
+  if (!keys) throw new Error('SESSION_KEY is not set');
+  return keys;
+}
+
+/**
+ * `POST /session/challenge`: something new for a device to sign. Anyone may ask in any device's name, so nothing is
+ * stored and nothing counted: a school behind one address is never refused, and nobody can use up another's tries.
+ * The same answer for an unknown device, so it does not reveal which devices exist (spec §4.2).
+ */
+export async function challenge(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
   const { device, passkey } = bodyOf<{ device: string; passkey?: boolean }>(call, 'http', 'challengeRequest');
-  const now = a.env.clock.now();
-  // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
-  // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
-  const known = passkey ? undefined : a.env.sql.one<DeviceRow>(Q.deviceGet, device);
-  if (known && known.revoked_at === null) a.rate(`challenge-${device}`, call.ip, 'hit', CHALLENGES_PER_DEVICE_HOUR);
-  else a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
   if (passkey) return passkeys.askToSignIn(a, call, device);
-  a.env.sql.run(Q.challengePrune, now);
-  if (a.env.sql.one<{ n: number }>(Q.challengeCount)!.n >= CHALLENGES_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });
-  const nonce = b64url(randomBytes(32));
-  // The same answer for an unknown device, so it does not reveal which devices exist (spec §4.2).
-  a.env.sql.run(Q.challengeInsert, nonce, device, now + 60_000);
-  return json({ nonce, expires: now + 60_000 });
+  const expires = a.env.clock.now() + CHALLENGE_MS;
+  return json({ nonce: await makeNonce(await sessionKeys(a), device, expires), expires });
 }
 
 /** `POST /session`: a signed challenge for a session token. */
@@ -181,11 +178,14 @@ export async function session(a: OrgActor, call: Call): Promise<Response> {
   const req = bodyOf<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
   const sql = a.env.sql;
   const now = a.env.clock.now();
-  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now);
-  if (!taken) fail('bad_signature', 'no such challenge');
+  const ends = await readNonce(await sessionKeys(a), req.device, req.nonce, now);
+  if (ends === null) fail('bad_signature', 'no such challenge');
   const device = sql.one<DeviceRow>(Q.deviceGet, req.device);
   if (!device) fail('unknown_device');
   if (!(await verifyEd25519(device!.public_key, utf8(sessionText(call.origin, req.nonce)), fromB64url(req.signature)!))) fail('bad_signature');
+  // Good once. Only one the device itself signed is remembered, until it would have ended.
+  sql.run(Q.challengePrune, now);
+  if (sql.run(Q.challengeUsed, req.nonce, req.device, ends).changes === 0) fail('bad_signature', 'no such challenge');
   if (device!.revoked_at !== null) fail('device_revoked');
   const person = sql.one<PersonRow>(Q.personGet, device!.person_id)!;
   if (person.status === 'suspended') fail('person_suspended');
@@ -200,8 +200,7 @@ export async function session(a: OrgActor, call: Call): Promise<Response> {
 
 /** What a device is told when it signs in: its token, who it is, and the notebooks it may open. */
 export async function sessionAnswer(a: OrgActor, person: PersonRow, device: DeviceRow) {
-  const keys = parseSessionKeys(await a.env.secrets.get('SESSION_KEY'));
-  if (!keys) throw new Error('SESSION_KEY is not set');
+  const keys = await sessionKeys(a);
   const now = a.env.clock.now();
   const org = a.org();
   const exp = now + TOKEN_LIFETIME_MS;
@@ -210,7 +209,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
   return {
     token,
     expires: exp,
-    person: { id: person.id, name: person.name, role: person.role, roles: rolesOf(a, person), can: [...ticksOf(a, person)] },
+    person: { id: person.id, name: person.name, role: person.role, roles: rolesOf(a, person), can: [...ticksOf(a, person)], answers: answersRequests(a, { person }) },
     org: {
       id: org.id,
       name: org.name,

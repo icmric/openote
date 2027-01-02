@@ -1,7 +1,7 @@
 // What people do all day must cost the same in a notebook's tenth year as in its first week: nothing on
 // those paths may read a whole table that grows with use.
 import { describe, expect, it } from 'vitest';
-import type { NotebookActor, OrgActor } from '@openote/core';
+import type { LiveSocket, NotebookActor, OrgActor } from '@openote/core';
 import { aClass, j, notebooks } from './fixtures.js';
 
 /** The tables that only ever grow, or grow with the number of people. */
@@ -141,20 +141,12 @@ describe('who sees whom present', () => {
 });
 
 describe('a whole school behind one address', () => {
-  it('signs in however much that address has asked for, while made-up devices are still held back', async () => {
+  it('always signs in: nobody can use up the address, or another device, by asking in its name', async () => {
     const c = await aClass();
     const sam = await c.student('Sam Lee');
-    const org = c.s.actorOf('org', 'org') as OrgActor;
-    await sam.signIn();
     const ask = (device: string) => sam.fetchFn('/api/v1/session/challenge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device }) });
-    expect((await ask(crypto.randomUUID())).status).toBe(200);
-    org.env.sql.run("UPDATE rate_limit SET count = 1000000 WHERE key LIKE 'challenge:%'");
+    for (let i = 0; i < 400; i++) await ask(i % 2 ? sam.id : crypto.randomUUID());
     expect((await sam.signIn()).status).toBe(200);
-    expect((await ask(crypto.randomUUID())).status).toBe(429);
-    // One device's own ceiling: a script with a real device id cannot fill the database either.
-    let last = 200;
-    for (let i = 0; i < 200 && last === 200; i++) last = (await ask(sam.id)).status;
-    expect(last).toBe(429);
   });
 });
 
@@ -213,5 +205,106 @@ describe('a database that takes no more writes (a used-up free day, a full disk)
     nb.usageChanged = () => Promise.reject(new Error('no alarm today'));
     await c.teacher.push(shared, line(1), { firstSeq: 1 }).catch(() => null);
     expect((await l.until('batch')).at(-1)!.t).toBe('batch');
+  });
+});
+
+/** Connects `d` to `nb`; `before` may change the server's end of the connection before it says hello. */
+async function joinLive(c: Awaited<ReturnType<typeof aClass>>, d: Awaited<ReturnType<typeof aClass>>['teacher'], nb: string, before?: (s: LiveSocket) => void) {
+  const l = await d.live(nb);
+  before?.((c.s.actorOf('notebook', nb) as NotebookActor).env.live!.sockets().at(-1)!);
+  l.json({ t: 'hello', have: 0, epoch: null, live: true });
+  return l;
+}
+
+describe('how often a device saves', () => {
+  it('less often while nobody else has the notebook open, and at once faster when someone comes', async () => {
+    const c = await aClass();
+    const [sam, kim] = [await c.student('Sam Lee'), await c.student('Kim Ng')];
+    const nb = (await notebooks(c.teacher)).find((n) => n.kind === 'shared')!.id;
+    const one = await joinLive(c, sam, nb);
+    expect((await one.until('caughtUp'))[0]).toMatchObject({ t: 'welcome', sendEvery: 5000, alone: true });
+    const two = await joinLive(c, kim, nb);
+    expect((await two.until('caughtUp'))[0]).toMatchObject({ t: 'welcome', sendEvery: 500 });
+    expect((await one.until('pace')).at(-1)).toMatchObject({ sendEvery: 500 });
+    const three = await joinLive(c, c.teacher, nb);
+    await three.until('caughtUp');
+    three.close();
+    two.close();
+    expect((await one.until('pace')).at(-1)).toMatchObject({ sendEvery: 5000, alone: true });
+    // The same device connecting again is not someone else.
+    const again = await joinLive(c, sam, nb);
+    expect((await again.until('caughtUp'))[0]).toMatchObject({ sendEvery: 5000, alone: true });
+  });
+});
+
+describe('a long catch-up, sent in parts as the connection takes them', () => {
+  const big = (n: number) => new TextEncoder().encode(`{"n":${n},"x":"${'y'.repeat(60_000)}"}\n`);
+  /** A connection that is slow until `go`: each part waits for it. */
+  const slow = () => {
+    let waiting = 0, sent = 0, wake: (() => void) | null = null;
+    const most = { bytes: 0 };
+    return {
+      most,
+      get waiting() { return wake !== null; },
+      go: () => { const w = wake; wake = null; w?.(); },
+      dress: (s: LiveSocket) => {
+        const send = s.send.bind(s);
+        s.send = (d) => { waiting += d.length; sent++; most.bytes = Math.max(most.bytes, waiting); send(d); };
+        s.buffered = () => waiting;
+        s.drained = () => new Promise((r) => (wake = () => { waiting = 0; r(true); }));
+      },
+    };
+  };
+  const setUp = async () => {
+    const c = await aClass();
+    const [sam, kim] = [await c.student('Sam Lee'), await c.student('Kim Ng')];
+    const nb = (await notebooks(c.teacher)).find((n) => n.kind === 'shared')!.id;
+    for (let i = 1; i <= 20; i++) {
+      c.s.clock.advance(1000);
+      expect((await c.teacher.push(nb, big(i), { firstSeq: i })).status).toBe(200);
+    }
+    return { c, sam, kim, nb };
+  };
+  const turn = () => new Promise((r) => setTimeout(r, 0)); // sleep-ok: lets waiting messages through
+
+  it('holds little at a time, and edits made meanwhile come once, in order, before it is caught up', async () => {
+    const { c, sam, nb } = await setUp();
+    const pipe = slow();
+    const l = await joinLive(c, sam, nb, pipe.dress);
+    let pushed = 20;
+    const got: number[] = [];
+    const reading = l.until('caughtUp').then((ms) => got.push(...ms.filter((m) => m.t === 'batch').map((m) => Number(m.pos))));
+    for (let i = 0; i < 200 && got.length === 0; i++) {
+      await turn();
+      if (!pipe.waiting) continue;
+      if (pushed < 26) {
+        c.s.clock.advance(1000);
+        await c.teacher.push(nb, big(++pushed), { firstSeq: pushed });
+      }
+      pipe.go();
+    }
+    await reading;
+    expect(pushed).toBeGreaterThan(21);
+    expect(got).toHaveLength(pushed);
+    expect(got).toEqual([...new Set(got)].sort((a, b) => a - b));
+    expect(pipe.most.bytes).toBeLessThan(700_000);
+    c.s.clock.advance(1000);
+    await c.teacher.push(nb, line(1), { firstSeq: pushed + 1 });
+    expect((await l.until('batch')).filter((m) => m.t === 'batch')).toHaveLength(1);
+  });
+
+  it('stops part way for someone who is no longer let in', async () => {
+    const { c, kim, nb } = await setUp();
+    const pipe = slow();
+    const l = await joinLive(c, kim, nb, pipe.dress);
+    for (let i = 0; i < 50 && !pipe.waiting; i++) await turn();
+    expect(pipe.waiting).toBe(true);
+    const space = (await j(await c.teacher.req('GET', '/api/v1/spaces'))).body.items[0].id as string;
+    expect((await c.teacher.req('DELETE', `/api/v1/spaces/${space}/members/${kim.person!.id}`)).status).toBe(200);
+    pipe.go();
+    expect((await l.closedWith()).code).toBe(4403);
+    const got = await l.until('access');
+    expect(got.filter((m) => m.t === 'batch').length).toBeLessThan(10);
+    expect(got.some((m) => m.t === 'caughtUp')).toBe(false);
   });
 });

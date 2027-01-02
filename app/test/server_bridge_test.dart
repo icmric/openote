@@ -78,6 +78,7 @@ class _FakeServer implements ServerLink {
   int? maxFile;
   int? room;
   int sendEvery = 2000;
+  bool alone = false;
 
   /// This device's log came in with a notebook moved from a cloud folder.
   bool selfImported = false;
@@ -125,6 +126,7 @@ class _FakeServer implements ServerLink {
       'state': 'active',
       'lastPos': 100,
       'sendEvery': sendEvery,
+      if (alone) 'alone': true,
       'logs': [
         {
           'log': _me,
@@ -396,6 +398,70 @@ void main() {
     await _until(() => server.lastSeq == 5, tries: 1200);
     expect([for (final p in server.pushes) ...p.lines],
         [for (var s = 1; s <= 5; s++) _line(_me, s)]);
+  });
+
+  group('nobody else has the notebook open', () {
+    Future<ServerBridge> typing() async {
+      server
+        ..alone = true
+        ..sendEvery = 5000;
+      store().appendLines(_me, [_line(_me, 1)]);
+      final b = make();
+      await b.pull();
+      await _until(() => server.lastSeq == 1);
+      store().appendLines(_me, [_line(_me, 2)]);
+      unawaited(b.push());
+      // sleep-ok: shows that nothing is sent, and there is no event for that
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      expect(server.lastSeq, 1, reason: 'the slow pace is kept to');
+      // Typed while that one waits.
+      store().appendLines(_me, [_line(_me, 3)]);
+      unawaited(b.push());
+      return b;
+    }
+
+    void oneBatch() {
+      expect(server.lastSeq, 3);
+      expect(server.pushes, hasLength(2), reason: 'both went in one');
+    }
+
+    test('what waits goes at once when someone opens it', () async {
+      await typing();
+      final sw = Stopwatch()..start();
+      server.channels.last.deliver({'t': 'pace', 'sendEvery': 500});
+      await _until(() => server.lastSeq == 3);
+      expect(sw.elapsedMilliseconds, lessThan(2500));
+      oneBatch();
+    });
+
+    test('closing the notebook sends it first', () async {
+      final b = await typing();
+      final sw = Stopwatch()..start();
+      await b.stop();
+      expect(sw.elapsedMilliseconds, lessThan(2500));
+      oneBatch();
+      expect(b.unsentAtStop, isFalse);
+    });
+
+    test('closing straight after the last edit, with no send asked for yet',
+        () async {
+      final b = await typing();
+      unawaited(b.sendAll());
+      await _until(() => server.lastSeq == 3);
+      store().appendLines(_me, [_line(_me, 4)]);
+      await b.stop();
+      expect(server.lastSeq, 4);
+      expect(b.unsentAtStop, isFalse);
+    });
+
+    test('the connection lost during the wait: sent on the next one', () async {
+      await typing();
+      server.alone = false;
+      server.sendEvery = 500;
+      await server.channels.last.close(1006);
+      await _until(() => server.lastSeq == 3, tries: 1200);
+      oneBatch();
+    });
   });
 
   test('a server asking for half a second is taken at its word, and '

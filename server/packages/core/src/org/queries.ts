@@ -71,9 +71,7 @@ export const Q = {
   codeForPanel: 'UPDATE code SET panel = 1 WHERE id = ?',
 
   // Sign-in records
-  challengeInsert: 'INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)',
-  challengeTake: 'DELETE FROM challenge WHERE nonce = ? AND device_id = ? AND expires_at > ? RETURNING nonce',
-  challengeCount: 'SELECT COUNT(*) AS n FROM challenge',
+  challengeUsed: 'INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?) ON CONFLICT (nonce) DO NOTHING',
   challengePrune: 'DELETE FROM challenge WHERE expires_at <= ?',
   signatureSeen: 'INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING',
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',
@@ -98,6 +96,7 @@ export const Q = {
   // Codes
   codeAnyForNotebook: 'SELECT id FROM code WHERE notebook_id = ? LIMIT 1',
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+  codeAsksForNotebook: "SELECT 1 AS n FROM code WHERE notebook_id = ? AND scope = 'notebook' AND mode IS NOT 'open' AND state IN ('active','paused') LIMIT 1",
   codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
   // A notebook anyone on the server can find.

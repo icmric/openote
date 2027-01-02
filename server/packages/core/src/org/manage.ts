@@ -2,7 +2,7 @@
 // checks its own role rule here, next to the action, and writes an audit row.
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import type { OrgActor } from './actor.js';
+import { blocksNow, openCodes, type OrgActor } from './actor.js';
 import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
 import * as panel from './panel.js';
 import { can, mayActOn, maySignInAs, requireCan, rolesOf } from './permissions.js';
@@ -30,14 +30,14 @@ function personOr404(a: OrgActor, id: string): PersonRow {
   return p!;
 }
 
-const leadsSpace = (a: OrgActor, w: Who, spaceId: string | null) =>
+const leadsSpace = (a: OrgActor, w: Pick<Who, 'person'>, spaceId: string | null) =>
   spaceId !== null && a.env.sql.one<{ space_role: string }>(Q.spaceMembership, spaceId, w.person.id)?.space_role === 'lead';
 
 /** Whether [w] may let people into team [spaceId]: its leads, and whoever lets people in or runs every team. */
-const letsInto = (a: OrgActor, w: Who, spaceId: string | null): boolean => leadsSpace(a, w, spaceId) || can(a, w.person, 'people.letIn') || can(a, w.person, 'teams.run');
+const letsInto = (a: OrgActor, w: Pick<Who, 'person'>, spaceId: string | null): boolean => leadsSpace(a, w, spaceId) || can(a, w.person, 'people.letIn') || can(a, w.person, 'teams.run');
 
 /** Whether [w] manages notebook [id]: who decides on its share codes (14 §3.2). */
-export const managesNotebook = (a: OrgActor, w: Who, id: string | null): boolean => {
+export const managesNotebook = (a: OrgActor, w: Pick<Who, 'person'>, id: string | null): boolean => {
   if (id === null) return false;
   const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
   return !!nb && resolve(a, nb, w.person.id).get(w.person.id) === 'manage';
@@ -65,18 +65,40 @@ export const requestOut = (r: PendingRow) => ({
 /** How long a request waits for an answer before it is no longer shown. */
 export const PENDING_WINDOW_MS = 14 * 86_400_000;
 
-/** `GET /org/requests`: the people waiting to be let in. */
-export function requests(a: OrgActor, call: Call): Response {
-  const w = call.who!;
-  const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - PENDING_WINDOW_MS);
-  // A share code's requests go to whoever manages that notebook, and to them only: an admin of a
-  // personal server is its owner anyway (14 §3.2).
-  const visible = rows.filter((r) =>
+/** The requests [w] may answer. A share code's go to whoever manages that notebook, and to them only: an admin of a
+ *  personal server is its owner anyway (14 §3.2). */
+const requestsFor = (a: OrgActor, w: Pick<Who, 'person'>): PendingRow[] =>
+  a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - PENDING_WINDOW_MS).filter((r) =>
     r.code_scope === 'notebook' ? managesNotebook(a, w, r.code_notebook) : r.code_scope === 'space' ? letsInto(a, w, r.code_space) : isAdmin(w),
   );
+
+/** `GET /org/requests`: the people waiting to be let in. */
+export const requests = (a: OrgActor, call: Call): Response => json({ items: requestsFor(a, call.who!).map(requestOut), next: null });
+
+/**
+ * Whether anyone could ask to be let in and [w] be the one to answer. An app is told when it signs in, and does not
+ * look for requests when it is false.
+ */
+export function answersRequests(a: OrgActor, w: Pick<Who, 'person'>): boolean {
+  if (can(a, w.person, 'people.letIn') || can(a, w.person, 'teams.run')) return true;
+  if (a.env.sql.all<{ role: string }>(Q.spacesOfPerson, w.person.id).some((s) => s.role === 'lead')) return true;
+  return notebooksOfPerson(a, w.person.id).some((id) => a.env.sql.one(Q.codeAsksForNotebook, id) && managesNotebook(a, w, id)) || requestsFor(a, w).length > 0;
+}
+
+/**
+ * `GET /org/waiting`: what an open app looks at every few minutes, instead of the lists themselves. It takes only the
+ * session, so it writes nothing. `mark` is empty when nothing waits for this person and changes when what waits does;
+ * only then does the app ask for the lists.
+ */
+export function waiting(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  const asks = requestsFor(a, w);
+  const blocks = isAdmin(w) ? blocksNow(a, call.ip) : [];
   return json({
-    items: visible.map(requestOut),
-    next: null,
+    mark: [
+      ...(asks.length ? [`${asks.length}.${asks[asks.length - 1]!.id}`] : []),
+      ...(blocks.length ? [...blocks.map((b) => `${b.at}${b.active ? '+' : ''}`), openCodes(a).length] : []),
+    ].join(' '),
   });
 }
 
@@ -516,8 +538,15 @@ export function audit(a: OrgActor, call: Call): Response {
   const before = Number(call.url.searchParams.get('after') ?? Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; device: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
+  const nameOf = (id: string | null) => (id && a.env.sql.one<PersonRow>(Q.personGet, id)?.name) || null;
+  // Everyone else an entry is about, so an app never needs the whole list of people to say who.
+  const namesIn = (r: { target: string }, d: Record<string, unknown>) =>
+    Object.fromEntries([d.person, d.to, r.target.startsWith('person:') ? r.target.slice(7) : null].flatMap((id) => (typeof id === 'string' && nameOf(id) ? [[id, nameOf(id)]] : [])));
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, actorName: r.actor ? (a.env.sql.one<PersonRow>(Q.personGet, r.actor)?.name ?? null) : null, action: r.action, target: r.target, detail: JSON.parse(r.detail), ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) })),
+    items: rows.slice(0, limit).map((r) => {
+      const detail = JSON.parse(r.detail) as Record<string, unknown>;
+      return { id: r.id, at: r.at, actor: r.actor, actorName: nameOf(r.actor), names: namesIn(r, detail), action: r.action, target: r.target, detail, ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) };
+    }),
     next: rows.length > limit ? String(rows[limit - 1]!.id) : null,
   });
 }

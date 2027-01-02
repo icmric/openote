@@ -221,7 +221,7 @@ class _OpenoteBootState extends State<OpenoteBoot> {
         // A phone leaves the app without asking: send what is waiting for the
         // Drive folder now, not on the next timer; and look for what changed
         // elsewhere when it comes back.
-        onInactive: () => unawaited(app.pushFolderNow()),
+        onInactive: () => unawaited(app.pushFolderNow(null, true)),
         onResume: () => unawaited(app.pullFolderNow()),
         onShow: () => _background?.shown(),
         onExitRequested: () async {

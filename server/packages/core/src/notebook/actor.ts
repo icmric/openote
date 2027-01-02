@@ -334,7 +334,7 @@ export class NotebookActor {
       level: c.level,
       state: meta.state,
       lastPos: meta.last_pos,
-      sendEvery: live.SEND_EVERY,
+      ...live.paceFor(this, c.device),
       logs: sql.all<{ log_id: string; device_id: string; last_seq: number; withdrawn_at: number | null; origin: string }>(Q.logsAll)
         .filter((l) => l.withdrawn_at === null)
         .map((l) => ({

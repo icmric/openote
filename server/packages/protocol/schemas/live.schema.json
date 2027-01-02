@@ -56,6 +56,10 @@
           "minimum": 500,
           "maximum": 10000
         },
+        "alone": {
+          "type": "boolean",
+          "description": "No other device has the notebook open. What waits may then go sooner than `sendEvery`, never faster than 500: on closing, or with more than one batch to send"
+        },
         "logs": {
           "type": "array",
           "maxItems": 100000,
@@ -474,6 +478,10 @@
           "type": "integer",
           "minimum": 500,
           "maximum": 10000
+        },
+        "alone": {
+          "type": "boolean",
+          "description": "No other device has the notebook open. What waits may then go sooner than `sendEvery`, never faster than 500: on closing, or with more than one batch to send"
         }
       },
       "required": [

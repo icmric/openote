@@ -648,6 +648,12 @@ class ServerClient {
     return r;
   }
 
+  /// What waits for this person's answer (`/org/waiting`): see
+  /// [ServerAccount.waitingMark]. Only the session, so the server writes
+  /// nothing down for it.
+  Future<String> waitingMark() async =>
+      (await _json('GET', '/api/v1/org/waiting'))['mark'] as String;
+
   // ── A notebook (spec 15 §6.6, §9) ─────────────────────────────────────────
 
   String _n(String nb) => '/api/v1/n/$nb';

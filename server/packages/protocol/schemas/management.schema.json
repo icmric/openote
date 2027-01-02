@@ -1024,6 +1024,13 @@
             }
           ]
         },
+        "names": {
+          "description": "The name of each other person the entry is about, by id. Not part of the log's chain",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/name"
+          }
+        },
         "action": {
           "type": "string",
           "pattern": "^[a-z]+(\\.[a-z-]+)+$"

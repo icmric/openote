@@ -113,6 +113,7 @@ export const routes: R[] = [
   { method: 'DELETE', path: '/api/v1/join/:id', auth: 'signed', handle: (a, _r, p, c) => identity.withdraw(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/join/:id/confirm', auth: 'signed', handle: (a, _r, p, c) => identity.confirm(a, c, p.id!) },
 
+  { method: 'GET', path: '/api/v1/org/waiting', auth: 'session', handle: (a, _r, _p, c) => manage.waiting(a, c) },
   { method: 'GET', path: '/api/v1/org/requests', auth: 'session+signed', handle: (a, _r, _p, c) => manage.requests(a, c) },
   { method: 'POST', path: '/api/v1/org/requests/:id/approve', auth: 'session+signed', handle: (a, _r, p, c) => manage.decide(a, c, p.id!, true) },
   { method: 'POST', path: '/api/v1/org/requests/:id/decline', auth: 'session+signed', handle: (a, _r, p, c) => manage.decide(a, c, p.id!, false) },
@@ -537,9 +538,15 @@ function clearJoinBlocks(a: OrgActor, call: Call): Response {
  */
 function joinBlocks(a: OrgActor, call: Call): Response {
   requireAdmin(call.who!);
+  const blocks = blocksNow(a, call.ip);
+  return json({ blocks, open: blocks.some((b) => b.what !== 'recovery') ? openCodes(a) : [] });
+}
+
+/** The week's blocks, newest first, for an admin at `ip`. */
+export function blocksNow(a: OrgActor, ip: string) {
   const now = a.env.clock.now();
-  const here = networkOf(call.ip);
-  const blocks = a.env.sql.all<{ at: number; detail: string }>(Q.auditBlocks, now - 7 * DAY).map((r) => {
+  const here = networkOf(ip);
+  return a.env.sql.all<{ at: number; detail: string }>(Q.auditBlocks, now - 7 * DAY).map((r) => {
     const d = JSON.parse(r.detail) as Block;
     const key = d.what === 'device' ? guesserKey(d.key!) : d.what === 'recovery' ? `recover:${d.network}` : d.network === null ? 'lookup-all:*' : `lookup:${d.network}`;
     const row = a.env.sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
@@ -552,7 +559,6 @@ function joinBlocks(a: OrgActor, call: Call): Response {
       active: d.until > now && row?.window_start === d.until - (d.what === 'device' ? DEVICE_BLOCK_MS : 3_600_000) && row.count >= d.tries,
     };
   });
-  return json({ blocks, open: blocks.some((b) => b.what !== 'recovery') ? openCodes(a) : [] });
 }
 
 /** What a `join.blocked` entry says. */

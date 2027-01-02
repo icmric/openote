@@ -264,11 +264,13 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
 
   Future<void> _load() async {
     final entries = await _audit.latest();
-    // The log says who from server 1.1.5 on. Before that only admins read it,
-    // and they may ask for everyone.
-    final names = {
-      for (final e in entries)
-        if (e.actor != null && e.actorName != null) e.actor!: e.actorName!
+    // The log says who did it, and who it was about. An older server leaves
+    // some out, and an admin may ask for the first hundred people there.
+    final names = <String, String>{
+      for (final e in entries) ...{
+        if (e.actor != null && e.actorName != null) e.actor!: e.actorName!,
+        ...e.names,
+      }
     };
     if (_admin &&
         entries.any((e) => [e.actor, _personOf(e)]

@@ -60,6 +60,20 @@ class FakeServerAccount implements ServerAccount {
   bool get hasRoles => answers.containsKey('/api/v1/org/roles');
   @override
   bool may(String permission) => isAdmin;
+
+  @override
+  late final ServerClient client = ServerClient(origin);
+  @override
+  Set<String>? seen;
+  @override
+  void keepSeen(Iterable<String> ids) => seen = {...ids};
+  @override
+  JoinState get state => JoinState.approved;
+
+  /// Null is a server from before it could say.
+  String? mark;
+  @override
+  Future<String?> waitingMark() async => mark;
   @override
   void keepSpaces(List<Map<String, dynamic>> list) {}
   @override

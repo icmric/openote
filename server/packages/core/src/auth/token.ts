@@ -1,5 +1,5 @@
 // Session tokens (spec 15 §4.3): v1.<base64url JSON payload>.<base64url HMAC-SHA-256 over "v1.<payload>">.
-import { b64url, fromB64url, fromUtf8, sameBytes, utf8 } from './bytes.js';
+import { b64url, fromB64url, fromUtf8, randomBytes, sameBytes, utf8 } from './bytes.js';
 
 export const TOKEN_LIFETIME_MS = 3_600_000;
 
@@ -72,4 +72,30 @@ export async function readToken(keys: SessionKeys, token: string, now: number): 
   if (now >= exp || now < iat - 60_000) return null;
   if (typeof payload.d !== 'string' || typeof payload.p !== 'string' || !['admin', 'lead', 'member'].includes(payload.r)) return null;
   return payload;
+}
+
+// Sign-in challenges (spec §4.2). Anyone may ask for one, in any device's name, so the server keeps nothing when it
+// gives one out: there is nothing to fill up, and no limit that one person could use up for another. The nonce says
+// itself when it ends and for which device, under a MAC only the server can make: 6 bytes of time, 10 random, 16 of MAC.
+
+const nonceMac = async (key: Uint8Array, device: string, head: Uint8Array): Promise<Uint8Array> =>
+  (await hmac(key, `openote-challenge-v1\n${device}\n${b64url(head)}`)).subarray(0, 16);
+
+/** A nonce for `device` to sign before `expires`. */
+export async function makeNonce(keys: SessionKeys, device: string, expires: number): Promise<string> {
+  const nonce = new Uint8Array(32);
+  for (let i = 5, t = expires; i >= 0; i--, t = Math.floor(t / 256)) nonce[i] = t % 256;
+  nonce.set(randomBytes(10), 6);
+  nonce.set(await nonceMac(keys.current.key, device, nonce.subarray(0, 16)), 16);
+  return b64url(nonce);
+}
+
+/** When a nonce this server gave to `device` ends, or null when it gave no such one or it has ended. */
+export async function readNonce(keys: SessionKeys, device: string, nonce: string, now: number): Promise<number | null> {
+  const raw = fromB64url(nonce);
+  if (raw?.length !== 32) return null;
+  const expires = raw.subarray(0, 6).reduce((t, b) => t * 256 + b, 0);
+  if (now >= expires) return null;
+  for (const key of keys.all.values()) if (sameBytes(await nonceMac(key, device, raw.subarray(0, 16)), raw.subarray(16))) return expires;
+  return null;
 }

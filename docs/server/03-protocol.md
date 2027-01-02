@@ -221,7 +221,10 @@ is acknowledged with its first position (02 §4.3 rule 2).
 The app sends at most one batch per `sendEvery` milliseconds per notebook: 500 by default, so
 words appear on other screens while they are typed (owner, 17 Dec 2026; servers before then said
 2000). The app sends while someone types, never waiting for a pause, and never faster than 500.
-The server holds each device to five pushes in any two seconds. The server raises
+The server holds each device to five pushes in any two seconds. While nobody else has the
+notebook open the server asks for 5000 with `"alone": true`, which saves nine in ten writes while
+typing. It asks for 500 again the moment someone opens it. An app that is closing or has a backlog
+sends sooner. The server also raises
 `sendEvery` (up to 5000) when a notebook is busy and lowers it again, with `{"t": "pace",
 "sendEvery": 5000}` (plan §3, "Busy notebooks slow down gracefully").
 
@@ -344,7 +347,8 @@ follow-up). Presence never decides anything; the sync rules keep content safe wi
 | `maintenance` | 503 | Updating; carries `retryAfter` | Waits |
 
 **Rate limits** (per address unless said): code lookup 10 a minute and 100 an hour; join 5 a minute;
-challenge 120 an hour per device that belongs here, and 6,000 an hour per address for all others; a session 30 an hour per device; pushes paced by `sendEvery`; file
+a sign-in challenge has none, as the server stores nothing when it gives one out, so nobody can use up
+a school's or another device's tries; a session 30 an hour per device; pushes paced by `sendEvery`; file
 uploads 4 at once per device.
 
 ## 10. Reconnecting
@@ -393,6 +397,7 @@ path, body and a timestamp, and the serious ones need an on-screen confirmation 
 | `/api/v1/org/people/<id>/sign-in-code` | POST | A one-time, 24-hour code for someone with no device to hand (05 §6) |
 | `/api/v1/org/people/<id>/export` | POST → a file to download | A copy of their data (plan §7) |
 | `/api/v1/org/requests` | GET; POST `/<id>/approve`, `/<id>/decline` | Staff and space join requests |
+| `/api/v1/org/waiting` | GET (*session*, unsigned) → `{"mark": "…"}` | What an open app looks at every two minutes: empty when nobody waits for this person's answer, and changed when the requests or blocks they may see change. It writes nothing. The session's `person.answers` is false for someone who can never be asked, and their app does not look |
 | `/api/v1/org/roster` | PUT (CSV), GET | Member ID list (school) |
 | `/api/v1/org/codes` | GET, POST; POST `/<id>/pause`, `/resume`, `/replace` | The staff code; space codes |
 | `/api/v1/spaces` | GET, POST | Spaces the caller can see; make one |

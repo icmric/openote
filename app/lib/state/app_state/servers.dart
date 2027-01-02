@@ -104,6 +104,10 @@ extension AppServers on AppState {
     }
   }
 
+  /// For the tests: a server this device is on, without one.
+  @visibleForTesting
+  void debugServer(ServerAccount a) => _serverAccounts[a.org] = a;
+
   /// For the screenshots: requests without a server.
   @visibleForTesting
   set debugJoinAsks(List<JoinAsk> asks) => _joinAsks = asks;
@@ -161,21 +165,15 @@ extension AppServers on AppState {
   Future<BlockAlert?> _blockAt(ServerAccount a) async {
     if (!a.isAdmin) return null;
     try {
-      final got = ServerBlocks.fromJson(await a
-          .manage('GET', '/api/v1/org/limits')
-          .timeout(const Duration(seconds: 15)));
+      final got =
+          ServerBlocks.fromJson(await a.manage('GET', '/api/v1/org/limits'));
       return got.blocks.isEmpty
           ? null
           : BlockAlert(a, got.blocks.first, got.open);
-    } on Object catch (e) {
+    } on ServerProblem catch (e) {
       // A server from before this says not found: nothing to tell.
-      if (e is! ServerProblem && e is! TimeoutException) {
-        debugPrint('[openote/server] blocks: $e');
-      }
-      for (final x in _blockAlerts) {
-        if (x.account.org == a.org) return x;
-      }
-      return null;
+      if (e.status == 404) return null;
+      rethrow;
     }
   }
 

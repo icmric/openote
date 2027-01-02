@@ -23,6 +23,8 @@ async function joinAsTeacher(s: TestServer, admin: TestDevice, name = 'Ms Patel'
   return t;
 }
 
+const randomNonce = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+
 describe('setup (05 §3.1)', () => {
   it('needs the setup token, and is gone once finished', async () => {
     const s = new TestServer();
@@ -120,6 +122,26 @@ describe('sessions (spec §4)', () => {
     const { body: c3 } = await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device: admin.id }) }));
     const other = await s.fetch('/api/v1/session', { method: 'POST', body: JSON.stringify({ device: admin.id, nonce: c3.nonce, signature: await admin.sign(`openote-session-v1\nhttps://evil.example\n${c3.nonce}`) }) });
     expect((await j(other)).body.error).toBe('bad_signature');
+  });
+
+  it('takes a challenge only from the device it was given to, unchanged, and once even when sent twice at the same moment', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const ask = async (device: string) => (await j(await s.fetch('/api/v1/session/challenge', { method: 'POST', body: JSON.stringify({ device }) }))).body.nonce as string;
+    const send = async (nonce: string) => s.fetch('/api/v1/session', { method: 'POST', body: JSON.stringify({ device: admin.id, nonce, signature: await admin.sign(`openote-session-v1\n${s.origin}\n${nonce}`) }) });
+    expect((await send(await ask(crypto.randomUUID()))).status).not.toBe(200);
+    const good = await ask(admin.id);
+    const raw = Buffer.from(good, 'base64url');
+    for (const i of [0, 5, 6, 15, 16, 31]) {
+      const bad = Buffer.from(raw);
+      bad[i]! ^= 1;
+      expect((await j(await send(bad.toString('base64url')))).body.error).toBe('bad_signature');
+    }
+    expect((await send(randomNonce())).status).not.toBe(200);
+    // A wrong answer in the device's name does not use the challenge up.
+    const wrong = await s.fetch('/api/v1/session', { method: 'POST', body: JSON.stringify({ device: admin.id, nonce: good, signature: Buffer.alloc(64, 7).toString('base64url') }) });
+    expect(wrong.status).not.toBe(200);
+    expect((await Promise.all([send(good), send(good), send(good)])).filter((r) => r.status === 200)).toHaveLength(1);
   });
 
   it('a token expires after an hour; signing in again works', async () => {

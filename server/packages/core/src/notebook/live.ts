@@ -28,11 +28,16 @@ export interface Attachment {
 }
 
 const CATCH_UP_BYTES = 32 * 1024 * 1024;
-/** What may wait for one connection that has stopped reading (a laptop that fell asleep) before it is let go: a whole
- *  catch-up and some. It comes back with `have` and is sent the rest, so nothing is missed. */
-export const WAITING_BYTES = CATCH_UP_BYTES + 8 * 1024 * 1024;
+/** What is read and sent at a time in a catch-up. The next part waits until the connection has taken most of this one, so
+ *  a thousand people coming back at once cost a little memory each, not a whole catch-up each. */
+const CATCH_UP_PART = 256 * 1024;
+/** What may wait for one connection that has stopped reading (a laptop that fell asleep) before it is let go. It comes
+ *  back with `have` and is sent the rest, so nothing is missed. */
+export const WAITING_BYTES = 8 * 1024 * 1024;
 /** The pace a server asks for (spec 15 §6.4): half a second, so words appear while they are typed. */
 export const SEND_EVERY = 500;
+/** The pace while no other device has the notebook open: nobody is waiting to see it, and each save costs the server the same. */
+export const SEND_EVERY_ALONE = 5000;
 /** What it holds a device to: five pushes in any two seconds, room for the pace and a little burst. */
 const PUSH_WINDOW = 2000;
 const PUSH_BURST = 5;
@@ -126,6 +131,32 @@ function callerOf(a: NotebookActor, s: LiveSocket): Caller | null {
   return { device: at.d, person: at.p, level: row.level, role: row.role, gen: at.g };
 }
 
+/** The devices that have this notebook open, each with its connections. */
+function watching(a: NotebookActor): Map<string, LiveSocket[]> {
+  const by = new Map<string, LiveSocket[]>();
+  for (const s of a.env.live!.sockets()) {
+    const at = att(s);
+    if (at?.ready && at.live) by.set(at.d, [...(by.get(at.d) ?? []), s]);
+  }
+  return by;
+}
+
+type Pace = { sendEvery: number; alone?: true };
+const WATCHED: Pace = { sendEvery: SEND_EVERY };
+const ALONE: Pace = { sendEvery: SEND_EVERY_ALONE, alone: true };
+
+/** How often `device` may send as things stand. */
+export function paceFor(a: NotebookActor, device: string): Pace {
+  return a.env.live && [...watching(a).keys()].every((d) => d === device) ? ALONE : WATCHED;
+}
+
+/** Someone came or went: a device that is no longer alone, or is now, is told its new pace. */
+function tellPace(a: NotebookActor, came: string | null): void {
+  const by = watching(a);
+  if (by.size !== (came === null ? 1 : 2)) return;
+  for (const [d, sockets] of by) if (d !== came) for (const s of sockets) sendJson(s, { t: 'pace', ...(came === null ? ALONE : WATCHED) });
+}
+
 /** Closes a socket with a last message, and tells others it has gone. */
 function drop(a: NotebookActor, s: LiveSocket, code: number, last: Record<string, unknown>): void {
   const at = att(s);
@@ -138,6 +169,7 @@ function drop(a: NotebookActor, s: LiveSocket, code: number, last: Record<string
   if (at) {
     if (at.here) tellGone(a, at);
     s.attach({ ...at, ready: false, here: null });
+    if (at.ready) tellPace(a, null);
   }
 }
 
@@ -205,29 +237,44 @@ export async function message(a: NotebookActor, s: LiveSocket, data: string | Ui
   }
 }
 
-/** `hello`: welcome, catch-up and going live in one turn with no await, so nothing slips between. */
-function hello(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: { have: number; epoch: string | null; live: boolean }): void {
-  if (at.ready) return sendJson(s, { t: 'error', error: 'bad_request' });
-  sendJson(s, a.welcome(c));
+/**
+ * `hello`: welcome, catch-up in parts, and going live. Nothing slips between: every part is read from the log itself,
+ * and the last look at the log, `caughtUp` and going live are one turn with no wait in it. Until then `relay` passes
+ * this connection over, and its own next message waits for this one (one at a time for each connection).
+ */
+async function hello(a: NotebookActor, s: LiveSocket, c: Caller, first: Attachment, m: { have: number; epoch: string | null; live: boolean }): Promise<void> {
+  if (first.ready) return sendJson(s, { t: 'error', error: 'bad_request' });
+  const { epoch } = a.meta()!;
+  const welcome = a.welcome(c);
+  sendJson(s, welcome);
   let from = a.startFrom(m.have, m.epoch);
-  const last = a.meta()!.last_pos;
   let bytes = 0;
-  while (from < last) {
-    const { items, upTo } = a.itemsAfter(from, 500);
+  while (from < a.meta()!.last_pos) {
+    const { items, upTo } = a.itemsAfter(from, 500, CATCH_UP_PART);
     for (const item of items) {
       bytes += (item.body?.length ?? 0) + 256;
-      if (bytes > CATCH_UP_BYTES) {
-        // Segments (4b) will carry large catch-ups; until then, the client uses `since`.
-        return drop(a, s, 1000, { t: 'bye', reason: 'busy', retryAfter: 0 });
-      }
+      // The client comes back with what it has by then.
+      if (bytes > CATCH_UP_BYTES) return drop(a, s, 1000, { t: 'bye', reason: 'busy', retryAfter: 0 });
       sendItem(s, item);
     }
     if (upTo <= from) break;
     from = upTo;
+    if (s.buffered() <= CATCH_UP_PART) continue;
+    if (!(await s.drained(CATCH_UP_PART / 4))) return;
+    // Time has passed: still let in, and still the same notebook.
+    const now = callerOf(a, s);
+    if (!now) return;
+    c = now;
+    const meta = a.meta()!;
+    if (meta.epoch !== epoch || (meta.importing && meta.import_device !== c.device)) return drop(a, s, 1000, { t: 'bye', reason: 'busy', retryAfter: 0 });
   }
-  sendJson(s, { t: 'caughtUp', pos: Math.max(from, last) });
-  const ready: Attachment = { ...at, ready: true, live: m.live, level: c.level };
-  s.attach(ready);
+  sendJson(s, { t: 'caughtUp', pos: Math.max(from, a.meta()!.last_pos) });
+  const at: Attachment = { ...(att(s) ?? first), ready: true, live: m.live };
+  // `checkSockets` tells of a change of level or state itself, so what it left here stays.
+  s.attach(at);
+  if (m.live) tellPace(a, at.d);
+  const pace = paceFor(a, at.d);
+  if (pace.sendEvery !== welcome.sendEvery) sendJson(s, { t: 'pace', ...pace }); // someone came or went meanwhile
   if (m.live) {
     // Who is already here, that this person may see.
     const others = a.env.live!.sockets().map(att).filter((o) => o?.here && o.s !== at.s);
@@ -290,6 +337,7 @@ export function closed(a: NotebookActor, s: LiveSocket): void {
   if (!at) return;
   if (at.here && a.meta()) tellGone(a, at);
   s.attach({ ...at, ready: false, here: null });
+  if (at.ready) tellPace(a, null);
 }
 
 /** A newly stored item goes to every other socket that is caught up. */

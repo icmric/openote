@@ -77,6 +77,8 @@ export interface LiveSocket {
   attach(value: unknown): void;
   /** Bytes queued and not yet sent, where the host can tell; 0 where it cannot. */
   buffered(): number;
+  /** Waits until no more than `bytes` are queued; false when the connection closed instead. At once where the host cannot tell. */
+  drained(bytes: number): Promise<boolean>;
 }
 export interface Live {
   /** Accepts a WebSocket upgrade for this actor and returns the response to send. */

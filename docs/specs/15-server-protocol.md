@@ -161,7 +161,10 @@ A server MUST also serve `/.well-known/security.txt` (RFC 9116).
 
 `POST /api/v1/session/challenge` (open) `{"device": "<device id>"}` →
 `{"nonce": "<32 random bytes, base64url>", "expires": <time>}`. Valid 60 seconds, once. A server MUST
-answer the same way for an unknown device (so it does not reveal which devices exist).
+answer the same way for an unknown device (so it does not reveal which devices exist). A server SHOULD
+keep nothing when it gives one out, and make the nonce prove itself (a time and a code over it and the
+device), so that nobody can use up a device's or a network's tries by asking; it MUST still remember a
+used one until it expires.
 
 ### 4.3 Session
 
@@ -344,7 +347,7 @@ then `{"t": "caughtUp", "pos": 1912}`, then new items as they are stored.
 | `access` | server | `level` | This person's level changed; `none` is followed by closing |
 | `state` | server | `state` | The notebook was paused, resumed, archived or deleted |
 | `log.withdrawn` | server | `log` | A log was erased (§7.8) |
-| `pace` | server | `sendEvery` | Send at most one batch per this many ms (500 to 10,000) |
+| `pace` | server | `sendEvery`, `alone`? | Send at most one batch per this many ms (500 to 10,000) |
 | `here` | both | §10 | Presence |
 | `gone` | server | `device` | Presence ended |
 | `ping` / `pong` | both | | After 25 s of silence; either side closes after 60 s without anything |
@@ -356,10 +359,15 @@ sends many (`4400`).
 
 ### 6.4 Pace and pressure
 
-A client MUST NOT send more than one `push` per notebook per `sendEvery` ms. A server MUST NOT raise
-`sendEvery` above 2,000 except under measured pressure (event-loop delay, queue length or memory over
-its high-water marks), and MUST lower it again when the pressure ends. A server asks for 500 by
-default, so typing shows on other devices while it happens; it still takes at most 5 pushes in any
+A client MUST NOT send more than one `push` per notebook per `sendEvery` ms. Except with
+`alone`, a server MUST NOT raise `sendEvery` above 2,000 unless under measured pressure (event-loop
+delay, queue length or memory over its high-water marks), and MUST lower it again when the pressure
+ends. A server asks for 500 by
+default while another device has the notebook open, so typing shows there while it happens, and for
+5,000 with `alone: true` while none has: nobody is waiting to see it, and each save costs the server
+about the same whatever its size. It sends a `pace` as soon as that changes. Told `alone`, a client
+MAY send sooner, never faster than 500, when it is closing or has more than one batch waiting. An edit
+is safe on the device that made it before any of this. A server still takes at most 5 pushes in any
 2 seconds from one device. A client MUST NOT go faster than 500 whatever it is asked (17 Dec 2026;
 the floor was 2,000 before).
 

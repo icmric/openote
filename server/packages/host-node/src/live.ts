@@ -55,6 +55,9 @@ interface Handler {
   liveClose(s: LiveSocket): void;
 }
 
+/** How often a connection that is being caught up is looked at for room. */
+const DRAIN_LOOK_MS = 10;
+
 class NodeSocket implements LiveSocket {
   private value: unknown;
   constructor(
@@ -82,6 +85,10 @@ class NodeSocket implements LiveSocket {
   }
   buffered(): number {
     return this.ws.bufferedAmount;
+  }
+  async drained(bytes: number): Promise<boolean> {
+    while (this.ws.readyState === this.ws.OPEN && this.ws.bufferedAmount > bytes) await new Promise((r) => setTimeout(r, DRAIN_LOOK_MS));
+    return this.ws.readyState === this.ws.OPEN;
   }
 }
 

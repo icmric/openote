@@ -30,6 +30,14 @@ class AuditEntry {
 
   /// Who it was, when the server says (from 1.1.5). Not part of the chain.
   String? get actorName => json['actorName'] as String?;
+
+  /// The names of the people it is about, by id, when the server says. Not
+  /// part of the chain.
+  Map<String, String> get names => {
+        if (json['names'] case final Map<Object?, Object?> m)
+          for (final e in m.entries)
+            if (e.value is String) '${e.key}': e.value! as String
+      };
   String get action => json['action'] as String;
   String get target => json['target'] as String;
   String get prev => (json['prev'] as String?) ?? genesis;
@@ -226,6 +234,7 @@ class ServerAudit {
         'at': x['at'],
         'actor': x['actor'],
         'actorName': x['actorName'],
+        'names': x['names'],
         'action': x['action'],
         'target': x['target'],
         'detail': jsonEncode(x['detail'] ?? const {}),

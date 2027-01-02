@@ -1195,8 +1195,14 @@ class AppState extends ChangeNotifier
 
   bool _joinAsksReading = false;
 
-  /// How often the servers are asked who is waiting. One small call per
-  /// server, so a request shows within two minutes wherever the owner is.
+  /// What each server last said is waiting, by organisation, with the list
+  /// that went with it.
+  final Map<String, ({String mark, Map<String, dynamic> list, BlockAlert? block})>
+      _waiting = {};
+
+  /// How often the servers are asked who is waiting, so a request shows within
+  /// two minutes wherever the owner is. The server writes nothing for it, and
+  /// a device that has nobody to let in does not ask.
   static const joinAskEvery = Duration(minutes: 2);
 
   /// Ask each server who is waiting. A server that cannot be reached keeps
@@ -1216,17 +1222,32 @@ class AppState extends ChangeNotifier
       final blocked = <BlockAlert>[];
       for (final a in _serverAccounts.values.toList()) {
         if (a.state != JoinState.approved) continue;
-        if (await _blockAt(a) case final b?) blocked.add(b);
         try {
-          final j = await a
-              .manage('GET', '/api/v1/org/requests')
-              .timeout(const Duration(seconds: 15));
-          found.addAll(joinAsksIn(a, j, here));
+          const wait = Duration(seconds: 15);
+          final mark = await a.waitingMark().timeout(wait);
+          if (mark == '') {
+            _waiting.remove(a.org);
+            continue;
+          }
+          var now = _waiting[a.org];
+          if (now == null || mark == null || now.mark != mark) {
+            now = (
+              mark: mark ?? '',
+              block: await _blockAt(a).timeout(wait),
+              list: await a
+                  .manage('GET', '/api/v1/org/requests')
+                  .timeout(wait),
+            );
+            _waiting[a.org] = now;
+          }
+          if (now.block case final b?) blocked.add(b);
+          found.addAll(joinAsksIn(a, now.list, here));
         } on Object catch (e) {
           if (e is! ServerProblem && e is! TimeoutException) {
             debugPrint('[openote/server] who is waiting: $e');
           }
           found.addAll(_joinAsks.where((x) => x.account.org == a.org));
+          blocked.addAll(_blockAlerts.where((x) => x.account.org == a.org));
         }
       }
       unawaited(bringOwnNotebooks());
@@ -14379,6 +14400,14 @@ class AppState extends ChangeNotifier
     if (_gitEnabled) {
       try {
         await syncGitNow();
+      } catch (_) {}
+    }
+    // And what waits for its turn to go to the server. It is safe in this
+    // device's log either way, and goes at the next start if this cannot.
+    final open = notebookId;
+    if (open != null && isServerNotebook(open)) {
+      try {
+        await pushFolderNow(open, true).timeout(const Duration(seconds: 3));
       } catch (_) {}
     }
   }

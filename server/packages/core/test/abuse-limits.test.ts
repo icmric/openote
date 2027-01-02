@@ -102,16 +102,19 @@ describe('pushes over plain HTTP are paced', () => {
 });
 
 describe('strangers', () => {
-  it('a sign-in challenge nobody used is gone a minute later, not a day', async () => {
+  it('asking for sign-in challenges leaves nothing behind, and one that was used is forgotten once it has ended', async () => {
     const { s, sam } = await setUp();
-    const ask = () => s.fetch('/api/v1/session/challenge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: crypto.randomUUID() }) });
-    for (let i = 0; i < 5; i++) expect((await ask()).status).toBe(200);
-    const rows = () => s.sqlOf('org', 'org').one<{ n: number }>('SELECT COUNT(*) AS n FROM challenge')!.n;
-    expect(rows()).toBeGreaterThanOrEqual(5);
+    const org = s.sqlOf('org', 'org');
+    const rows = () => org.one<{ n: number }>('SELECT (SELECT COUNT(*) FROM challenge) + (SELECT COUNT(*) FROM rate_limit) AS n')!.n;
+    const ask = (device: string) => s.fetch('/api/v1/session/challenge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device }) });
+    const before = rows();
+    for (const device of [crypto.randomUUID(), sam.id]) for (let i = 0; i < 300; i++) expect((await ask(device)).status).toBe(200);
+    expect(rows()).toBe(before);
     s.clock.advance(120_000);
-    await ask();
-    expect(rows()).toBe(1);
-    void sam;
+    for (let i = 0; i < 3; i++) expect((await sam.signIn()).status).toBe(200);
+    s.clock.advance(120_000);
+    expect((await sam.signIn()).status).toBe(200);
+    expect(org.one<{ n: number }>('SELECT COUNT(*) AS n FROM challenge')!.n).toBe(1);
   });
 
   it('a path with a broken %-escape is not found, not an error', async () => {

@@ -48,6 +48,7 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'POST /api/v1/org/sign-in/orgs/add': 'app',
   // People
   'GET /api/v1/org/requests': 'everyday',
+  'GET /api/v1/org/waiting': 'everyday',
   'POST /api/v1/org/requests/:id/approve': 'everyday',
   'POST /api/v1/org/requests/:id/decline': 'everyday',
   'GET /api/v1/org/codes': 'everyday',

@@ -29,8 +29,9 @@ extension AppDriveFolder on AppState {
 
   /// Send now. Never throws; a failure is remembered, shown quietly, and tried
   /// again on the next change or tick. Does nothing for a notebook that is not
-  /// in a Drive folder, or that this build cannot safely write to.
-  Future<void> pushFolderNow([String? notebook]) async {
+  /// in a Drive folder, or that this build cannot safely write to. [leaving]:
+  /// the app is being left, so what waits for its turn goes at once.
+  Future<void> pushFolderNow([String? notebook, bool leaving = false]) async {
     final nb = notebook ?? notebookId;
     if (nb == null || _disposed) return;
     final bridge = _bridgeFor(nb);
@@ -41,7 +42,9 @@ extension AppDriveFolder on AppState {
     try {
       // What is in memory goes to the log first; then the log goes up.
       if (nb == notebookId) await flushSave();
-      final r = await bridge.push();
+      final r = leaving && bridge is ServerBridge
+          ? await bridge.sendAll()
+          : await bridge.push();
       folderPushSummary = r.toString();
       _folderCheckedAt[nb] = DateTime.now();
       if (r.anything) debugPrint('[openote/folder] pushed: $r');

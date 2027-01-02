@@ -81,6 +81,8 @@ describe('finding someone on a personal server', () => {
     // The log says who added whom.
     const log = (await j(await admin.req('GET', '/api/v1/org/audit?action=notebook.share.add'))).body;
     expect(JSON.stringify(log)).toContain(id);
+    // By name too: an app knows only the first page of a school's people.
+    expect(log.items.find((e: { action: string }) => e.action === 'notebook.share.add').names).toEqual({ [id]: 'Sam Nguyen' });
   });
 
   it('refuses the right to share, a level that does not exist, and someone who is not there', async () => {
