@@ -187,6 +187,12 @@ class ServerAccount {
         state = _joinState(j['state'] as String? ?? 'pending'),
         person = j['person'] as String?,
         role = j['role'] as String?,
+        can = j['can'] is List
+            ? {
+                for (final x in j['can'] as List)
+                  if (x is String) x
+              }
+            : null,
         addNotebooks = j['addNotebooks'] as bool?,
         moreRequest = j['moreRequest'] as String?,
         seen = j['seen'] is List
@@ -230,6 +236,20 @@ class ServerAccount {
   /// Null until this device has signed in once.
   String? role;
   bool get isAdmin => role == 'admin';
+
+  /// What this person's roles let them do, as the last session said
+  /// (docs/server/30-roles.md §2). Null from a server from before roles. Only
+  /// for what is offered: the server decides again every time.
+  Set<String>? can;
+
+  /// Whether this server has roles an admin makes.
+  bool get hasRoles => can != null && kind != 'personal';
+
+  /// Whether to offer what [tick] allows. On a server from before roles that
+  /// is an admin's, and making teams a team lead's too.
+  bool may(String tick) =>
+      isAdmin ||
+      (can?.contains(tick) ?? (tick == 'teams.make' && role == 'lead'));
 
   /// Whether this person may add notebooks of their own here, as the last
   /// session said: on a personal server, the owner, or anyone once the owner
@@ -287,6 +307,7 @@ class ServerAccount {
         'state': state.name,
         'person': person,
         if (role != null) 'role': role,
+        if (can != null) 'can': can!.toList()..sort(),
         if (addNotebooks != null) 'addNotebooks': addNotebooks,
         if (moreRequest != null) 'moreRequest': moreRequest,
         if (seen != null) 'seen': seen!.toList()..sort(),
@@ -834,6 +855,8 @@ class ServerAccount {
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
+    final ticks = fresh.person['can'];
+    can = ticks is List ? {...ticks.whereType<String>()} : null;
     final pn = fresh.person['name'];
     if (pn is String && pn.trim().isNotEmpty) name = pn.trim();
     addNotebooks = fresh.org['addNotebooks'] as bool? ?? addNotebooks;

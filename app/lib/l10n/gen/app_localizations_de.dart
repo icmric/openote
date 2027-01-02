@@ -11823,4 +11823,172 @@ class LDe extends L {
 
   @override
   String get serverRunsOn => 'Läuft auf';
+
+  @override
+  String get serverRoles => 'Rollen';
+
+  @override
+  String get roleNew => 'Neue Rolle';
+
+  @override
+  String get roleManager => 'Verwaltung';
+
+  @override
+  String get roleGuest => 'Gast';
+
+  @override
+  String get roleCan => 'Darf';
+
+  @override
+  String get roleOpens => 'Öffnet';
+
+  @override
+  String get roleAddCollection => 'Sammlung hinzufügen';
+
+  @override
+  String get roleNoCollections =>
+      'Sammlungen werden unter Notizbücher erstellt.';
+
+  @override
+  String get roleOwnNote =>
+      'Ein eigenes Notizbuch öffnet sich erst, wenn die Person zustimmt.';
+
+  @override
+  String get roleEverything => 'Darf alles';
+
+  @override
+  String get roleNewGet => 'Neue Personen bekommen';
+
+  @override
+  String get roleAnyoneElse => 'Alle anderen';
+
+  @override
+  String get roleAddAddress => 'E-Mail-Endung hinzufügen';
+
+  @override
+  String get roleAfterAt => 'Was nach dem @ steht';
+
+  @override
+  String get roleAddressNote =>
+      'Eine E-Mail-Adresse zählt, wenn jemand zum ersten Mal per Anmeldung beitritt.';
+
+  @override
+  String get roleCopy => 'Rolle kopieren';
+
+  @override
+  String get roleDelete => 'Rolle löschen';
+
+  @override
+  String get roleNameHint => 'Name der Rolle';
+
+  @override
+  String get roleMakeNotebooks => 'Notizbücher erstellen';
+
+  @override
+  String get roleShareNotebooks => 'Notizbücher teilen';
+
+  @override
+  String get roleMakeTeams => 'Teams erstellen';
+
+  @override
+  String get roleRunTeams => 'Alle Teams leiten';
+
+  @override
+  String get roleRunTeamsTip =>
+      'Teams umbenennen und Mitglieder wählen. Ihre Notizbücher bleiben geschlossen';
+
+  @override
+  String get roleArrange => 'Sammlungen ordnen';
+
+  @override
+  String get roleLayouts => 'Vorlagen für alle erstellen';
+
+  @override
+  String get roleSeePeople => 'Alle nach Namen finden';
+
+  @override
+  String get roleLetIn => 'Personen in Teams lassen';
+
+  @override
+  String get roleManagePeople => 'Personen betreuen';
+
+  @override
+  String get roleManagePeopleTip =>
+      'E-Mail-Adressen sehen, Personen sperren und Geräte abmelden';
+
+  @override
+  String get roleActivity => 'Aktivität sehen';
+
+  @override
+  String get roleMemberPages => 'Auf Seiten von Mitgliedern schreiben';
+
+  @override
+  String get roleErrTaken => 'Eine andere Rolle heißt schon so.';
+
+  @override
+  String get roleErrInUse =>
+      'Neue Personen bekommen diese Rolle. Wähle erst eine andere für sie.';
+
+  @override
+  String get roleErrAddress =>
+      'Das ist keine E-Mail-Endung. Schreibe sie wie school.edu.';
+
+  @override
+  String get roleErrOutranked =>
+      'Diese Person darf hier mehr als du. Das muss ein Admin machen.';
+
+  @override
+  String get roleErrOpens =>
+      'Eine Rolle öffnet diese Sammlung. Nur ein Admin kann etwas hineinlegen.';
+
+  @override
+  String get serverApprovalRoles => 'Rollen ändern';
+
+  @override
+  String get shareAddPeopleRoles => 'Personen oder Rollen hinzufügen';
+
+  @override
+  String get shareRoleTag => 'Rolle';
+
+  @override
+  String get shareByCollection => 'Über die Sammlung';
+
+  @override
+  String rolePeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+      zero: 'Niemand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roleDeleteTitle(String name) {
+    return '„$name“ löschen?';
+  }
+
+  @override
+  String get roleDeleteBody =>
+      'Alle bleiben auf diesem Server. Was nur diese Rolle geöffnet hat, schließt sich für sie.';
+
+  @override
+  String roleFrom(String role) {
+    return 'Durch $role';
+  }
+
+  @override
+  String serverActRoles(String who) {
+    return '$who hat die Rollen geändert';
+  }
+
+  @override
+  String serverActAgree(String who) {
+    return '$who hat geändert, welche Rollen das eigene Notizbuch öffnen';
+  }
+
+  @override
+  String get serverNoOneWaiting => 'Niemand wartet.';
 }

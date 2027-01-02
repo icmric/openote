@@ -29,7 +29,8 @@ class ServerNotebook {
       this.space,
       this.collection,
       this.sharedBy,
-      this.sharedAt});
+      this.sharedAt,
+      this.asks = const []});
 
   final String id;
   final String title;
@@ -46,6 +47,10 @@ class ServerNotebook {
       level != null &&
       sharedAt != null &&
       DateTime.now().difference(sharedAt!) < const Duration(days: 7);
+
+  /// The roles that would open this person's own notebook because of its
+  /// collection, once they let them in ([name] null for the app's own word).
+  final List<({String role, String? name, String level})> asks;
 
   /// The team it belongs to, when it is a team's notebook.
   final String? space;
@@ -93,6 +98,15 @@ Future<ServerNotebooks> readServerNotebooks(
         sharedAt: n['sharedAt'] is int && (n['sharedAt'] as int) > 0
             ? DateTime.fromMillisecondsSinceEpoch(n['sharedAt'] as int)
             : null,
+        asks: [
+          for (final x in (n['asks'] as List? ?? const []))
+            if (x is Map && x['role'] is String)
+              (
+                role: x['role'] as String,
+                name: x['name'] as String?,
+                level: x['level'] == 'write' ? 'write' : 'read'
+              )
+        ],
         here: app.hasServerNotebook(a, id)));
   }
   final toJoin = [

@@ -25562,7 +25562,7 @@ function audit(a, call) {
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get("limit") ?? "100") || 100));
   const rows = a.env.sql.all(Q.auditList, before, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, actorName: r.actor ? a.env.sql.one(Q.personGet, r.actor)?.name ?? null : null, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
     next: rows.length > limit ? String(rows[limit - 1].id) : null
   });
 }
@@ -28907,6 +28907,12 @@ function managed(a, call, id) {
 function shareable(a, nb) {
   if (a.org().kind !== "personal" || nb.kind !== "personal") fail("forbidden", "share codes are for a personal server");
 }
+function givable(a, nb) {
+  const owner = nb.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
+  const may = nb.kind === "personal" && owner && (a.org().kind === "personal" || can(a, owner, "notebooks.share"));
+  if (!may) fail("forbidden", "this notebook is not shared by name", { reason: "no_share" });
+}
+var ROLE = "role:";
 function peopleOf(a, nb) {
   const sql = a.env.sql;
   const out8 = [];
@@ -28975,24 +28981,29 @@ async function shareCode(a, call, id) {
 function onlyOwnerGivesManage(nb, me, level) {
   if (level === "manage" && nb.owner_id !== me) fail("forbidden", "only the owner gives manage");
 }
-function otherPerson(a, nb, personId) {
-  if (personId === nb.owner_id) fail("forbidden", "the owner's access is fixed");
-  const subject = `person:${personId}`;
+function otherPerson(a, nb, who) {
+  if (who === nb.owner_id) fail("forbidden", "the owner's access is fixed");
+  const subject = who.startsWith(ROLE) ? who : `person:${who}`;
   if (!a.env.sql.one(Q.grantGet, nb.id, subject)) fail("not_found");
   return subject;
 }
+var named = (who) => who.startsWith(ROLE) ? { role: who.slice(ROLE.length) } : { person: who };
 function personPatch(a, call, id, personId) {
   const w = call.who;
   const nb = managed(a, call, id);
   const subject = otherPerson(a, nb, personId);
   const b = bodyOf(call, "management", "sharePersonPatch");
   onlyOwnerGivesManage(nb, w.person.id, b.level);
+  if (subject.startsWith(ROLE) && b.level === "manage") fail("forbidden", "a role can view or edit");
   const sql = a.env.sql;
+  const more = { read: 0, write: 1, manage: 2 };
+  const has = sql.one(Q.grantGet, nb.id, subject).level;
+  if (nb.kind === "personal" && more[b.level] > more[has]) givable(a, nb);
   sql.tx(() => {
     sql.run(Q.grantPut, nb.id, subject, b.level, w.person.id, a.env.clock.now());
     touch(a, [nb.id]);
   });
-  a.audit(w.person, w.device.id, "notebook.share.level", `notebook:${nb.id}`, { person: personId, level: b.level });
+  a.audit(w.person, w.device.id, "notebook.share.level", `notebook:${nb.id}`, { ...named(personId), level: b.level });
   return json({ people: peopleOf(a, nb) });
 }
 function personRemove(a, call, id, personId) {
@@ -29004,7 +29015,7 @@ function personRemove(a, call, id, personId) {
     sql.run(Q.grantDelete, nb.id, subject);
     touch(a, [nb.id]);
   });
-  a.audit(w.person, w.device.id, "notebook.share.remove", `notebook:${nb.id}`, { person: personId });
+  a.audit(w.person, w.device.id, "notebook.share.remove", `notebook:${nb.id}`, named(personId));
   return json({ people: peopleOf(a, nb) });
 }
 function stopSharing(a, call, id) {
@@ -29019,6 +29030,7 @@ function stopSharing(a, call, id) {
     sql.run(Q.codesOfNotebookEnd, nb.id);
     for (const r of waiting) sql.run(Q.joinDecide, "declined", w.person.id, t, r.id);
     sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);
+    sql.run(Q.agreedClear, nb.id);
     touch(a, [nb.id]);
   });
   for (const r of waiting) a.wake(r.id);
@@ -29074,10 +29086,12 @@ function peopleFind(a, call, id) {
 function personAdd(a, call, id) {
   const w = call.who;
   const nb = managed(a, call, id);
-  shareable(a, nb);
+  givable(a, nb);
   const b = call.json();
-  if (typeof b.person !== "string") fail("bad_request", "person is a person id", { field: "person" });
   if (b.level !== "read" && b.level !== "write") fail("bad_request", "level is read or write", { field: "level" });
+  const { role } = b;
+  if (typeof role === "string" && b.person === void 0) return roleAdd(a, call, nb, role, b.level);
+  if (typeof b.person !== "string") fail("bad_request", "person is a person id", { field: "person" });
   const p = a.env.sql.one(Q.personGet, b.person);
   const may = findable(a, w);
   if (!p || p.status !== "active" || p.id === w.person.id || may && !may.has(p.id)) fail("not_found");
@@ -29090,6 +29104,20 @@ function personAdd(a, call, id) {
     a.audit(w.person, w.device.id, "notebook.share.add", `notebook:${nb.id}`, { person: p.id, level: b.level });
   }
   return json({ people: peopleOf(a, nb) });
+}
+function roleAdd(a, call, nb, role, level) {
+  const w = call.who;
+  const subject = ROLE + role;
+  if (roleGrantBroken(a, [{ subject }])) fail("not_found");
+  const sql = a.env.sql;
+  if (!sql.one(Q.grantGet, nb.id, subject)) {
+    sql.tx(() => {
+      sql.run(Q.grantPut, nb.id, subject, level, w.person.id, a.env.clock.now());
+      touch(a, [nb.id]);
+    });
+    a.audit(w.person, w.device.id, "notebook.share.add", `notebook:${nb.id}`, { role, level });
+  }
+  return json({ people: peopleOf(a, nb), roles: rolesWith(a, nb) });
 }
 var LINK_MAX_MS = 366 * 24 * 36e5;
 async function linkPut(a, call, id) {
@@ -32893,7 +32921,7 @@ var NotebookActor = class {
     const meta = this.meta();
     const sql = this.env.sql;
     const sees = this.visibleTo(c);
-    const named = new Map(
+    const named2 = new Map(
       sql.all(Q2.accessAll).filter((p) => sees(p.person_id)).map((p) => [p.person_id, p])
     );
     const devices = sql.all(Q2.accessDevicesAll);
@@ -32914,7 +32942,7 @@ var NotebookActor = class {
         // This device may write its own imported log as its own and carry it on (`carriesOn`).
         ...l.origin !== "live" && l.log_id === c.device && this.carriesOn(c, l.log_id) ? { carryOn: true } : {}
       })),
-      people: devices.filter((d) => named.has(d.person_id)).map((d) => ({ device: d.device_id, name: named.get(d.person_id).name, role: named.get(d.person_id).role })),
+      people: devices.filter((d) => named2.has(d.person_id)).map((d) => ({ device: d.device_id, name: named2.get(d.person_id).name, role: named2.get(d.person_id).role })),
       devices: sql.all(Q2.deviceDocPositions).map((d) => ({ device: d.device_id, pos: d.pos }))
     };
   }

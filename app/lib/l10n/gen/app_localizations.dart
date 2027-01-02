@@ -18557,6 +18557,288 @@ abstract class L {
   /// In en, this message translates to:
   /// **'It runs on'**
   String get serverRunsOn;
+
+  /// The page that lists a server's roles, and the heading over a person's roles.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles'**
+  String get serverRoles;
+
+  /// Button and window title: make a role.
+  ///
+  /// In en, this message translates to:
+  /// **'New role'**
+  String get roleNew;
+
+  /// A role a server starts with: looks after people and teams, but is not an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get roleManager;
+
+  /// A role a server starts with: opens only what is shared with them.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get roleGuest;
+
+  /// Heading over the list of things a role lets someone do.
+  ///
+  /// In en, this message translates to:
+  /// **'Can'**
+  String get roleCan;
+
+  /// Heading over the collections a role opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens'**
+  String get roleOpens;
+
+  /// Button: choose a collection this role opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Add collection'**
+  String get roleAddCollection;
+
+  /// Shown for a role when the server has no collection yet. Notebooks is the page of that name.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections are made in Notebooks.'**
+  String get roleNoCollections;
+
+  /// Under the collections a role opens: notebooks that belong to a person need that person's agreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone’s own notebook opens only after they agree.'**
+  String get roleOwnNote;
+
+  /// What the Admin role can do.
+  ///
+  /// In en, this message translates to:
+  /// **'Can do everything'**
+  String get roleEverything;
+
+  /// Heading over which role new people on the server get.
+  ///
+  /// In en, this message translates to:
+  /// **'New people get'**
+  String get roleNewGet;
+
+  /// Which role new people get when no email address rule matches.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone else'**
+  String get roleAnyoneElse;
+
+  /// Button: add the end of an email address that gives new people a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Add email address'**
+  String get roleAddAddress;
+
+  /// Title of the prompt for the end of an email address, such as school.edu.
+  ///
+  /// In en, this message translates to:
+  /// **'What comes after the @'**
+  String get roleAfterAt;
+
+  /// Under the email address rules: they only apply the first time someone joins, and only with a sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'An email address counts when someone first joins by signing in.'**
+  String get roleAddressNote;
+
+  /// Button: start a new role from this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy role'**
+  String get roleCopy;
+
+  /// Button: delete a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete role'**
+  String get roleDelete;
+
+  /// Field for a role's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Role name'**
+  String get roleNameHint;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Make notebooks'**
+  String get roleMakeNotebooks;
+
+  /// A tick on a role: share the notebooks they own.
+  ///
+  /// In en, this message translates to:
+  /// **'Share notebooks'**
+  String get roleShareNotebooks;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Make teams'**
+  String get roleMakeTeams;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Run every team'**
+  String get roleRunTeams;
+
+  /// Tooltip for the tick Run every team.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename teams and choose who is in them. Their notebooks stay closed'**
+  String get roleRunTeamsTip;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange collections'**
+  String get roleArrange;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Make layouts for everyone'**
+  String get roleLayouts;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Find everyone by name'**
+  String get roleSeePeople;
+
+  /// A tick on a role: answer people waiting to join any team.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people into teams'**
+  String get roleLetIn;
+
+  /// A tick on a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Look after people'**
+  String get roleManagePeople;
+
+  /// Tooltip for the tick Look after people.
+  ///
+  /// In en, this message translates to:
+  /// **'See email addresses, suspend people and sign devices out'**
+  String get roleManagePeopleTip;
+
+  /// A tick on a role: read the server's activity list.
+  ///
+  /// In en, this message translates to:
+  /// **'See activity'**
+  String get roleActivity;
+
+  /// A tick on a role, only where class features are on.
+  ///
+  /// In en, this message translates to:
+  /// **'Write on members’ pages'**
+  String get roleMemberPages;
+
+  /// Why a role was not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Another role has this name.'**
+  String get roleErrTaken;
+
+  /// Why a role could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'New people get this role. Choose another for them first.'**
+  String get roleErrInUse;
+
+  /// Why an email address rule was not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn’t the end of an email address. Type it like school.edu.'**
+  String get roleErrAddress;
+
+  /// Why someone could not suspend a person.
+  ///
+  /// In en, this message translates to:
+  /// **'They can do more here than you can, so an admin has to do this.'**
+  String get roleErrOutranked;
+
+  /// Why something could not be moved into a collection.
+  ///
+  /// In en, this message translates to:
+  /// **'A role opens that collection, so only an admin can put something in it.'**
+  String get roleErrOpens;
+
+  /// A big action a new admin asked for.
+  ///
+  /// In en, this message translates to:
+  /// **'Change roles'**
+  String get serverApprovalRoles;
+
+  /// Search box in Share on an organisation's server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people or roles'**
+  String get shareAddPeopleRoles;
+
+  /// Small line under a role's name among people a notebook is shared with.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get shareRoleTag;
+
+  /// Small line under a role that opens a notebook because of the collection it is in.
+  ///
+  /// In en, this message translates to:
+  /// **'Through its collection'**
+  String get shareByCollection;
+
+  /// How many people have a role.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one} =1{1 person} other{{count} people}}'**
+  String rolePeople(int count);
+
+  /// Question before deleting a role.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String roleDeleteTitle(String name);
+
+  /// What deleting a role does.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on this server stays. What only this role let them open closes for them.'**
+  String get roleDeleteBody;
+
+  /// Which role opens a collection for a person.
+  ///
+  /// In en, this message translates to:
+  /// **'From {role}'**
+  String roleFrom(String role);
+
+  /// Activity line: a role was made, changed or deleted, or what new people get.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the roles'**
+  String serverActRoles(String who);
+
+  /// Activity line: a notebook's owner let roles open it, or took that back.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed which roles open their notebook'**
+  String serverActAgree(String who);
+
+  /// People page for someone who only lets people into teams, when nobody is waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is waiting.'**
+  String get serverNoOneWaiting;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

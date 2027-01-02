@@ -134,7 +134,7 @@ class _ServerWindowState extends State<ServerWindow>
       if (v is bool) selfAddSetting = v;
     }
     int? waiting;
-    if (_a.isAdmin) {
+    if (_a.isAdmin || _a.may('people.letIn') || _a.may('teams.run')) {
       try {
         final r = await _a.manage('GET', '/api/v1/org/requests');
         waiting = (r['items'] as List? ?? const []).length;
@@ -185,11 +185,12 @@ class _ServerWindowState extends State<ServerWindow>
   List<ServerWindowPage> get _pages => [
         ServerWindowPage.notebooks,
         ServerWindowPage.account,
-        if (_a.isAdmin) ...[
-          ServerWindowPage.overview,
+        if (_a.isAdmin) ServerWindowPage.overview,
+        // Each view on it shows only to whoever may use it.
+        if (const ['people.manage', 'people.letIn', 'activity.see']
+            .any(_a.may))
           ServerWindowPage.people,
-          ServerWindowPage.server,
-        ],
+        if (_a.isAdmin) ServerWindowPage.server,
       ];
 
   String _name(L l, ServerWindowPage p) => switch (p) {
@@ -267,14 +268,15 @@ class _ServerWindowState extends State<ServerWindow>
       width: 168,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final p in everyone) _tile(l, p),
-        if (admins.isNotEmpty) ...[
+        // Someone a role lets look after people is not an admin, and is not
+        // told they are one.
+        if (_a.isAdmin)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
             child: Text(l.serverRailAdmins,
                 style: OnoteType.caption.quiet(context)),
           ),
-          for (final p in admins) _tile(l, p),
-        ],
+        for (final p in admins) _tile(l, p),
       ]),
     );
   }
@@ -322,6 +324,7 @@ class _ServerWindowState extends State<ServerWindow>
             padding: const EdgeInsets.only(left: 4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (waiting > 0 &&
+                  _pages.contains(ServerWindowPage.people) &&
                   _page != ServerWindowPage.people &&
                   _page != ServerWindowPage.overview)
                 Padding(

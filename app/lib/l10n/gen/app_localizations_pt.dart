@@ -11773,4 +11773,171 @@ class LPt extends L {
 
   @override
   String get serverRunsOn => 'Roda em';
+
+  @override
+  String get serverRoles => 'Funções';
+
+  @override
+  String get roleNew => 'Nova função';
+
+  @override
+  String get roleManager => 'Gestor';
+
+  @override
+  String get roleGuest => 'Convidado';
+
+  @override
+  String get roleCan => 'Pode';
+
+  @override
+  String get roleOpens => 'Abre';
+
+  @override
+  String get roleAddCollection => 'Adicionar coleção';
+
+  @override
+  String get roleNoCollections => 'As coleções são criadas em Cadernos.';
+
+  @override
+  String get roleOwnNote =>
+      'O caderno próprio de alguém só abre depois que a pessoa concordar.';
+
+  @override
+  String get roleEverything => 'Pode fazer tudo';
+
+  @override
+  String get roleNewGet => 'Pessoas novas recebem';
+
+  @override
+  String get roleAnyoneElse => 'Qualquer outra pessoa';
+
+  @override
+  String get roleAddAddress => 'Adicionar domínio de e-mail';
+
+  @override
+  String get roleAfterAt => 'O que vem depois do @';
+
+  @override
+  String get roleAddressNote =>
+      'O e-mail conta quando alguém entra pela primeira vez fazendo login.';
+
+  @override
+  String get roleCopy => 'Copiar função';
+
+  @override
+  String get roleDelete => 'Excluir função';
+
+  @override
+  String get roleNameHint => 'Nome da função';
+
+  @override
+  String get roleMakeNotebooks => 'Criar cadernos';
+
+  @override
+  String get roleShareNotebooks => 'Compartilhar cadernos';
+
+  @override
+  String get roleMakeTeams => 'Criar equipes';
+
+  @override
+  String get roleRunTeams => 'Gerir todas as equipes';
+
+  @override
+  String get roleRunTeamsTip =>
+      'Renomear equipes e escolher quem está nelas. Os cadernos continuam fechados';
+
+  @override
+  String get roleArrange => 'Organizar coleções';
+
+  @override
+  String get roleLayouts => 'Criar modelos para todos';
+
+  @override
+  String get roleSeePeople => 'Encontrar qualquer pessoa pelo nome';
+
+  @override
+  String get roleLetIn => 'Deixar entrar nas equipes';
+
+  @override
+  String get roleManagePeople => 'Cuidar das pessoas';
+
+  @override
+  String get roleManagePeopleTip =>
+      'Ver e-mails, suspender pessoas e desconectar dispositivos';
+
+  @override
+  String get roleActivity => 'Ver a atividade';
+
+  @override
+  String get roleMemberPages => 'Escrever nas páginas dos membros';
+
+  @override
+  String get roleErrTaken => 'Outra função tem esse nome.';
+
+  @override
+  String get roleErrInUse =>
+      'Pessoas novas recebem esta função. Escolha outra para elas primeiro.';
+
+  @override
+  String get roleErrAddress =>
+      'Isso não é o final de um e-mail. Digite como school.edu.';
+
+  @override
+  String get roleErrOutranked =>
+      'Essa pessoa pode fazer mais do que você aqui. Um administrador precisa fazer isso.';
+
+  @override
+  String get roleErrOpens =>
+      'Uma função abre essa coleção. Só um administrador pode colocar algo nela.';
+
+  @override
+  String get serverApprovalRoles => 'Alterar funções';
+
+  @override
+  String get shareAddPeopleRoles => 'Adicionar pessoas ou funções';
+
+  @override
+  String get shareRoleTag => 'Função';
+
+  @override
+  String get shareByCollection => 'Pela coleção';
+
+  @override
+  String rolePeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas',
+      one: '1 pessoa',
+      zero: 'Ninguém',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roleDeleteTitle(String name) {
+    return 'Excluir “$name”?';
+  }
+
+  @override
+  String get roleDeleteBody =>
+      'Todos continuam neste servidor. O que só esta função abria é fechado para eles.';
+
+  @override
+  String roleFrom(String role) {
+    return 'Por $role';
+  }
+
+  @override
+  String serverActRoles(String who) {
+    return '$who alterou as funções';
+  }
+
+  @override
+  String serverActAgree(String who) {
+    return '$who mudou quais funções abrem seu caderno';
+  }
+
+  @override
+  String get serverNoOneWaiting => 'Ninguém está esperando.';
 }

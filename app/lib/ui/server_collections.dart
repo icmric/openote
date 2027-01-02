@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import '../sync/server_account.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'server_calls.dart' show ManageCall;
 
 /// One collection, as the server sent it.
 class ServerCollection {
@@ -22,8 +23,12 @@ class ServerCollection {
 
 /// Asks [a]'s server for the collections this person may see. Throws
 /// `ServerProblem`.
-Future<List<ServerCollection>> readServerCollections(ServerAccount a) async {
-  final r = await a.manage('GET', '/api/v1/collections');
+Future<List<ServerCollection>> readServerCollections(ServerAccount a) =>
+    readCollections(a.manage);
+
+/// The same, from a window that holds only the [call].
+Future<List<ServerCollection>> readCollections(ManageCall call) async {
+  final r = await call('GET', '/api/v1/collections');
   return [
     for (final x in (r['items'] as List? ?? const []))
       if (x is Map && x['id'] is String)

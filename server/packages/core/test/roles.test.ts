@@ -455,6 +455,48 @@ describe('sharing a notebook with a role', () => {
     settled(s);
   });
 
+  it('the Share window adds, changes and removes a person or a role by name, and Stop sharing takes back every role', async () => {
+    const { s, admin, as, ok, team, into, role, give, collection, notebook, books } = await org('business');
+    const t = await team('Team');
+    const [kim, lou, mo] = [await into(t.code, 'Kim'), await into(t.code, 'Lou'), await into(t.code, 'Mo')];
+    const maths = await role('Maths staff');
+    await give(lou, maths);
+    const nb = await notebook(kim);
+    const at = (x = '') => `/api/v1/notebooks/${nb}/people${x}`;
+    expect((await as(mo, 'POST', at(), { role: maths, level: 'write' })).status).toBe(404);
+    expect((await as(kim, 'POST', at(), { role: 'admin', level: 'read' })).status).toBe(404);
+    expect((await as(kim, 'POST', at(), { role: 'nope', level: 'read' })).status).toBe(404);
+    expect((await as(kim, 'POST', at(), { role: maths, level: 'manage' })).status).toBe(400);
+    await ok(kim, 'POST', at(), { role: maths, level: 'read' });
+    await ok(kim, 'POST', at(), { person: mo.person!.id, level: 'read' });
+    expect((await books(lou))[nb]).toBe('read');
+    expect((await books(mo))[nb]).toBe('read');
+    await ok(kim, 'PATCH', at(`/${encodeURIComponent(`role:${maths}`)}`), { level: 'write' });
+    expect((await books(lou))[nb]).toBe('write');
+    expect((await as(kim, 'PATCH', at(`/role:${maths}`), { level: 'manage' })).status).toBe(403);
+    await ok(kim, 'DELETE', at(`/role:${maths}`));
+    expect((await books(lou))[nb]).toBeUndefined();
+
+    // Stop sharing also takes back what the owner agreed to for the collection it is in.
+    const c = await collection('Resources');
+    await ok(admin, 'PATCH', `/api/v1/org/roles/${maths}`, { opens: [{ collection: c, level: 'read' }] });
+    await ok(admin, 'PUT', `/api/v1/notebooks/${nb}/collection`, { collection: c });
+    await ok(kim, 'PUT', `/api/v1/notebooks/${nb}/collection/agree`, { roles: [{ role: maths, level: 'read' }] });
+    expect((await books(lou))[nb]).toBe('read');
+    await ok(kim, 'POST', `/api/v1/notebooks/${nb}/stop-sharing`, {});
+    expect((await books(lou))[nb]).toBeUndefined();
+    expect((await books(mo))[nb]).toBeUndefined();
+
+    // Once its owner may not share, nobody can do it for them, and links stay with personal servers. Less is still fine.
+    await ok(kim, 'POST', at(), { person: mo.person!.id, level: 'write' });
+    await ok(admin, 'PATCH', '/api/v1/org/roles/member', { can: ['notebooks.make'] });
+    expect((await as(kim, 'POST', at(), { role: maths, level: 'read' })).status).toBe(403);
+    await ok(kim, 'PATCH', at(`/${mo.person!.id}`), { level: 'read' });
+    expect((await as(kim, 'PATCH', at(`/${mo.person!.id}`), { level: 'write' })).status).toBe(403);
+    expect((await as(kim, 'POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' })).status).toBe(403);
+    settled(s);
+  });
+
   it('with Member reaches everyone who has no other role, and never whoever holds a share link', async () => {
     const { s, admin, ok, team, into, role, give, notebook, books } = await org('business');
     const t = await team('Maths');

@@ -15340,5 +15340,218 @@
   "serverRunsOn": "It runs on",
   "@serverRunsOn": {
     "description": "First setup screen: the label over the choice of where the new server runs (Cloudflare or Docker)."
+  },
+  "serverRoles": "Roles",
+  "@serverRoles": {
+    "description": "The page that lists a server's roles, and the heading over a person's roles."
+  },
+  "roleNew": "New role",
+  "@roleNew": {
+    "description": "Button and window title: make a role."
+  },
+  "roleManager": "Manager",
+  "@roleManager": {
+    "description": "A role a server starts with: looks after people and teams, but is not an admin."
+  },
+  "roleGuest": "Guest",
+  "@roleGuest": {
+    "description": "A role a server starts with: opens only what is shared with them."
+  },
+  "roleCan": "Can",
+  "@roleCan": {
+    "description": "Heading over the list of things a role lets someone do."
+  },
+  "roleOpens": "Opens",
+  "@roleOpens": {
+    "description": "Heading over the collections a role opens."
+  },
+  "roleAddCollection": "Add collection",
+  "@roleAddCollection": {
+    "description": "Button: choose a collection this role opens."
+  },
+  "roleNoCollections": "Collections are made in Notebooks.",
+  "@roleNoCollections": {
+    "description": "Shown for a role when the server has no collection yet. Notebooks is the page of that name."
+  },
+  "roleOwnNote": "Someone’s own notebook opens only after they agree.",
+  "@roleOwnNote": {
+    "description": "Under the collections a role opens: notebooks that belong to a person need that person's agreement."
+  },
+  "roleEverything": "Can do everything",
+  "@roleEverything": {
+    "description": "What the Admin role can do."
+  },
+  "roleNewGet": "New people get",
+  "@roleNewGet": {
+    "description": "Heading over which role new people on the server get."
+  },
+  "roleAnyoneElse": "Anyone else",
+  "@roleAnyoneElse": {
+    "description": "Which role new people get when no email address rule matches."
+  },
+  "roleAddAddress": "Add email address",
+  "@roleAddAddress": {
+    "description": "Button: add the end of an email address that gives new people a role."
+  },
+  "roleAfterAt": "What comes after the @",
+  "@roleAfterAt": {
+    "description": "Title of the prompt for the end of an email address, such as school.edu."
+  },
+  "roleAddressNote": "An email address counts when someone first joins by signing in.",
+  "@roleAddressNote": {
+    "description": "Under the email address rules: they only apply the first time someone joins, and only with a sign-in."
+  },
+  "roleCopy": "Copy role",
+  "@roleCopy": {
+    "description": "Button: start a new role from this one."
+  },
+  "roleDelete": "Delete role",
+  "@roleDelete": {
+    "description": "Button: delete a role."
+  },
+  "roleNameHint": "Role name",
+  "@roleNameHint": {
+    "description": "Field for a role's name."
+  },
+  "roleMakeNotebooks": "Make notebooks",
+  "@roleMakeNotebooks": {
+    "description": "A tick on a role."
+  },
+  "roleShareNotebooks": "Share notebooks",
+  "@roleShareNotebooks": {
+    "description": "A tick on a role: share the notebooks they own."
+  },
+  "roleMakeTeams": "Make teams",
+  "@roleMakeTeams": {
+    "description": "A tick on a role."
+  },
+  "roleRunTeams": "Run every team",
+  "@roleRunTeams": {
+    "description": "A tick on a role."
+  },
+  "roleRunTeamsTip": "Rename teams and choose who is in them. Their notebooks stay closed",
+  "@roleRunTeamsTip": {
+    "description": "Tooltip for the tick Run every team."
+  },
+  "roleArrange": "Arrange collections",
+  "@roleArrange": {
+    "description": "A tick on a role."
+  },
+  "roleLayouts": "Make layouts for everyone",
+  "@roleLayouts": {
+    "description": "A tick on a role."
+  },
+  "roleSeePeople": "Find everyone by name",
+  "@roleSeePeople": {
+    "description": "A tick on a role."
+  },
+  "roleLetIn": "Let people into teams",
+  "@roleLetIn": {
+    "description": "A tick on a role: answer people waiting to join any team."
+  },
+  "roleManagePeople": "Look after people",
+  "@roleManagePeople": {
+    "description": "A tick on a role."
+  },
+  "roleManagePeopleTip": "See email addresses, suspend people and sign devices out",
+  "@roleManagePeopleTip": {
+    "description": "Tooltip for the tick Look after people."
+  },
+  "roleActivity": "See activity",
+  "@roleActivity": {
+    "description": "A tick on a role: read the server's activity list."
+  },
+  "roleMemberPages": "Write on members’ pages",
+  "@roleMemberPages": {
+    "description": "A tick on a role, only where class features are on."
+  },
+  "roleErrTaken": "Another role has this name.",
+  "@roleErrTaken": {
+    "description": "Why a role was not saved."
+  },
+  "roleErrInUse": "New people get this role. Choose another for them first.",
+  "@roleErrInUse": {
+    "description": "Why a role could not be deleted."
+  },
+  "roleErrAddress": "That isn’t the end of an email address. Type it like school.edu.",
+  "@roleErrAddress": {
+    "description": "Why an email address rule was not saved."
+  },
+  "roleErrOutranked": "They can do more here than you can, so an admin has to do this.",
+  "@roleErrOutranked": {
+    "description": "Why someone could not suspend a person."
+  },
+  "roleErrOpens": "A role opens that collection, so only an admin can put something in it.",
+  "@roleErrOpens": {
+    "description": "Why something could not be moved into a collection."
+  },
+  "serverApprovalRoles": "Change roles",
+  "@serverApprovalRoles": {
+    "description": "A big action a new admin asked for."
+  },
+  "shareAddPeopleRoles": "Add people or roles",
+  "@shareAddPeopleRoles": {
+    "description": "Search box in Share on an organisation's server."
+  },
+  "shareRoleTag": "Role",
+  "@shareRoleTag": {
+    "description": "Small line under a role's name among people a notebook is shared with."
+  },
+  "shareByCollection": "Through its collection",
+  "@shareByCollection": {
+    "description": "Small line under a role that opens a notebook because of the collection it is in."
+  },
+  "rolePeople": "{count, plural, =0{No one} =1{1 person} other{{count} people}}",
+  "@rolePeople": {
+    "description": "How many people have a role.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roleDeleteTitle": "Delete “{name}”?",
+  "@roleDeleteTitle": {
+    "description": "Question before deleting a role.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roleDeleteBody": "Everyone on this server stays. What only this role let them open closes for them.",
+  "@roleDeleteBody": {
+    "description": "What deleting a role does."
+  },
+  "roleFrom": "From {role}",
+  "@roleFrom": {
+    "description": "Which role opens a collection for a person.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "serverActRoles": "{who} changed the roles",
+  "@serverActRoles": {
+    "description": "Activity line: a role was made, changed or deleted, or what new people get.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "serverActAgree": "{who} changed which roles open their notebook",
+  "@serverActAgree": {
+    "description": "Activity line: a notebook's owner let roles open it, or took that back.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNoOneWaiting": "No one is waiting.",
+  "@serverNoOneWaiting": {
+    "description": "People page for someone who only lets people into teams, when nobody is waiting."
   }
 }

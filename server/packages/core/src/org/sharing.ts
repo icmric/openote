@@ -15,7 +15,7 @@ import { linkPasscode } from './orgkey.js';
 import * as linkends from './linkends.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
-import { rolesWith } from './roles.js';
+import { roleGrantBroken, rolesWith } from './roles.js';
 
 const PENDING_WINDOW_MS = 14 * 86_400_000;
 
@@ -30,6 +30,18 @@ function managed(a: OrgActor, call: Call, id: string): NotebookRow {
 function shareable(a: OrgActor, nb: NotebookRow): void {
   if (a.org().kind !== 'personal' || nb.kind !== 'personal') fail('forbidden', 'share codes are for a personal server');
 }
+
+/**
+ * People and roles can be given a notebook by name on any server, as long as its owner may share. An owner who may
+ * not share cannot have another manager do it for them.
+ */
+function givable(a: OrgActor, nb: NotebookRow): void {
+  const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
+  const may = nb.kind === 'personal' && owner && (a.org().kind === 'personal' || can(a, owner, 'notebooks.share'));
+  if (!may) fail('forbidden', 'this notebook is not shared by name', { reason: 'no_share' });
+}
+
+const ROLE = 'role:';
 
 function peopleOf(a: OrgActor, nb: NotebookRow) {
   const sql = a.env.sql;
@@ -114,12 +126,15 @@ function onlyOwnerGivesManage(nb: NotebookRow, me: string, level: string): void 
   if (level === 'manage' && nb.owner_id !== me) fail('forbidden', 'only the owner gives manage');
 }
 
-function otherPerson(a: OrgActor, nb: NotebookRow, personId: string): string {
-  if (personId === nb.owner_id) fail('forbidden', "the owner's access is fixed");
-  const subject = `person:${personId}`;
+/** [who] is a person's id, or `role:` and a role's. */
+function otherPerson(a: OrgActor, nb: NotebookRow, who: string): string {
+  if (who === nb.owner_id) fail('forbidden', "the owner's access is fixed");
+  const subject = who.startsWith(ROLE) ? who : `person:${who}`;
   if (!a.env.sql.one(Q.grantGet, nb.id, subject)) fail('not_found');
   return subject;
 }
+
+const named = (who: string) => (who.startsWith(ROLE) ? { role: who.slice(ROLE.length) } : { person: who });
 
 /** `PATCH /notebooks/:id/people/:person`: changes what one person may do in it. */
 export function personPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
@@ -128,12 +143,17 @@ export function personPatch(a: OrgActor, call: Call, id: string, personId: strin
   const subject = otherPerson(a, nb, personId);
   const b = bodyOf<{ level: 'read' | 'write' | 'manage' }>(call, 'management', 'sharePersonPatch');
   onlyOwnerGivesManage(nb, w.person.id, b.level);
+  if (subject.startsWith(ROLE) && b.level === 'manage') fail('forbidden', 'a role can view or edit');
   const sql = a.env.sql;
+  // Giving more is sharing; giving less is always allowed.
+  const more = { read: 0, write: 1, manage: 2 };
+  const has = sql.one<{ level: 'read' | 'write' | 'manage' }>(Q.grantGet, nb.id, subject)!.level;
+  if (nb.kind === 'personal' && more[b.level] > more[has]) givable(a, nb);
   sql.tx(() => {
     sql.run(Q.grantPut, nb.id, subject, b.level, w.person.id, a.env.clock.now());
     touch(a, [nb.id]);
   });
-  a.audit(w.person, w.device.id, 'notebook.share.level', `notebook:${nb.id}`, { person: personId, level: b.level });
+  a.audit(w.person, w.device.id, 'notebook.share.level', `notebook:${nb.id}`, { ...named(personId), level: b.level });
   return json({ people: peopleOf(a, nb) });
 }
 
@@ -147,7 +167,7 @@ export function personRemove(a: OrgActor, call: Call, id: string, personId: stri
     sql.run(Q.grantDelete, nb.id, subject);
     touch(a, [nb.id]);
   });
-  a.audit(w.person, w.device.id, 'notebook.share.remove', `notebook:${nb.id}`, { person: personId });
+  a.audit(w.person, w.device.id, 'notebook.share.remove', `notebook:${nb.id}`, named(personId));
   return json({ people: peopleOf(a, nb) });
 }
 
@@ -164,6 +184,8 @@ export function stopSharing(a: OrgActor, call: Call, id: string): Response {
     sql.run(Q.codesOfNotebookEnd, nb.id);
     for (const r of waiting) sql.run(Q.joinDecide, 'declined', w.person.id, t, r.id);
     sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);
+    // And what the owner agreed to for the roles that open its collection.
+    sql.run(Q.agreedClear, nb.id);
     touch(a, [nb.id]);
   });
   for (const r of waiting) a.wake(r.id);
@@ -241,10 +263,12 @@ export function peopleFind(a: OrgActor, call: Call, id: string): Response {
 export function personAdd(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = managed(a, call, id);
-  shareable(a, nb);
-  const b = call.json<{ person?: unknown; level?: unknown }>();
-  if (typeof b.person !== 'string') fail('bad_request', 'person is a person id', { field: 'person' });
+  givable(a, nb);
+  const b = call.json<{ person?: unknown; role?: unknown; level?: unknown }>();
   if (b.level !== 'read' && b.level !== 'write') fail('bad_request', 'level is read or write', { field: 'level' });
+  const { role } = b;
+  if (typeof role === 'string' && b.person === undefined) return roleAdd(a, call, nb, role, b.level as 'read' | 'write');
+  if (typeof b.person !== 'string') fail('bad_request', 'person is a person id', { field: 'person' });
   const p = a.env.sql.one<PersonRow>(Q.personGet, b.person as string);
   const may = findable(a, w);
   if (!p || p.status !== 'active' || p.id === w.person.id || (may && !may.has(p.id))) fail('not_found');
@@ -257,6 +281,22 @@ export function personAdd(a: OrgActor, call: Call, id: string): Response {
     a.audit(w.person, w.device.id, 'notebook.share.add', `notebook:${nb.id}`, { person: p!.id, level: b.level });
   }
   return json({ people: peopleOf(a, nb) });
+}
+
+/** The same for everyone who holds a role, now and later. */
+function roleAdd(a: OrgActor, call: Call, nb: NotebookRow, role: string, level: 'read' | 'write'): Response {
+  const w = call.who!;
+  const subject = ROLE + role;
+  if (roleGrantBroken(a, [{ subject }])) fail('not_found');
+  const sql = a.env.sql;
+  if (!sql.one(Q.grantGet, nb.id, subject)) {
+    sql.tx(() => {
+      sql.run(Q.grantPut, nb.id, subject, level, w.person.id, a.env.clock.now());
+      touch(a, [nb.id]);
+    });
+    a.audit(w.person, w.device.id, 'notebook.share.add', `notebook:${nb.id}`, { role, level });
+  }
+  return json({ people: peopleOf(a, nb), roles: rolesWith(a, nb) });
 }
 
 /** Longest a link may be set to last from now: a year. */

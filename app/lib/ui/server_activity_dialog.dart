@@ -46,6 +46,7 @@ String approvalText(L l, String code) => switch (code) {
       'server.rollback' => l.serverRollbackTitle,
       'offsite.set' => l.serverOffsiteButton,
       'offsite.off' => l.serverApprovalOffsiteOff,
+      'roles' => l.serverApprovalRoles,
       _ => l.serverApprovalOther,
     };
 
@@ -60,7 +61,14 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
   return switch (a) {
     'notebook.create' => l.serverActNotebookCreate(who, name()),
     'notebook.delete' => l.serverActNotebookDelete(who, name()),
-    'person.role' || 'admin.propose' => l.serverActRole(who),
+    'person.role' || 'person.roles' || 'admin.propose' => l.serverActRole(who),
+    'role.create' ||
+    'role.update' ||
+    'role.delete' ||
+    'role.default' ||
+    'signin.rules' =>
+      l.serverActRoles(who),
+    'notebook.agree' => l.serverActAgree(who),
     'person.suspend' => l.serverActSuspend(who),
     'person.resume' => l.serverActResume(who),
     'join.approve' => l.serverActJoin(who),
@@ -134,6 +142,10 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
   Map<String, String> _names = const {};
   AuditCheck? _check;
 
+  /// Checking, saving and alerts are for admins. A role can let someone read
+  /// the log.
+  bool get _admin => widget.account?.isAdmin ?? true;
+
   ServerAudit get _audit => ServerAudit(widget.account!);
 
   @override
@@ -149,17 +161,26 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
   }
 
   Future<void> _load() async {
-    final people = await widget.account!.manage('GET', '/api/v1/org/people');
-    final names = {
-      for (final p in (people['items'] as List? ?? const []))
-        if (p is Map) '${p['id']}': '${p['name']}'
-    };
     final entries = await _audit.latest();
+    // The log says who from server 1.1.5 on. Before that only admins read it,
+    // and they may ask for everyone.
+    final names = {
+      for (final e in entries)
+        if (e.actor != null && e.actorName != null) e.actor!: e.actorName!
+    };
+    if (entries.any((e) => e.actor != null && !names.containsKey(e.actor)) &&
+        _admin) {
+      final people = await widget.account!.manage('GET', '/api/v1/org/people');
+      for (final p in (people['items'] as List? ?? const [])) {
+        if (p is Map) names.putIfAbsent('${p['id']}', () => '${p['name']}');
+      }
+    }
     if (!mounted) return;
     setState(() {
       _names = names;
       _entries = entries;
     });
+    if (!_admin) return;
     final check = await _audit.check();
     if (mounted) setState(() => _check = check);
   }
@@ -217,8 +238,10 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
         width: page ? double.infinity : 560,
         height: page ? double.infinity : 420,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _status(l),
-          const SizedBox(height: 8),
+          if (_admin) ...[
+            _status(l),
+            const SizedBox(height: 8),
+          ],
           Expanded(
             child: entries == null
                 ? (error == null
@@ -252,7 +275,7 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
         ]),
       ),
       actions: [
-        Tooltip(
+        if (_admin) Tooltip(
           message: l.serverMailTip,
           child: TextButton(
               onPressed: widget.account == null
@@ -260,7 +283,7 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
                   : () => showServerMailDialog(context, widget.account!),
               child: Text(l.serverMailButton)),
         ),
-        OutlinedButton(
+        if (_admin) OutlinedButton(
             onPressed: isBusy('save') ? null : _save,
             child: Text(l.serverActivitySave)),
         if (!page)
