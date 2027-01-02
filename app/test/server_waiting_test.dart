@@ -66,7 +66,11 @@ void main() {
     await t.runAsync(() async => app = AppState(await Repository.openAt(tmp)));
     addTearDown(() {
       app.dispose();
-      tmp.deleteSync(recursive: true);
+      try {
+        tmp.deleteSync(recursive: true);
+      } on FileSystemException {
+        /* the workspace may still be letting go on Windows */
+      }
     });
     await t.pumpWidget(testApp(
         Scaffold(body: ServerWindow(app: app, account: a, page: page))));
