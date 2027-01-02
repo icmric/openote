@@ -31,10 +31,11 @@ export const WEB_DEVICES_MAX = 3;
 /** The browsers that have opened one view link, at most; past it the one unused longest is let go. */
 export const LINK_VIEWERS_MAX = 300;
 /** New browsers one network may bring in through view links in an hour. */
-const LINK_JOINS_PER_NETWORK_HOUR = 300;
-/** Requests to join one network may start in an hour (a school's whole year on one address fits), and waiting on one code: each is a row and a line in the log. */
-const JOIN_REQUESTS_PER_NETWORK_HOUR = 600;
-const JOIN_WAITING_PER_CODE = 1000;
+const LINK_JOINS_PER_NETWORK_HOUR = 5000;
+/** Requests to join that one network may start in an hour, and waiting on one code: each is a row and a line in the log.
+ *  A school of several thousand shares one address and must get in on the first day, so these only stop a flood. */
+const JOIN_REQUESTS_PER_NETWORK_HOUR = 10_000;
+const JOIN_WAITING_PER_CODE = 20_000;
 /** What names the stand-in for everyone who opened one link: not a person, so it is never listed. */
 export const GUEST_PREFIX = 'link:';
 export const isGuest = (p: { member_id: string | null }): boolean => p.member_id?.startsWith(GUEST_PREFIX) === true;

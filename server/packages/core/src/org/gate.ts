@@ -57,9 +57,11 @@ export function bodyOf<T>(call: Call, schema: 'http' | 'management', def: string
 const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
 const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 
-/** Changes one person may send in an hour: an everyday member, and anyone who looks after people or teams. */
+/** Management changes one person may send in an hour (page edits go to the notebook and are not counted): an everyday member, and anyone who looks after people or teams. */
 const WRITES_PLAIN_PER_HOUR = 300;
 const WRITES_PER_HOUR = 3000;
+/** All who opened view links from one address, counted together. */
+const WRITES_VIEWERS_PER_HOUR = 5000;
 
 /** The only organisation routes a browser's session may use. */
 const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
@@ -150,7 +152,8 @@ async function session(actor: OrgActor, req: Request, route: string, call: Call)
   // opened a view link (all one person here), may make only so many in an hour. Far more than the app makes in use.
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     const plain = person.role === 'member' && !managesServer(actor, person);
-    actor.rate('writes', person.member_id?.startsWith('link:') ? (req.headers.get(`${INTERNAL_PREFIX}ip`) ?? 'unknown') : person.id, 'hit', plain ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
+    const viewer = !!person.member_id?.startsWith('link:');
+    actor.rate('writes', viewer ? (req.headers.get(`${INTERNAL_PREFIX}ip`) ?? 'unknown') : person.id, 'hit', viewer ? WRITES_VIEWERS_PER_HOUR : plain ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
   }
   const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
   const confirm = managing !== undefined && panel.check(actor, managing, person, route, call);

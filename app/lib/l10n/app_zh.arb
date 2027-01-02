@@ -3094,6 +3094,7 @@
   "serverPeopleNone": "没有匹配的人。",
   "serverPeopleAllRoles": "所有人",
   "serverErrNotAllowed": "此账户无法在这台服务器上执行该操作。",
+  "serverErrLimit": "你已达到此服务器对每个人的上限。请联系管理员。",
   "serverErrSignedOut": "Openote 无法登录服务器。请关闭此窗口再重新打开。",
   "serverErrPaused": "你对此服务器的访问已暂停。请询问管理员。",
   "serverErrDeviceOut": "此设备已从服务器退出登录。请重新加入后再使用。",

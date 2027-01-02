@@ -1,5 +1,6 @@
 // What anyone who is signed in can write to the log, and how much of it, is limited: the log is never trimmed.
 import { describe, expect, it } from 'vitest';
+import { TestServer } from '@openote/testkit';
 import { j } from './fixtures.js';
 import { server } from './panel-kit.js';
 
@@ -62,16 +63,34 @@ describe('what one person or one address can pile up', () => {
     for (let i = 0; i < 305; i++) expect((await put(kim)).status).toBe(200);
   });
 
-  it('one address starts at most 600 requests to join in an hour', async () => {
+  it('a school of 2000 joining from one address in an hour all get in', async () => {
     const { s, ask, member } = await server();
     const lead = await member('Ms Patel');
     const sp = await ask(lead, 'POST', '/api/v1/spaces', { name: 'Open', color: 'teal', layout: 'team' });
-    const ask1 = async () => (await s.device()).join(sp.body.code.short, 'Kid').then(async (r) => r.status);
     const out: number[] = [];
-    for (let i = 0; i < 610; i++) out.push(await ask1());
-    const ok = out.filter((c) => c === 200).length;
-    expect(ok).toBeGreaterThan(590);
-    expect(ok).toBeLessThanOrEqual(600);
-    expect(out.slice(ok).every((c) => c === 429)).toBe(true);
+    for (let i = 0; i < 2000; i++) out.push((await (await s.device()).join(sp.body.code.short, 'Kid')).status);
+    expect(out.every((c) => c === 200)).toBe(true);
+  });
+});
+
+describe('a class opening one view link together', () => {
+  it('400 browsers from one address get in and 250 of them add the app', async () => {
+    const s = new TestServer();
+    s.viewer = true;
+    const { admin } = await s.setUp('Eric', "Eric's notebooks", 'personal');
+    const nb = crypto.randomUUID();
+    await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' });
+    const c = (await j(await admin.req('POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read', mode: 'open' }))).body;
+    let added = 0;
+    for (let i = 0; i < 400; i++) {
+      const d = await s.device();
+      s.clock.advance(1);
+      expect((await d.join(c.short, 'Maya', { platform: 'web' })).status).toBe(200);
+      if (i < 250) {
+        await d.signIn();
+        if ((await d.req('POST', '/api/v1/me/devices', {})).status === 201) added++;
+      }
+    }
+    expect(added).toBe(250);
   });
 });

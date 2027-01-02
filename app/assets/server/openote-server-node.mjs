@@ -26497,10 +26497,11 @@ function nextReplaces(a, w, personId) {
 }
 var CODES_PER_HOUR = 20;
 var SIGN_IN_CODES_PER_HOUR = 200;
+var VIEWER_CODES_PER_NETWORK_HOUR = 5e3;
 async function deviceCode(a, call, p, ttl) {
   const w = call.who;
-  const own = w.person.member_id?.startsWith("link:") ? call.ip : w.person.id;
-  if (ttl === DEVICE_CODE_MS) a.rate("device-code", own, "hit", CODES_PER_HOUR);
+  const viewer = !!w.person.member_id?.startsWith("link:");
+  if (ttl === DEVICE_CODE_MS) viewer ? a.rate("viewer-device-code", call.ip, "hit", VIEWER_CODES_PER_NETWORK_HOUR) : a.rate("device-code", w.person.id, "hit", CODES_PER_HOUR);
   else a.rate("sign-in-code", w.person.id, "hit", SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id);
   const m = await makeCode(a, call.origin, { scope: "device", personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
@@ -28725,9 +28726,9 @@ var DAY = 24 * HOUR;
 var DEVICE_CODE_MS = 15 * 6e4;
 var WEB_DEVICES_MAX = 3;
 var LINK_VIEWERS_MAX = 300;
-var LINK_JOINS_PER_NETWORK_HOUR = 300;
-var JOIN_REQUESTS_PER_NETWORK_HOUR = 600;
-var JOIN_WAITING_PER_CODE = 1e3;
+var LINK_JOINS_PER_NETWORK_HOUR = 5e3;
+var JOIN_REQUESTS_PER_NETWORK_HOUR = 1e4;
+var JOIN_WAITING_PER_CODE = 2e4;
 var GUEST_PREFIX = "link:";
 var isGuest = (p) => p.member_id?.startsWith(GUEST_PREFIX) === true;
 var SIGN_IN_CODE_MS = DAY;
@@ -29227,6 +29228,7 @@ var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
 var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 var WRITES_PLAIN_PER_HOUR = 300;
 var WRITES_PER_HOUR = 3e3;
+var WRITES_VIEWERS_PER_HOUR = 5e3;
 var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 async function gate(actor, req, auth, route = "") {
   const url = new URL(req.url);
@@ -29303,7 +29305,8 @@ async function session2(actor, req, route, call) {
   if (linkEnded(actor, person2)) fail("forbidden", "the link has ended", { reason: "link_ended" });
   if (req.method !== "GET" && req.method !== "HEAD") {
     const plain3 = person2.role === "member" && !managesServer(actor, person2);
-    actor.rate("writes", person2.member_id?.startsWith("link:") ? req.headers.get(`${INTERNAL_PREFIX}ip`) ?? "unknown" : person2.id, "hit", plain3 ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
+    const viewer = !!person2.member_id?.startsWith("link:");
+    actor.rate("writes", viewer ? req.headers.get(`${INTERNAL_PREFIX}ip`) ?? "unknown" : person2.id, "hit", viewer ? WRITES_VIEWERS_PER_HOUR : plain3 ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
   }
   const managing = device.platform === "web" ? of(actor, device.id) : void 0;
   const confirm4 = managing !== void 0 && check(actor, managing, person2, route, call);
