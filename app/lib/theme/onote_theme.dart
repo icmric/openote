@@ -489,6 +489,10 @@ ThemeData onoteTheme(Brightness brightness,
     // ── Inputs & controls ──────────────────────────────────────────────
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
+      // What is said under a field is never cut off; without a number here
+      // Flutter keeps it to one line.
+      helperMaxLines: 10,
+      errorMaxLines: 10,
       filled: true,
       fillColor: surfaces.chrome2,
       contentPadding: OnoteSpace.control,

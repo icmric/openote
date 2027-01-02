@@ -336,8 +336,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                 style: OnoteType.mono.copyWith(fontSize: 12),
                 decoration: InputDecoration(
                     isDense: true,
-                    helperText: l.serverSignInOrgsHelp,
-                    helperMaxLines: 3),
+                    helperText: l.serverSignInOrgsHelp),
               ),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -384,8 +383,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                   decoration: InputDecoration(
                       isDense: true,
                       labelText: l.serverSignInTenant,
-                      helperText: l.serverSignInTenantHelp,
-                      helperMaxLines: 2),
+                      helperText: l.serverSignInTenantHelp),
                 ),
               ],
               const SizedBox(height: 12),
@@ -419,8 +417,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                 decoration: InputDecoration(
                     isDense: true,
                     labelText: l.serverSignInDomains,
-                    helperText: l.serverSignInDomainsHelp,
-                    helperMaxLines: 3),
+                    helperText: l.serverSignInDomainsHelp),
               ),
               const SizedBox(height: 4),
               DialogSwitch(
