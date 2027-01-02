@@ -11999,7 +11999,7 @@ class LIt extends L {
 
   @override
   String roleDeleteTitle(String name) {
-    return 'Eliminare “$name”?';
+    return 'Eliminare «$name»?';
   }
 
   @override

@@ -3,10 +3,10 @@ import { expect } from 'vitest';
 import { TestServer, type TestDevice } from '@openote/testkit';
 import { j } from './fixtures.js';
 
-export async function server(on = true) {
+export async function server(on = true, kind?: 'personal') {
   const s = new TestServer();
   s.viewer = true;
-  const { admin } = await s.setUp('Alex');
+  const { admin } = await (kind ? s.setUp('Alex', 'Notebooks', kind) : s.setUp('Alex'));
   const ask = async (d: TestDevice, method: string, path: string, body?: unknown, headers?: Record<string, string>) => (s.clock.advance(1), j(await d.req(method, path, body, headers ? { headers } : {})));
   const allow = (v: boolean) => ask(admin, 'PATCH', '/api/v1/org/settings', { 'panel.allowed': v });
   if (on) expect((await allow(true)).status).toBe(200);

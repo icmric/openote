@@ -9,8 +9,8 @@ import { server } from './panel-kit.js';
 
 const MINUTE = 60_000;
 
-async function withPasskey(kind: 'es256' | 'rs256' = 'es256') {
-  const k = await server();
+async function withPasskey(kind: 'es256' | 'rs256' = 'es256', org?: 'personal') {
+  const k = await server(true, org);
   const { ask } = k;
   const save = async (d: TestDevice, key: SoftPasskey, t: PasskeyTweak = {}, headers?: Record<string, string>) => {
     const st = await ask(d, 'POST', '/api/v1/me/passkeys/start', {});
@@ -95,18 +95,33 @@ describe('a big change needs the passkey', () => {
     expect(r.body.challenge).toBeUndefined();
   });
 
-  it('work that would let someone read a notebook needs it too, by what it is done to', async () => {
+  const needing = (ask: Awaited<ReturnType<typeof server>>['ask'], d: TestDevice) => async (method: string, path: string, body?: unknown) => {
+    const r = await ask(d, method, path, body);
+    if (r.body.reason === 'passkey_required') return true;
+    expect(r.status).toBeLessThan(300);
+    return false;
+  };
+
+  it('a new or opened share link needs it, and stopping one does not', async () => {
+    const { ask, admin, d } = await withPasskey('es256', 'personal');
+    const nb = crypto.randomUUID();
+    expect((await ask(admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
+    const share = await ask(admin, 'POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' });
+    expect(share.status).toBe(201);
+    const needs = needing(ask, d);
+    expect(await needs('GET', `/api/v1/notebooks/${nb}/sharing`)).toBe(true);
+    expect(await needs('POST', `/api/v1/org/codes/${share.body.id}/replace`, {})).toBe(true);
+    expect(await needs('POST', `/api/v1/org/codes/${share.body.id}/pause`, {})).toBe(false);
+    expect(await needs('POST', `/api/v1/org/codes/${share.body.id}/resume`, {})).toBe(true);
+  });
+
+  it('moving something into a collection needs it once a role opens one', async () => {
     const { ask, admin, d } = await withPasskey();
     const nb = crypto.randomUUID();
     expect((await ask(admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
-    const share = (await ask(admin, 'POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' })).body;
-    const staff = (await ask(d, 'POST', '/api/v1/org/codes', { scope: 'staff' })).body;
-    const needs = async (method: string, path: string, body?: unknown) => (await ask(d, method, path, body)).body.reason === 'passkey_required';
-    expect(await needs('GET', `/api/v1/notebooks/${nb}/sharing`)).toBe(true);
-    expect(await needs('POST', `/api/v1/org/codes/${share.id}/replace`, {})).toBe(true);
-    expect(await needs('POST', `/api/v1/org/codes/${share.id}/pause`, {})).toBe(false);
-    expect(await needs('POST', `/api/v1/org/codes/${share.id}/resume`, {})).toBe(true);
-    expect(await needs('POST', `/api/v1/org/codes/${staff.id}/replace`, {})).toBe(false);
+    const needs = needing(ask, d);
+    const staff = await ask(d, 'POST', '/api/v1/org/codes', { scope: 'staff' });
+    expect(await needs('POST', `/api/v1/org/codes/${staff.body.id}/replace`, {})).toBe(false);
     const shelf = (await ask(d, 'POST', '/api/v1/collections', { name: 'Science' })).body.id;
     expect(await needs('PUT', `/api/v1/notebooks/${nb}/collection`, { collection: shelf })).toBe(false);
     expect((await ask(admin, 'POST', '/api/v1/org/roles', { name: 'Readers', can: [], opens: [{ collection: shelf, level: 'read' }] })).status).toBeLessThan(300);
