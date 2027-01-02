@@ -9,15 +9,14 @@ import { can } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
-import { touch, type NotebookRow } from './access.js';
+import { roleOf, roleSubject, touch, type NotebookRow } from './access.js';
 import { endLinkViewers, isGuest, linkViewerCount, makeCode, notebookLink } from './identity.js';
 import { linkPasscode } from './orgkey.js';
 import * as linkends from './linkends.js';
-import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
+import { codeOut, managesNotebook, PENDING_WINDOW_MS, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
 import { roleGrantBroken, rolesWith } from './roles.js';
 
-const PENDING_WINDOW_MS = 14 * 86_400_000;
 
 /** The notebook, when the caller manages it; not_found otherwise, so it is not revealed. */
 function managed(a: OrgActor, call: Call, id: string): NotebookRow {
@@ -41,7 +40,6 @@ function givable(a: OrgActor, nb: NotebookRow): void {
   if (!may) fail('forbidden', 'this notebook is not shared by name', { reason: 'no_share' });
 }
 
-const ROLE = 'role:';
 
 function peopleOf(a: OrgActor, nb: NotebookRow) {
   const sql = a.env.sql;
@@ -129,12 +127,15 @@ function onlyOwnerGivesManage(nb: NotebookRow, me: string, level: string): void 
 /** [who] is a person's id, or `role:` and a role's. */
 function otherPerson(a: OrgActor, nb: NotebookRow, who: string): string {
   if (who === nb.owner_id) fail('forbidden', "the owner's access is fixed");
-  const subject = who.startsWith(ROLE) ? who : `person:${who}`;
+  const subject = roleOf(who) !== null ? who : `person:${who}`;
   if (!a.env.sql.one(Q.grantGet, nb.id, subject)) fail('not_found');
   return subject;
 }
 
-const named = (who: string) => (who.startsWith(ROLE) ? { role: who.slice(ROLE.length) } : { person: who });
+const named = (who: string) => {
+  const role = roleOf(who);
+  return role !== null ? { role } : { person: who };
+};
 
 /** `PATCH /notebooks/:id/people/:person`: changes what one person may do in it. */
 export function personPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
@@ -143,7 +144,7 @@ export function personPatch(a: OrgActor, call: Call, id: string, personId: strin
   const subject = otherPerson(a, nb, personId);
   const b = bodyOf<{ level: 'read' | 'write' | 'manage' }>(call, 'management', 'sharePersonPatch');
   onlyOwnerGivesManage(nb, w.person.id, b.level);
-  if (subject.startsWith(ROLE) && b.level === 'manage') fail('forbidden', 'a role can view or edit');
+  if (roleOf(subject) !== null && b.level === 'manage') fail('forbidden', 'a role can view or edit');
   const sql = a.env.sql;
   // Giving more is sharing; giving less is always allowed.
   const more = { read: 0, write: 1, manage: 2 };
@@ -286,7 +287,7 @@ export function personAdd(a: OrgActor, call: Call, id: string): Response {
 /** The same for everyone who holds a role, now and later. */
 function roleAdd(a: OrgActor, call: Call, nb: NotebookRow, role: string, level: 'read' | 'write'): Response {
   const w = call.who!;
-  const subject = ROLE + role;
+  const subject = roleSubject(role);
   if (roleGrantBroken(a, [{ subject }])) fail('not_found');
   const sql = a.env.sql;
   if (!sql.one(Q.grantGet, nb.id, subject)) {

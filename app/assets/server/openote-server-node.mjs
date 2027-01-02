@@ -4865,7 +4865,6 @@ var Q = {
   // A browser keeps the newest few, so asking over and over fills nothing.
   passkeyAskTrim: "DELETE FROM passkey_ask WHERE device_id = ? AND nonce NOT IN (SELECT nonce FROM passkey_ask WHERE device_id = ? ORDER BY expires_at DESC LIMIT 7)",
   codeForPanel: "UPDATE code SET panel = 1 WHERE id = ?",
-  devicesOfPersonAll: "SELECT * FROM device WHERE person_id = ? ORDER BY created_at",
   // Sign-in records
   challengeInsert: "INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)",
   challengeTake: "DELETE FROM challenge WHERE nonce = ? AND device_id = ? AND expires_at > ? RETURNING nonce",
@@ -4917,7 +4916,6 @@ var Q = {
   codeBoundTo: "SELECT * FROM code WHERE bound_device = ? AND state = 'active' ORDER BY created_at DESC",
   codesEndBoundTo: "UPDATE code SET state = 'replaced' WHERE bound_device = ? AND created_by = ? AND state = 'active'",
   codePrune: "UPDATE code SET state = 'used' WHERE scope IN ('device','admin') AND state = 'active' AND expires_at <= ?",
-  codesOfSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at",
   // Join requests
   joinInsert: "INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, created_at, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   joinGet: "SELECT * FROM join_request WHERE id = ?",
@@ -24685,6 +24683,10 @@ function opensNoMore(a, me, p) {
 var RANK = { read: 1, write: 2, manage: 3 };
 var max = (a, b) => a && RANK[a] >= RANK[b] ? a : b;
 var cap = (l, top) => RANK[l] > RANK[top] ? top : l;
+var atLeast = (have, want) => have !== void 0 && RANK[have] >= RANK[want];
+var ROLE = "role:";
+var roleSubject = (id) => ROLE + id;
+var roleOf = (subject) => subject.startsWith(ROLE) ? subject.slice(ROLE.length) : null;
 function defaultGrants(kind, spaceId, ownerId) {
   const lead = { subject: `space:${spaceId}:lead`, level: "manage" };
   switch (kind) {
@@ -24704,7 +24706,7 @@ function kindRuleBroken(nb, grants, ownerMayShare) {
   const lead = `space:${nb.space_id}:lead`;
   const member = `space:${nb.space_id}:member`;
   for (const g of grants) {
-    if (g.subject.startsWith("role:") && (g.level === "manage" || nb.kind === "part" || nb.kind === "group")) return "a role can view or edit";
+    if (roleOf(g.subject) !== null && (g.level === "manage" || nb.kind === "part" || nb.kind === "group")) return "a role can view or edit";
     switch (nb.kind) {
       case "part":
         if (g.subject === `person:${nb.owner_id}`) {
@@ -24748,7 +24750,7 @@ function openingsOf(a, nb) {
   const out8 = /* @__PURE__ */ new Map();
   for (const r of sql.all(Q.collectionRoles, at, at)) {
     const had = out8.get(r.role_id);
-    if (had && RANK[had.level] >= RANK[r.level]) continue;
+    if (had && atLeast(had.level, r.level)) continue;
     out8.set(r.role_id, { role: r.role_id, level: r.level, collection: r.collection_id, agreed: own ? agreed.get(r.role_id) ?? null : r.level });
   }
   return [...out8.values()];
@@ -24798,7 +24800,7 @@ function touch(a, notebookIds) {
 }
 var notebooksInCollection = (a, id) => [...a.env.sql.all(Q.collectionOwn, id, id), ...a.env.sql.all(Q.collectionTeams, id, id)].map((r) => r.id);
 var notebooksOfRole = (a, id) => [
-  ...a.env.sql.all(Q.grantNotebooksOf, `role:${id}`).map((r) => r.id),
+  ...a.env.sql.all(Q.grantNotebooksOf, roleSubject(id)).map((r) => r.id),
   ...a.env.sql.all(Q.roleOpens, id).flatMap((r) => notebooksInCollection(a, r.collection_id))
 ];
 function notebooksOfPerson(a, personId) {
@@ -25089,7 +25091,7 @@ function roleDelete(a, call, id) {
     }
     sql.run(Q.roleOpensClear, id);
     sql.run(Q.agreedClearRole, id);
-    sql.run(Q.grantsClearSubject, `role:${id}`);
+    sql.run(Q.grantsClearSubject, roleSubject(id));
     sql.run(Q.roleDelete, id);
     touch(a, opened3);
   });
@@ -25175,12 +25177,15 @@ function agreePut(a, call, id) {
 function rolesWith(a, nb) {
   const sql = a.env.sql;
   const name = (id) => sql.one(Q.roleGet, id)?.name ?? null;
-  const shared = sql.all(Q.grantsOf, nb.id).filter((g) => g.subject.startsWith("role:")).map((g) => ({ role: g.subject.slice(5), level: g.level, via: "share", agreed: g.level, collection: null }));
+  const shared = sql.all(Q.grantsOf, nb.id).flatMap((g) => {
+    const role = roleOf(g.subject);
+    return role === null ? [] : [{ role, level: g.level, via: "share", agreed: g.level, collection: null }];
+  });
   const opened3 = openingsOf(a, nb).map((o) => ({ ...agreedOut(o), via: "collection", collection: o.collection }));
   return [...shared, ...opened3].map((r) => ({ ...r, name: name(r.role), people: holdersOf(a, r.role).length }));
 }
 function roleGrantBroken(a, grants) {
-  const ids = grants.filter((g) => g.subject.startsWith("role:")).map((g) => g.subject.slice(5));
+  const ids = grants.map((g) => roleOf(g.subject)).filter((id) => id !== null);
   if (!ids.length) return null;
   if (!hasRoles(a)) return "roles are for an organisation";
   ensureRoles(a);
@@ -26184,9 +26189,10 @@ var requestOut = (r) => ({
   created: r.created_at,
   rosterMatch: null
 });
+var PENDING_WINDOW_MS = 14 * 864e5;
 function requests(a, call) {
   const w = call.who;
-  const rows = a.env.sql.all(Q.joinPendingList, now4(a) - 14 * 864e5);
+  const rows = a.env.sql.all(Q.joinPendingList, now4(a) - PENDING_WINDOW_MS);
   const visible = rows.filter(
     (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : r.code_scope === "space" ? letsInto(a, w, r.code_space) : isAdmin(w)
   );
@@ -29842,7 +29848,6 @@ async function discoverPut(a, call, id) {
   a.audit(w.person, w.device.id, "notebook.discover", `notebook:${id}`, b.discoverable ? { level, mode, ...audience ? { audience } : {} } : { discoverable: false });
   return json({ discover: discoverOf(a, id) });
 }
-var covers = (have, want) => have === "manage" || have === want || have === "write" && want === "read";
 function discoverList(a, call) {
   const w = call.who;
   const sql = a.env.sql;
@@ -29861,7 +29866,7 @@ function discoverList(a, call) {
       level: r.level,
       mode: r.mode,
       have,
-      waiting: !covers(have ?? void 0, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id))
+      waiting: !atLeast(have ?? void 0, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id))
     }];
   });
   return json({ items });
@@ -29874,7 +29879,7 @@ function discoverJoin(a, call, id) {
   if (!code) fail("not_found");
   const nb = sql.one(Q.notebookGet, id);
   if (!nb || nb.state !== "active" || !mayFind(a, w, nb, code)) fail("not_found");
-  if (covers(resolve(a, nb, w.person.id).get(w.person.id), code.level === "manage" ? "write" : code.level)) fail("already_member");
+  if (atLeast(resolve(a, nb, w.person.id).get(w.person.id), code.level === "manage" ? "write" : code.level)) fail("already_member");
   const again = sql.one(Q.joinPendingForPersonAndCode, w.person.id, code.id);
   if (again) return json({ request: again.id, state: "pending" });
   const rid = crypto.randomUUID();
@@ -29900,7 +29905,6 @@ async function arm(a) {
 }
 
 // packages/core/src/org/sharing.ts
-var PENDING_WINDOW_MS = 14 * 864e5;
 function managed(a, call, id) {
   const nb = a.env.sql.one(Q.notebookGet, id);
   if (!nb || nb.state === "deleted" || !managesNotebook(a, call.who, id)) fail("not_found");
@@ -29914,7 +29918,6 @@ function givable(a, nb) {
   const may = nb.kind === "personal" && owner && (a.org().kind === "personal" || can(a, owner, "notebooks.share"));
   if (!may) fail("forbidden", "this notebook is not shared by name", { reason: "no_share" });
 }
-var ROLE = "role:";
 function peopleOf(a, nb) {
   const sql = a.env.sql;
   const out8 = [];
@@ -29985,18 +29988,21 @@ function onlyOwnerGivesManage(nb, me, level) {
 }
 function otherPerson(a, nb, who) {
   if (who === nb.owner_id) fail("forbidden", "the owner's access is fixed");
-  const subject = who.startsWith(ROLE) ? who : `person:${who}`;
+  const subject = roleOf(who) !== null ? who : `person:${who}`;
   if (!a.env.sql.one(Q.grantGet, nb.id, subject)) fail("not_found");
   return subject;
 }
-var named = (who) => who.startsWith(ROLE) ? { role: who.slice(ROLE.length) } : { person: who };
+var named = (who) => {
+  const role = roleOf(who);
+  return role !== null ? { role } : { person: who };
+};
 function personPatch(a, call, id, personId) {
   const w = call.who;
   const nb = managed(a, call, id);
   const subject = otherPerson(a, nb, personId);
   const b = bodyOf(call, "management", "sharePersonPatch");
   onlyOwnerGivesManage(nb, w.person.id, b.level);
-  if (subject.startsWith(ROLE) && b.level === "manage") fail("forbidden", "a role can view or edit");
+  if (roleOf(subject) !== null && b.level === "manage") fail("forbidden", "a role can view or edit");
   const sql = a.env.sql;
   const more = { read: 0, write: 1, manage: 2 };
   const has = sql.one(Q.grantGet, nb.id, subject).level;
@@ -30109,7 +30115,7 @@ function personAdd(a, call, id) {
 }
 function roleAdd(a, call, nb, role, level) {
   const w = call.who;
-  const subject = ROLE + role;
+  const subject = roleSubject(role);
   if (roleGrantBroken(a, [{ subject }])) fail("not_found");
   const sql = a.env.sql;
   if (!sql.one(Q.grantGet, nb.id, subject)) {
@@ -34470,7 +34476,7 @@ function passUpgrade(socketPath, req, socket, head, peer) {
   socket.on("error", () => up.destroy());
   socket.on("close", () => up.destroy());
 }
-function roleOf(data, i, n) {
+function roleOf2(data, i, n) {
   if (n <= 1) return null;
   const role = {
     owns: (kind, id) => ownerOf(kind, id, n) === i,
@@ -36377,7 +36383,7 @@ function settingsFrom(env) {
 var UP = "up";
 var UP_MS = 15e3;
 async function runWorker(s, i) {
-  const node = await startNode({ ...s.base, role: roleOf(s.base.data, i, s.processes) });
+  const node = await startNode({ ...s.base, role: roleOf2(s.base.data, i, s.processes) });
   const stop = () => void node.stop().finally(() => process.exit(0));
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
@@ -36426,7 +36432,7 @@ async function runRouter(s) {
     void up.then(() => clearTimeout(timer));
   });
   try {
-    node = await startNode({ ...s.base, ready: Promise.race([up, late]), role: roleOf(s.base.data, 0, s.processes), updater, ...s.base.env?.OPENOTE_BACKUP_TIME === "off" ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
+    node = await startNode({ ...s.base, ready: Promise.race([up, late]), role: roleOf2(s.base.data, 0, s.processes), updater, ...s.base.env?.OPENOTE_BACKUP_TIME === "off" ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
       if (!supervised) return false;
       setTimeout(() => stopWith(RESTART), 1e3).unref();
       return true;

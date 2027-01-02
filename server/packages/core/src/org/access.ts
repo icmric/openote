@@ -12,6 +12,14 @@ export type Level = 'read' | 'write' | 'manage';
 const RANK: Record<Level, number> = { read: 1, write: 2, manage: 3 };
 const max = (a: Level | undefined, b: Level): Level => (a && RANK[a] >= RANK[b] ? a : b);
 const cap = (l: Level, top: Level): Level => (RANK[l] > RANK[top] ? top : l);
+/** Whether someone who has [have] may already do what [want] allows. */
+export const atLeast = (have: Level | undefined, want: Level): boolean => have !== undefined && RANK[have] >= RANK[want];
+
+/** A role as a grant names it: `role:` and its id, where a person is `person:` and theirs. */
+const ROLE = 'role:';
+export const roleSubject = (id: string): string => ROLE + id;
+/** The role a grant's subject names, or null when it is not a role. */
+export const roleOf = (subject: string): string | null => (subject.startsWith(ROLE) ? subject.slice(ROLE.length) : null);
 
 export interface NotebookRow {
   [k: string]: string | number | null;
@@ -55,7 +63,7 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
   const member = `space:${nb.space_id}:member`;
   for (const g of grants) {
     // A role opens a notebook to read or to write. Managing one is given to people, by name.
-    if (g.subject.startsWith('role:') && (g.level === 'manage' || nb.kind === 'part' || nb.kind === 'group')) return 'a role can view or edit';
+    if (roleOf(g.subject) !== null && (g.level === 'manage' || nb.kind === 'part' || nb.kind === 'group')) return 'a role can view or edit';
     switch (nb.kind) {
       case 'part':
         if (g.subject === `person:${nb.owner_id}`) {
@@ -113,7 +121,7 @@ export function openingsOf(a: OrgActor, nb: NotebookRow): Opening[] {
   const out = new Map<string, Opening>();
   for (const r of sql.all<{ role_id: string; level: 'read' | 'write'; collection_id: string }>(Q.collectionRoles, at, at)) {
     const had = out.get(r.role_id);
-    if (had && RANK[had.level] >= RANK[r.level]) continue;
+    if (had && atLeast(had.level, r.level)) continue;
     out.set(r.role_id, { role: r.role_id, level: r.level, collection: r.collection_id, agreed: own ? (agreed.get(r.role_id) ?? null) : r.level });
   }
   return [...out.values()];
@@ -184,7 +192,7 @@ export const notebooksInCollection = (a: OrgActor, id: string): string[] =>
 
 /** Every notebook role [id] is given, by itself or through a collection. */
 export const notebooksOfRole = (a: OrgActor, id: string): string[] => [
-  ...a.env.sql.all<{ id: string }>(Q.grantNotebooksOf, `role:${id}`).map((r) => r.id),
+  ...a.env.sql.all<{ id: string }>(Q.grantNotebooksOf, roleSubject(id)).map((r) => r.id),
   ...a.env.sql.all<{ collection_id: string }>(Q.roleOpens, id).flatMap((r) => notebooksInCollection(a, r.collection_id)),
 ];
 

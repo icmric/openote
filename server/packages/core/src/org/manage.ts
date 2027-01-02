@@ -62,10 +62,13 @@ export const requestOut = (r: PendingRow) => ({
   rosterMatch: null,
 });
 
+/** How long a request waits for an answer before it is no longer shown. */
+export const PENDING_WINDOW_MS = 14 * 86_400_000;
+
 /** `GET /org/requests`: the people waiting to be let in. */
 export function requests(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - 14 * 86_400_000);
+  const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - PENDING_WINDOW_MS);
   // A share code's requests go to whoever manages that notebook, and to them only: an admin of a
   // personal server is its owner anyway (14 §3.2).
   const visible = rows.filter((r) =>

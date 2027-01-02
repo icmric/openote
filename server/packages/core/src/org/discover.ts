@@ -13,7 +13,7 @@ import { isAdmin, type Call, type Who } from './gate.js';
 import { can } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
-import { resolve, type Level, type NotebookRow } from './access.js';
+import { atLeast, resolve, type Level, type NotebookRow } from './access.js';
 import { approve, makeCode } from './identity.js';
 import { managesNotebook } from './manage.js';
 
@@ -89,7 +89,6 @@ export async function discoverPut(a: OrgActor, call: Call, id: string): Promise<
   return json({ discover: discoverOf(a, id) });
 }
 
-const covers = (have: Level | undefined, want: 'read' | 'write') => have === 'manage' || have === want || (have === 'write' && want === 'read');
 
 /** Every notebook on the server anyone here can find, with what the caller has of it. */
 export function discoverList(a: OrgActor, call: Call): Response {
@@ -110,7 +109,7 @@ export function discoverList(a: OrgActor, call: Call): Response {
       level: r.level,
       mode: r.mode,
       have,
-      waiting: !covers(have ?? undefined, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id)),
+      waiting: !atLeast(have ?? undefined, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id)),
     }];
   });
   return json({ items });
@@ -127,7 +126,7 @@ export function discoverJoin(a: OrgActor, call: Call, id: string): Response {
   if (!code) fail('not_found');
   const nb = sql.one<NotebookRow>(Q.notebookGet, id);
   if (!nb || nb.state !== 'active' || !mayFind(a, w, nb, code!)) fail('not_found');
-  if (covers(resolve(a, nb!, w.person.id).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
+  if (atLeast(resolve(a, nb!, w.person.id).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
   const again = sql.one<JoinRow>(Q.joinPendingForPersonAndCode, w.person.id, code!.id);
   if (again) return json({ request: again.id, state: 'pending' });
 

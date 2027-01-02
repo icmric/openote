@@ -11,7 +11,7 @@ import { classesOn } from './classes.js';
 import { bodyOf, isAdmin, requireAdmin, type Call } from './gate.js';
 import { Q } from './queries.js';
 import type { PersonRow, RoleRow } from './rows.js';
-import { notebooksInCollection, notebooksOfPerson, notebooksOfRole, openingsOf, openLevel, touch, type NotebookRow, type Opening } from './access.js';
+import { notebooksInCollection, notebooksOfPerson, notebooksOfRole, openingsOf, openLevel, roleOf, roleSubject, touch, type NotebookRow, type Opening } from './access.js';
 import { can, givenRoles, hasRoles, holdersOf, isPermission, MANAGER, PERMISSIONS, rolesOf, ticksIn, type Permission } from './permissions.js';
 import { putSetting } from './settings.js';
 
@@ -264,7 +264,7 @@ export function roleDelete(a: OrgActor, call: Call, id: string): Response {
     }
     sql.run(Q.roleOpensClear, id);
     sql.run(Q.agreedClearRole, id);
-    sql.run(Q.grantsClearSubject, `role:${id}`);
+    sql.run(Q.grantsClearSubject, roleSubject(id));
     sql.run(Q.roleDelete, id);
     touch(a, opened);
   });
@@ -375,15 +375,17 @@ export function rolesWith(a: OrgActor, nb: NotebookRow) {
   const name = (id: string) => sql.one<RoleRow>(Q.roleGet, id)?.name ?? null;
   const shared = sql
     .all<{ subject: string; level: string }>(Q.grantsOf, nb.id)
-    .filter((g) => g.subject.startsWith('role:'))
-    .map((g) => ({ role: g.subject.slice(5), level: g.level, via: 'share' as const, agreed: g.level as string | null, collection: null as string | null }));
+    .flatMap((g) => {
+      const role = roleOf(g.subject);
+      return role === null ? [] : [{ role, level: g.level, via: 'share' as const, agreed: g.level as string | null, collection: null as string | null }];
+    });
   const opened = openingsOf(a, nb).map((o) => ({ ...agreedOut(o), via: 'collection' as const, collection: o.collection }));
   return [...shared, ...opened].map((r) => ({ ...r, name: name(r.role), people: holdersOf(a, r.role).length }));
 }
 
 /** Why a set of grants names a role it may not, or null: only an organisation's own, and never admin. */
 export function roleGrantBroken(a: OrgActor, grants: { subject: string }[]): string | null {
-  const ids = grants.filter((g) => g.subject.startsWith('role:')).map((g) => g.subject.slice(5));
+  const ids = grants.map((g) => roleOf(g.subject)).filter((id) => id !== null);
   if (!ids.length) return null;
   if (!hasRoles(a)) return 'roles are for an organisation';
   ensureRoles(a);

@@ -70,7 +70,7 @@ describe('what one person or one address can pile up', () => {
     const out: number[] = [];
     for (let i = 0; i < 2000; i++) out.push((await (await s.device()).join(sp.body.code.short, 'Kid')).status);
     expect(out.every((c) => c === 200)).toBe(true);
-  });
+  }, 30_000); // thousands of real signatures: past the usual 5 seconds on a busy machine
 });
 
 describe('a class opening one view link together', () => {
@@ -92,5 +92,5 @@ describe('a class opening one view link together', () => {
       }
     }
     expect(added).toBe(250);
-  });
+  }, 30_000);
 });

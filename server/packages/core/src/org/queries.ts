@@ -68,7 +68,6 @@ export const Q = {
   // A browser keeps the newest few, so asking over and over fills nothing.
   passkeyAskTrim: 'DELETE FROM passkey_ask WHERE device_id = ? AND nonce NOT IN (SELECT nonce FROM passkey_ask WHERE device_id = ? ORDER BY expires_at DESC LIMIT 7)',
   codeForPanel: 'UPDATE code SET panel = 1 WHERE id = ?',
-  devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',
 
   // Sign-in records
   challengeInsert: 'INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)',
@@ -123,7 +122,6 @@ export const Q = {
   codeBoundTo: "SELECT * FROM code WHERE bound_device = ? AND state = 'active' ORDER BY created_at DESC",
   codesEndBoundTo: "UPDATE code SET state = 'replaced' WHERE bound_device = ? AND created_by = ? AND state = 'active'",
   codePrune: "UPDATE code SET state = 'used' WHERE scope IN ('device','admin') AND state = 'active' AND expires_at <= ?",
-  codesOfSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at",
 
   // Join requests
   joinInsert: 'INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, created_at, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
