@@ -11365,4 +11365,292 @@ class LZh extends L {
   String serverActPasskeyRemove(String who) {
     return '$who 移除了通行密钥';
   }
+
+  @override
+  String get serverApprovalSigninCustom => '更改你的组织自己的登录';
+
+  @override
+  String get serverApprovalSigninCustomOff => '关闭你的组织自己的登录';
+
+  @override
+  String get serverApprovalSigninOrgs => '更改哪些组织可以通过登录加入';
+
+  @override
+  String get serverActSomeone => '某人';
+
+  @override
+  String serverActAbout(String about, String when) {
+    return '$about · $when';
+  }
+
+  @override
+  String serverActShare(String who) {
+    return '$who 共享了一个笔记本';
+  }
+
+  @override
+  String serverActShareChange(String who) {
+    return '$who 更改了某人在笔记本中的权限';
+  }
+
+  @override
+  String serverActShareRemove(String who) {
+    return '$who 取消了某人对笔记本的访问';
+  }
+
+  @override
+  String serverActShareStop(String who) {
+    return '$who 停止共享一个笔记本';
+  }
+
+  @override
+  String serverActAccess(String who) {
+    return '$who 更改了谁可以打开笔记本';
+  }
+
+  @override
+  String serverActDiscover(String who) {
+    return '$who 更改了谁可以找到笔记本';
+  }
+
+  @override
+  String serverActWebOn(String who) {
+    return '$who 允许在浏览器中打开一个笔记本';
+  }
+
+  @override
+  String serverActWebOff(String who) {
+    return '$who 不再允许在浏览器中打开一个笔记本';
+  }
+
+  @override
+  String serverActLinkEnds(String who) {
+    return '$who 更改了链接的到期时间';
+  }
+
+  @override
+  String serverActLinkPasscode(String who) {
+    return '$who 更改了链接的通行码';
+  }
+
+  @override
+  String get serverActLinkBlocked => '通行码错误次数过多，一个链接已被阻止';
+
+  @override
+  String get serverActLinkViewed => '一个笔记本的链接首次在浏览器中被打开';
+
+  @override
+  String serverActNotebookRename(String who) {
+    return '$who 重命名了一个笔记本';
+  }
+
+  @override
+  String serverActNotebookArchive(String who) {
+    return '$who 归档了一个笔记本';
+  }
+
+  @override
+  String serverActNotebookBack(String who) {
+    return '$who 恢复了一个笔记本';
+  }
+
+  @override
+  String serverActNotebookMove(String who) {
+    return '$who 将一个笔记本移到了另一个合集';
+  }
+
+  @override
+  String serverActTeamMove(String who) {
+    return '$who 将一个团队移到了另一个合集';
+  }
+
+  @override
+  String serverActTeamCreate(String who) {
+    return '$who 创建了一个团队';
+  }
+
+  @override
+  String serverActTeamChange(String who) {
+    return '$who 更改了一个团队的信息';
+  }
+
+  @override
+  String serverActTeamArchive(String who) {
+    return '$who 归档了一个团队';
+  }
+
+  @override
+  String serverActTeamBack(String who) {
+    return '$who 恢复了一个团队';
+  }
+
+  @override
+  String serverActTeamDelete(String who) {
+    return '$who 删除了一个团队';
+  }
+
+  @override
+  String serverActTeamHandover(String who) {
+    return '$who 将一个团队交给了其他人';
+  }
+
+  @override
+  String serverActTeamAdd(String who) {
+    return '$who 将某人添加到团队';
+  }
+
+  @override
+  String serverActTeamRole(String who) {
+    return '$who 更改了某人在团队中的角色';
+  }
+
+  @override
+  String serverActTeamRemove(String who) {
+    return '$who 将某人移出了团队';
+  }
+
+  @override
+  String serverActTeamLeave(String who) {
+    return '$who 离开了一个团队';
+  }
+
+  @override
+  String serverActCollectionCreate(String who) {
+    return '$who 创建了一个合集';
+  }
+
+  @override
+  String serverActCollectionChange(String who) {
+    return '$who 更改了一个合集';
+  }
+
+  @override
+  String serverActCollectionDelete(String who) {
+    return '$who 删除了一个合集';
+  }
+
+  @override
+  String serverActRename(String who) {
+    return '$who 更改了自己的名字';
+  }
+
+  @override
+  String serverActJoinAsk(String who) {
+    return '$who 请求加入';
+  }
+
+  @override
+  String serverActJoinDecline(String who) {
+    return '$who 拒绝了某人的加入请求';
+  }
+
+  @override
+  String serverActCodePause(String who) {
+    return '$who 暂停了一个代码';
+  }
+
+  @override
+  String serverActCodeResume(String who) {
+    return '$who 重新启用了一个代码';
+  }
+
+  @override
+  String serverActCodePerson(String who) {
+    return '$who 为某人生成了登录代码';
+  }
+
+  @override
+  String serverActCodeDevice(String who) {
+    return '$who 生成了用于添加设备的代码';
+  }
+
+  @override
+  String serverActPropose(String who) {
+    return '$who 请另一位管理员同意一项更改';
+  }
+
+  @override
+  String serverActWithdraw(String who) {
+    return '$who 撤回了一项请求';
+  }
+
+  @override
+  String serverActRequestFailed(String who) {
+    return '$who 同意了一项请求，但没有成功';
+  }
+
+  @override
+  String serverActSetup(String who) {
+    return '$who 设置了服务器';
+  }
+
+  @override
+  String get serverActRecovery => '恢复代码已被使用';
+
+  @override
+  String get serverActFromArchive => '服务器已从存档恢复';
+
+  @override
+  String get serverActLogKept => '服务器恢复到较早时间时保留了此日志';
+
+  @override
+  String get serverActLogNotKept => '服务器恢复到较早时间时丢失了部分日志';
+
+  @override
+  String serverActUpdateStart(String who) {
+    return '$who 开始更新服务器';
+  }
+
+  @override
+  String serverActUpdateAuto(String who) {
+    return '$who 更改了自动更新';
+  }
+
+  @override
+  String serverActUpdated(String version) {
+    return '服务器已更新到 $version';
+  }
+
+  @override
+  String get serverActUpdateFailed => '一次服务器更新没有成功';
+
+  @override
+  String serverActRestoreFailed(String who) {
+    return '$who 尝试恢复备份，但没有成功';
+  }
+
+  @override
+  String serverActSignedIn(String who) {
+    return '$who 已登录';
+  }
+
+  @override
+  String serverActSignedInNew(String who) {
+    return '$who 通过登录加入';
+  }
+
+  @override
+  String serverActSigninLink(String who) {
+    return '$who 添加了一种登录方式';
+  }
+
+  @override
+  String serverActSigninUnlink(String who) {
+    return '$who 移除了一种登录方式';
+  }
+
+  @override
+  String serverActSigninCustom(String who) {
+    return '$who 更改了组织自己的登录';
+  }
+
+  @override
+  String serverActSigninCustomOff(String who) {
+    return '$who 关闭了组织自己的登录';
+  }
+
+  @override
+  String serverActSigninOrgs(String who) {
+    return '$who 更改了哪些组织可以通过登录加入';
+  }
 }

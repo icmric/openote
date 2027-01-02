@@ -12053,4 +12053,301 @@ class LEs extends L {
   String serverActPasskeyRemove(String who) {
     return '$who quitó una llave de acceso';
   }
+
+  @override
+  String get serverApprovalSigninCustom =>
+      'Cambiar el inicio de sesión de tu organización';
+
+  @override
+  String get serverApprovalSigninCustomOff =>
+      'Desactivar el inicio de sesión de tu organización';
+
+  @override
+  String get serverApprovalSigninOrgs =>
+      'Cambiar qué organizaciones se unen al iniciar sesión';
+
+  @override
+  String get serverActSomeone => 'Alguien';
+
+  @override
+  String serverActAbout(String about, String when) {
+    return '$about · $when';
+  }
+
+  @override
+  String serverActShare(String who) {
+    return '$who compartió un cuaderno';
+  }
+
+  @override
+  String serverActShareChange(String who) {
+    return '$who cambió lo que alguien puede hacer en un cuaderno';
+  }
+
+  @override
+  String serverActShareRemove(String who) {
+    return '$who le quitó un cuaderno a alguien';
+  }
+
+  @override
+  String serverActShareStop(String who) {
+    return '$who dejó de compartir un cuaderno';
+  }
+
+  @override
+  String serverActAccess(String who) {
+    return '$who cambió quién puede abrir un cuaderno';
+  }
+
+  @override
+  String serverActDiscover(String who) {
+    return '$who cambió quién puede encontrar un cuaderno';
+  }
+
+  @override
+  String serverActWebOn(String who) {
+    return '$who permitió abrir un cuaderno en el navegador';
+  }
+
+  @override
+  String serverActWebOff(String who) {
+    return '$who impidió abrir un cuaderno en el navegador';
+  }
+
+  @override
+  String serverActLinkEnds(String who) {
+    return '$who cambió cuándo caduca un enlace';
+  }
+
+  @override
+  String serverActLinkPasscode(String who) {
+    return '$who cambió el código de acceso de un enlace';
+  }
+
+  @override
+  String get serverActLinkBlocked =>
+      'Se bloqueó un enlace tras demasiados códigos de acceso incorrectos';
+
+  @override
+  String get serverActLinkViewed =>
+      'El enlace de un cuaderno se abrió por primera vez en un navegador';
+
+  @override
+  String serverActNotebookRename(String who) {
+    return '$who cambió el nombre de un cuaderno';
+  }
+
+  @override
+  String serverActNotebookArchive(String who) {
+    return '$who archivó un cuaderno';
+  }
+
+  @override
+  String serverActNotebookBack(String who) {
+    return '$who recuperó un cuaderno';
+  }
+
+  @override
+  String serverActNotebookMove(String who) {
+    return '$who movió un cuaderno a otra colección';
+  }
+
+  @override
+  String serverActTeamMove(String who) {
+    return '$who movió un equipo a otra colección';
+  }
+
+  @override
+  String serverActTeamCreate(String who) {
+    return '$who creó un equipo';
+  }
+
+  @override
+  String serverActTeamChange(String who) {
+    return '$who cambió los datos de un equipo';
+  }
+
+  @override
+  String serverActTeamArchive(String who) {
+    return '$who archivó un equipo';
+  }
+
+  @override
+  String serverActTeamBack(String who) {
+    return '$who recuperó un equipo';
+  }
+
+  @override
+  String serverActTeamDelete(String who) {
+    return '$who eliminó un equipo';
+  }
+
+  @override
+  String serverActTeamHandover(String who) {
+    return '$who entregó un equipo a otra persona';
+  }
+
+  @override
+  String serverActTeamAdd(String who) {
+    return '$who añadió a alguien a un equipo';
+  }
+
+  @override
+  String serverActTeamRole(String who) {
+    return '$who cambió el rol de alguien en un equipo';
+  }
+
+  @override
+  String serverActTeamRemove(String who) {
+    return '$who quitó a alguien de un equipo';
+  }
+
+  @override
+  String serverActTeamLeave(String who) {
+    return '$who dejó un equipo';
+  }
+
+  @override
+  String serverActCollectionCreate(String who) {
+    return '$who creó una colección';
+  }
+
+  @override
+  String serverActCollectionChange(String who) {
+    return '$who cambió una colección';
+  }
+
+  @override
+  String serverActCollectionDelete(String who) {
+    return '$who eliminó una colección';
+  }
+
+  @override
+  String serverActRename(String who) {
+    return '$who cambió su nombre';
+  }
+
+  @override
+  String serverActJoinAsk(String who) {
+    return '$who pidió unirse';
+  }
+
+  @override
+  String serverActJoinDecline(String who) {
+    return '$who rechazó a alguien que pidió unirse';
+  }
+
+  @override
+  String serverActCodePause(String who) {
+    return '$who pausó un código';
+  }
+
+  @override
+  String serverActCodeResume(String who) {
+    return '$who volvió a activar un código';
+  }
+
+  @override
+  String serverActCodePerson(String who) {
+    return '$who creó un código de inicio de sesión para alguien';
+  }
+
+  @override
+  String serverActCodeDevice(String who) {
+    return '$who creó un código para añadir un dispositivo';
+  }
+
+  @override
+  String serverActPropose(String who) {
+    return '$who pidió a otro administrador que aceptara un cambio';
+  }
+
+  @override
+  String serverActWithdraw(String who) {
+    return '$who retiró una solicitud';
+  }
+
+  @override
+  String serverActRequestFailed(String who) {
+    return '$who aceptó una solicitud pero no funcionó';
+  }
+
+  @override
+  String serverActSetup(String who) {
+    return '$who configuró el servidor';
+  }
+
+  @override
+  String get serverActRecovery => 'Se usó el código de recuperación';
+
+  @override
+  String get serverActFromArchive =>
+      'El servidor se restauró desde una copia completa';
+
+  @override
+  String get serverActLogKept =>
+      'Este registro se conservó cuando el servidor volvió atrás';
+
+  @override
+  String get serverActLogNotKept =>
+      'Parte de este registro se perdió cuando el servidor volvió atrás';
+
+  @override
+  String serverActUpdateStart(String who) {
+    return '$who inició una actualización del servidor';
+  }
+
+  @override
+  String serverActUpdateAuto(String who) {
+    return '$who cambió las actualizaciones automáticas';
+  }
+
+  @override
+  String serverActUpdated(String version) {
+    return 'El servidor se actualizó a la versión $version';
+  }
+
+  @override
+  String get serverActUpdateFailed =>
+      'Una actualización del servidor no funcionó';
+
+  @override
+  String serverActRestoreFailed(String who) {
+    return '$who intentó restaurar una copia de seguridad pero no funcionó';
+  }
+
+  @override
+  String serverActSignedIn(String who) {
+    return '$who inició sesión';
+  }
+
+  @override
+  String serverActSignedInNew(String who) {
+    return '$who se unió al iniciar sesión';
+  }
+
+  @override
+  String serverActSigninLink(String who) {
+    return '$who añadió una forma de iniciar sesión';
+  }
+
+  @override
+  String serverActSigninUnlink(String who) {
+    return '$who quitó una forma de iniciar sesión';
+  }
+
+  @override
+  String serverActSigninCustom(String who) {
+    return '$who cambió el inicio de sesión de la organización';
+  }
+
+  @override
+  String serverActSigninCustomOff(String who) {
+    return '$who desactivó el inicio de sesión de la organización';
+  }
+
+  @override
+  String serverActSigninOrgs(String who) {
+    return '$who cambió qué organizaciones se unen al iniciar sesión';
+  }
 }

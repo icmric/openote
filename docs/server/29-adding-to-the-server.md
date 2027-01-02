@@ -91,6 +91,19 @@ A rule can never give admin. A new place that makes a person fails `extending.te
 4. If changing it must do something at once, such as closing what is open, that goes in `settingsPatch` (`org/manage.ts`).
 5. Its switch in the app, on the page it belongs to.
 
+Seven settings are stored and read by nothing. They keep their names for the feature each was meant for (`02-data-model.md`), and
+changing one does nothing today. The test holds the list. Take a name off it when something reads it.
+
+| Setting | Meant for |
+|---|---|
+| `spaces.cursors` | Whether members see each other's pointers, or only the team leads' |
+| `spaces.submitting` | Handing work in, which is a parked class feature |
+| `links.allowed` | Whether notebooks may be shared by link. Organisation servers have no share links, and personal servers always do |
+| `ai.allowedByDefault` | Whether AI help is allowed in new teams |
+| `retention.deletedDays` | How many days a deleted team or notebook can be brought back |
+| `retention.inactiveSpaceDays` | Moving a team nobody has opened for that long to the bin |
+| `keepCopiesOnDelete` | Whether people's devices keep their copy when a notebook is deleted |
+
 ### A page in the app and the web panel
 
 They are the same page. The web panel opens the app's own server window.
@@ -122,7 +135,8 @@ Any provider that speaks OpenID Connect works today as an organisation's own, wi
 
 `a.audit(...)` writes the entry and `gated(...)` in `org/actor.ts` makes a route wait for a second admin. Each name needs words in
 `app/lib/ui/server_activity_dialog.dart`. Without them the app says only that something changed.
-`server_names_test` lists the ones that have none yet, and that list should only get shorter.
+`server_names_test` fails for a new one. Put ids in the entry, never what is private: a person's name is looked up
+when the log is read (`activityAbout`). The parked class features and layouts have no words yet.
 
 ### Not done yet: the route table
 

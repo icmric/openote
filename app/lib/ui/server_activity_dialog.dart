@@ -47,6 +47,9 @@ String approvalText(L l, String code) => switch (code) {
       'offsite.set' => l.serverOffsiteButton,
       'offsite.off' => l.serverApprovalOffsiteOff,
       'roles' => l.serverApprovalRoles,
+      'signin.custom' => l.serverApprovalSigninCustom,
+      'signin.custom.off' => l.serverApprovalSigninCustomOff,
+      'signin.orgs' => l.serverApprovalSigninOrgs,
       _ => l.serverApprovalOther,
     };
 
@@ -54,14 +57,14 @@ String approvalText(L l, String code) => switch (code) {
 /// that something changed, never a guess.
 @visibleForTesting
 String activityText(L l, AuditEntry e, Map<String, String> names) {
-  final who = e.actor == null ? l.serverActServer : (names[e.actor] ?? '');
+  final who = e.actor == null ? l.serverActServer : (names[e.actor] ?? l.serverActSomeone);
   final d = e.detail;
   final a = e.action;
   String name() => '${d['title'] ?? ''}';
   return switch (a) {
     'notebook.create' => l.serverActNotebookCreate(who, name()),
     'notebook.delete' => l.serverActNotebookDelete(who, name()),
-    'person.role' || 'person.roles' || 'admin.propose' => l.serverActRole(who),
+    'person.role' || 'person.roles' => l.serverActRole(who),
     'role.create' ||
     'role.update' ||
     'role.delete' ||
@@ -72,32 +75,89 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
     'person.suspend' => l.serverActSuspend(who),
     'person.resume' => l.serverActResume(who),
     'join.approve' => l.serverActJoin(who),
-    'code.make' ||
-    'device.code' ||
-    'person.sign-in-code' =>
-      l.serverActCode(who),
+    'person.rename' => l.serverActRename(who),
+    // Nobody yet: the one asking is not on the server.
+    'join.request' => l.serverActJoinAsk(
+        e.actor == null ? l.serverActSomeone : who),
+    'join.decline' => l.serverActJoinDecline(who),
+    'code.make' => l.serverActCode(who),
+    'code.pause' => l.serverActCodePause(who),
+    'code.resume' => l.serverActCodeResume(who),
+    'device.code' => l.serverActCodeDevice(who),
+    'person.sign-in-code' => l.serverActCodePerson(who),
+    'notebook.share.add' => l.serverActShare(who),
+    'notebook.share.level' => l.serverActShareChange(who),
+    'notebook.share.remove' => l.serverActShareRemove(who),
+    'notebook.share.stop' => l.serverActShareStop(who),
+    'notebook.grants' => l.serverActAccess(who),
+    'notebook.discover' => l.serverActDiscover(who),
+    'notebook.web' when d['on'] == true => l.serverActWebOn(who),
+    'notebook.web' when d['on'] == false => l.serverActWebOff(who),
+    'link.expiry.set' => l.serverActLinkEnds(who),
+    'link.passcode.new' ||
+    'link.passcode.set' =>
+      l.serverActLinkPasscode(who),
+    'link.passcode.locked' => l.serverActLinkBlocked,
+    'link.viewers.start' => l.serverActLinkViewed,
+    'notebook.update' when d['title'] == true => l.serverActNotebookRename(who),
+    'notebook.update' when d['state'] == 'archived' =>
+      l.serverActNotebookArchive(who),
+    'notebook.update' when d['state'] == 'active' =>
+      l.serverActNotebookBack(who),
+    'notebook.collection' => l.serverActNotebookMove(who),
+    'space.create' => l.serverActTeamCreate(who),
+    'space.update' => l.serverActTeamChange(who),
+    'space.archive' => l.serverActTeamArchive(who),
+    'space.restore' => l.serverActTeamBack(who),
+    'space.delete' => l.serverActTeamDelete(who),
+    'space.handover' => l.serverActTeamHandover(who),
+    'space.collection' => l.serverActTeamMove(who),
+    'space.member-add' => l.serverActTeamAdd(who),
+    'space.member-update' => l.serverActTeamRole(who),
+    'space.member-remove' => l.serverActTeamRemove(who),
+    'space.leave' => l.serverActTeamLeave(who),
+    'collection.create' => l.serverActCollectionCreate(who),
+    'collection.update' => l.serverActCollectionChange(who),
+    'collection.delete' => l.serverActCollectionDelete(who),
     'device.revoke' => l.serverActDevice(who),
     'org.sessions-end-all' => l.serverActSignedOutAll(who),
     'server.backup' => l.serverActBackup(who),
     'server.restore' => l.serverActRestore(who),
     'server.backup-key' => l.serverActBackupKey(who),
-    'server.export' => l.serverActExport(who),
-    'server.updates-settings' ||
-    'server.update-started' ||
-    'server.update.install' =>
-      l.serverActUpdate(who),
-    'signin.config' ||
-    'signin.off' ||
-    'signin.create' ||
-    'signin.link' ||
-    'signin.unlink' =>
-      l.serverActSignin(who),
+    'server.restore-failed' => l.serverActRestoreFailed(who),
+    'server.export' || 'org.archive' => l.serverActExport(who),
+    'server.updates-settings' => l.serverActUpdateAuto(who),
+    'server.update-started' => l.serverActUpdateStart(who),
+    'server.update.installed' when d['version'] is String =>
+      l.serverActUpdated(d['version'] as String),
+    'server.update.installed' => l.serverActUpdate(who),
+    'server.update.failed' => l.serverActUpdateFailed,
+    'org.setup' => l.serverActSetup(who),
+    'org.recovery' => l.serverActRecovery,
+    'org.restored' => l.serverActFromArchive,
+    'audit.carried' => l.serverActLogKept,
+    'audit.carry-skipped' => l.serverActLogNotKept,
+    'signin' => l.serverActSignedIn(who),
+    'signin.create' => l.serverActSignedInNew(who),
+    'signin.link' => l.serverActSigninLink(who),
+    'signin.unlink' => l.serverActSigninUnlink(who),
+    'signin.config' || 'signin.off' => l.serverActSignin(who),
+    'signin.custom' => l.serverActSigninCustom(who),
+    'signin.custom.off' => l.serverActSigninCustomOff(who),
+    'signin.orgs' => l.serverActSigninOrgs(who),
     'admin.request' =>
       l.serverActRequest(who, approvalText(l, '${d['what'] ?? ''}')),
     'admin.request.approved' => l.serverActAgreed(who),
+    'admin.request.failed' ||
+    'admin.request.void' =>
+      l.serverActRequestFailed(who),
     'admin.request.decline' ||
-    'admin.request.withdraw' =>
+    'admin.decline' =>
       l.serverActDeclined(who),
+    'admin.request.withdraw' ||
+    'admin.withdraw' =>
+      l.serverActWithdraw(who),
+    'admin.propose' => l.serverActPropose(who),
     'admin.trust' => l.serverActTrust(who),
     'org.settings' => l.serverActSettings(who),
     'panel.sign-in' => l.serverActWebIn(who),
@@ -119,6 +179,43 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
     'server.limits-cleared' => l.serverActUnblocked(who),
     _ => l.serverActOther(who),
   };
+}
+
+/// The person [e] was done to, when the log says and it is not who did it.
+String? _personOf(AuditEntry e) {
+  final d = e.detail;
+  final id = switch (e.action) {
+    'space.handover' => d['to'],
+    _ when d['person'] is String => d['person'],
+    _ when e.target.startsWith('person:') => e.target.substring(7),
+    _ => null,
+  };
+  return id is String && id != e.actor ? id : null;
+}
+
+/// Who or what [e] was about, or null when the log doesn't say or the app
+/// doesn't know the name.
+@visibleForTesting
+String? activityAbout(L l, AuditEntry e, Map<String, String> names) {
+  final d = e.detail;
+  final name = switch (e.action) {
+    'role.create' ||
+    'role.update' ||
+    'role.delete' ||
+    'collection.create' ||
+    'collection.update' ||
+    'collection.delete' =>
+      d['name'],
+    // `admin.request` says it in its own sentence.
+    'admin.request.approved' ||
+    'admin.request.failed' ||
+    'admin.request.void' ||
+    'admin.request.decline' ||
+    'admin.request.withdraw' =>
+      d['what'] is String ? approvalText(l, d['what'] as String) : null,
+    _ => names[_personOf(e)],
+  };
+  return name is String && name.isNotEmpty ? name : null;
 }
 
 class ServerActivityDialog extends StatefulWidget {
@@ -172,8 +269,9 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
       for (final e in entries)
         if (e.actor != null && e.actorName != null) e.actor!: e.actorName!
     };
-    if (entries.any((e) => e.actor != null && !names.containsKey(e.actor)) &&
-        _admin) {
+    if (_admin &&
+        entries.any((e) => [e.actor, _personOf(e)]
+            .any((id) => id != null && !names.containsKey(id)))) {
       final people = await widget.account!.manage('GET', '/api/v1/org/people');
       for (final p in (people['items'] as List? ?? const [])) {
         if (p is Map) names.putIfAbsent('${p['id']}', () => '${p['name']}');
@@ -259,8 +357,12 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
                         itemCount: entries.length,
                         itemBuilder: (_, i) {
                           final e = entries[i];
-                          final when = dateTimeIn(
+                          final time = dateTimeIn(
                               l, DateTime.fromMillisecondsSinceEpoch(e.at));
+                          final about = activityAbout(l, e, _names);
+                          final when = about == null
+                              ? time
+                              : l.serverActAbout(about, time);
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 5),
                             child: Column(

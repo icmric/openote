@@ -18995,6 +18995,378 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{who} removed a passkey'**
   String serverActPasskeyRemove(String who);
+
+  /// A big action waiting for another admin: an organisation's own sign-in was set up or changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your organisation’s own sign-in'**
+  String get serverApprovalSigninCustom;
+
+  /// A big action waiting for another admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off your organisation’s own sign-in'**
+  String get serverApprovalSigninCustomOff;
+
+  /// A big action waiting for another admin: the list of organisations whose people may join by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Change which organisations join by signing in'**
+  String get serverApprovalSigninOrgs;
+
+  /// In place of a name in an activity line when the name is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get serverActSomeone;
+
+  /// The small line under an activity line: who or what it was about, then the time.
+  ///
+  /// In en, this message translates to:
+  /// **'{about} · {when}'**
+  String serverActAbout(String about, String when);
+
+  /// Activity line: a person or role was given a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} shared a notebook'**
+  String serverActShare(String who);
+
+  /// Activity line: what someone may do with a notebook changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed what someone can do in a notebook'**
+  String serverActShareChange(String who);
+
+  /// Activity line: one person or role lost a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} took a notebook away from someone'**
+  String serverActShareRemove(String who);
+
+  /// Activity line: everyone but the owner lost a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} stopped sharing a notebook'**
+  String serverActShareStop(String who);
+
+  /// Activity line: the whole list of who opens a notebook was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed who can open a notebook'**
+  String serverActAccess(String who);
+
+  /// Activity line: who can find a notebook on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed who can find a notebook'**
+  String serverActDiscover(String who);
+
+  /// Activity line: a notebook may be read in a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} let a notebook open in a browser'**
+  String serverActWebOn(String who);
+
+  /// Activity line: a notebook may no longer be read in a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} stopped a notebook opening in a browser'**
+  String serverActWebOff(String who);
+
+  /// Activity line: when a share link stops working.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed when a link ends'**
+  String serverActLinkEnds(String who);
+
+  /// Activity line: a share link's passcode was set, changed or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed a link’s passcode'**
+  String serverActLinkPasscode(String who);
+
+  /// Activity line: too many wrong passcodes on a share link.
+  ///
+  /// In en, this message translates to:
+  /// **'A link was blocked after too many wrong passcodes'**
+  String get serverActLinkBlocked;
+
+  /// Activity line: the first time anyone opened a notebook's view link in a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'A notebook’s link was opened in a browser for the first time'**
+  String get serverActLinkViewed;
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} renamed a notebook'**
+  String serverActNotebookRename(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} archived a notebook'**
+  String serverActNotebookArchive(String who);
+
+  /// Activity line: an archived notebook is in use again.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} brought back a notebook'**
+  String serverActNotebookBack(String who);
+
+  /// Activity line: a notebook was put in a collection or taken out.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} moved a notebook to another collection'**
+  String serverActNotebookMove(String who);
+
+  /// Activity line: a team was put in a collection or taken out.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} moved a team to another collection'**
+  String serverActTeamMove(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} made a team'**
+  String serverActTeamCreate(String who);
+
+  /// Activity line: a team's name, colour or how people join it.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed a team’s details'**
+  String serverActTeamChange(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} archived a team'**
+  String serverActTeamArchive(String who);
+
+  /// Activity line: an archived team is in use again.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} brought back a team'**
+  String serverActTeamBack(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} deleted a team'**
+  String serverActTeamDelete(String who);
+
+  /// Activity line: another person leads the team now.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} handed a team to someone else'**
+  String serverActTeamHandover(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} added someone to a team'**
+  String serverActTeamAdd(String who);
+
+  /// Activity line: someone became a team lead or a member.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed someone’s role in a team'**
+  String serverActTeamRole(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} removed someone from a team'**
+  String serverActTeamRemove(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} left a team'**
+  String serverActTeamLeave(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} made a collection'**
+  String serverActCollectionCreate(String who);
+
+  /// Activity line: a collection was renamed or moved.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed a collection'**
+  String serverActCollectionChange(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} deleted a collection'**
+  String serverActCollectionDelete(String who);
+
+  /// Activity line: a person changed the name others see.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed their name'**
+  String serverActRename(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} asked to join'**
+  String serverActJoinAsk(String who);
+
+  /// Activity line: someone who asked to join was not let in.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} declined someone who asked to join'**
+  String serverActJoinDecline(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} paused a code'**
+  String serverActCodePause(String who);
+
+  /// Activity line: a paused code works again.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} turned a code back on'**
+  String serverActCodeResume(String who);
+
+  /// Activity line: an admin made a code that signs someone else in.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} made a sign-in code for someone'**
+  String serverActCodePerson(String who);
+
+  /// Activity line: a person made a code to add a device of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} made a code to add a device'**
+  String serverActCodeDevice(String who);
+
+  /// Activity line: a change to an admin that another admin must agree to.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} asked another admin to agree to a change'**
+  String serverActPropose(String who);
+
+  /// Activity line: someone took back what they had asked another admin for.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} took back a request'**
+  String serverActWithdraw(String who);
+
+  /// Activity line: an admin agreed to a request and the server could not do it.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} agreed to a request but it did not work'**
+  String serverActRequestFailed(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} set up the server'**
+  String serverActSetup(String who);
+
+  /// Activity line: someone used the server's recovery code to get back in as an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'The recovery code was used'**
+  String get serverActRecovery;
+
+  /// Activity line: the server was made from an archive of another one.
+  ///
+  /// In en, this message translates to:
+  /// **'The server was restored from an archive'**
+  String get serverActFromArchive;
+
+  /// Activity line: going back to an earlier time kept every entry of this log.
+  ///
+  /// In en, this message translates to:
+  /// **'This log was kept when the server went back'**
+  String get serverActLogKept;
+
+  /// Activity line: going back to an earlier time lost the later entries of this log.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of this log was lost when the server went back'**
+  String get serverActLogNotKept;
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} started a server update'**
+  String serverActUpdateStart(String who);
+
+  /// Activity line: automatic updates were turned on, off or moved to another time.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed automatic updates'**
+  String serverActUpdateAuto(String who);
+
+  /// Activity line: a newer version is running.
+  ///
+  /// In en, this message translates to:
+  /// **'The server was updated to {version}'**
+  String serverActUpdated(String version);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'A server update did not work'**
+  String get serverActUpdateFailed;
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} tried to restore a backup but it did not work'**
+  String serverActRestoreFailed(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed in'**
+  String serverActSignedIn(String who);
+
+  /// Activity line: someone new joined by signing in with Google, Microsoft or their organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} joined by signing in'**
+  String serverActSignedInNew(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} added a way to sign in'**
+  String serverActSigninLink(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} removed a way to sign in'**
+  String serverActSigninUnlink(String who);
+
+  /// Activity line: an organisation's own sign-in was set up or changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the organisation’s own sign-in'**
+  String serverActSigninCustom(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} turned off the organisation’s own sign-in'**
+  String serverActSigninCustomOff(String who);
+
+  /// Activity line: which organisations' people may join by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed which organisations join by signing in'**
+  String serverActSigninOrgs(String who);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -27,6 +27,17 @@ Set<String> _permissions() {
   };
 }
 
+AuditEntry _entry(String action,
+        {String detail = '{}', String target = '', String? actor = 'a'}) =>
+    AuditEntry({
+      'id': 1,
+      'at': 0,
+      'actor': actor,
+      'action': action,
+      'target': target,
+      'detail': detail,
+    });
+
 void main() {
   final l = LEn();
 
@@ -53,10 +64,8 @@ void main() {
   });
 
   test(
-      'every big action says what it is, or is on the list of those that do not',
+      'every big action says what it is, as an admin must know what they agree to',
       () {
-    // They say "a change to this server" for now.
-    const plain = {'signin.custom', 'signin.custom.off', 'signin.orgs'};
     final labels = {
       for (final m in RegExp(r"^  gated\(.*?\}?, '([\w.-]+)'(?:, \{.*\})?\),$",
               multiLine: true)
@@ -65,71 +74,26 @@ void main() {
     };
     expect(labels, hasLength(greaterThan(10)));
     final other = approvalText(l, 'nothing known');
-    expect(labels.where((c) => approvalText(l, c) == other).toSet(), plain);
+    expect(labels.where((c) => approvalText(l, c) == other), isEmpty);
   });
 
   test('every log entry has a sentence, or is on the list of those that do not',
       () {
-    // They say "changed something" for now.
+    // Parked class features and layouts. They say "changed something" for now.
     const plain = {
-      'admin.decline',
-      'admin.request.failed',
-      'admin.request.void',
-      'admin.withdraw',
-      'audit.carried',
-      'audit.carry-skipped',
-      'code.pause',
-      'code.resume',
-      'collection.create',
-      'collection.delete',
-      'collection.update',
       'handout.create',
       'handout.withdraw',
       'held.collected',
       'held.create',
       'held.match',
       'held.unmatch',
-      'join.decline',
-      'join.request',
       'layout.create',
       'layout.delete',
-      'link.expiry.set',
-      'link.passcode.locked',
-      'link.passcode.new',
-      'link.passcode.set',
-      'link.viewers.start',
-      'notebook.collection',
-      'notebook.discover',
-      'notebook.grants',
-      'notebook.share.add',
-      'notebook.share.level',
-      'notebook.share.remove',
-      'notebook.share.stop',
-      'notebook.update',
-      'notebook.web',
-      'org.archive',
-      'org.recovery',
-      'org.restored',
-      'org.setup',
-      'person.rename',
-      'server.restore-failed',
-      'server.update.failed',
-      'server.update.installed',
-      'signin',
-      'signin.custom',
-      'signin.custom.off',
-      'signin.orgs',
-      'space.archive',
-      'space.collection',
-      'space.create',
-      'space.delete',
-      'space.handover',
-      'space.leave',
-      'space.member-add',
-      'space.member-remove',
-      'space.member-update',
-      'space.restore',
-      'space.update',
+    };
+    // Their sentence depends on what the entry says.
+    const facts = {
+      'notebook.web': '{"on":true}',
+      'notebook.update': '{"title":true}',
     };
     // Names the server puts together from two parts, spelled out.
     const built = {
@@ -164,20 +128,60 @@ void main() {
     actions.addAll(built.values.expand((n) => n));
     expect(actions, hasLength(greaterThan(50)));
     String say(String a) => activityText(
-        l,
-        AuditEntry({
-          'id': 1,
-          'at': 0,
-          'actor': 'a',
-          'action': a,
-          'target': '',
-          'detail': '{}',
-        }),
-        const {'a': 'Ann'});
+        l, _entry(a, detail: facts[a] ?? '{}'), const {'a': 'Ann'});
     final other = say('nothing.known');
     final silent = actions.where((a) => say(a) == other).toSet();
     expect(silent.difference(plain), isEmpty, reason: 'needs a sentence');
     expect(plain.difference(silent), isEmpty,
         reason: 'has a sentence now, or is gone: take it off the list');
+  });
+
+  group('a log entry', () {
+    const names = {'a': 'Ann', 'b': 'Ben'};
+    String say(AuditEntry e) => activityText(l, e, names);
+    String? about(AuditEntry e) => activityAbout(l, e, names);
+
+    test('names the person it was done to, when that is someone else', () {
+      expect(
+          about(_entry('notebook.share.add', detail: '{"person":"b"}')), 'Ben');
+      expect(about(_entry('person.suspend', target: 'person:b')), 'Ben');
+      expect(about(_entry('space.handover', detail: '{"to":"b"}')), 'Ben');
+      expect(about(_entry('space.leave', detail: '{"person":"a"}')), isNull);
+      expect(about(_entry('signin', target: 'person:a')), isNull);
+    });
+
+    test('says nothing about someone it has no name for', () {
+      expect(about(_entry('person.suspend', target: 'person:zz')), isNull);
+      expect(
+          about(_entry('notebook.share.add', detail: '{"role":"r1"}')), isNull);
+      expect(say(_entry('space.leave', actor: 'zz')), 'Someone left a team');
+      expect(say(_entry('join.request', actor: null)), 'Someone asked to join');
+    });
+
+    test('names the role, the collection and the change that was agreed to',
+        () {
+      expect(about(_entry('role.delete', detail: '{"name":"Tutor"}')), 'Tutor');
+      expect(about(_entry('collection.create', detail: '{"name":"Year 9"}')),
+          'Year 9');
+      expect(
+          about(_entry('admin.request.approved', detail: '{"what":"roles"}')),
+          'Change roles');
+    });
+
+    test('says what happened, not its opposite', () {
+      expect(say(_entry('notebook.web', detail: '{"on":false}')),
+          'Ann stopped a notebook opening in a browser');
+      expect(
+          say(_entry('notebook.update',
+              detail: '{"title":false,"state":"archived"}')),
+          'Ann archived a notebook');
+      expect(say(_entry('notebook.update', detail: '{"title":false}')),
+          say(_entry('nothing.known')));
+      expect(say(_entry('admin.request.withdraw')), 'Ann took back a request');
+      expect(
+          say(_entry('server.update.installed',
+              actor: null, detail: '{"version":"1.2.0"}')),
+          'The server was updated to 1.2.0');
+    });
   });
 }

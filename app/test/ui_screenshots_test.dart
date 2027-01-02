@@ -2445,14 +2445,16 @@ void main() {
         builder: (_) => ServerActivityDialog(null,
             debugEntries: [
               for (final (i, e) in [
-                ('p5', 'admin.request', '{"what":"notebook.delete"}'),
-                ('p2', 'notebook.create', '{"title":"Year 9 science"}'),
-                ('me', 'person.suspend', '{}'),
-                ('me', 'server.backup', '{}'),
-                ('p2', 'notebook.delete', '{"title":"Old drafts"}'),
+                ('p5', 'admin.request', '{"what":"signin.orgs"}'),
+                ('p2', 'notebook.share.add', '{"person":"p4"}'),
+                ('me', 'space.member-add', '{"person":"p5"}'),
+                ('me', 'collection.create', '{"name":"Science"}'),
+                ('me', 'person.sign-in-code', '{"person":"p4"}'),
+                ('p4', 'person.rename', '{}'),
+                ('me', 'server.update-started', '{}'),
               ].indexed)
                 AuditEntry({
-                  'id': 5 - i,
+                  'id': 7 - i,
                   'at': DateTime(2026, 12, 23, 9 - i).millisecondsSinceEpoch,
                   'actor': e.$1,
                   'action': e.$2,
@@ -2463,9 +2465,10 @@ void main() {
             debugNames: const {
               'me': 'Ms Patel',
               'p2': 'Mr Okafor',
+              'p4': 'Ann Lee',
               'p5': 'Dev Rao'
             },
-            debugCheck: const AuditCheck.ok(5, 0)))),
+            debugCheck: const AuditCheck.ok(7, 0)))),
     'server-mail': (t, app, c) async {
       unawaited(showOnoteDialog<void>(
           context: c,

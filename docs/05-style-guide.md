@@ -1547,10 +1547,12 @@ DATE. Big changes wait for another admin.*, and an established admin also sees
 press everything, and a big action answers that it waits.
 
 **Activity** (a Quiet button in the server window, admins only): a plain list
-of sentences newest first with the time under each (`caption`), a status line
-above (*The log is complete. Checked up to entry N.*, or in danger red when the
-log was cut, changed or not signed by the server's key), **Save a copy of the
-log** (Standard) and *Close* (Quiet). Actions the app has no words for read
+of sentences newest first (*Ms Patel added someone to a team*). Under each
+(`caption`) is who or what it was about, when the log says and it is not in the
+sentence, then the time: *Dev Rao · 23 Dec 2026, 7am*. A status line
+sits above (*The log is complete. Checked up to entry N.*, or in danger red when the
+log was cut, changed or not signed by the server's key), with **Save a copy of the
+log** (Standard) and *Close* (Quiet) below. Actions the app has no words for read
 *NAME changed something on this server*, never a guess.
 
 ## 7m. Other people on the page *(added 19 December — normative)*
