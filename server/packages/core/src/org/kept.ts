@@ -10,6 +10,7 @@
 // carried would leave no admin who can sign in, the admins are left as the earlier state had them. Everything
 // that is held is listed in the activity log, which an admin can read and put right.
 import { append as appendAudit, carryIn, carryOut } from './audit.js';
+import { SETTLE_MS } from '../util/history.js';
 import { b64url, fromB64url } from '../auth/bytes.js';
 import { touch } from './access.js';
 import * as panel from './panel.js';
@@ -58,28 +59,44 @@ const GRANT_RANK: Record<string, number> = { read: 0, write: 1, manage: 2 };
  * back to the time wanted. Read from the log, which is never cut, so it survives every going back and restore.
  */
 export function abandoned(a: OrgActor, t: number): boolean {
-  const spans: { from: number; at: number; key: number }[] = [];
-  for (const r of a.env.sql.all<{ at: number; action: string; detail: string }>("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed') ORDER BY id")) {
-    let d: { to?: number; at?: number; undo?: boolean; backupAt?: number };
+  interface Span {
+    from: number;
+    end: number;
+    key: number;
+    /** The span an undo took away, put back when that undo is itself undone. */
+    was?: Span;
+  }
+  let spans: Span[] = [];
+  let pending: { from: number; backup: unknown } | null = null;
+  for (const r of a.env.sql.all<{ at: number; action: string; detail: string }>("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed', 'audit.carried') ORDER BY id")) {
+    let d: { to?: number; at?: number; undo?: boolean; backupAt?: number; backup?: unknown };
     try {
       d = JSON.parse(r.detail) as typeof d;
     } catch {
       continue;
     }
-    if (r.action === 'server.restore-failed') {
-      spans.pop();
-    } else if (r.action === 'server.restore') {
-      if (typeof d.backupAt === 'number') spans.push({ from: d.backupAt, at: r.at, key: r.at });
+    if (r.action === 'server.restore') {
+      // Asked for: it took place only when the start after it carried the log across.
+      pending = typeof d.backupAt === 'number' ? { from: d.backupAt, backup: d.backup } : null;
+    } else if (r.action === 'server.restore-failed') {
+      if (pending && pending.backup === d.backup) pending = null;
+    } else if (r.action === 'audit.carried') {
+      if (pending) spans.push({ from: pending.from, end: r.at, key: r.at });
+      pending = null;
     } else if (typeof d.to === 'number' && typeof d.at === 'number') {
+      // The history of a host is a little late, so a time just after a going back can still land before it: the stretch runs on by as long as that.
+      const span: Span = { from: d.to, end: r.at + SETTLE_MS, key: d.at };
       if (d.undo) {
         // Going forward again: what it undoes is not put aside any more, what came between is.
-        const i = spans.findIndex((x) => x.key === d.to);
-        if (i >= 0) spans.splice(i, 1);
+        const undone = spans.find((x) => x.key === d.to);
+        spans = spans.filter((x) => x !== undone);
+        if (undone?.was) spans.push(undone.was);
+        if (undone) span.was = undone;
       }
-      spans.push({ from: d.to, at: d.at, key: d.at });
+      spans.push(span);
     }
   }
-  return spans.some((x) => t > x.from && t < x.at);
+  return spans.some((x) => t > x.from && t < x.end);
 }
 
 const RANK: Record<string, number> = { member: 0, lead: 1, admin: 2 };
@@ -127,6 +144,8 @@ interface Who {
   /** The person who asked for it, when there is one, and the device they asked from: neither is ever cut off. */
   person: string | null;
   device: string | null;
+  /** A going back (which can be given up), not a restore of a backup. */
+  strict?: boolean;
 }
 
 /** Everyone signs in again: a browser, or a token that was made before, does not carry over. Every notebook learns the new number. */
@@ -164,6 +183,8 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
     return sql.all<{ id: string }>('SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL', id).some((d) => d.id === who.device || !off.has(d.id));
   };
   const carryAdmins = [...admins].some(stands);
+  // A going back that would leave no admin who can sign in is not done at all. A restored backup has nothing to go forward to, so the admins are spared and the rest is held.
+  if (!carryAdmins && who.strict) throw new NobodyStands();
 
   // The one who asked is never left with no device to sign in with: if every one of theirs was signed out, none is.
   const theirs = who.person ? sql.all<{ id: string }>('SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL', who.person).map((r) => r.id) : [];
@@ -252,7 +273,7 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
     held.left++;
   }
   // Nobody who can sign in would be left (only a suspended admin came back, say): not done, and the caller goes forward again.
-  if (!sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
+  if (who.strict && !sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
 

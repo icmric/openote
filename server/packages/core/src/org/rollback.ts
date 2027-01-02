@@ -412,7 +412,7 @@ export async function afterStart(a: OrgActor): Promise<void> {
         carryIn(a, JSON.stringify(rec.audit));
         appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, at: rec.at, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks, ...(rec.asOf === undefined ? {} : { undo: true }) }));
         // What had been taken away since stays taken away, and nobody who asked for this is cut off by it.
-        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
+        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, strict: true }, a.env.clock.now());
       });
     } catch (e) {
       if (!(e instanceof NobodyStands)) throw e;

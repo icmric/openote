@@ -29819,30 +29819,64 @@ function carryIn(a, carried) {
   a.audit(null, null, "audit.carried", `org:${a.org().id}`, { from: have, to: rows.length ? rows[rows.length - 1].id : have });
 }
 
+// packages/core/src/util/history.ts
+var SETTLE_MS = 10 * 6e4;
+async function bookmarkFor(h, to, now6) {
+  try {
+    return await h.at(to);
+  } catch (e) {
+    let hi = Math.min(to + SETTLE_MS, now6);
+    let mark2;
+    try {
+      mark2 = await h.at(hi);
+    } catch {
+      if (hi === now6) return null;
+      throw e;
+    }
+    for (let lo = to; hi - lo > 1e3; ) {
+      const mid = Math.floor((lo + hi) / 2);
+      try {
+        mark2 = await h.at(mid);
+        hi = mid;
+      } catch {
+        lo = mid;
+      }
+    }
+    return mark2;
+  }
+}
+
 // packages/core/src/org/kept.ts
 var GRANT_RANK = { read: 0, write: 1, manage: 2 };
 function abandoned(a, t) {
-  const spans = [];
-  for (const r of a.env.sql.all("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed') ORDER BY id")) {
+  let spans = [];
+  let pending = null;
+  for (const r of a.env.sql.all("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed', 'audit.carried') ORDER BY id")) {
     let d;
     try {
       d = JSON.parse(r.detail);
     } catch {
       continue;
     }
-    if (r.action === "server.restore-failed") {
-      spans.pop();
-    } else if (r.action === "server.restore") {
-      if (typeof d.backupAt === "number") spans.push({ from: d.backupAt, at: r.at, key: r.at });
+    if (r.action === "server.restore") {
+      pending = typeof d.backupAt === "number" ? { from: d.backupAt, backup: d.backup } : null;
+    } else if (r.action === "server.restore-failed") {
+      if (pending && pending.backup === d.backup) pending = null;
+    } else if (r.action === "audit.carried") {
+      if (pending) spans.push({ from: pending.from, end: r.at, key: r.at });
+      pending = null;
     } else if (typeof d.to === "number" && typeof d.at === "number") {
+      const span = { from: d.to, end: r.at + SETTLE_MS, key: d.at };
       if (d.undo) {
-        const i = spans.findIndex((x) => x.key === d.to);
-        if (i >= 0) spans.splice(i, 1);
+        const undone2 = spans.find((x) => x.key === d.to);
+        spans = spans.filter((x) => x !== undone2);
+        if (undone2?.was) spans.push(undone2.was);
+        if (undone2) span.was = undone2;
       }
-      spans.push({ from: d.to, at: d.at, key: d.at });
+      spans.push(span);
     }
   }
-  return spans.some((x) => t > x.from && t < x.at);
+  return spans.some((x) => t > x.from && t < x.end);
 }
 var RANK2 = { member: 0, lead: 1, admin: 2 };
 var NAMED = 40;
@@ -29908,6 +29942,7 @@ function hold(a, k, who, at) {
     return sql.all("SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL", id).some((d) => d.id === who.device || !off.has(d.id));
   };
   const carryAdmins = [...admins].some(stands);
+  if (!carryAdmins && who.strict) throw new NobodyStands();
   const theirs = who.person ? sql.all("SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL", who.person).map((r) => r.id) : [];
   const spared = new Set(theirs.length && theirs.every((id) => off.has(id)) ? theirs : []);
   for (const d of sql.all("SELECT id, person_id FROM device WHERE revoked_at IS NULL")) {
@@ -29986,7 +30021,7 @@ function hold(a, k, who, at) {
     sql.run("UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?", ended, m.space_id, m.person_id, m.added_at);
     held2.left++;
   }
-  if (!sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
+  if (who.strict && !sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
   const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left;
@@ -30623,33 +30658,6 @@ function report(a, call) {
   return json({ ok: true });
 }
 
-// packages/core/src/util/history.ts
-var SETTLE_MS = 10 * 6e4;
-async function bookmarkFor(h, to, now6) {
-  try {
-    return await h.at(to);
-  } catch (e) {
-    let hi = Math.min(to + SETTLE_MS, now6);
-    let mark2;
-    try {
-      mark2 = await h.at(hi);
-    } catch {
-      if (hi === now6) return null;
-      throw e;
-    }
-    for (let lo = to; hi - lo > 1e3; ) {
-      const mid = Math.floor((lo + hi) / 2);
-      try {
-        mark2 = await h.at(mid);
-        hi = mid;
-      } catch {
-        lo = mid;
-      }
-    }
-    return mark2;
-  }
-}
-
 // packages/core/src/org/rollback.ts
 var DAY2 = 864e5;
 var KEEP_MS = 29 * DAY2;
@@ -30922,7 +30930,7 @@ async function afterStart(a) {
       sql.tx(() => {
         carryIn(a, JSON.stringify(rec.audit));
         append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, at: rec.at, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks, ...rec.asOf === void 0 ? {} : { undo: true } }));
-        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
+        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, strict: true }, a.env.clock.now());
       });
     } catch (e) {
       if (!(e instanceof NobodyStands)) throw e;

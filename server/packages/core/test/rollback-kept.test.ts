@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { TestDevice, TestServer, TEST_SECRETS } from '@openote/testkit';
 import type { OrgActor } from '../src/org/actor.js';
-import { hold, keep, NobodyStands } from '../src/org/kept.js';
+import { abandoned, hold, keep, NobodyStands } from '../src/org/kept.js';
 import { j } from './fixtures.js';
 
 const DAY = 86_400_000;
@@ -269,7 +269,9 @@ describe('going back, more than once and across machines', () => {
     // The state that came back has its only admin suspended.
     sql().run("UPDATE person SET status = 'suspended' WHERE id = ?", admin.person!.id);
     s.clock.advance(1);
-    expect(() => hold(a, k, { person: null, device: null }, s.clock.now())).toThrow(NobodyStands);
+    expect(() => hold(a, k, { person: null, device: null, strict: true }, s.clock.now())).toThrow(NobodyStands);
+    // A restored backup has nothing to go forward to: the admins are spared and nothing throws.
+    expect(() => hold(a, k, { person: null, device: null }, s.clock.now())).not.toThrow();
     expect(sql().one<{ status: string }>('SELECT status FROM person WHERE id = ?', admin.person!.id)!.status).toBe('suspended');
   });
 
@@ -287,5 +289,39 @@ describe('going back, more than once and across machines', () => {
     expect(await back(admin, t2)).toMatchObject({ status: 400, body: { reason: 'abandoned_time' } });
     await undo();
     expect((await back(admin, t2)).status).toBe(202);
+  });
+
+  it('knows which stretches were put aside: a restore counts when it took place, a failure clears only its own, an undo undone puts it back, and it runs on as long as history is late', async () => {
+    const x = await server();
+    const { s } = x;
+    const a = s.actorOf('org', 'org') as OrgActor;
+    const log = (action: string, detail: Record<string, unknown>) => {
+      s.clock.advance(1000);
+      a.audit(null, null, action, 'org:x', detail);
+    };
+    // A restore asked for but never carried out puts nothing aside, and a failure of another name clears nothing.
+    const t0 = s.clock.now();
+    log('server.restore', { backup: 'old', backupAt: t0 - 5 * DAY });
+    expect(abandoned(a, t0 - 2 * DAY)).toBe(false);
+    log('server.restore-failed', { backup: 'other' });
+    log('audit.carried', { from: 1, to: 2 });
+    expect(abandoned(a, t0 - 2 * DAY)).toBe(true);
+    expect(abandoned(a, t0 - 6 * DAY)).toBe(false);
+    // A going back puts aside the stretch from its time to just after it, with room for a late history.
+    s.clock.advance(3 * DAY);
+    const r1 = s.clock.now() + 1000;
+    log('server.rollback', { to: r1 - DAY, at: r1 });
+    const entry = s.clock.now();
+    expect(abandoned(a, entry + 60_000)).toBe(true);
+    expect(abandoned(a, entry + 11 * 60_000)).toBe(false);
+    expect(abandoned(a, r1 - DAY / 2)).toBe(true);
+    // Undo: the stretch is no longer put aside, and the one between is. Undoing the undo puts the first back.
+    const r2 = s.clock.now() + 1000;
+    log('server.rollback', { to: r1, at: r2, undo: true });
+    expect(abandoned(a, r1 - DAY / 2)).toBe(false);
+    expect(abandoned(a, r1 + 1000)).toBe(true);
+    const r3 = s.clock.now() + 1000;
+    log('server.rollback', { to: r2, at: r3, undo: true });
+    expect(abandoned(a, r1 - DAY / 2)).toBe(true);
   });
 });
