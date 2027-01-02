@@ -159,9 +159,10 @@ extension AppHandouts on AppState {
     return v;
   }
 
-  /// Starts [collectHandouts] after the current step, once at a time.
+  /// Starts [collectHandouts] after the current step, once at a time. Never on
+  /// the web page that manages a server: it opens and makes no notebook.
   void _collectHandoutsSoon() {
-    if (_collectingHandouts) return;
+    if (_collectingHandouts || inServerPanel) return;
     _collectingHandouts = true;
     Future<void>.delayed(const Duration(seconds: 3), () async {
       try {

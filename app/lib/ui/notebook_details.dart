@@ -21,12 +21,14 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/off_thread.dart';
 import '../core/platform_open.dart';
 import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/git_sync.dart' show isSshRemote;
 import '../store/media_gc.dart' show VideoSweep;
+import '../store/workspace_fs.dart' show workspaceIsOnDisk;
 import '../store/repository.dart' show ContainerDemotion;
 import '../sync/cloud_folders.dart';
 import '../sync/github_api.dart';
@@ -37,6 +39,7 @@ import '../theme/section_palette.dart';
 import 'compact_choice.dart';
 import 'device_class.dart' show isTouchPlatform;
 import 'export_dialog.dart';
+import 'largest_files_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
 import '../sync/server_sharing.dart' show NotebookSharing;
@@ -1518,14 +1521,22 @@ class _StorageSectionState extends State<_StorageSection> {
             // tint for the changes kept for sync, which belong to the pages.
             // Style guide §3.8.
             final ink = sectionColorIn(context, 'ink');
+            // Order and colours as drawn on the design board (30 December
+            // 2026): what you wrote, then what the notebook keeps about it,
+            // then what you added. Git history has its own line because it is
+            // not a change the notebook keeps.
             final parts = [
-              (l.nbdPartFiles, st.filesBytes, sectionColorIn(context, 'fern'),
-                  l.nbdPartFilesTip),
-              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass'),
-                  l.nbdPartVideosTip),
+              (l.nbdPartPages, st.containerBytes, ink, l.nbdPartPagesTip),
               (l.nbdPartChanges, st.changesBytes, ink.withValues(alpha: .45),
                   l.nbdPartChangesTip),
-              (l.nbdPartPages, st.containerBytes, ink, l.nbdPartPagesTip),
+              (l.nbdPartGit, st.gitBytes, sectionColorIn(context, 'orchid'),
+                  l.nbdPartGitTip),
+              (l.nbdPartPictures, st.addedBytes,
+                  sectionColorIn(context, 'fern'), l.nbdPartPicturesTip),
+              (l.nbdPartDrawings, st.drawingBytes,
+                  sectionColorIn(context, 'sky'), l.nbdPartDrawingsTip),
+              (l.nbdPartVideos, st.mediaBytes, sectionColorIn(context, 'brass'),
+                  l.nbdPartVideosTip),
             ].where((x) => x.$2 > 0).toList();
             final total = parts.fold<int>(0, (a, x) => a + x.$2);
             return Column(
@@ -1606,6 +1617,14 @@ class _StorageSectionState extends State<_StorageSection> {
                     style: OnoteType.caption.copyWith(color: s.textSecondary)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
+                  detailsAction(
+                    context,
+                    key: const ValueKey('nbd-largest-files'),
+                    icon: Icons.bar_chart,
+                    label: l.nbdLargestFiles,
+                    onPressed: () => showLargestFiles(
+                        context, app, widget.notebookId),
+                  ),
                   detailsAction(
               context,
                     icon: Icons.folder_open_outlined,
@@ -1843,9 +1862,12 @@ class _StorageSectionState extends State<_StorageSection> {
   /// handwriting step shrinks pages, and the final compaction collects both.
   Future<void> _confirmFreeUp() async {
     final l = L.of(context);
+    final gain = app.tidyEstimate(widget.notebookId);
     final ok = await confirmAction(context,
         title: l.nbdFreeUpTitle,
-        body: l.nbdFreeUpBody,
+        body: gain > 0
+            ? '${l.nbdFreeUpBody}\n\n${l.nbdFreeUpGain(formatBytes(l, gain))}'
+            : l.nbdFreeUpBody,
         confirm: l.nbdFreeUp);
     if (!ok || !mounted) return;
     setState(() {
@@ -1858,7 +1880,7 @@ class _StorageSectionState extends State<_StorageSection> {
     var freed = 0;
     final out = <({String text, bool bad, String? details})>[];
 
-    final pics = await app.reclaimContainerBlobs(nb);
+    final pics = await app.reclaimContainerBlobs(nb, vacuum: false);
     if (pics.done) {
       freed += pics.freed;
     } else {
@@ -1877,8 +1899,8 @@ class _StorageSectionState extends State<_StorageSection> {
         ));
       }
     }
-    // Off the frame: VACUUM rewrites the whole database.
-    final space = await Future(() => app.reclaimFreeSpace(nb));
+    // On a connection of its own: VACUUM rewrites the whole database.
+    final space = await app.reclaimFreeSpaceInBackground(nb);
     if (space.ran) {
       freed += space.freed;
     } else {
@@ -2195,6 +2217,17 @@ IconData _iconFor(CloudKind k) => switch (k) {
 ///
 /// [searchIn] replaces the detected folders, for tests — the real ones are
 /// this machine's actual Drive and OneDrive, which no test may write into.
+/// [findExistingNotebooks] without holding up the window: the folders are read
+/// on another thread. Under test it runs in place, so a test that pumps frames
+/// sees the answer without waiting for a thread.
+Future<List<({String name, String path, CloudFolder folder})>>
+    findExistingNotebooksOffThread({required List<CloudFolder> searchIn}) {
+  if (!workspaceIsOnDisk || Platform.environment['FLUTTER_TEST'] != null) {
+    return Future.value(findExistingNotebooks(searchIn: searchIn));
+  }
+  return offThread(() => findExistingNotebooks(searchIn: searchIn));
+}
+
 List<({String name, String path, CloudFolder folder})> findExistingNotebooks({
   List<CloudFolder>? searchIn,
 }) {

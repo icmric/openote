@@ -9,6 +9,10 @@ import { checkSignedRequest, clockExtra, parseSignatureHeader, REPLAY_MEMORY_MS 
 import { parseSessionKeys, readToken, type TokenPayload } from '../auth/token.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import type { OrgActor } from './actor.js';
+import { linkEnded } from './identity.js';
+import * as panel from './panel.js';
+import * as passkeys from './passkeys.js';
+import { managesServer } from './permissions.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -17,6 +21,13 @@ export interface Who {
   device: DeviceRow;
   token: TokenPayload;
 }
+
+/** Whether the caller is an admin of this server. */
+export const isAdmin = (w: Pick<Who, 'person'>): boolean => w.person.role === 'admin';
+/** Stops a request that only an admin may make. One place, so every such route says the same thing. */
+export const requireAdmin = (w: Who): void => {
+  if (!isAdmin(w)) fail('forbidden', 'admins only');
+};
 
 /** Everything a handler gets besides the request. */
 export interface Call {
@@ -46,11 +57,17 @@ export function bodyOf<T>(call: Call, schema: 'http' | 'management', def: string
 const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
 const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 
+/** Management changes one person may send in an hour (page edits go to the notebook and are not counted): an everyday member, and anyone who looks after people or teams. */
+const WRITES_PLAIN_PER_HOUR = 300;
+const WRITES_PER_HOUR = 3000;
+/** All who opened view links from one address, counted together. */
+const WRITES_VIEWERS_PER_HOUR = 5000;
+
 /** The only organisation routes a browser's session may use. */
 const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 
-/** Checks who is asking, by the kind of proof the route wants, before its handler runs. */
-export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
+/** Checks who is asking, by the kind of proof the route wants, before its handler runs. `route` names the route, for what only some may use. */
+export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''): Promise<Call> {
   const url = new URL(req.url);
   const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
   let parsed: unknown;
@@ -82,9 +99,13 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<C
     case 'internal':
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail('forbidden', 'internal only');
       return call;
-    case 'session':
-      call.who = await session(actor, req);
+    case 'session': {
+      const s = await session(actor, req, route, call);
+      // Only a signed request can carry a passkey's word for what it changes.
+      if (s.confirm) fail('forbidden', 'needs the passkey', { reason: 'passkey_required', passkeys: [] });
+      call.who = s.who;
       return call;
+    }
     case 'open+signed':
       // Open to anyone; a request that is signed must be signed properly, and then says which device it is.
       if (req.headers.has('Openote-Signature')) call.signer = await signed(actor, req, call, null);
@@ -92,14 +113,18 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<C
     case 'signed':
       call.signer = await signed(actor, req, call, null);
       return call;
-    case 'session+signed':
-      call.who = await session(actor, req);
+    case 'session+signed': {
+      const s = await session(actor, req, route, call);
+      call.who = s.who;
       call.signer = await signed(actor, req, call, call.who.device);
+      if (s.confirm) await passkeys.confirm(actor, req, call, call.who);
       return call;
+    }
   }
 }
 
-async function session(actor: OrgActor, req: Request): Promise<Who> {
+/** Who is asking; `confirm` when it is a browser that manages the server and this is a change its passkey must agree to. */
+async function session(actor: OrgActor, req: Request, route: string, call: Call): Promise<{ who: Who; confirm: boolean }> {
   const h = req.headers.get('Authorization');
   if (!h || !h.startsWith('Bearer ')) fail('unauthorised', 'no token');
   const keys = parseSessionKeys(await actor.env.secrets.get('SESSION_KEY'));
@@ -118,10 +143,22 @@ async function session(actor: OrgActor, req: Request): Promise<Who> {
   if (person.status === 'pending') fail('person_pending');
   if (person.status !== 'active') fail('unauthorised', 'not active');
   if (org.state === 'moved') fail('org_moved', 'moved', { to: org.moved_to });
+  // A browser that opened a view link stops when the link ends: it is not a person with a notebook of their own.
+  if (linkEnded(actor, person)) fail('forbidden', 'the link has ended', { reason: 'link_ended' });
   // A browser reads notebooks and nothing else here: no management, no sharing, no settings (docs/server/27).
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
-  if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
-  return { person, device: device!, token: token! };
+  // A browser signed in to manage the server is the other kind, with its own list (docs/server/31).
+  // Each change is a row and usually a line in the log, which is never trimmed: one person, or one network for those who
+  // opened a view link (all one person here), may make only so many in an hour. Far more than the app makes in use.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const plain = person.role === 'member' && !managesServer(actor, person);
+    const viewer = !!person.member_id?.startsWith('link:');
+    actor.rate('writes', viewer ? (req.headers.get(`${INTERNAL_PREFIX}ip`) ?? 'unknown') : person.id, 'hit', viewer ? WRITES_VIEWERS_PER_HOUR : plain ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
+  }
+  const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
+  const confirm = managing !== undefined && panel.check(actor, managing, person, route, call);
+  if (!managing && device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
+  return { who: { person, device: device!, token: token! }, confirm };
 }
 
 /**

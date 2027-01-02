@@ -10,11 +10,17 @@
 #
 #     .\tools\dev.ps1 -BuildOnly    builds the viewer and stops (what the check on GitHub runs)
 #     .\tools\dev.ps1 -Rebuild      builds it again even though nothing changed
+#     .\tools\dev.ps1 -Debug        the slow debug build, which is the one that can hot reload (press r)
+#
+# It runs a profile build by default: compiled the way a released Openote is, so it opens and reacts the way
+# people will see it, and the timeline tools still work. It cannot hot reload; use -Debug while changing code
+# you want to see at once.
 #
 # Needs Flutter (already needed to run Openote) and Git for Windows (its bash and curl build the viewer).
 param(
   [switch]$BuildOnly,
-  [switch]$Rebuild
+  [switch]$Rebuild,
+  [switch]$Debug
 )
 $ErrorActionPreference = 'Stop'
 
@@ -28,14 +34,37 @@ $stamp = Join-Path $root 'app\build\dev-viewer.stamp'
 $running = Get-Process -Name openote -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) }
 if ($running) { throw 'Quit Openote first. A copy built from this folder is still open (look in the tray beside the clock), and it blocks the new build.' }
 
-# Git for Windows brings the bash the viewer's build script is written for.
-$bash = (Get-Command bash.exe -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch 'System32' } | Select-Object -First 1).Source
-if (-not $bash) {
-  foreach ($p in @("$env:ProgramFiles\Git\bin\bash.exe", "${env:ProgramFiles(x86)}\Git\bin\bash.exe", "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")) {
-    if (Test-Path $p) { $bash = $p; break }
-  }
+# Git for Windows brings the bash the viewer's build script is written for. A bash.exe that is not Git's (the one
+# that starts Windows Subsystem for Linux sits in WindowsApps and System32) cannot translate Windows paths, so each
+# candidate is asked to before it is used, and Git's own folder is looked in first.
+function Test-GitBash([string]$b) {
+  if (-not $b -or -not (Test-Path -LiteralPath $b)) { return $false }
+  try {
+    $r = & $b -c "cygpath -u 'C:\'" 2>$null
+    return ($LASTEXITCODE -eq 0 -and "$r".Trim().Length -gt 0)
+  } catch { return $false }
 }
-if (-not $bash) { throw 'Git for Windows is needed to build the viewer (https://git-scm.com/download/win). Install it and run this again.' }
+$candidates = New-Object System.Collections.Generic.List[string]
+$git = Get-Command git.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($git) {
+  $dir = Split-Path -Parent $git.Source
+  for ($i = 0; $i -lt 3 -and $dir; $i++) {
+    $candidates.Add((Join-Path $dir 'bin\bash.exe'))
+    $dir = Split-Path -Parent $dir
+  }
+  try {
+    $exec = (& git --exec-path 2>$null | Select-Object -First 1)
+    $dir = if ($exec) { $exec.Replace('/', '\') } else { $null }
+    for ($i = 0; $i -lt 4 -and $dir; $i++) {
+      $candidates.Add((Join-Path $dir 'bin\bash.exe'))
+      $dir = Split-Path -Parent $dir
+    }
+  } catch { }
+}
+foreach ($p in @("$env:ProgramFiles\Git\bin\bash.exe", "${env:ProgramFiles(x86)}\Git\bin\bash.exe", "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")) { $candidates.Add($p) }
+Get-Command bash.exe -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch 'System32|WindowsApps' } | ForEach-Object { $candidates.Add($_.Source) }
+$bash = $candidates | Where-Object { Test-GitBash $_ } | Select-Object -First 1
+if (-not $bash) { throw 'Git for Windows is needed to build the viewer (https://git-scm.com/download/win), and its bash was not found. A bash that is not from Git (for example the one for Windows Subsystem for Linux) cannot be used. Install Git for Windows and run this again.' }
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { throw 'Flutter is not on the PATH.' }
 
 # What the viewer is made from: the app's code and assets, its page, and the build script with its font list.
@@ -62,4 +91,5 @@ Write-Host "The viewer is in $out ($count files)."
 if ($BuildOnly) { return }
 
 Set-Location (Join-Path $root 'app')
-flutter run -d windows "--dart-define=OPENOTE_DEV_VIEWER=$out"
+$mode = if ($Debug) { '--debug' } else { '--profile' }
+flutter run -d windows $mode "--dart-define=OPENOTE_DEV_VIEWER=$out"

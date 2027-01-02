@@ -29,7 +29,8 @@ void main() {
   late Repository repo;
   late AppState app;
 
-  Future<void> start(WidgetTester t, {Size window = const Size(1800, 900)}) async {
+  Future<void> start(WidgetTester t,
+      {Size window = const Size(1800, 900)}) async {
     AppState.syncLogEnabled = false;
     await t.runAsync(() async {
       tmp = Directory.systemTemp.createTempSync('onote_dock_');
@@ -124,8 +125,8 @@ void main() {
   testWidgets('a panel slides in and out rather than jumping', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
-    final right = find.byWidgetPredicate(
-        (w) => w is DockSlide && w.edge == DockEdge.right);
+    final right = find
+        .byWidgetPredicate((w) => w is DockSlide && w.edge == DockEdge.right);
     expect(t.getSize(right).width, 0);
     app.showPanel(SidePanelKind.study);
     await t.pump();
@@ -147,7 +148,7 @@ void main() {
   testWidgets('too many panels for the room fall back to the one sheet',
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    await start(t, window: const Size(1800, 450));
+    await start(t, window: const Size(1800, 250));
     app.movePanel(SidePanelKind.planner, DockEdge.right);
     app.movePanel(SidePanelKind.study, DockEdge.right);
     await t.pumpAndSettle();
@@ -164,7 +165,8 @@ void main() {
     await done(t);
   });
 
-  testWidgets('a panel dragged to the bottom shows its slot and the others '
+  testWidgets(
+      'a panel dragged to the bottom shows its slot and the others '
       'make room before it lands', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
@@ -206,13 +208,49 @@ void main() {
     await t.drag(
         find.byKey(const ValueKey('dock-divider-1')), const Offset(-150, 0));
     await t.pumpAndSettle();
-    expect(app.panelWeight(SidePanelKind.tags) >
+    expect(
+        app.panelWeight(SidePanelKind.tags) >
             app.panelWeight(SidePanelKind.planner),
         isTrue);
     expect(repo.getSetting('panelWeight.tags'), isNotNull,
         reason: 'remembered for next time');
     await done(t);
   });
+
+  // The cross on a panel closes that panel, never the one that was opened last.
+  for (final edge in DockEdge.values) {
+    for (final pair in [
+      (SidePanelKind.study, SidePanelKind.planner),
+      (SidePanelKind.planner, SidePanelKind.review),
+      (SidePanelKind.review, SidePanelKind.study),
+      (SidePanelKind.tags, SidePanelKind.study),
+      (SidePanelKind.study, SidePanelKind.tags),
+    ]) {
+      for (final which in [0, 1]) {
+        testWidgets(
+            'the cross on ${which == 0 ? 'the first' : 'the second'} of '
+            '${pair.$1.name} and ${pair.$2.name} on the ${edge.name} closes it',
+            (t) async {
+          if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+          await start(t, window: const Size(1800, 1000));
+          app.movePanel(pair.$1, edge);
+          app.movePanel(pair.$2, edge);
+          await t.pumpAndSettle();
+          final close = find.descendant(
+              of: find.byType(PanelHeader).at(which),
+              matching: find.byIcon(Icons.close));
+          await t.tap(close);
+          await t.pumpAndSettle();
+          final gone = which == 0 ? pair.$1 : pair.$2;
+          final kept = which == 0 ? pair.$2 : pair.$1;
+          expect(app.isPanelOpen(gone), isFalse);
+          expect(app.isPanelOpen(kept), isTrue);
+          expect(find.byType(PanelHeader), findsOneWidget);
+          await done(t);
+        });
+      }
+    }
+  }
 
   testWidgets('a divider shares the room out, and the group resizes',
       (t) async {
@@ -223,8 +261,8 @@ void main() {
     await t.pumpAndSettle();
     final moves = find.byKey(const ValueKey('panel-move'));
     final x0 = t.getTopLeft(moves.last).dx;
-    await t.drag(find.byKey(const ValueKey('dock-divider-0')),
-        const Offset(200, 0));
+    await t.drag(
+        find.byKey(const ValueKey('dock-divider-0')), const Offset(200, 0));
     await t.pumpAndSettle();
     expect(t.getTopLeft(moves.last).dx > x0 + 100, isTrue,
         reason: 'the first panel took more of the row');
@@ -294,8 +332,7 @@ void main() {
     });
   }
 
-  testWidgets('dragging the icon to the left edge docks it there',
-      (t) async {
+  testWidgets('dragging the icon to the left edge docks it there', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
     app.showPanel(SidePanelKind.study);
@@ -311,6 +348,30 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(app.dock.edgeOf(SidePanelKind.study), DockEdge.left);
+    await done(t);
+  });
+
+  testWidgets(
+      'dragging a docked panel shows its name and docks within easy reach',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(t);
+    app.showPanel(SidePanelKind.study);
+    await t.pumpAndSettle();
+    expect(app.dock.edgeOf(SidePanelKind.study), DockEdge.right);
+    final bar = t.getTopLeft(find.byType(PanelHeader)) + const Offset(60, 14);
+    final g = await t.startGesture(bar);
+    await g.moveTo(bar + const Offset(-80, 40));
+    await g.moveTo(const Offset(900, 400));
+    await t.pump();
+    expect(find.byType(DockDragGhost), findsOneWidget);
+    // 150 px from the bottom of the page area: well short of the old 56.
+    await g.moveTo(const Offset(900, 750));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(find.byType(DockDragGhost), findsNothing);
+    expect(app.dock.edgeOf(SidePanelKind.study), DockEdge.bottom);
     await done(t);
   });
 

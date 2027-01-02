@@ -29,7 +29,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'device_line.dart';
 import 'onote_dialog.dart';
-import 'recover_server_dialog.dart' show showRecoverServerDialog;
+import 'server_add_menu.dart' show showRecoverChoiceDialog;
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
 import 'server_tile.dart';
@@ -219,6 +219,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'offline' || 'bad_answer' => l.serverErrOffline,
       'not_found' when e.extra['reason'] == 'mistyped' => l.serverErrCode,
       'not_found' => l.serverErrUnknownCode,
+      'code_closed' when e.extra['reason'] == 'expired' => l.viewerEnded,
       'code_closed' => l.serverErrClosed,
       'member_id_invalid' => l.serverErrMemberId,
       'member_id_taken' => l.serverErrTaken,
@@ -228,6 +229,8 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'wrong_server' => l.serverErrWrongServer,
       'no_server_key' => l.serverErrNoServerKey,
       'unknown_device' => l.serverErrUnknownDevice,
+      'rate_limited' when e.extra['reason'] == 'passcode' =>
+        l.passcodeLocked,
       'rate_limited' when e.extra['reason'] == 'guesses' =>
         l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
       'rate_limited' when e.extra['reason'] == 'device' =>
@@ -238,12 +241,42 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'already_set_up' => l.serverErrAlreadySetUp,
       'needs_approval' => l.serverErrNeedsApproval,
       'wrong_code' => l.serverErrWrongCode,
+      'forbidden' when e.extra['reason'] == 'passcode' => l.passcodeWrong,
       'forbidden' when e.extra['reason'] == 'signed_in' =>
         l.serverErrSignedIn,
       'forbidden' when e.extra['reason'] == 'devices_off' =>
         l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
+      'forbidden' when e.extra['reason'] == 'app_only' => l.serverErrAppOnly,
+      // Asked and answered, and the server did not take it; or none saved.
+      'forbidden' when e.extra['reason'] == 'passkey_required' =>
+        (e.extra['passkeys'] as List? ?? const []).isEmpty
+            ? l.passkeyNeeded
+            : l.passkeyUnknown,
+      'passkey_not_used' => l.passkeyNotUsed,
+      'passkey_known' => l.passkeyKnown,
+      'passkey_needs_code' => l.passkeyNeedsCode,
+      'bad_request' when e.extra['reason'] == 'passkey' => l.passkeyUnknown,
+      'forbidden' when e.extra['reason'] == 'passkey_known' =>
+        l.passkeyKnown,
+      'forbidden' when e.extra['reason'] == 'outranked' =>
+        l.roleErrOutranked,
+      'forbidden' when e.extra['reason'] == 'role_opens' => l.roleErrOpens,
+      'forbidden' when e.extra['reason'] == 'limit' => l.serverErrLimit,
+      'bad_request' when e.extra['reason'] == 'abandoned_time' =>
+        l.serverErrPutAside,
+      'forbidden' when e.extra['reason'] == 'no_admin_then' =>
+        l.serverErrNoAdminThen,
+      'forbidden' => l.serverErrNotAllowed,
+      'bad_request' when e.extra['reason'] == 'taken' => l.roleErrTaken,
+      'bad_request' when e.extra['reason'] == 'in_use' => l.roleErrInUse,
+      'bad_request' when e.extra['field'] == 'domain' => l.roleErrAddress,
+      'unauthorised' || 'bad_signature' || 'replayed' => l.serverErrSignedOut,
+      'person_suspended' => l.serverErrPaused,
+      'device_revoked' => l.serverErrDeviceOut,
+      'maintenance' => l.serverErrUpdating,
+      'over_limit' || 'file_too_large' || 'too_large' => l.serverErrTooBig,
       _ => l.serverErrGeneric,
     };
 
@@ -331,6 +364,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
   String? get _tokenNow => _token != null && _tokenFor == _code.text ? _token : null;
   final _name = TextEditingController();
+  final _passcode = TextEditingController();
   final _member = TextEditingController();
   final _email = TextEditingController();
   _Step _step = _Step.code;
@@ -755,6 +789,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             address: found.origin,
             code: _code.text,
             token: _tokenNow,
+            passcode: found.needsPasscode ? _passcode.text : null,
             // A device code joins as its maker; the server needs some name
             // and keeps the maker's, so this device's own name goes.
             name: found.isDevice
@@ -911,14 +946,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 hintStyle: _codeStyle.copyWith(color: s.textDisabled),
                 contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 14),
-                errorMaxLines: 3,
                 errorText: switch (joinCodeProblem(_code.text)) {
                   JoinCodeProblem.badLetters => l.serverCodeBadLetters,
                   JoinCodeProblem.tooLong => l.serverCodeTooLong,
                   JoinCodeProblem.mistyped => l.serverCodeMistyped,
                   JoinCodeProblem.short || null => null,
                 },
-                helperMaxLines: 3,
                 helperText:
                     joinCodeProblem(_code.text) == JoinCodeProblem.short
                         ? l.serverCodeShort
@@ -978,12 +1011,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                     final typed =
                         _showAddress ? _address.text.trim() : (_server ?? '');
                     nav.pop();
-                    showRecoverServerDialog(nav.context, widget.app,
+                    showRecoverChoiceDialog(nav.context, widget.app,
                         address: typed.isEmpty || typed == _another
                             ? null
                             : typed);
                   },
-            child: Text(l.serverRecoverUse)),
+            child: Text(l.serversRecover)),
       TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(_got ? l.commonClose : l.commonCancel)),
@@ -1048,8 +1081,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               labelText: l.serverYourName,
               // A share code makes a new person: the owner's own other
               // device joined this way would only be able to view.
-              helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
-              helperMaxLines: 2),
+              helperText: found.isNotebook ? l.serverOwnNotebookHint : null),
           onChanged: (_) => setState(() {}),
         ),
       ],
@@ -1074,9 +1106,20 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               InputDecoration(isDense: true, labelText: l.serverEmail),
         ),
       ],
+      if (found.needsPasscode) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _passcode,
+          enabled: !_busy,
+          textCapitalization: TextCapitalization.characters,
+          onChanged: (_) => setState(() {}),
+          decoration:
+              InputDecoration(isDense: true, labelText: l.passcodeLabel),
+        ),
+      ],
       const SizedBox(height: 16),
       ShieldNote(found.isNotebook
-          ? (found.needsApproval && who != null
+          ? (found.needsApproval && !found.needsPasscode && who != null
               ? l.serverShareAskNote(who)
               : l.serverShareKeptOn)
           : !found.needsApproval
@@ -1096,11 +1139,14 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   }),
           child: Text(l.commonBack)),
       FilledButton(
-          onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
+          onPressed: _busy ||
+                  (!found.isDevice && _name.text.trim().isEmpty) ||
+                  (found.needsPasscode && _passcode.text.trim().isEmpty)
               ? null
               : _ask,
-          child:
-              Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
+          child: Text(found.needsApproval && !found.needsPasscode
+              ? l.serverAsk
+              : l.serverJoinButton)),
     ];
     return (title: title, body: body, actions: actions);
   }

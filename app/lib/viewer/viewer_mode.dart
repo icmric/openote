@@ -4,3 +4,8 @@
 /// The few places that must differ read this rather than guessing from the
 /// platform, because the demo and the viewer are both web builds.
 bool inWebViewer = false;
+
+/// True only on the web page that manages a server (`/manage`,
+/// docs/server/31). It opens no notebooks, so what brings one to a device,
+/// and what the server lets only the app do, is not offered.
+bool inServerPanel = false;

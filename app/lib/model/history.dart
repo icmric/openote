@@ -402,6 +402,7 @@ class NotebookHistory {
 
       case OpKind.pageProps:
       case OpKind.blobPut:
+      case OpKind.blobForget:
       case OpKind.notebookMeta:
       case OpKind.unknown:
         break;

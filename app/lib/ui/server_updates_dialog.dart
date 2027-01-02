@@ -16,28 +16,13 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/cloudflare_setup.dart' show builtInServer;
-import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerClient, ServerProblem;
 import '../sync/viewer_bundle.dart' show devViewerCommand;
 import '../theme/tokens.dart';
 import '../update/app_update.dart' show compareVersions;
 import 'onote_dialog.dart';
 import 'server_calls.dart';
-
-/// [onSetUpAgain] runs Set up a server again (for a server on Cloudflare);
-/// this dialog closes first.
-Future<void> showServerUpdatesDialog(
-        BuildContext context, ServerAccount account,
-        {VoidCallback? onSetUpAgain}) =>
-    showOnoteDialog<void>(
-      context: context,
-      builder: (_) => ServerUpdatesDialog(
-        orgName: account.orgName,
-        origin: account.origin,
-        call: account.manage,
-        onSetUpAgain: onSetUpAgain,
-      ),
-    );
+import 'server_window_pages.dart' show PageRow, rowButton;
 
 class ServerUpdatesDialog extends StatefulWidget {
   const ServerUpdatesDialog(
@@ -88,6 +73,9 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   /// this is set nothing says "up to date": that was never found out.
   ServerProblem? _checkFail;
 
+  /// The technical line under a failed check: there for support, one tap away.
+  bool _showDetails = false;
+
   /// Whether the look on opening has finished.
   bool _looked = false;
 
@@ -122,7 +110,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   /// The server's look for a newer release. A failure is kept to be said
   /// (with what the server answered), not turned into "up to date".
   Future<void> _check() async {
-    setState(() => _checkFail = null);
+    setState(() {
+      _checkFail = null;
+      _showDetails = false;
+    });
     try {
       final a = await widget.call('POST', '$_path/check');
       if (mounted) setState(() => _a = a);
@@ -305,6 +296,12 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         !_installing &&
         !_appNewer;
     final page = InPage.of(context);
+    final setUpAgain = _installing
+        ? null
+        : () {
+            if (!page) Navigator.pop(context);
+            widget.onSetUpAgain!();
+          };
     return dialogOrPage(
       context,
       title: Text(l.serverUpdatesTitle),
@@ -325,8 +322,15 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
               Expanded(child: Text(_statusText(l), style: body)),
             ]),
             if (_checkFail case final f?) ...[
-              const SizedBox(height: 2),
-              Text(l.serverErrDetails(f.said), style: body),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () =>
+                        setState(() => _showDetails = !_showDetails),
+                    child: Text(l.commonDetails)),
+              ),
+              if (_showDetails)
+                SelectableText(l.serverErrDetails(f.said), style: body),
             ],
             if (_releasedText(l) case final released?) ...[
               const SizedBox(height: 2),
@@ -343,48 +347,25 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
               onChanged: isBusy() || _blocked != null ? null : _setAuto,
             ),
           ],
-          Tooltip(
-            message: l.serverPageTip,
-            child: TextButton.icon(
-                onPressed: () => PlatformOpen.url('${widget.origin}/status'),
-                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
-                label: Text(l.serverPage)),
-          ),
+          PageRow(l.serverPage,
+              hint: l.serverPageTip,
+              action: rowButton(l.commonOpen,
+                  () => PlatformOpen.url('${widget.origin}/status'))),
           if (_hasViewer == false &&
               widget.onSetUpAgain != null &&
               _cloudflare) ...[
-            const SizedBox(height: 8),
-            Text(l.serverNoViewer, style: body),
             if (devViewerCommand() != null)
               Text(
                   'Development build: run ${devViewerCommand()} to build the viewer.', // stays-english: for developers, never translated
                   style: body),
-            Tooltip(
-              message: l.serverAddViewerTip,
-              child: TextButton.icon(
-                  onPressed: _installing
-                      ? null
-                      : () {
-                          if (!page) Navigator.pop(context);
-                          widget.onSetUpAgain!();
-                        },
-                  icon: const Icon(Icons.public, size: OnoteIcon.sm),
-                  label: Text(l.serverAddViewer)),
-            ),
+            PageRow(l.serverNoViewer,
+                hint: l.serverAddViewerTip,
+                action: rowButton(l.serverAddViewer, setUpAgain)),
           ],
           if (widget.onSetUpAgain != null && _cloudflare && !_viaApp)
-            Tooltip(
-              message: l.serverSetUpAgainTip,
-              child: TextButton.icon(
-                  onPressed: _installing
-                      ? null
-                      : () {
-                          if (!page) Navigator.pop(context);
-                          widget.onSetUpAgain!();
-                        },
-                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
-                  label: Text(l.serverSetUpAgain)),
-            ),
+            PageRow(l.serverSetUpAgain,
+                hint: l.serverSetUpAgainTip,
+                action: rowButton(l.commonOpen, setUpAgain)),
           // Development builds only: put this app's own server version and
           // viewer on the server again, even when it is not newer.
           if (widget.onSetUpAgain != null && devViewerCommand() != null)
@@ -406,7 +387,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
             TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(l.updateNotNow)),
-          FilledButton(
+          mainAction(context,
               onPressed: _installing
                   ? null
                   : () {
@@ -419,7 +400,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
             TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(l.updateNotNow)),
-          FilledButton(
+          mainAction(context,
               onPressed: isBusy() ? null : () => _install(ready),
               child: Text(l.updateNow)),
         ] else ...[

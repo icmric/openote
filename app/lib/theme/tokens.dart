@@ -163,6 +163,10 @@ abstract final class OnoteIcon {
   /// Whatever a finger presses: the phone's bars, the row of commands on touch.
   static const touch = 22.0;
 
+  /// A named command's icon on the command row's 60px (names) row: the icon
+  /// grows into the height the name leaves it.
+  static const command = 24.0;
+
   /// Empty-state art — the one icon on a surface with nothing else on it.
   /// The app had 32, 34 and 44 doing this job in three places.
   static const xl = 32.0;
@@ -257,6 +261,18 @@ abstract final class OnoteMotion {
 
   /// Page and notebook transitions.
   static const large = Duration(milliseconds: 260);
+
+  /// A window opening or closing. Short, because the person has just clicked
+  /// and is waiting for it (style guide §10).
+  static const dialog = Duration(milliseconds: 100);
+
+  /// A popup menu opening or closing. Flutter's own is 300 ms, which reads as
+  /// the menu being slow to come.
+  static const menu = Duration(milliseconds: 120);
+
+  /// The animation a popup menu runs, for its `popUpAnimationStyle`.
+  static AnimationStyle menuAnimation(BuildContext context) => AnimationStyle(
+      duration: of(context, menu), reverseDuration: of(context, menu));
 
   /// The colour wheel's glide to a chosen swatch: the owner asked for about
   /// 150 ms, and a test pins it.

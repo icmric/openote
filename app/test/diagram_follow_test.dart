@@ -6,11 +6,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/diagram/drawio.dart';
+import 'package:openote/diagram/excalidraw.dart';
+import 'package:openote/diagram/json_canvas.dart';
 import 'package:openote/model/answers.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/drawing.dart' show Tint;
 import 'package:openote/model/flow_parts.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
+import 'package:openote/model/diagram_starters.dart' show kRayOn, kRayTo;
 import 'package:openote/model/ray_optics.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/state/diagram_blocks.dart' show wholeIds;
@@ -121,7 +126,7 @@ void main() {
     });
 
     test('goes along with a drag, before it is let go', () {
-      app.insertDiagram(DiagramKind.rays, const Offset(100, 200));
+      app.insertDiagram(DiagramKind.rays, const Offset(600, 600));
       double mid(String r) => app.blockRect(role(r)).center.dx;
       final x = mid('optic'), f = mid('far') - x;
       final foot = app.blockRect(role('object')).bottom;
@@ -196,6 +201,108 @@ void main() {
       expect(moved.map((o) => o.dy.round()).toSet(), hasLength(1));
       expect(moved.first.dy, greaterThan(20));
     });
+
+    test('an arrow is pulled taller by its tip, and the light still meets', () {
+      app.insertDiagram(DiagramKind.rays, const Offset(300, 400));
+      Rect at(String r) => app.blockRect(role(r));
+      final wide = at('object').width, x = at('object').center.dx;
+      final foot = at('object').bottom, glass = at('optic').height;
+      app.setRayHeight(role('object'), 180);
+      expect(at('object').height, 180);
+      expect(at('object').bottom, closeTo(foot, .1));
+      expect(at('object').width, wide);
+      expect(at('object').center.dx, closeTo(x, .1));
+      // The level ray goes through the lens and not over it.
+      expect(at('optic').height, greaterThan(360));
+      expect(app.flow.pathOf(role('in0')).end.dy, greaterThan(at('optic').top));
+      expect(at('image').height, closeTo(180, 1), reason: 'at twice the focus');
+      // And back to the lens there was.
+      app.setRayHeight(role('object'), 50);
+      expect(at('optic').height, closeTo(glass, .1));
+      // By the image too, which hangs down.
+      expect(app.rayPointsDown(role('image')), isTrue);
+      app.setRayHeight(role('image'), 80);
+      expect(at('object').height, closeTo(80, 1));
+    }, skip: !have);
+
+    test('the line goes back to its length when the lens is changed', () {
+      app.insertDiagram(DiagramKind.rays, const Offset(500, 500));
+      final own = app.blockRect(role('axis'));
+      // Nearly at the focus, so its image is a long way off.
+      app.moveBy(role('object'), 72, 0);
+      app.updateBlock(role('object'));
+      expect(app.blockRect(role('axis')).width, greaterThan(own.width));
+      for (final part in kOptics.where((p) => p != FlowPart.convexLens)) {
+        app.setFlowPart([role('optic')], part);
+        if (part == FlowPart.concaveMirror) continue;
+        final now = app.blockRect(role('axis'));
+        expect(now.left, closeTo(own.left, .1), reason: '$part');
+        expect(now.width, closeTo(own.width, .1), reason: '$part');
+      }
+      // Nothing is drawn further than anybody would look.
+      app.setFlowPart([role('optic')], FlowPart.convexLens);
+      for (var i = 0; i < 12; i++) {
+        app.moveBy(role('object'), 1, 0);
+        app.updateBlock(role('object'));
+        expect(app.blockRect(role('axis')).width, lessThan(1200));
+      }
+      // Made longer by hand it stays that long.
+      app.moveBy(role('object'), -84, 0);
+      role('axis').w += 100;
+      app.updateBlock(role('axis'));
+      app.setFlowPart([role('optic')], FlowPart.planeMirror);
+      expect(app.blockRect(role('axis')).width, closeTo(own.width + 100, .1));
+    }, skip: !have);
+
+    test('light has another colour once it has been through', () {
+      app.insertDiagram(DiagramKind.rays, const Offset(500, 500));
+      expect(role('in0').content['color'], kRayTo);
+      expect(role('out0').content['color'], kRayOn);
+      app.setFlowPart([role('optic')], FlowPart.concaveLens);
+      expect(role('back0').content['color'], kRayOn);
+      // Somebody's own is kept, and is what the next has.
+      for (final r in ['out0', 'out1', 'out2']) {
+        role(r).content = {...role(r).content, 'color': 'fern'};
+      }
+      app.setFlowPart([role('optic')], FlowPart.convexLens);
+      expect(role('out0').content['color'], 'fern');
+      app.setFlowPart([role('optic')], FlowPart.convexMirror);
+      expect(role('back0').content['color'], 'fern');
+    }, skip: !have);
+
+    test('light meets a curved mirror where it is drawn', () {
+      for (final part in [FlowPart.convexMirror, FlowPart.concaveMirror]) {
+        app.blocks = [];
+        app.insertDiagram(DiagramKind.rays, const Offset(300, 400));
+        app.setFlowPart([role('optic')], part);
+        app.setRayHeight(role('object'), 90);
+        final glass = app.blockRect(role('optic'));
+        for (final r in ['0', '1', '2']) {
+          if (!has('in$r')) continue;
+          final hit = app.flow.pathOf(role('in$r')).end;
+          expect(app.flow.pathOf(role('out$r')).start, hit);
+          final t = (hit.dy - glass.top) / glass.height;
+          expect(hit.dx, closeTo(glass.left + part.surfaceAt(t) * glass.width, .6),
+              reason: '$part $r');
+        }
+      }
+    }, skip: !have);
+
+    test('an image off the page is not there, and the light still points to it', () {
+      app.insertDiagram(DiagramKind.rays, const Offset(100, 200));
+      final thing = role('object'), f = app.blockRect(role('optic')).center.dx -
+          app.blockRect(role('near')).center.dx;
+      app.moveBy(thing, app.blockRect(role('optic')).center.dx - f + 16 -
+          app.blockRect(thing).center.dx, 0);
+      app.updateBlock(thing);
+      expect(has('image'), isFalse);
+      expect(app.flow.pathOf(role('back0')).end.dx, greaterThan(0));
+      expect(app.flow.pathOf(role('back0')).end.dy, greaterThan(0));
+      app.moveBy(role('object'), -90, 0);
+      app.updateBlock(role('object'));
+      expect(has('image'), isTrue);
+      expect(has('back0'), isFalse);
+    }, skip: !have);
 
     test('follows the arrow, the lens and what the lens is changed for', () {
       app.insertDiagram(DiagramKind.rays, const Offset(100, 200));
@@ -361,6 +468,40 @@ void main() {
       }
     }, skip: !have);
   });
+
+  test('a gate gives its lines their colour, and a file keeps it that way', () {
+    app.insertDiagram(DiagramKind.logicGates, const Offset(100, 200));
+    final gates = [
+      for (final b in shapes())
+        if (FlowPart.of(b)!.isGate) b
+    ];
+    List<String> lines(List<Block> of) {
+      final scene = flowSceneOf(of);
+      return [
+        for (final c in of)
+          if (c.type == BlockType.connector) scene.lookOf(c).line
+      ]..sort();
+    }
+
+    expect(lines(app.blocks),
+        ['coral', 'fern', 'ink', Tint.soft, Tint.soft, Tint.soft]);
+    // Another colour for the gate is another colour for its line.
+    app.setFlowStyle([gates.first], 'color', 'rose');
+    expect(lines(app.blocks), contains('rose'));
+    final now = lines(app.blocks);
+    for (final (name, plan) in [
+      ('canvas', readJsonCanvas(writeJsonCanvas(app.blocks))),
+      ('drawio', readDrawio(writeDrawio(app.blocks))),
+      ('excalidraw', readExcalidraw(writeExcalidraw(app.blocks))),
+    ]) {
+      app.blocks.clear();
+      app.insertPlan(plan!, const Offset(100, 200));
+      expect(lines(app.blocks), now, reason: name);
+      // Still the gate's, and not a colour of its own now.
+      expect(arrows().where((c) => c.content['color'] != null), isEmpty,
+          reason: name);
+    }
+  }, skip: !have);
 
   test('the whole of a diagram is what was put there with it', () {
     for (final kind in DiagramKind.values) {

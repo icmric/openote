@@ -40,6 +40,8 @@ abstract interface class ServerLink {
   void dropSession();
   Future<LiveChannel> live(String nb);
   Future<List<String>> missing(String nb, List<String> ids);
+  Future<List<String>> letGoNow(
+      String nb, List<String> ids, String epoch, int pos);
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime});
   Future<Uint8List?> getFile(String nb, String id);
@@ -61,6 +63,10 @@ class AccountLink implements ServerLink {
   @override
   Future<List<String>> missing(String nb, List<String> ids) =>
       _c.missing(nb, ids);
+  @override
+  Future<List<String>> letGoNow(
+          String nb, List<String> ids, String epoch, int pos) =>
+      _c.letGoNow(nb, ids, epoch, pos);
   @override
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
@@ -472,6 +478,11 @@ class ServerBridge implements NotebookBridge {
     final h = f.header;
     switch (f.type) {
       case 'welcome':
+        // The first read of this device's own log after a start is the slow one; it is done away from
+        // the screen, so the sync below finds the answer ready.
+        final gen = _gen;
+        await store.primeLastSeq(serverDevice);
+        if (gen != _gen || !_running) return null;
         final r = inbox.welcome(h);
         _sendEvery = _paceFrom(h);
         _welcomed = true;
@@ -579,7 +590,41 @@ class ServerBridge implements NotebookBridge {
   /// copy, while [ServerInbox.adopting].
   int _adoptTo = 0;
 
+  /// Tell the server to drop its copy of files deleted here on purpose.
+  /// Kept and tried again on the next connection when the server cannot be
+  /// reached; forgotten once it has answered, whatever it let go (it leaves a
+  /// file a later edit still uses).
+  Future<void> dropFromServer(Iterable<String> hashes) async {
+    state.dropLater.addAll(hashes);
+    if (hashes.isNotEmpty) state.save();
+    await _sendDrops();
+  }
+
+  bool _dropping = false;
+  Future<void> _sendDrops() async {
+    if (_dropping || state.dropLater.isEmpty) return;
+    final epoch = state.epoch;
+    if (epoch == null) return;
+    _dropping = true;
+    try {
+      final ids = state.dropLater.toList();
+      await link.ensureSession();
+      for (var i = 0; i < ids.length; i += 500) {
+        final slice = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+        await link.letGoNow(notebook, slice, epoch, state.have);
+        state.dropLater.removeAll(slice);
+        state.save();
+      }
+    } catch (_) {
+      // Out of reach or refused: stays listed, tried again after the next
+      // welcome.
+    } finally {
+      _dropping = false;
+    }
+  }
+
   void _afterWelcome(WelcomeResult r) {
+    unawaited(_sendDrops());
     final local = store.lastSeq(serverDevice);
     if (r.serverSeq > local && _mayAdopt(r, local)) {
       // **A notebook moved here from a cloud folder** this device had written
@@ -782,17 +827,13 @@ class ServerBridge implements NotebookBridge {
         from = h.offset;
       }
     }
-    final r = await store.readDeviceFrom(own, from, withEnds: true);
-    final out = <Op>[];
-    for (var i = 0; i < r.ops.length; i++) {
-      final op = r.ops[i];
-      if (op.seq <= seq) {
-        _hint = (offset: r.ends[i], seq: op.seq, lamport: op.lamport);
-        continue;
-      }
-      out.add(op);
-    }
-    return out;
+    // Only the ops past [seq] are kept, so a long log is never held whole.
+    final r = await store.readDeviceFrom(own, from,
+        withEnds: true,
+        keep: (op) => op.seq > seq,
+        dropped: (op, end) =>
+            _hint = (offset: end, seq: op.seq, lamport: op.lamport));
+    return r.ops;
   }
 
   /// Every picture this notebook has that the server lacks, sent before the

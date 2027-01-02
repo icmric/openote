@@ -114,11 +114,14 @@ void main() {
       await settle(t);
       expect(app.panelWidth(kind), before + 80,
           reason: 'dragging left widens it: it is on the right');
-      expect(repo.getSetting('panelW.${kind.name}'), before + 80);
+      expect(repo.getSetting('panelWs.${kind.name}'),
+          closeTo((before + 80) / 1600, 1e-9),
+          reason: 'kept as a share of the window, so it follows the screen');
 
       await t.drag(edge, const Offset(-2000, 0));
       await settle(t);
-      expect(app.panelWidth(kind), kPanelMax, reason: 'and stops somewhere');
+      expect(app.panelWidth(kind), app.panelMaxW,
+          reason: 'and stops somewhere');
       app.cancelPendingSave();
     });
 
@@ -128,10 +131,27 @@ void main() {
       await shell(t, const Size(1000, 1000));
       open(kind);
       await settle(t);
+      // Dragged wide, the page would keep less than it needs: a sheet.
+      app.setPanelWidth(kind, 560);
+      await settle(t);
       expect(bar, findsOneWidget);
       expect(edge, findsNothing);
+      app.cancelPendingSave();
     });
   }
+
+  testWidgets('a panel scales with the screen', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await shell(t, const Size(1600, 900));
+    app.showPanel(SidePanelKind.study);
+    await settle(t);
+    final small = app.panelWidth(SidePanelKind.study);
+    await shell(t, const Size(2400, 1200));
+    app.showPanel(SidePanelKind.study);
+    await settle(t);
+    expect(app.panelWidth(SidePanelKind.study), closeTo(small * 1.5, 1),
+        reason: 'the same share of a wider window');
+  });
 
   testWidgets('each panel keeps a width of its own', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -143,8 +163,8 @@ void main() {
     app.showPanel(SidePanelKind.planner);
     await settle(t);
     expect(app.panelWidth(SidePanelKind.planner),
-        kPanelDefaultWidth(SidePanelKind.planner));
+        closeTo(kPanelDefaultShare(SidePanelKind.planner) * 1600, 1e-6));
     expect(app.panelWidth(SidePanelKind.study),
-        kPanelDefaultWidth(SidePanelKind.study) + 100);
+        closeTo(kPanelDefaultShare(SidePanelKind.study) * 1600 + 100, 1e-6));
   });
 }

@@ -6,7 +6,7 @@ import { fail } from '../http/errors.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { isAdmin, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { NotebookRow } from './access.js';
 import type { SpaceRow } from './rows.js';
@@ -18,7 +18,6 @@ type HandoutRow = {
 };
 type CopyRow = { handout_id: string; person_id: string; state: 'collected' | 'working' | 'handed_in' | 'changed' | 'returned'; version: number; page_id: string | null; updated_at: number; snapshot: string | null };
 
-const isAdmin = (w: Who) => w.person.role === 'admin';
 const roleIn = (a: OrgActor, spaceId: string, personId: string) =>
   a.env.sql.one<{ space_role: 'lead' | 'member' }>(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 

@@ -16,6 +16,9 @@ Future<void> platformInitSqlite() async {}
 
 CommonDatabase platformOpenSqliteFile(String path) => sqlite3.open(path);
 
+CommonDatabase platformOpenSqliteFileReadOnly(String path) =>
+    sqlite3.open(path, mode: OpenMode.readOnly);
+
 CommonDatabase platformOpenSqliteInMemory() => sqlite3.openInMemory();
 
 /// Nothing to do: there is a real filesystem here, and the bytes are already

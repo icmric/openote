@@ -5,12 +5,21 @@ import { b64url } from '../auth/bytes.js';
 import type { OrgActor } from './actor.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
-import type { SpaceRow } from './rows.js';
+import { editsMemberPages, hasRoles, holdersOf, rolesOf } from './permissions.js';
+import type { PersonRow, RoleRow, SpaceRow } from './rows.js';
 
 export type Level = 'read' | 'write' | 'manage';
 const RANK: Record<Level, number> = { read: 1, write: 2, manage: 3 };
 const max = (a: Level | undefined, b: Level): Level => (a && RANK[a] >= RANK[b] ? a : b);
 const cap = (l: Level, top: Level): Level => (RANK[l] > RANK[top] ? top : l);
+/** Whether someone who has [have] may already do what [want] allows. */
+export const atLeast = (have: Level | undefined, want: Level): boolean => have !== undefined && RANK[have] >= RANK[want];
+
+/** A role as a grant names it: `role:` and its id, where a person is `person:` and theirs. */
+const ROLE = 'role:';
+export const roleSubject = (id: string): string => ROLE + id;
+/** The role a grant's subject names, or null when it is not a role. */
+export const roleOf = (subject: string): string | null => (subject.startsWith(ROLE) ? subject.slice(ROLE.length) : null);
 
 export interface NotebookRow {
   [k: string]: string | number | null;
@@ -49,10 +58,12 @@ export function defaultGrants(kind: NotebookRow['kind'], spaceId: string | null,
  * Checks a set of grants against the kind's fixed rules (04 §3), which even `manage` cannot pass.
  * Returns why not, or null.
  */
-export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level: Level }[], membersMayShare: boolean, ownerRole: string | null): string | null {
+export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level: Level }[], ownerMayShare: boolean): string | null {
   const lead = `space:${nb.space_id}:lead`;
   const member = `space:${nb.space_id}:member`;
   for (const g of grants) {
+    // A role opens a notebook to read or to write. Managing one is given to people, by name.
+    if (roleOf(g.subject) !== null && (g.level === 'manage' || nb.kind === 'part' || nb.kind === 'group')) return 'a role can view or edit';
     switch (nb.kind) {
       case 'part':
         if (g.subject === `person:${nb.owner_id}`) {
@@ -73,7 +84,7 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
         break;
       case 'personal':
         if (g.subject !== `person:${nb.owner_id}`) {
-          if (ownerRole === 'member' && !membersMayShare) return 'members may not share';
+          if (!ownerMayShare) return 'the owner may not share';
           if (g.subject.startsWith('space:') || g.subject.startsWith('group:')) return 'personal notebooks are shared with people';
         }
         break;
@@ -85,8 +96,45 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
   return null;
 }
 
-/** Turns a notebook's grants into each active person's level (12 §10 item 2). */
-export function resolve(a: OrgActor, nb: NotebookRow): Map<string, Level> {
+/** A role that opens a notebook because of the collection it is in, or the one its team is in. */
+export interface Opening {
+  role: string;
+  level: 'read' | 'write';
+  collection: string;
+  /** Someone's own notebook opens only as far as its owner agreed to, for this role; null when they have not. */
+  agreed: 'read' | 'write' | null;
+}
+
+/**
+ * The roles whose collections hold this notebook (docs/server/30 §4). Never a member's own pages, feedback, or held
+ * work: those kinds are not opened by a collection at all.
+ */
+export function openingsOf(a: OrgActor, nb: NotebookRow): Opening[] {
+  if (!hasRoles(a) || nb.state === 'deleted') return [];
+  const sql = a.env.sql;
+  let at: string | null = null;
+  if (nb.space_id === null) at = nb.kind === 'personal' ? nb.collection_id : null;
+  else if (nb.kind === 'material' || nb.kind === 'shared') at = sql.one<SpaceRow>(Q.spaceGet, nb.space_id)?.collection_id ?? null;
+  if (at === null) return [];
+  const own = nb.kind === 'personal';
+  const agreed = new Map(own ? sql.all<{ role_id: string; level: 'read' | 'write' }>(Q.agreedOf, nb.id).map((r) => [r.role_id, r.level]) : []);
+  const out = new Map<string, Opening>();
+  for (const r of sql.all<{ role_id: string; level: 'read' | 'write'; collection_id: string }>(Q.collectionRoles, at, at)) {
+    const had = out.get(r.role_id);
+    if (had && atLeast(had.level, r.level)) continue;
+    out.set(r.role_id, { role: r.role_id, level: r.level, collection: r.collection_id, agreed: own ? (agreed.get(r.role_id) ?? null) : r.level });
+  }
+  return [...out.values()];
+}
+
+/** How far an opening really opens: no further than its owner agreed to. */
+export const openLevel = (o: Opening): 'read' | 'write' | null => (o.agreed === null ? null : (cap(o.level, o.agreed) as 'read' | 'write'));
+
+/**
+ * Turns a notebook's grants into each active person's level (12 §10 item 2). With [only], works out just that one
+ * person's, which gives the same answer without going through everyone.
+ */
+export function resolve(a: OrgActor, nb: NotebookRow, only?: string): Map<string, Level> {
   const sql = a.env.sql;
   const out = new Map<string, Level>();
   if (nb.state === 'deleted') return out;
@@ -95,23 +143,32 @@ export function resolve(a: OrgActor, nb: NotebookRow): Map<string, Level> {
   for (const g of sql.all<{ subject: string; level: Level }>(Q.grantsOf, nb.id)) {
     const parts = g.subject.split(':');
     let people: string[] = [];
-    if (parts[0] === 'person' && parts.length === 2) people = [parts[1]!];
+    if (parts[0] === 'person' && parts.length === 2) people = only === undefined || parts[1] === only ? [parts[1]!] : [];
+    else if (parts[0] === 'role' && parts.length === 2 && nb.kind !== 'part' && nb.kind !== 'group') people = holdersOf(a, parts[1]!, only);
     else if (parts[0] === 'space' && parts.length === 3 && parts[1] === nb.space_id && (parts[2] === 'lead' || parts[2] === 'member')) {
-      people = sql.all<{ person_id: string }>(Q.spaceMembersByRole, parts[1]!, parts[2]!).map((r) => r.person_id);
+      people =
+        only === undefined
+          ? sql.all<{ person_id: string }>(Q.spaceMembersByRole, parts[1]!, parts[2]!).map((r) => r.person_id)
+          : sql.one<{ space_role: string }>(Q.spaceMembership, parts[1]!, only)?.space_role === parts[2] ? [only] : [];
     } else continue; // group:… and anything unknown give nothing (fail closed)
-    let level = g.level;
+    let level = parts[0] === 'role' ? cap(g.level, 'write') : g.level;
     // Kind caps, again here, so a bad row can never open more than the rules allow (04 §3).
     if (nb.kind === 'material' && parts[0] === 'space' && parts[2] === 'member') level = cap(level, 'read');
     if (nb.kind === 'part' && g.subject !== `person:${nb.owner_id}` && !(parts[0] === 'space' && parts[2] === 'lead')) continue;
-    // Leads read a member's own pages, whatever an older row says. Writing is the `permissions.lead.editMemberPages`
-    // permission, off unless an admin turns it on; it never reaches manage (rename, pause, bin stay the member's).
-    if (nb.kind === 'part' && parts[0] === 'space' && parts[2] === 'lead') level = a.setting<boolean>('permissions.lead.editMemberPages') ? 'write' : 'read';
+    // Leads read a member's own pages, whatever an older row says. Writing is a permission (`members.edit`), off
+    // unless an admin gives it; it never reaches manage (rename, pause, bin stay the member's).
+    const partLead = nb.kind === 'part' && parts[0] === 'space' && parts[2] === 'lead';
     // A member who has left keeps read of their own work, nothing more (PROGRESS: choice made).
     if (nb.kind === 'part' && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id!, nb.owner_id!)) level = cap(level, 'read');
     for (const p of people) {
       if (!sql.one(Q.personActive, p)) continue;
+      if (partLead) level = editsMemberPages(a, sql.one<PersonRow>(Q.personGet, p)!) ? 'write' : 'read';
       out.set(p, max(out.get(p), level));
     }
+  }
+  for (const o of openingsOf(a, nb)) {
+    const level = openLevel(o);
+    if (level) for (const p of holdersOf(a, o.role, only)) out.set(p, max(out.get(p), level));
   }
   const readOnly = nb.state === 'archived' || space?.state === 'archived';
   for (const [p, l] of out) {
@@ -129,8 +186,23 @@ export function touch(a: OrgActor, notebookIds: Iterable<string>): void {
   }
 }
 
-export const notebooksOfPerson = (a: OrgActor, personId: string): string[] =>
-  a.env.sql.all<{ id: string }>(Q.notebooksOfPerson, `person:${personId}`, personId).map((r) => r.id);
+/** The notebooks in a collection and in those inside it that a role could open: people's own, and teams' material and shared ones. */
+export const notebooksInCollection = (a: OrgActor, id: string): string[] =>
+  [...a.env.sql.all<{ id: string }>(Q.collectionOwn, id, id), ...a.env.sql.all<{ id: string }>(Q.collectionTeams, id, id)].map((r) => r.id);
+
+/** Every notebook role [id] is given, by itself or through a collection. */
+export const notebooksOfRole = (a: OrgActor, id: string): string[] => [
+  ...a.env.sql.all<{ id: string }>(Q.grantNotebooksOf, roleSubject(id)).map((r) => r.id),
+  ...a.env.sql.all<{ collection_id: string }>(Q.roleOpens, id).flatMap((r) => notebooksInCollection(a, r.collection_id)),
+];
+
+/** Every notebook that could name this person, in their own right, through a team or through a role. */
+export function notebooksOfPerson(a: OrgActor, personId: string): string[] {
+  const ids = new Set(a.env.sql.all<{ id: string }>(Q.notebooksOfPerson, `person:${personId}`, personId).map((r) => r.id));
+  const p = hasRoles(a) ? a.env.sql.one<PersonRow>(Q.personGet, personId) : undefined;
+  if (p) for (const role of rolesOf(a, p)) for (const id of notebooksOfRole(a, role)) ids.add(id);
+  return [...ids];
+}
 
 export const notebooksOfSpace = (a: OrgActor, spaceId: string): string[] => a.env.sql.all<NotebookRow>(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 
@@ -212,11 +284,11 @@ export async function retryUnpushed(a: OrgActor): Promise<boolean> {
 
 /** Every notebook a person can use, with their level (for the session answer). */
 export function notebooksFor(a: OrgActor, personId: string, browser = false) {
-  const out: { id: string; title: string; kind: string; purpose: string | null; space: string | null; collection: string | null; level: Level; state: string; mine: boolean; sharedBy?: string; sharedAt?: number }[] = [];
+  const out: { id: string; title: string; kind: string; purpose: string | null; space: string | null; collection: string | null; level: Level; state: string; mine: boolean; sharedBy?: string; sharedAt?: number; asks?: { role: string; name: string | null; level: string }[] }[] = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
     if (!nb) continue;
-    let level = resolve(a, nb).get(personId);
+    let level = resolve(a, nb, personId).get(personId);
     // A browser is told only of notebooks opened to it, and reads them (docs/server/27).
     if (browser) {
       if (nb.web_view !== 1 || !webAllowed(a)) continue;
@@ -227,7 +299,9 @@ export function notebooksFor(a: OrgActor, personId: string, browser = false) {
       // Who gave it, and when, for a notebook someone shared or let this person into (so the app can say it is new).
       const g = mine ? undefined : a.env.sql.one<{ granted_by: string | null; granted_at: number | null }>(Q.grantGet, nb.id, `person:${personId}`);
       const by = g?.granted_by ? a.env.sql.one<{ name: string }>(Q.personGet, g.granted_by)?.name : undefined;
-      out.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine, ...(by ? { sharedBy: by, sharedAt: g!.granted_at ?? 0 } : {}) });
+      // Roles that would open it once its owner agrees.
+      const asks = mine && nb.collection_id ? openingsOf(a, nb).filter((o) => openLevel(o) !== o.level).map((o) => ({ role: o.role, name: a.env.sql.one<RoleRow>(Q.roleGet, o.role)?.name ?? null, level: o.level })) : [];
+      out.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine, ...(by ? { sharedBy: by, sharedAt: g!.granted_at ?? 0 } : {}), ...(asks.length ? { asks } : {}) });
     }
   }
   return out.sort((x, y) => x.title.localeCompare(y.title));

@@ -1,6 +1,14 @@
-// The Notebook actor's tables (server design 02 §4). Additive migrations only.
+// The Notebook actor's tables (server design 02 §4).
+//
+// Step 1 is the BASELINE: the whole schema as the first public server starts with it (6 earlier steps were
+// folded into it before launch). From now on migrations are additive only: never edit a step that has shipped;
+// add a new one at the end, starting a step that only adds with the line `-- additive`. The ORDER of the tables
+// matters: an archive dumps them in this order, and `batch` must come before `segment` so that a seal while an
+// archive is taken loses nothing. See the Org actor's
+// schema.ts and docs/server/29-adding-to-the-server.md.
 export const NOTEBOOK_MIGRATIONS: readonly string[] = [
-  /* 1 */ `
+  /* 1: the baseline */ `
+-- The notebook's own record and the signatures it has seen (docs/server/02 §4)
 CREATE TABLE meta (
   notebook_id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
@@ -11,8 +19,11 @@ CREATE TABLE meta (
   importing INTEGER NOT NULL DEFAULT 0,
   generation INTEGER NOT NULL DEFAULT 0,
   see_each_other INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  import_device TEXT
 );
+
+-- The log of edits, kept in segments (docs/server/02 §4.3)
 CREATE TABLE log (
   log_id TEXT PRIMARY KEY,
   device_id TEXT NOT NULL,
@@ -23,6 +34,8 @@ CREATE TABLE log (
   created_at INTEGER NOT NULL,
   withdrawn_at INTEGER
 );
+
+-- Who may open the notebook and its pages (docs/server/04)
 CREATE TABLE access (
   person_id TEXT PRIMARY KEY,
   level TEXT NOT NULL CHECK (level IN ('read','write','manage')),
@@ -31,8 +44,12 @@ CREATE TABLE access (
 );
 CREATE TABLE access_device (
   device_id TEXT PRIMARY KEY,
-  person_id TEXT NOT NULL
+  person_id TEXT NOT NULL,
+  public_key TEXT,
+  web INTEGER NOT NULL DEFAULT 0
 );
+
+-- The log of edits, kept in segments (docs/server/02 §4.3)
 CREATE TABLE batch (
   pos INTEGER PRIMARY KEY,
   log_id TEXT NOT NULL REFERENCES log(log_id),
@@ -56,12 +73,16 @@ CREATE TABLE segment (
   size INTEGER NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- Who may open the notebook and its pages (docs/server/04)
 CREATE TABLE device_doc (
   device_id TEXT PRIMARY KEY,
   doc TEXT NOT NULL,
   pos INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- Files, uploads in parts, and files kept for a hand-in (ADR-0007; docs/server/02 §4.4)
 CREATE TABLE file (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('blob','media')),
@@ -78,8 +99,6 @@ CREATE TABLE file_ref (
   log_id TEXT NOT NULL,
   PRIMARY KEY (file_id, log_id)
 );
-`,
-  /* 2: resumable uploads (build plan 12 §13, 4c) */ `
 CREATE TABLE upload (
   id TEXT PRIMARY KEY,
   file_id TEXT NOT NULL,
@@ -94,17 +113,15 @@ CREATE TABLE upload_part (
   size INTEGER NOT NULL,
   PRIMARY KEY (upload_id, n)
 );
-`,
-  /* 3: import and signed requests (build plan 12 §13, 4e) */ `
-ALTER TABLE access_device ADD COLUMN public_key TEXT;
-ALTER TABLE meta ADD COLUMN import_device TEXT;
+
+-- The notebook's own record and the signatures it has seen (docs/server/02 §4)
 CREATE TABLE seen_signature (
   signature TEXT PRIMARY KEY,
   at INTEGER NOT NULL
 );
 CREATE INDEX seen_signature_at ON seen_signature(at);
-`,
-  /* 4: files let go (spec 15 §9.4). A row moves here from `file`, and goes when its bytes do. */ `
+
+-- Files, uploads in parts, and files kept for a hand-in (ADR-0007; docs/server/02 §4.4)
 CREATE TABLE file_let_go (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
@@ -115,12 +132,6 @@ CREATE TABLE file_let_go (
   let_go_at INTEGER NOT NULL
 );
 CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
-`,  /* 6: a browser is a device that may only read (docs/server/27). The Org actor says which devices are browsers. */ `
-ALTER TABLE access_device ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
-`,
-  /* 7: files kept for a hand-in (feedback design, 25 Dec 2026). The Org actor pins what a member handed in, so the
-     member cannot let it go afterwards and the lead can always see what was handed in. */ `
--- additive
 CREATE TABLE file_pin (
   file_id TEXT PRIMARY KEY,
   reason TEXT NOT NULL,

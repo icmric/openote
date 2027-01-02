@@ -1525,7 +1525,7 @@ String writeDrawio(List<Block> of,
   final scene = flowSceneOf(of);
   void arrow(Block c) {
     final from = flowFrom(c), to = flowTo(c), path = scene.pathOf(c);
-    final look = ArrowLook.of(c), route = FlowRoute.of(c.content['route']);
+    final look = scene.lookOf(c), route = FlowRoute.of(c.content['route']);
     // Exactly where each end is on what it is on.
     String on(String k, FlowEnd e, Offset p) {
       final s = saved[e.id];

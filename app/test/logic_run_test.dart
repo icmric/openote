@@ -1,6 +1,8 @@
 // Logic gates played with: what each says, for every way in.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/model/drawing.dart' show Tint;
+import 'package:openote/model/flow_look.dart';
 import 'package:openote/model/flow_parts.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/logic_run.dart';
@@ -75,5 +77,37 @@ void main() {
     final off = run.solve({'R'}, set);
     expect(off['Q'], isFalse);
     expect(run.solve({}, off)['Q'], isFalse);
+  });
+
+  test('a line out of a gate has its colour, and no other line has', () {
+    final gate = _box('g', 20, FlowPart.or), other = _box('h', 20, FlowPart.xor);
+    gate.content['color'] = 'fern';
+    other.content['color'] = 'orchid';
+    final step = _box('s', 20)..content = {'shape': 'step', 'text': 's'};
+    final all = [
+      _box('A', 0), gate, other, step, _box('Q', 20), //
+    ];
+    ArrowLook look(Block wire, [FlowScene? scene]) =>
+        (scene ?? flowSceneOf(all)).lookOf(wire);
+    final out = _wire('g', 'Q', out: _out);
+    expect(look(out).line, 'fern');
+    expect(look(_wire('g', 'h', out: _out, into: _in)).line, 'fern');
+    expect(look(_wire('g', 's', out: _out)).line, 'fern');
+    // Drawn from where it goes back to the gate: it is the same wire.
+    expect(look(_wire('Q', 'g', into: _out)).line, 'fern');
+    // What goes in has not been through it, and two ways out say nothing.
+    expect(look(_wire('A', 'g', into: _in)).line, Tint.soft);
+    expect(look(_wire('g', 'h', out: _out, into: _out)).line, Tint.soft);
+    expect(look(_wire('s', 'Q')).line, Tint.soft);
+    // One it was given stays, and what the line says is not changed by it.
+    final own = _wire('g', 'Q', out: _out)..content['color'] = 'rose';
+    expect(look(own).line, 'rose');
+    expect(out.content.containsKey('color'), isFalse);
+    // The gate's colour now, though nothing has moved.
+    final scene = flowSceneOf(all);
+    gate.content = {...gate.content, 'color': 'sky'};
+    expect(look(out, flowSceneOf(all, was: scene)).line, 'sky');
+    gate.content = {...gate.content, 'symbol': 'junction'};
+    expect(look(out, flowSceneOf(all, was: scene)).line, Tint.soft);
   });
 }

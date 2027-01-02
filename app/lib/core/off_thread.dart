@@ -26,6 +26,11 @@ import 'off_thread_native.dart'
 /// where there is not.
 Future<T> offThread<T>(T Function() work) => platformOffThread(work);
 
+/// [offThread], except that a Flutter test runs [work] here: a real isolate's answer does not arrive
+/// inside a widget test's fake clock, and what a test proves is the work, not where it ran.
+Future<T> offThreadUnlessTesting<T>(T Function() work) =>
+    platformUnderTest() ? Future<T>.sync(work) : platformOffThread(work);
+
 /// Where [offThread] put the last piece of work, for a test that needs to
 /// prove it moved at all. `main` means it did not.
 String get offThreadName => platformOffThreadName;

@@ -303,7 +303,8 @@ const List<BlockSchema> blockSchemas = [
           'How Tidy lines up the diagram it is in: down, up, right, left, mind (a '
               'middle with branches both sides) or ring. placed, line and '
               'lifelines are for one where every place means something (a '
-              'circuit, a timeline, a sequence): Tidy leaves it alone. Leave '
+              'circuit, a timeline, a sequence): Tidy leaves it alone, except '
+              'logic gates, which it lines up from input to output. Leave '
               'out for whichever way its arrows already go.'),
       ContentKey('stem', 'number',
           'How tall it is where a line hangs from it down the rest of its box, '

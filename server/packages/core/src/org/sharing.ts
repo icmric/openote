@@ -5,15 +5,18 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, type Call, type Who } from './gate.js';
+import { can } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
-import { touch, type NotebookRow } from './access.js';
+import { roleOf, roleSubject, touch, type NotebookRow } from './access.js';
 import { endLinkViewers, isGuest, linkViewerCount, makeCode, notebookLink } from './identity.js';
-import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
+import { linkPasscode } from './orgkey.js';
+import * as linkends from './linkends.js';
+import { codeOut, managesNotebook, PENDING_WINDOW_MS, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
+import { roleGrantBroken, rolesWith } from './roles.js';
 
-const PENDING_WINDOW_MS = 14 * 86_400_000;
 
 /** The notebook, when the caller manages it; not_found otherwise, so it is not revealed. */
 function managed(a: OrgActor, call: Call, id: string): NotebookRow {
@@ -26,6 +29,17 @@ function managed(a: OrgActor, call: Call, id: string): NotebookRow {
 function shareable(a: OrgActor, nb: NotebookRow): void {
   if (a.org().kind !== 'personal' || nb.kind !== 'personal') fail('forbidden', 'share codes are for a personal server');
 }
+
+/**
+ * People and roles can be given a notebook by name on any server, as long as its owner may share. An owner who may
+ * not share cannot have another manager do it for them.
+ */
+function givable(a: OrgActor, nb: NotebookRow): void {
+  const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
+  const may = nb.kind === 'personal' && owner && (a.org().kind === 'personal' || can(a, owner, 'notebooks.share'));
+  if (!may) fail('forbidden', 'this notebook is not shared by name', { reason: 'no_share' });
+}
+
 
 function peopleOf(a: OrgActor, nb: NotebookRow) {
   const sql = a.env.sql;
@@ -45,13 +59,15 @@ export async function sharing(a: OrgActor, call: Call, id: string): Promise<Resp
   const nb = managed(a, call, id);
   const sql = a.env.sql;
   return json({
-    codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin)))),
+    codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin), c.passcode ? await linkPasscode(a, nb.id, c.passcode) : null))),
     people: peopleOf(a, nb),
+    // The roles that have it, shared with or through its collection (30).
+    roles: rolesWith(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => c.id)) },
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all<CodeRow>(Q.codesOfNotebook, nb.id).filter((c) => c.expires_at === null || c.expires_at > a.env.clock.now()).map((c) => c.id)) },
   });
 }
 
@@ -91,9 +107,16 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
     a.audit(w.person, w.device.id, 'notebook.web', `notebook:${nb.id}`, { on: true, first: true });
   }
   // Each person is approved by the owner unless the owner says otherwise (owner, 4 Dec).
+  // What the link was set to (its end and its passcode) carries over to the new one, the other level's too, so
+  // "New code" never quietly takes the passcode away. An end time already past is not carried.
+  const kin = old ?? sql.all<CodeRow>(Q.codesOfNotebook, nb.id)[0];
   const m = await makeCode(a, call.origin, { scope: 'notebook', notebookId: nb.id, level: b.level, mode: b.mode ?? 'approve', by: w.person.id });
+  if (kin?.passcode) sql.run(Q.codeSetPasscode, kin.passcode, m.row.id);
+  if (kin?.expires_at && kin.expires_at > a.env.clock.now()) sql.run(Q.codeSetEnds, kin.expires_at, m.row.id);
+  m.row = sql.one<CodeRow>(Q.codeGet, m.row.id)!;
+  await linkends.arm(a);
   a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: nb.id, level: b.level, mode: b.mode ?? 'approve' });
-  return json(codeOut(a, m.row, m.link), 201);
+  return json(codeOut(a, m.row, m.link, m.row.passcode ? await linkPasscode(a, nb.id, m.row.passcode) : null), 201);
 }
 
 /** *Can manage* is given by the notebook's owner only, so it can't be passed along or taken from them. */
@@ -101,12 +124,18 @@ function onlyOwnerGivesManage(nb: NotebookRow, me: string, level: string): void 
   if (level === 'manage' && nb.owner_id !== me) fail('forbidden', 'only the owner gives manage');
 }
 
-function otherPerson(a: OrgActor, nb: NotebookRow, personId: string): string {
-  if (personId === nb.owner_id) fail('forbidden', "the owner's access is fixed");
-  const subject = `person:${personId}`;
+/** [who] is a person's id, or `role:` and a role's. */
+function otherPerson(a: OrgActor, nb: NotebookRow, who: string): string {
+  if (who === nb.owner_id) fail('forbidden', "the owner's access is fixed");
+  const subject = roleOf(who) !== null ? who : `person:${who}`;
   if (!a.env.sql.one(Q.grantGet, nb.id, subject)) fail('not_found');
   return subject;
 }
+
+const named = (who: string) => {
+  const role = roleOf(who);
+  return role !== null ? { role } : { person: who };
+};
 
 /** `PATCH /notebooks/:id/people/:person`: changes what one person may do in it. */
 export function personPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
@@ -115,12 +144,17 @@ export function personPatch(a: OrgActor, call: Call, id: string, personId: strin
   const subject = otherPerson(a, nb, personId);
   const b = bodyOf<{ level: 'read' | 'write' | 'manage' }>(call, 'management', 'sharePersonPatch');
   onlyOwnerGivesManage(nb, w.person.id, b.level);
+  if (roleOf(subject) !== null && b.level === 'manage') fail('forbidden', 'a role can view or edit');
   const sql = a.env.sql;
+  // Giving more is sharing; giving less is always allowed.
+  const more = { read: 0, write: 1, manage: 2 };
+  const has = sql.one<{ level: 'read' | 'write' | 'manage' }>(Q.grantGet, nb.id, subject)!.level;
+  if (nb.kind === 'personal' && more[b.level] > more[has]) givable(a, nb);
   sql.tx(() => {
     sql.run(Q.grantPut, nb.id, subject, b.level, w.person.id, a.env.clock.now());
     touch(a, [nb.id]);
   });
-  a.audit(w.person, w.device.id, 'notebook.share.level', `notebook:${nb.id}`, { person: personId, level: b.level });
+  a.audit(w.person, w.device.id, 'notebook.share.level', `notebook:${nb.id}`, { ...named(personId), level: b.level });
   return json({ people: peopleOf(a, nb) });
 }
 
@@ -134,7 +168,7 @@ export function personRemove(a: OrgActor, call: Call, id: string, personId: stri
     sql.run(Q.grantDelete, nb.id, subject);
     touch(a, [nb.id]);
   });
-  a.audit(w.person, w.device.id, 'notebook.share.remove', `notebook:${nb.id}`, { person: personId });
+  a.audit(w.person, w.device.id, 'notebook.share.remove', `notebook:${nb.id}`, named(personId));
   return json({ people: peopleOf(a, nb) });
 }
 
@@ -151,6 +185,8 @@ export function stopSharing(a: OrgActor, call: Call, id: string): Response {
     sql.run(Q.codesOfNotebookEnd, nb.id);
     for (const r of waiting) sql.run(Q.joinDecide, 'declined', w.person.id, t, r.id);
     sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);
+    // And what the owner agreed to for the roles that open its collection.
+    sql.run(Q.agreedClear, nb.id);
     touch(a, [nb.id]);
   });
   for (const r of waiting) a.wake(r.id);
@@ -182,7 +218,7 @@ function findRate(a: OrgActor, person: string): void {
  * everyone where members may see each other; a team lead only the people in the teams they lead; a
  * member on a server that keeps members apart, no one. Null means everyone. */
 export function findable(a: OrgActor, w: Who): Set<string> | null {
-  if (a.org().kind === 'personal' || w.person.role === 'admin' || a.setting<boolean>('spaces.membersSeeEachOther')) return null;
+  if (a.org().kind === 'personal' || can(a, w.person, 'people.see')) return null;
   const out = new Set<string>();
   for (const s of a.env.sql.all<{ space_id: string }>(Q.spacesLedBy, w.person.id)) {
     for (const m of a.env.sql.all<{ person_id: string }>(Q.spaceMembers, s.space_id)) out.add(m.person_id);
@@ -228,10 +264,12 @@ export function peopleFind(a: OrgActor, call: Call, id: string): Response {
 export function personAdd(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = managed(a, call, id);
-  shareable(a, nb);
-  const b = call.json<{ person?: unknown; level?: unknown }>();
-  if (typeof b.person !== 'string') fail('bad_request', 'person is a person id', { field: 'person' });
+  givable(a, nb);
+  const b = call.json<{ person?: unknown; role?: unknown; level?: unknown }>();
   if (b.level !== 'read' && b.level !== 'write') fail('bad_request', 'level is read or write', { field: 'level' });
+  const { role } = b;
+  if (typeof role === 'string' && b.person === undefined) return roleAdd(a, call, nb, role, b.level as 'read' | 'write');
+  if (typeof b.person !== 'string') fail('bad_request', 'person is a person id', { field: 'person' });
   const p = a.env.sql.one<PersonRow>(Q.personGet, b.person as string);
   const may = findable(a, w);
   if (!p || p.status !== 'active' || p.id === w.person.id || (may && !may.has(p.id))) fail('not_found');
@@ -244,4 +282,60 @@ export function personAdd(a: OrgActor, call: Call, id: string): Response {
     a.audit(w.person, w.device.id, 'notebook.share.add', `notebook:${nb.id}`, { person: p!.id, level: b.level });
   }
   return json({ people: peopleOf(a, nb) });
+}
+
+/** The same for everyone who holds a role, now and later. */
+function roleAdd(a: OrgActor, call: Call, nb: NotebookRow, role: string, level: 'read' | 'write'): Response {
+  const w = call.who!;
+  const subject = roleSubject(role);
+  if (roleGrantBroken(a, [{ subject }])) fail('not_found');
+  const sql = a.env.sql;
+  if (!sql.one(Q.grantGet, nb.id, subject)) {
+    sql.tx(() => {
+      sql.run(Q.grantPut, nb.id, subject, level, w.person.id, a.env.clock.now());
+      touch(a, [nb.id]);
+    });
+    a.audit(w.person, w.device.id, 'notebook.share.add', `notebook:${nb.id}`, { role, level });
+  }
+  return json({ people: peopleOf(a, nb), roles: rolesWith(a, nb) });
+}
+
+/** Longest a link may be set to last from now: a year. */
+const LINK_MAX_MS = 366 * 24 * 3_600_000;
+
+/**
+ * `PUT /notebooks/:id/link` `{ends?, passcode?}`: when the notebook's link ends and whether it needs a passcode (owner,
+ * 30 Dec 2026). `ends` is a time in ms, or null for never. `passcode` is `on`, `off` or `new` (the next one: browsers
+ * that came in with the old one stop). Both apply to every link of the notebook. People already added keep their access.
+ */
+export async function linkPut(a: OrgActor, call: Call, id: string): Promise<Response> {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = call.body.length ? call.json<{ ends?: unknown; passcode?: unknown }>() : {};
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const codes = sql.all<CodeRow>(Q.codesOfNotebook, nb.id);
+  if (codes.length === 0) fail('not_found', 'make a link first');
+  if (b.ends !== undefined && b.ends !== null && (typeof b.ends !== 'number' || !Number.isFinite(b.ends) || b.ends <= now || b.ends > now + LINK_MAX_MS)) {
+    fail('bad_request', 'ends is a time ahead, within a year, or null', { field: 'ends' });
+  }
+  if (b.passcode !== undefined && b.passcode !== 'on' && b.passcode !== 'off' && b.passcode !== 'new') fail('bad_request', 'passcode is on, off or new', { field: 'passcode' });
+  const have = codes.reduce((n, c) => Math.max(n, c.passcode ?? 0), 0);
+  sql.tx(() => {
+    for (const c of codes) {
+      if (b.ends !== undefined) sql.run(Q.codeSetEnds, b.ends === null ? null : Math.floor(b.ends as number), c.id);
+      if (b.passcode === 'on') sql.run(Q.codeSetPasscode, have || 1, c.id);
+      if (b.passcode === 'off') sql.run(Q.codeSetPasscode, null, c.id);
+      if (b.passcode === 'new') {
+        sql.run(Q.codeSetPasscode, have + 1, c.id);
+        endLinkViewers(a, nb.id, c.id);
+      }
+    }
+  });
+  if (b.ends !== undefined) a.audit(w.person, w.device.id, 'link.expiry.set', `notebook:${nb.id}`, { ends: b.ends });
+  if (b.passcode !== undefined) a.audit(w.person, w.device.id, b.passcode === 'new' ? 'link.passcode.new' : 'link.passcode.set', `notebook:${nb.id}`, { on: b.passcode !== 'off' });
+  touch(a, [nb.id]);
+  await linkends.arm(a);
+  return sharing(a, call, id);
 }

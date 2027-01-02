@@ -632,25 +632,25 @@ void main() {
       app.toggleReview();
       await t.pumpAndSettle();
       expect(t.getSize(find.byType(ReviewPanel)).width,
-          kPanelDefaultWidth(SidePanelKind.review));
+          closeTo(kPanelDefaultShare(SidePanelKind.review) * 1600, 1e-6));
+      final w0 = app.panelWidth(SidePanelKind.review);
 
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-100, 0));
       await t.pumpAndSettle();
-      expect(app.panelWidth(SidePanelKind.review),
-          kPanelDefaultWidth(SidePanelKind.review) + 100,
+      expect(app.panelWidth(SidePanelKind.review), closeTo(w0 + 100, 1e-6),
           reason: 'dragging left widens it: it is on the right');
-      expect(repo.getSetting('panelW.review'),
-          kPanelDefaultWidth(SidePanelKind.review) + 100);
+      expect(repo.getSetting('panelWs.review'),
+          closeTo((w0 + 100) / 1600, 1e-9));
 
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(-900, 0));
       await t.pumpAndSettle();
-      expect(app.panelWidth(SidePanelKind.review), kPanelMax, reason: 'and stops somewhere');
+      expect(app.panelWidth(SidePanelKind.review), app.panelMaxW, reason: 'and stops somewhere');
       await t.drag(find.byKey(const ValueKey('panel-resize')),
           const Offset(900, 0));
       await t.pumpAndSettle();
-      expect(app.panelWidth(SidePanelKind.review), kPanelMin);
+      expect(app.panelWidth(SidePanelKind.review), closeTo(app.panelMinW, 1e-6));
     });
 
     tw('panel or sheet follows the room the page has, not the window',
@@ -689,6 +689,10 @@ void main() {
           window: const Size(1000, 1100));
       await look(t);
       await t.pump();
+      // Tabs are what a window too narrow for columns shows.
+      final was = ReviewBodyColumns.from;
+      ReviewBodyColumns.from = 5000;
+      addTearDown(() => ReviewBodyColumns.from = was);
       await t.tap(find.byType(ReviewChip));
       await t.pumpAndSettle();
 
@@ -719,6 +723,35 @@ void main() {
       final bar = t.getRect(find.textContaining('Sav').first);
       expect(sheetRect.bottom, lessThanOrEqualTo(bar.top + 1),
           reason: 'the sheet sits on the status bar, not under it');
+    });
+
+    tw('with room across, the kinds are columns, each with its own heading',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await start(
+          t,
+          [
+            box('a', 100, 'Cells recieve signals. Their are three.'),
+            box('b', 300, 'Done ,really.'),
+          ],
+          mount: true,
+          window: const Size(1000, 1100));
+      await look(t);
+      await t.pump();
+      await t.tap(find.byType(ReviewChip));
+      await t.pumpAndSettle();
+
+      expect(sheetBar, findsOneWidget);
+      // No tabs: every kind with something in it has a column and a heading.
+      expect(find.text('Spelling 1'), findsNothing);
+      expect(find.text('SPELLING · 1'), findsOneWidget);
+      expect(find.text('PUNCTUATION · 1'), findsOneWidget);
+      final spelling = t.getTopLeft(find.text('SPELLING · 1'));
+      final punctuation = t.getTopLeft(find.text('PUNCTUATION · 1'));
+      expect(punctuation.dx, greaterThan(spelling.dx),
+          reason: 'side by side');
+      expect((punctuation.dy - spelling.dy).abs(), lessThan(2),
+          reason: 'on one line, not stacked');
     });
 
     tw('the grey bar on the sheet drags it taller and shorter, and is remembered',

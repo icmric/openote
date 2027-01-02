@@ -7,7 +7,7 @@ import { errorResponse, finish, json } from '../http/respond.js';
 import { migrate } from '../util/migrate.js';
 import { ORG_MIGRATIONS } from './schema.js';
 import { Q } from './queries.js';
-import { gate, type Call } from './gate.js';
+import { gate, requireAdmin, type Call } from './gate.js';
 import { setting } from './settings.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
@@ -15,6 +15,7 @@ import * as signin from './signin.js';
 import * as collections from './collections.js';
 import * as held from './held.js';
 import * as layouts from './layouts.js';
+import * as keptState from './kept.js';
 import * as handouts from './handouts.js';
 import * as feedback from './feedback.js';
 import * as discover from './discover.js';
@@ -23,10 +24,12 @@ import * as manage from './manage.js';
 import * as devices from './devices.js';
 import * as pages from './pages.js';
 import * as spaces from './spaces.js';
+import * as roles from './roles.js';
 import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 import * as rollback from './rollback.js';
+import * as linkends from './linkends.js';
 import * as offsite from '../offsite/run.js';
 import * as mail from '../mail/alerts.js';
 import * as update from './update.js';
@@ -35,6 +38,8 @@ import * as archive from '../archive/org.js';
 import * as auditLog from './audit.js';
 import * as approvals from './approvals.js';
 import { gated } from './approvals.js';
+import * as panel from './panel.js';
+import * as passkeys from './passkeys.js';
 import { DEVICE_BLOCK_MS, guesserKey } from './guessers.js';
 import { append as appendAudit } from './audit.js';
 
@@ -54,16 +59,17 @@ type R = Route<OrgActor, Call>;
 
 /** What a request to delete a notebook names, for the admins who are asked. */
 const notebookTarget = (a: OrgActor, id: string): string => a.env.sql.one<{ title: string }>('SELECT title FROM notebook WHERE id = ?', id)?.title ?? '';
-/** Only lowering a limit waits for approval; the other settings are everyday work. */
+/** Lowering a limit and opening the server to browsers wait for approval; the other settings are everyday work. */
 const touchesLimits = (c: Call): boolean => {
   try {
     const keys = Object.keys(c.json<{ values?: Record<string, unknown> }>().values ?? c.json());
-    return keys.some((k) => k === 'storage.limit.member' || k === 'devices.max');
+    return keys.some((k) => k === 'storage.limit.member' || k === 'devices.max' || k === 'panel.allowed');
   } catch {
     return false;
   }
 };
-const routes: R[] = [
+/** Every route of the organisation. A new one that needs a session also goes in the list in org/panel.ts. */
+export const routes: R[] = [
   { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: async (a) => json(await a.wellKnown()) },
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
@@ -120,6 +126,15 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/people', auth: 'session+signed', handle: (a, _r, _p, c) => manage.people(a, c) },
   { method: 'GET', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.person(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.patchPerson(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/org/roles', auth: 'session+signed', handle: (a, _r, _p, c) => roles.rolesList(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/roles', auth: 'session+signed', handle: (a, _r, _p, c) => roles.roleCreate(a, c) }, 'roles'),
+  gated({ method: 'PUT', path: '/api/v1/org/roles/default', auth: 'session+signed', handle: (a, _r, _p, c) => roles.defaultPut(a, c) }, 'roles'),
+  gated({ method: 'PATCH', path: '/api/v1/org/roles/:id', auth: 'session+signed', handle: (a, _r, p, c) => roles.rolePatch(a, c, p.id!) }, 'roles'),
+  gated({ method: 'DELETE', path: '/api/v1/org/roles/:id', auth: 'session+signed', handle: (a, _r, p, c) => roles.roleDelete(a, c, p.id!) }, 'roles'),
+  gated({ method: 'PUT', path: '/api/v1/org/people/:id/roles', auth: 'session+signed', handle: (a, _r, p, c) => roles.personRolesPut(a, c, p.id!) }, 'roles'),
+  { method: 'GET', path: '/api/v1/org/sign-in/rules', auth: 'session+signed', handle: (a, _r, _p, c) => roles.rulesGet(a, c) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in/rules', auth: 'session+signed', handle: (a, _r, _p, c) => roles.rulesPut(a, c) }, 'roles'),
+  { method: 'PUT', path: '/api/v1/notebooks/:id/collection/agree', auth: 'session+signed', handle: (a, _r, p, c) => roles.agreePut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/org/proposals', auth: 'session+signed', handle: (a, _r, _p, c) => manage.proposals(a, c) },
   { method: 'POST', path: '/api/v1/org/proposals/:id/agree', auth: 'session+signed', handle: (a, _r, p, c) => manage.agreeProposal(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/org/proposals/:id/decline', auth: 'session+signed', handle: (a, _r, p, c) => manage.declineProposal(a, c, p.id!) },
@@ -146,6 +161,7 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/link', auth: 'session+signed', handle: (a, _r, p, c) => sharing.linkPut(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/web', auth: 'session+signed', handle: (a, _r, p, c) => sharing.webPut(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/discover', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverPut(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/join', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverJoin(a, c, p.id!) },
@@ -210,6 +226,12 @@ const routes: R[] = [
   gated({ method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) }, 'server.export'),
   { method: 'POST', path: '/api/v1/org/archive/import', auth: 'setup', handle: (a, _r, _p, c) => archive.archiveImport(a, c) },
   { method: 'PATCH', path: '/api/v1/me', auth: 'session+signed', handle: (a, r, _p, c) => manage.renameMe(a, c) },
+  { method: 'POST', path: '/api/v1/me/panel', auth: 'session+signed', handle: (a, _r, _p, c) => panel.openLink(a, c) },
+  { method: 'DELETE', path: '/api/v1/me/panel', auth: 'session+signed', handle: (a, _r, _p, c) => panel.signOut(a, c) },
+  { method: 'POST', path: '/api/v1/me/passkeys/start', auth: 'session+signed', handle: (a, _r, _p, c) => passkeys.start(a, c) },
+  { method: 'POST', path: '/api/v1/me/passkeys', auth: 'session+signed', handle: (a, _r, _p, c) => passkeys.save(a, c) },
+  { method: 'DELETE', path: '/api/v1/org/people/:id/passkeys/:key', auth: 'session+signed', handle: (a, _r, p, c) => passkeys.remove(a, c, p.id!, p.key!) },
+  { method: 'GET', path: '/api/v1/org/panels', auth: 'session+signed', handle: (a, _r, _p, c) => panel.list(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
   { method: 'POST', path: '/api/v1/me/grants', auth: 'session+signed', handle: (a, _r, _p, c) => devices.grant(a, c) },
@@ -256,7 +278,10 @@ export class OrgActor {
     this.ensureOrg();
     // After a restore: the log the older copy lacks is put back (docs/server/23 §9).
     const carried = this.env.backups?.takeAudit();
-    if (carried) auditLog.carryIn(this, carried);
+    if (carried) {
+      keptState.carryBack(this, carried);
+      this.env.backups?.clearAudit?.();
+    }
   }
 
   /** The install under way that put this very build in place, read without the usual helpers. */
@@ -324,6 +349,7 @@ export class OrgActor {
     if (!this.alarmChecked) await this.ensureAlarm();
     else await rollback.onAlarm(this);
     if (this.dirty.size) await flush(this);
+    linkends.onAlarm(this);
     await update.onUpdateAlarm(this);
     await mail.onAlarm(this);
     await offsite.onAlarm(this);
@@ -332,6 +358,7 @@ export class OrgActor {
     await offsite.arm(this);
     await mail.arm(this);
     await rollback.arm(this);
+    await linkends.arm(this);
   }
 
   private async daily(): Promise<void> {
@@ -349,6 +376,7 @@ export class OrgActor {
       sql.run(Q.codePrune, now);
       sql.run(Q.challengePrune, now);
       devices.prune(this);
+      panel.prune(this);
       sql.run(Q.joinExpire, now, now - 14 * DAY);
       sql.run(Q.ratePrune, now - DAY); // a blocked device's row starts at its block, so it lasts the day
       sql.run(Q.signaturePrune, now - 120_000);
@@ -492,7 +520,7 @@ export function networkOf(ip: string): string {
  * `key` of a block) it lifts that one device's block and nothing else.
  */
 function clearJoinBlocks(a: OrgActor, call: Call): Response {
-  manage.requireAdmin(call.who!);
+  requireAdmin(call.who!);
   const device = call.body.length ? call.json<{ device?: unknown }>().device : undefined;
   if (device !== undefined && (typeof device !== 'string' || !/^[0-9a-f]{32}$/.test(device))) fail('bad_request', 'device', { field: 'device' });
   if (typeof device === 'string') a.env.sql.run(Q.rateClear, guesserKey(device));
@@ -508,7 +536,7 @@ function clearJoinBlocks(a: OrgActor, call: Call): Response {
  * which codes let a person straight in with no one approving, since only those are at risk.
  */
 function joinBlocks(a: OrgActor, call: Call): Response {
-  manage.requireAdmin(call.who!);
+  requireAdmin(call.who!);
   const now = a.env.clock.now();
   const here = networkOf(call.ip);
   const blocks = a.env.sql.all<{ at: number; detail: string }>(Q.auditBlocks, now - 7 * DAY).map((r) => {

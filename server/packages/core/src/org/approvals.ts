@@ -7,8 +7,8 @@ import { json } from '../http/respond.js';
 import { fromUtf8 } from '../auth/bytes.js';
 import type { Route } from '../http/router.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
-import { requireAdmin } from './manage.js';
+import { requireAdmin, type Call, type Who } from './gate.js';
+import { endedByItself } from './panel.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -77,12 +77,15 @@ export function gated(route: R, label: string, opts: { when?: (a: OrgActor, call
   };
 }
 
+/** Asking for the same thing twice is one request; the same route with something else in it is another. */
+const sameBytes = (x: Uint8Array | null, y: Uint8Array): boolean => (x?.length ?? 0) === y.length && y.every((v, i) => x![i] === v);
+
 function ask(a: OrgActor, call: Call, route: R, label: string, target: string): Response {
   const w = call.who!;
   const sql = a.env.sql;
   const now = a.env.clock.now();
   const same = sql.all<RequestRow>(Q.requestOpen, now - REQUEST_MS).filter((r) => r.by_person === w.person.id);
-  const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search);
+  const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search && sameBytes(r.body, call.body));
   if (dup) return json({ request: dup.id, state: 'open' }, 202);
   if (same.length >= MAX_OPEN) fail('rate_limited', 'too many requests waiting', { retryAfter: 3600 });
   const id = crypto.randomUUID();
@@ -152,7 +155,7 @@ async function decide(a: OrgActor, call: Call, r: RequestRow, req: Request): Pro
   const handle = registry.get(r.route);
   const now = a.env.clock.now();
   const trust = (call.body.length ? call.json<{ trust?: unknown }>().trust : undefined) === true;
-  if (!asker || asker.status !== 'active' || asker.role !== 'admin' || !device || device.revoked_at !== null || !handle) {
+  if (!asker || asker.status !== 'active' || asker.role !== 'admin' || !device || (device.revoked_at !== null && !endedByItself(a, device.id)) || !handle) {
     a.env.sql.run(Q.requestSet, 'failed', w.person.id, now, 0, r.id);
     a.audit(w.person, w.device.id, 'admin.request.void', `request:${r.id}`, { what: r.label });
     fail('not_found', 'the person who asked can no longer do this');

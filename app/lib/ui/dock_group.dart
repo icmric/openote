@@ -60,8 +60,8 @@ class DockGroupState extends State<DockGroup>
   static const double _grip = 7;
 
   /// The least a panel is made, down a side or along the bottom.
-  static const double _minDown = 120;
-  static const double _minAcross = 260;
+  static const double _minDown = 60;
+  static const double _minAcross = 120;
 
   static const Object _slot = _Slot();
 

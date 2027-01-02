@@ -205,3 +205,47 @@ describe('letting go of a file', () => {
     expect([...fresh.blobs.items.keys()]).toContain(`file/${part}/${f}`);
   });
 });
+
+describe('letting go at once (the person deleted it on purpose)', () => {
+  it('skips only the age check: a fresh file goes, and its bytes are still held 30 days', async () => {
+    const { sam, part, later, letGo, stored, used } = await setUp();
+    const f = await put(sam, part, bytes(5000));
+    expect((await letGo(sam, part, [f])).body.letGo).toEqual([]);
+    const r = await letGo(sam, part, [f], { now: true } as never);
+    expect(r.body).toEqual({ letGo: [f] });
+    expect(await used(sam.person!.id)).toBe(0);
+    expect((await sam.getFile(part, f)).status).toBe(200);
+    await later(29);
+    expect(stored()).toBe(1);
+    await later(2);
+    expect(stored()).toBe(0);
+  });
+
+  it('still needs the uploader or someone who manages it', async () => {
+    const { sam, kim, teacher, part, material, letGo } = await setUp();
+    const f = await put(sam, part, bytes(5000));
+    expect((await letGo(kim, part, [f], { now: true } as never)).status).toBeGreaterThanOrEqual(400);
+    const g = await put(teacher, material, bytes(100));
+    expect((await letGo(sam, material, [g], { now: true } as never)).status).toBe(403);
+    expect((await letGo(teacher, material, [g], { now: true } as never)).body.letGo).toEqual([g]);
+  });
+
+  it('still leaves alone a file a later edit refers to', async () => {
+    const { sam, part, meta, letGo } = await setUp();
+    const f = await put(sam, part, bytes(5000));
+    const seen = meta(part).last_pos;
+    await sam.push(part, batch(10), { firstSeq: 1, refs: [f] });
+    expect((await letGo(sam, part, [f], { pos: seen, now: true } as never)).body.letGo).toEqual([]);
+    expect((await letGo(sam, part, [f], { now: true } as never)).body.letGo).toEqual([f]);
+  });
+
+  it('sending it again counts it again', async () => {
+    const { sam, part, letGo, used } = await setUp();
+    const f = await put(sam, part, bytes(5000));
+    await letGo(sam, part, [f], { now: true } as never);
+    expect(await used(sam.person!.id)).toBe(0);
+    await put(sam, part, bytes(5000));
+    expect(await used(sam.person!.id)).toBe(5000);
+    expect((await sam.getFile(part, f)).status).toBe(200);
+  });
+});

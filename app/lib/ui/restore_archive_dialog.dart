@@ -100,7 +100,8 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
       _progress = null;
     });
     try {
-      final pages = await archivePages([for (final f in _files) fsx.File(f.path)]);
+      final pages =
+          await archivePages([for (final f in _files) fsx.File(f.path)]);
       if (pages.isEmpty) throw ServerProblem('bad_request');
       final name = await restoreArchive(
           files: pages,
@@ -133,7 +134,11 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
         width: 440,
         error: _error,
         children: done != null
-            ? [Text(l.serverRestoreDone(done), style: prose)]
+            ? [
+                Text(l.serverRestoreDone(done), style: prose),
+                const SizedBox(height: 12),
+                Text(l.serverRestoreCheckPeople, style: prose),
+              ]
             : [
                 Text(l.serverRestoreBody, style: prose),
                 const SizedBox(height: 16),
@@ -144,8 +149,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(_files.map((f) => f.name).join(', '),
-                        overflow: TextOverflow.ellipsis,
-                        style: OnoteType.ui),
+                        overflow: TextOverflow.ellipsis, style: OnoteType.ui),
                   ),
                 ]),
                 const SizedBox(height: 12),

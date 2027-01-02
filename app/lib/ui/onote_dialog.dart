@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/startup_trace.dart';
 import '../l10n/l10n.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
@@ -20,6 +21,8 @@ Future<T?> showOnoteDialog<T>({
   bool barrierDismissible = true,
   Offset? growFrom,
 }) {
+  StartupTrace.mark('dialog: asked');
+  StartupTrace.markNextFrame('dialog: first frame');
   Alignment origin = Alignment.center;
   if (growFrom != null) {
     final size = MediaQuery.of(context).size;
@@ -34,7 +37,7 @@ Future<T?> showOnoteDialog<T>({
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
-    transitionDuration: OnoteMotion.of(context, OnoteMotion.standard),
+    transitionDuration: OnoteMotion.of(context, OnoteMotion.dialog),
     pageBuilder: (ctx, _, __) => builder(ctx),
     transitionBuilder: (ctx, anim, _, child) {
       // easeOutBack overshoots ~1% past full size — the "little bounce".
@@ -134,19 +137,52 @@ class InPage extends InheritedWidget {
   bool updateShouldNotify(InPage oldWidget) => false;
 }
 
+/// Says that the page below it is one **section** of a longer page: it does
+/// not scroll or fill the height by itself, it is as tall as what it holds and
+/// the page around it scrolls (style guide §7h-3). Always inside [InPage].
+class InSection extends InheritedWidget {
+  const InSection({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<InSection>() != null;
+
+  @override
+  bool updateShouldNotify(InSection oldWidget) => false;
+}
+
+/// The button that does what a [dialogOrPage] is for. In a dialog it is the
+/// Primary one; on a page it is Secondary, because the window around the page
+/// has its own Primary button (style guide §7a.2b: one in a view).
+FilledButton mainAction(BuildContext context,
+        {required VoidCallback? onPressed, required Widget child}) =>
+    InPage.of(context)
+        ? FilledButton.tonal(onPressed: onPressed, child: child)
+        : FilledButton(onPressed: onPressed, child: child);
+
 /// An `AlertDialog`, or, inside [InPage], just its content with the actions
 /// that remain (a dialog leaves out its closing buttons there) under it.
 Widget dialogOrPage(BuildContext context,
     {required Widget title,
     required Widget content,
-    List<Widget> actions = const []}) {
+    List<Widget> actions = const [],
+    MainAxisAlignment? actionsAlignment,
+    // For a window whose main button is not a direct entry of [actions].
+    VoidCallback? onSubmit}) {
   if (!InPage.of(context)) {
     return SubmitOnEnter(
-        onSubmit: SubmitOnEnter.mainOf(context, actions),
-        child: AlertDialog(title: title, content: content, actions: actions));
+        onSubmit: onSubmit ?? SubmitOnEnter.mainOf(context, actions),
+        child: AlertDialog(
+            title: title,
+            content: content,
+            actions: actions,
+            actionsAlignment: actionsAlignment));
   }
-  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Expanded(child: content),
+  final section = InSection.of(context);
+  return Column(
+      mainAxisSize: section ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+    if (section) content else Expanded(child: content),
     if (actions.isNotEmpty)
       Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -189,8 +225,9 @@ class DialogBody extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         // In a page of the server window it is as wide as the page.
         width: InPage.of(context) ? double.infinity : width,
-        child: DialogScrollBody(
-          child: Column(
+        child: _scrolling(
+          context,
+          Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment:
                 stretch ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
@@ -202,6 +239,10 @@ class DialogBody extends StatelessWidget {
           ),
         ),
       );
+
+  /// A section of a longer page leaves the scrolling to that page.
+  static Widget _scrolling(BuildContext context, Widget column) =>
+      InSection.of(context) ? column : DialogScrollBody(child: column);
 }
 
 /// The name of a group of rows in a dialog.
@@ -254,7 +295,8 @@ class DialogRow extends StatelessWidget {
 }
 
 /// Words with what can be done about them at the end of the row. On a phone,
-/// [wide] actions go under the words, which would have no room beside them.
+/// [wide] actions go under the words, which would have no room beside them, and
+/// with larger words so does a single one.
 class DialogSplit extends StatelessWidget {
   const DialogSplit(
       {super.key,
@@ -270,7 +312,8 @@ class DialogSplit extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       LayoutBuilder(builder: (context, box) {
-        final under = wide && box.maxWidth < 360;
+        final under = box.maxWidth <
+            (wide ? 360 : MediaQuery.textScalerOf(context).scale(240));
         return ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
@@ -287,7 +330,7 @@ class DialogSplit extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                             words,
-                            const SizedBox(height: 4),
+                            if (actions.isNotEmpty) const SizedBox(height: 4),
                             Wrap(
                                 spacing: 4,
                                 crossAxisAlignment: WrapCrossAlignment.center,

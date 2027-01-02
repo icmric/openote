@@ -142,3 +142,12 @@ A notebook's link is `https://<server>/j/<code>#<secret>`. The secret is 43 char
 - **It ends with the link.** A new link, replacing the code or Stop sharing ends the stand-in's devices and its access.
 - **Edit links and typed codes still ask**, unless the owner's "without asking" switch is on.
 - **Dev builds** have a "Reinstall this version" button on the Updates page, to put the app's own server and viewer on a server again.
+
+## A link can end and can need a passcode *(server 1.1.4, 30 December 2026)*
+
+- **Ends.** `PUT /api/v1/notebooks/:id/link` with `{ends: ms | null}` sets `code.expires_at` on every active code of the notebook (at most 366 days ahead). A new code inherits a future end. An ended code refuses joins (`code_closed`, reason `expired`), the gate refuses its browser guests (`link_ended`), and an alarm (`org/linkends.ts`) ends the guests of a code at its end.
+- **People who already joined stay.** Named people are in People with their own level, and the owner removes them there. Browser guests are the shared "Web viewers" stand-in and end with the link.
+- **Passcode.** `{passcode: 'on' | 'off' | 'new'}`. The server makes 8 characters from the organisation key, the notebook and a counter (`linkPasscode`), so nothing secret is stored: `code.passcode` holds only the counter. Managers see it again. A right passcode is the approval, at the code's level. Once a passcode is on, the link's secret alone is not enough. A browser that uses it is still a nameless read-only guest. `new` ends the guests who used the old one.
+- **Guessing.** Wrong tries an hour: 10 per device or browser (what one person mistyping meets), 300 per network (a whole school is often one network, so this sits far above honest mistakes), 1000 for the whole link. A passcode is 31^8, about 850 billion, so 1000 an hour is hopeless for a guesser. A device id is free to make up, so the network and link limits are what hold a guesser. Keys are in the `rate_limit` table (`passcode:<code id>` with `:d:<device>` or `:<network>`). Reaching a limit is audited as `link.passcode.locked`.
+- **Audit.** `link.expiry.set`, `link.passcode.set`, `link.passcode.new`.
+

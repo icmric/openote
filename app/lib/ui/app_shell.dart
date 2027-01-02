@@ -5,6 +5,8 @@
 /// What each part shows is in that part's own file.
 library;
 
+import 'dart:math' as math;
+
 import 'dock_group.dart';
 import 'dock_layout.dart';
 import 'floating_viewer.dart';
@@ -127,11 +129,30 @@ class _AppShellState extends State<AppShell> {
             : SnackBarAction(label: l.markingShow, onPressed: app.showMarksBack)));
   }
 
+  String? _writing;
+
+  /// A box was opened to be written in: the keys come to the page, and the box
+  /// takes them from there. It asks only for keys nobody else has
+  /// ([keyboardIsGoingSpare]), and a page pressed in the sidebar, or the title,
+  /// still had them, so what was just inserted had to be clicked to type in.
+  void _keysToWriting() {
+    final id = app.editingBlockId;
+    if (id == _writing) return;
+    _writing = id;
+    if (id != null &&
+        (!_canvasFocus.hasFocus ||
+            app.titleEditing ||
+            app.diagramWalk.value != null)) {
+      _canvasFocus.requestFocus();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
     app.addListener(_marksBackSays);
+    app.addListener(_keysToWriting);
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
@@ -250,6 +271,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _resumeTimer?.cancel();
     app.removeListener(_marksBackSays);
+    app.removeListener(_keysToWriting);
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
     app.leaveWords = null;
@@ -516,6 +538,7 @@ class _AppShellState extends State<AppShell> {
 
   bool _onKey(KeyEvent e) {
     _held = e is KeyRepeatEvent;
+    _pressedAt = e.timeStamp;
     if (e is! KeyDownEvent) return false;
     final k = e.logicalKey;
     final editable = _editableFocused();
@@ -1103,7 +1126,9 @@ class _AppShellState extends State<AppShell> {
           behavior: HitTestBehavior.translucent,
           onPointerDown: (e) {
             app.flowJoin.value = null;
-            if (app.editingBlockId == null) {
+            if (app.diagramWalk.value != null || app.logicPlay.value != null) {
+              // What is being gone through keeps the keys.
+            } else if (app.editingBlockId == null) {
               _canvasFocus.requestFocus();
             } else if (_inWords(e.localPosition)) {
               // Pressed in the words: gone into them.
@@ -1336,10 +1361,6 @@ class _AppShellState extends State<AppShell> {
           app.viewer == null ? null : DockedViewer(app: app),
       };
 
-  /// Where the panel being dragged would dock, and where the pointer is, for the
-  /// lit zone. Null when no drag is under way.
-  Offset _lastDrag = Offset.zero;
-
   /// Where what is being dragged would land if let go now: which edge and how
   /// many panels come before it. Null when it would stay put or float. The
   /// group there opens a slot of the right size and makes room live.
@@ -1348,6 +1369,17 @@ class _AppShellState extends State<AppShell> {
   /// The same, whether or not it changes what is drawn: what a release docks.
   ({DockEdge edge, int index})? _dropRaw;
   SidePanelKind? _dragKind;
+  Offset? _lastDragAt;
+  ({int x, int y}) _heading = (x: 0, y: 0);
+
+  /// The edge a panel was pulled away from, until it has been out in the
+  /// middle: that edge is then slow to catch it again.
+  DockEdge? _pulledFrom;
+
+  /// The name of a docked panel following the pointer, so a drag shows. The
+  /// viewer is its own window while dragged and needs none.
+  final ValueNotifier<({Offset at, SidePanelKind kind})?> _ghost =
+      ValueNotifier<({Offset at, SidePanelKind kind})?>(null);
 
   final Map<DockEdge, GlobalKey<DockGroupState>> _groupKeys = {
     for (final e in DockEdge.values) e: GlobalKey<DockGroupState>(),
@@ -1355,9 +1387,39 @@ class _AppShellState extends State<AppShell> {
 
   /// The pointer is at [global] while [kind] is dragged by its icon or title.
   void _dragTo(SidePanelKind kind, Offset global) {
-    _lastDrag = global;
+    // The first move of a drag: where it came from.
+    if (_dragKind == null) _pulledFrom ??= app.dock.edgeOf(kind);
     _dragKind = kind;
-    final e = dockEdgeAt(_dragAreaPoint(global), _dragArea());
+    // Which way it is going: an axis counts when it carries a fair share of
+    // the move, and the heading is kept while the pointer is still.
+    final last = _lastDragAt;
+    _lastDragAt = global;
+    if (last != null) {
+      final d = global - last;
+      final m = math.max(d.dx.abs(), d.dy.abs());
+      if (m >= 1) {
+        _heading = (
+          x: d.dx.abs() >= m * .6 ? (d.dx > 0 ? 1 : -1) : 0,
+          y: d.dy.abs() >= m * .6 ? (d.dy > 0 ? 1 : -1) : 0,
+        );
+      }
+    }
+    _ghost.value = kind == SidePanelKind.viewer
+        ? null
+        : (at: _dragAreaPoint(global), kind: kind);
+    final window = kind == SidePanelKind.viewer && app.viewerFloating
+        ? (app.viewerLive.value ?? app.viewerRect)
+        : null;
+    // A window docks by its leading edge, so grabbing it in the middle does
+    // not mean carrying the pointer much further than the window needs.
+    DockEdge? edgeAt({DockEdge? reluctant}) => window == null
+        ? dockEdgeAt(_dragAreaPoint(global), _dragArea(), reluctant: reluctant)
+        : dockEdgeForWindow(
+            window, _dragAreaPoint(global), _heading, _dragArea(),
+            reluctant: reluctant);
+    // Out in the middle once: the edge it came from is ordinary again.
+    if (_pulledFrom != null && edgeAt() == null) _pulledFrom = null;
+    final e = edgeAt(reluctant: _pulledFrom);
     _dropRaw = e == null
         ? null
         : (
@@ -1388,6 +1450,10 @@ class _AppShellState extends State<AppShell> {
     final d = _dropRaw;
     _dropRaw = null;
     _dragKind = null;
+    _lastDragAt = null;
+    _pulledFrom = null;
+    _heading = (x: 0, y: 0);
+    _ghost.value = null;
     if (_drop != null) setState(() => _drop = null);
     if (d == null) return false;
     app.movePanel(kind, d.edge, index: d.index);
@@ -1404,6 +1470,7 @@ class _AppShellState extends State<AppShell> {
       {required double room,
       bool forceSheet = false}) {
     final h = MediaQuery.sizeOf(context).height;
+    app.windowWidth = MediaQuery.sizeOf(context).width;
     // A floor that still shows a few rows, a ceiling that leaves the page its
     // top.
     final top = (h * kPanelSheetMax).clamp(160.0, double.infinity);
@@ -1428,7 +1495,7 @@ class _AppShellState extends State<AppShell> {
     // a few rows down a side, and enough width to read along the bottom.
     final bottomH = onEdge[DockEdge.bottom]!.isEmpty
         ? 0.0
-        : (h * app.panelSheetShare).clamp(160.0, top).toDouble();
+        : (h * app.panelSheetShare).clamp(56.0, top).toDouble();
     final sideRoom = h - kPanelMinCanvasHeight - bottomH;
     final bottomRoom = room - need;
     final crowded = [DockEdge.left, DockEdge.right]
@@ -1444,31 +1511,40 @@ class _AppShellState extends State<AppShell> {
         grouped: !sheet,
         edge: edge,
         width: app.panelWidth(first),
-        minWidth: kPanelMin,
+        minWidth: app.panelMinW,
         maxWidth: maxW,
         // Read live from the app at each report, never from this build.
         onWidthBy: (dx) => app.dragPanelWidth(
-            first, (app.panelWidth(first) + dx).clamp(kPanelMin, maxW)),
-        sheetHeight: (h * app.panelSheetShare).clamp(160.0, top).toDouble(),
+            first, (app.panelWidth(first) + dx).clamp(app.panelMinW, maxW)),
+        sheetHeight: (h * app.panelSheetShare).clamp(56.0, top).toDouble(),
         onSheetShareBy: (d) =>
             app.dragPanelSheetShare(app.panelSheetShare + d),
         onResizeEnd: () {
           app.setPanelWidth(first, app.panelWidth(first));
           app.setPanelSheetShare(app.panelSheetShare);
         },
+        onClose: () => app.closePanel(kind),
         onMoveTo: sheet ? null : (e) => app.movePanel(kind, e),
-        onDragMove: sheet ? null : (p) => _dragTo(kind, p),
-        onDragEnd: sheet
+        onDragMove: sheet
             ? null
-            : () {
-                if (_dragEnd(kind)) return;
+            : (p, delta) {
+                // Before the viewer leaves its edge: that is where it came from.
+                if (_dragKind == null) _pulledFrom = app.dock.edgeOf(kind);
                 if (kind == SidePanelKind.viewer) {
-                  // Let go out in the middle: the viewer comes off its edge and
-                  // floats there.
-                  app.floatViewer(viewerRectAt(
-                      _dragAreaPoint(_lastDrag), _dragArea()));
+                  if (app.dock.edgeOf(kind) != null) {
+                    // Pulled out of its edge: it becomes a window under the
+                    // pointer at once and carries on being dragged.
+                    app.floatViewer(
+                        viewerRectAt(_dragAreaPoint(p), _dragArea()));
+                  } else if ((app.viewerLive.value ?? app.viewerRect)
+                      case final r?) {
+                    app.setViewerRect(keepViewerInside(
+                        r.shift(delta), _dragArea()));
+                  }
                 }
+                _dragTo(kind, p);
               },
+        onDragEnd: sheet ? null : () => _dragEnd(kind),
         child: child,
       );
     }
@@ -1490,7 +1566,7 @@ class _AppShellState extends State<AppShell> {
         left: null,
         right: null,
         bottom: placement(edge, k,
-            sheet: true, maxW: kPanelMax, child: content(k)),
+            sheet: true, maxW: app.panelMaxW, child: content(k)),
       );
     }
 
@@ -1500,12 +1576,12 @@ class _AppShellState extends State<AppShell> {
           ? 0.0
           : app.panelWidth(onEdge[other]!.first);
       final left = room - kPanelMinCanvas - otherW;
-      return left < kPanelMin ? kPanelMin : left;
+      return left < app.panelMinW ? app.panelMinW : left;
     }
 
     Widget group(DockEdge edge) {
       final kinds = onEdge[edge]!;
-      final maxW = edge == DockEdge.bottom ? kPanelMax : maxFor(edge);
+      final maxW = edge == DockEdge.bottom ? app.panelMaxW : maxFor(edge);
       final dropHere = _drop != null && _drop!.edge == edge;
       Widget? g;
       if (kinds.isNotEmpty || dropHere) {
@@ -1523,7 +1599,7 @@ class _AppShellState extends State<AppShell> {
               ? 320
               : edge == DockEdge.bottom
                   ? p.sheetHeight
-                  : p.width.clamp(kPanelMin, maxW).toDouble(),
+                  : p.width.clamp(app.panelMinW, maxW).toDouble(),
           dropIndex: dropHere ? _drop!.index : null,
           items: [
             for (final k in kinds)
@@ -1531,7 +1607,17 @@ class _AppShellState extends State<AppShell> {
                   k,
                   app.panelWeight(k),
                   placement(edge, k,
-                      sheet: false, maxW: maxW, child: content(k))),
+                      sheet: false,
+                      maxW: maxW,
+                      // Picked up while it is dragged: it fades where it
+                      // sits, and the landing slot shows where it will go.
+                      child: ValueListenableBuilder(
+                          valueListenable: _ghost,
+                          child: content(k),
+                          builder: (context, g, child) => AnimatedOpacity(
+                              opacity: g?.kind == k ? .4 : 1,
+                              duration: OnoteMotion.micro,
+                              child: child)))),
           ],
           onWeights: (w) => app.setPanelWeights(kinds, w),
           onWeightsEnd: () => app.savePanelWeights(kinds),
@@ -1627,6 +1713,36 @@ class _AppShellState extends State<AppShell> {
   /// Whether the key now being pressed is one held down.
   bool _held = false;
 
+  Duration _pressedAt = Duration.zero;
+
+  /// The last arrow key pressed in a diagram, and what it was out of. Two at
+  /// once are one way between them, and as one always comes first, it has been
+  /// followed by the time the other does.
+  ({FlowSide way, Duration at, String from, String? made})? _last;
+
+  /// Which way [way] and the arrow key pressed just before it, and still down,
+  /// go between them. Null when it is a press of its own.
+  Offset? _slantWith(FlowSide way, {required bool adding}) {
+    final last = _last;
+    if (last == null ||
+        _held ||
+        (last.made != null) != adding ||
+        last.way == way ||
+        last.way == way.opposite ||
+        _pressedAt - last.at > const Duration(milliseconds: 120)) {
+      return null;
+    }
+    final key = switch (last.way) {
+      FlowSide.left => LogicalKeyboardKey.arrowLeft,
+      FlowSide.right => LogicalKeyboardKey.arrowRight,
+      FlowSide.top => LogicalKeyboardKey.arrowUp,
+      FlowSide.bottom => LogicalKeyboardKey.arrowDown,
+    };
+    return HardwareKeyboard.instance.isLogicalKeyPressed(key)
+        ? way.out + last.way.out
+        : null;
+  }
+
   /// Whether the arrow keys are the diagram's: something is chosen and not
   /// being written in, or is being written in by typing over it. Not while
   /// letters are being put together, when they pick from a list of words.
@@ -1661,7 +1777,18 @@ class _AppShellState extends State<AppShell> {
   void _add(FlowSide way) {
     final b = _flowShape;
     if (b == null || _held || app.flowJoin.value != null) return;
-    _show(app.flowNext(b, way));
+    if (_slantWith(way, adding: true) case final slant?) {
+      final from = app.blockById(_last!.from);
+      if (from != null && _last!.made == b.id && app.slantFlow(from, b, slant)) {
+        _last = null;
+        return _show(b);
+      }
+    }
+    final next = app.flowNext(b, way);
+    _last = next == null || app.editingBlockId != next.id
+        ? null
+        : (way: way, at: _pressedAt, from: b.id, made: next.id);
+    _show(next);
   }
 
   static FlowSide _sideOf(int dx, int dy) => dx < 0
@@ -1679,7 +1806,14 @@ class _AppShellState extends State<AppShell> {
   void _go(FlowSide way) {
     final from = _flowOne;
     if (from == null) return;
-    final to = app.flowStop(from, way);
+    var to = app.flowStop(from, way);
+    final slant = _slantWith(way, adding: false);
+    final first = slant == null ? null : app.blockById(_last!.from);
+    final aslant = first == null ? null : app.flowSlantStop(first, slant!);
+    _last = aslant != null
+        ? null
+        : (way: way, at: _pressedAt, from: from.id, made: null);
+    to = aslant ?? to;
     // With nothing that way it stays, out of the words.
     app.select((to ?? from).id);
     _canvasFocus.requestFocus();
@@ -1863,8 +1997,12 @@ class _AppShellState extends State<AppShell> {
       }
       final c = ed.controller;
       final sel = c.selection;
-      final at = sel.isValid ? sel.start : c.text.length;
-      final end = sel.isValid ? sel.end : c.text.length;
+      // Over a letter it was given, and after anything somebody wrote.
+      final given = ed.block.type == BlockType.shape &&
+          c.text.isNotEmpty &&
+          ed.block.content['auto'] == c.text;
+      final at = given ? 0 : sel.isValid ? sel.start : c.text.length;
+      final end = given || !sel.isValid ? c.text.length : sel.end;
       c.value = c.value.copyWith(
         text: c.text.replaceRange(at, end, ch),
         selection: TextSelection.collapsed(offset: at + ch.length),
@@ -2246,6 +2384,21 @@ class _AppShellState extends State<AppShell> {
                           app: app,
                           onDrag: (p) => _dragTo(SidePanelKind.viewer, p),
                           onDrop: () => _dragEnd(SidePanelKind.viewer)),
+                      ValueListenableBuilder(
+                        valueListenable: _ghost,
+                        builder: (context, g, _) => g == null
+                            ? const SizedBox.shrink()
+                            : Positioned(
+                                left: g.at.dx + 14,
+                                // Over the page, so one dragged down into the
+                                // bottom slot rests on its upper edge.
+                                top: math.min(
+                                    g.at.dy + 14, _dragArea().height - 44),
+                                child: IgnorePointer(
+                                    child: DockDragGhost(
+                                        label: g.kind.label(L.of(context)))),
+                              ),
+                      ),
                       ]),
                     ),
                     if (placed.bottom != null) placed.bottom!,
@@ -2554,11 +2707,8 @@ class _TagsPanel extends StatelessWidget {
                     onTap: () => app.toggleTagOnSelection(TagKind.todo)),
               ],
             )
-          : ListView(
-                padding: const EdgeInsets.only(bottom: 8),
-                children: [
-                  for (final kind in byKind.keys)
-                    Column(
+          : LayoutBuilder(builder: (context, box) {
+              Widget group(TagKind kind) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
@@ -2566,12 +2716,15 @@ class _TagsPanel extends StatelessWidget {
                           child: Row(children: [
                             Icon(kind.icon, size: OnoteIcon.sm, color: kind.color),
                             const SizedBox(width: 5),
-                            Text(
-                                L.of(context).shellTagGroup(
-                                    kind.label(L.of(context)),
-                                    byKind[kind]!.length),
-                                style: OnoteType.caption.copyWith(
-                                        fontWeight: FontWeight.w600)),
+                            Flexible(
+                              child: Text(
+                                  L.of(context).shellTagGroup(
+                                      kind.label(L.of(context)),
+                                      byKind[kind]!.length),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: OnoteType.caption.copyWith(
+                                      fontWeight: FontWeight.w600)),
+                            ),
                           ]),
                         ),
                         for (final e in byKind[kind]!)
@@ -2589,12 +2742,12 @@ class _TagsPanel extends StatelessWidget {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: OnoteType.small.copyWith(
-                                              decoration: (e.tag.checked ?? false)
-                                                  ? TextDecoration.lineThrough
-                                                  : null,
-                                              color: (e.tag.checked ?? false)
-                                                  ? context.surfaces.textSecondary
-                                                  : null)),
+                                          decoration: (e.tag.checked ?? false)
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                          color: (e.tag.checked ?? false)
+                                              ? context.surfaces.textSecondary
+                                              : null)),
                                   Text(e.pageTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -2604,9 +2757,28 @@ class _TagsPanel extends StatelessWidget {
                             ),
                           ),
                       ],
-                    ),
-                ],
-              ),
+                    );
+              // Along the bottom each tag is a column of its own.
+              if (byKind.length > 1 && box.maxWidth / byKind.length >= 220) {
+                return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final kind in byKind.keys) ...[
+                        if (kind != byKind.keys.first)
+                          VerticalDivider(
+                              width: 1, color: context.surfaces.border),
+                        Expanded(
+                            child: ListView(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                children: [group(kind)])),
+                      ],
+                    ]);
+              }
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 8),
+                children: [for (final kind in byKind.keys) group(kind)],
+              );
+            }),
     );
   }
 }
@@ -2661,29 +2833,57 @@ class _TocPanel extends StatelessWidget {
               headline: L.of(context).shellNoHeadings,
               body: L.of(context).shellHeadingsHint,
             )
-          : ListView.builder(
+          : LayoutBuilder(builder: (context, box) {
+              Widget line(int i) {
+                final it = items[i];
+                return InkWell(
+                  mouseCursor: WidgetStateMouseCursor.clickable,
+                  onTap: () => app.jumpToBlock(it.blockId),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        12.0 + (it.level - 1) * 14.0, 5, 12, 5),
+                    child: Text(
+                      it.text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: it.level == 1
+                          ? OnoteType.uiStrong
+                          : OnoteType.small,
+                    ),
+                  ),
+                );
+              }
+
+              // Along the bottom the headings flow into columns, in order,
+              // instead of one long list.
+              final cols = math.min(4, (box.maxWidth / 240).floor());
+              if (cols > 1 && items.length > cols) {
+                final per = (items.length / cols).ceil();
+                return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var c = 0; c * per < items.length; c++) ...[
+                        if (c > 0)
+                          VerticalDivider(
+                              width: 1, color: context.surfaces.border),
+                        Expanded(
+                            child: ListView(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                children: [
+                              for (var i = c * per;
+                                  i < math.min(items.length, (c + 1) * per);
+                                  i++)
+                                line(i)
+                            ])),
+                      ],
+                    ]);
+              }
+              return ListView.builder(
                 padding: const EdgeInsets.only(bottom: 8),
                 itemCount: items.length,
-                itemBuilder: (_, i) {
-                  final it = items[i];
-                  return InkWell(
-                    mouseCursor: WidgetStateMouseCursor.clickable,
-                    onTap: () => app.jumpToBlock(it.blockId),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                          12.0 + (it.level - 1) * 14.0, 5, 12, 5),
-                      child: Text(
-                        it.text,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: it.level == 1
-                              ? OnoteType.uiStrong
-                              : OnoteType.small,
-                      ),
-                    ),
-                  );
-                },
-              ),
+                itemBuilder: (_, i) => line(i),
+              );
+            }),
     );
   }
 }
@@ -2755,15 +2955,25 @@ class _LinksPanel extends StatelessWidget {
       icon: Icons.account_tree_outlined,
       actions: _overviewSwitch(app, L.of(context)),
       onClose: app.closePanel,
-      child: ListView(
-        children: [
-          section(L.of(context).shellLinkedFrom, Icons.call_received,
-              backlinks, L.of(context).shellNoBacklinks),
+      child: LayoutBuilder(builder: (context, box) {
+        final from = section(L.of(context).shellLinkedFrom, Icons.call_received,
+            backlinks, L.of(context).shellNoBacklinks);
+        final to = section(L.of(context).shellLinksTo, Icons.call_made,
+            outgoing, L.of(context).shellNoLinks);
+        // Along the bottom the two lists sit side by side.
+        if (box.maxWidth >= 520) {
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: ListView(children: [from])),
+            VerticalDivider(width: 1, color: context.surfaces.border),
+            Expanded(child: ListView(children: [to])),
+          ]);
+        }
+        return ListView(children: [
+          from,
           const SizedBox(height: OnoteSpace.x4),
-          section(L.of(context).shellLinksTo, Icons.call_made, outgoing,
-              L.of(context).shellNoLinks),
-        ],
-      ),
+          to,
+        ]);
+      }),
     );
   }
 }
@@ -3329,4 +3539,31 @@ class _DemoNotice extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// A docked panel's name, following the pointer while it is dragged.
+class DockDragGhost extends StatelessWidget {
+  const DockDragGhost({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Material(
+      color: s.raised,
+      elevation: 4,
+      borderRadius: OnoteRadius.lgAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: OnoteSpace.x4, vertical: OnoteSpace.x2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.open_with, size: OnoteIcon.sm, color: s.textSecondary),
+          const SizedBox(width: OnoteSpace.x2),
+          Text(label,
+              style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
+        ]),
+      ),
+    );
+  }
 }

@@ -19,12 +19,12 @@ import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../store/fs.dart' as fsx;
-import '../sync/server_account.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_archive_auto.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
+import '../viewer/viewer_mode.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'code_from_file.dart';
@@ -34,15 +34,6 @@ import 'pick_when.dart';
 import 'server_calls.dart';
 import 'server_offsite_dialog.dart';
 import 'toast.dart';
-
-Future<void> showServerBackupsDialog(
-        BuildContext context, ServerAccount account,
-        {ArchiveCopies? copies}) =>
-    showOnoteDialog<void>(
-      context: context,
-      builder: (_) => ServerBackupsDialog(
-          orgName: account.orgName, call: account.manage, copies: copies),
-    );
 
 /// The copy kept in a folder on this device (docs/server/05 §8b), as this
 /// window sees it: what is set, turning it on (which returns the key to show
@@ -177,10 +168,6 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     final running = b['running'];
     final idle = !isBusy() && running == null;
     return [
-      const SizedBox(height: 16),
-      Text(l.serverBackupsHeading,
-          style: OnoteType.uiStrong),
-      const SizedBox(height: 4),
       Text(
           '${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
           style: body),
@@ -198,14 +185,16 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
       ),
       if (worked && last?['check'] is Map) ...[
         const SizedBox(height: 2),
-        Text(
-          (last!['check'] as Map)['ok'] == true
-              ? l.serverBackupChecked
-              : l.serverBackupCheckFailed,
-          style: (last['check'] as Map)['ok'] == true
-              ? body
-              : body.copyWith(color: context.surfaces.danger),
-        ),
+        if ((last!['check'] as Map)['ok'] == true)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Tooltip(
+                message: l.serverBackupCheckedTip,
+                child: Text(l.serverBackupChecked, style: body)),
+          )
+        else
+          Text(l.serverBackupCheckFailed,
+              style: body.copyWith(color: context.surfaces.danger)),
       ],
       if (running != null) ...[
         const SizedBox(height: 2),
@@ -219,10 +208,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
         Text(l.serverBackupRestoreFailed,
             style: body.copyWith(color: context.surfaces.danger)),
       ],
-      const SizedBox(height: 10),
-      Text(l.serverBackupKeyRow,
-          style: OnoteType.uiStrong),
-      const SizedBox(height: 2),
+      DialogHeading(l.serverBackupKeyRow),
       Text(
           (b['key'] as Map?)?['set'] == true
               ? l.serverBackupKeySet(
@@ -232,7 +218,8 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
           style: body),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        OutlinedButton(
+        if (!inServerPanel)
+          OutlinedButton(
             onPressed: idle ? _makeKey : null,
             child: Text((b['key'] as Map?)?['set'] == true
                 ? l.serverBackupKeyNew
@@ -242,7 +229,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
                 ? null
                 : _backUpNow,
             child: Text(l.serverBackupNow)),
-        if (((b['list'] as List?) ?? const []).isNotEmpty)
+        if (!inServerPanel && ((b['list'] as List?) ?? const []).isNotEmpty)
           OutlinedButton(
               onPressed: idle ? _restoreBackup : null,
               child: Text(l.serverRestoreButton)),
@@ -294,10 +281,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     if (r == null || r['available'] != true) return const [];
     final last = r['last'] as Map?;
     return [
-      const SizedBox(height: 16),
-      Text(l.serverRollbackHeading,
-          style: OnoteType.uiStrong),
-      const SizedBox(height: 4),
+      DialogHeading(l.serverRollbackHeading),
       Text(l.serverRollbackBody(30), style: body),
       if (last != null) ...[
         const SizedBox(height: 4),
@@ -338,10 +322,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
   /// The Archive part (docs/server/05 §8): one locked file with everything
   /// on the server, for setting up a new one. Offered on every host.
   List<Widget> _archive(L l, TextStyle body) => [
-        const SizedBox(height: 16),
-        Text(l.serverArchiveHeading,
-            style: OnoteType.uiStrong),
-        const SizedBox(height: 4),
+        DialogHeading(l.serverArchiveHeading),
         Text(l.serverArchiveBody, style: body),
         const SizedBox(height: 8),
         if (isBusy('archive'))
@@ -529,7 +510,8 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
             : [
                 ..._backups(l, body),
                 ..._goBack(l, body),
-                ..._archive(l, body),
+                // A file with everything on it is saved in the app only.
+                if (!inServerPanel) ..._archive(l, body),
               ],
       ),
       actions: [
@@ -594,7 +576,9 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog>
   @override
   String problemText(L l, ServerProblem e) => e.code != 'bad_request'
       ? super.problemText(l, e)
-      : e.extra['field'] == 'key'
+      : e.extra['reason'] == 'abandoned_time'
+          ? l.serverErrPutAside
+          : e.extra['field'] == 'key'
           ? l.serverBackupRestoreErrKey
           : l.serverBackupRestoreErrName;
 
@@ -749,7 +733,9 @@ class _GoBackDialogState extends State<_GoBackDialog> with ServerCalls {
 
   @override
   String problemText(L l, ServerProblem e) => e.code == 'bad_request'
-      ? l.serverRollbackErr
+      ? (e.extra['reason'] == 'abandoned_time'
+          ? l.serverErrPutAside
+          : l.serverRollbackErr)
       : super.problemText(l, e);
 
   Future<void> _run() => run(() async {

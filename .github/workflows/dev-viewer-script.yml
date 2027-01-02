@@ -20,6 +20,18 @@ jobs:
           cache: true
       - run: flutter pub get
         working-directory: app
+      # A bash.exe that is not Git's (the Windows Subsystem for Linux one) first on the PATH must not be picked.
+      - name: A bash that is not Git's is passed over
+        shell: pwsh
+        run: |
+          $fake = Join-Path $env:RUNNER_TEMP 'fakebin'
+          New-Item -ItemType Directory -Force $fake | Out-Null
+          Copy-Item "$env:SystemRoot\System32\whoami.exe" (Join-Path $fake 'bash.exe')
+          $env:PATH = "$fake;$env:PATH"
+          $o = (.\tools\dev.ps1 -BuildOnly *>&1) | Out-String
+          Write-Host $o
+          if ($o -match 'did not build|cygpath: command not found') { throw 'the fake bash was used' }
+          if ($o -notmatch 'The viewer is in') { throw 'the viewer was not built with the fake bash first on the PATH' }
       - name: First run builds the viewer
         shell: pwsh
         run: .\tools\dev.ps1 -BuildOnly

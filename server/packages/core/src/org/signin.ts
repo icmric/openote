@@ -19,11 +19,11 @@ import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/byte
 import { BUILT_IN, isBuiltIn, type BuiltInProvider } from '../auth/builtin.js';
 import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, MICROSOFT_ANY, MICROSOFT_PERSONAL, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
 import type { OrgActor } from './actor.js';
-import { bodyOf, type Call } from './gate.js';
+import { bodyOf, requireAdmin, type Call } from './gate.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
-import { requireAdmin } from './manage.js';
 import * as pages from './pages.js';
 import { Q } from './queries.js';
+import { firstRole } from './roles.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
 const ATTEMPT_MS = 10 * 60_000;
@@ -79,6 +79,18 @@ const issuerOf = (a: OrgActor, c: Pick<ConfigRow, 'provider' | 'tenant'>): strin
   const i = http(a).issuers;
   return c.provider === 'google' ? i.google : i.microsoft(c.tenant);
 };
+
+/** Someone signing in here for the first time, by any provider: an ordinary member with the role new people get. Whether they may is settled before this. */
+function newcomer(a: OrgActor, provider: Provider, claims: Claims, device: string): PersonRow {
+  const now = a.env.clock.now();
+  const id = crypto.randomUUID();
+  a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
+  a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now);
+  firstRole(a, id, claims.vouched);
+  const person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
+  a.audit(person, device, 'signin.create', `person:${id}`, { provider });
+  return person;
+}
 
 // ---------------------------------------------------------------- what an admin sets
 
@@ -292,12 +304,7 @@ async function finish(a: OrgActor, call: Call, c: ConfigRow, attempt: AttemptRow
   if (held && (!person || person.status !== 'active')) return 'no_account';
   if (!person) {
     if (!allowed) return domains.length > 0 ? 'wrong_domain' : 'no_account';
-    const now = a.env.clock.now();
-    const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
-    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now);
-    person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
-    a.audit(person, attempt.device_id, 'signin.create', `person:${id}`, { provider: c.provider });
+    person = newcomer(a, c.provider, claims, attempt.device_id);
   }
   const made = await makeCode(a, call.origin, { scope: 'device', personId: person.id, ttl: DEVICE_CODE_MS, by: 'sso' });
   a.env.sql.run(Q.attemptDone, made.row.short, person.name, attempt.id);
@@ -499,12 +506,7 @@ export async function appFinish(a: OrgActor, call: Call): Promise<Response> {
     // the address in the signed token is at one of the domains the admin listed.
     const allowed = provider === 'oidc' ? emailInDomains(claims.email, JSON.parse(custom!.domains) as string[]) : !!a.env.sql.one<OrgRow>(Q.signinOrgGet, provider, (claims.tid ?? '').toLowerCase());
     if (!allowed) return refused('wrong_domain');
-    const now = a.env.clock.now();
-    const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
-    a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now);
-    person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
-    a.audit(person, at.device_id, 'signin.create', `person:${id}`, { provider });
+    person = newcomer(a, provider, claims, at.device_id);
   }
   const made = await makeCode(a, call.origin, { scope: 'device', personId: person.id, ttl: DEVICE_CODE_MS, by: 'sso' });
   a.audit(person, at.device_id, 'signin', `person:${person.id}`, { provider });

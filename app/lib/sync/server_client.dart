@@ -328,9 +328,11 @@ class ServerClient {
     Object? body,
     ServerIdentity? signAs,
     bool session = true,
+    Map<String, String> headers = const {},
     Duration timeout = const Duration(seconds: 60),
   }) async {
     final r = await _send(method, path,
+        headers: headers,
         body: body == null ? null : utf8.encode(jsonEncode(body)),
         contentType: body == null ? null : 'application/json',
         signAs: signAs,
@@ -539,6 +541,9 @@ class ServerClient {
           String? email,
           String? label,
           String? token,
+          String? passcode,
+          bool panel = false,
+          Map<String, String>? passkey,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
@@ -546,8 +551,14 @@ class ServerClient {
               'token': token
             else if (code != null)
               'code': code
+            else if (passkey != null)
+              'passkey': passkey
             else
               'grant': true,
+            if (passcode != null && passcode.trim().isNotEmpty)
+              'passcode': passcode.trim(),
+            // A browser that manages the server (docs/server/31).
+            if (panel) 'panel': true,
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,
@@ -578,12 +589,18 @@ class ServerClient {
   Future<void> withdraw(String request, ServerIdentity as) =>
       _json('DELETE', '/api/v1/join/$request', signAs: as, session: false);
 
-  /// Challenge, then session. Keeps the token on this client.
-  Future<ServerSession> signIn(ServerIdentity as) async {
+  /// Something new for [device] to sign, or for a passkey to sign in with.
+  Future<String> challenge(String device, {bool passkey = false}) async {
     final c = await _json('POST', '/api/v1/session/challenge',
-        body: {'device': as.device}, session: false);
+        body: {'device': device, if (passkey) 'passkey': true}, session: false);
     final nonce = c['nonce'];
     if (nonce is! String) throw ServerProblem('bad_answer');
+    return nonce;
+  }
+
+  /// Challenge, then session. Keeps the token on this client.
+  Future<ServerSession> signIn(ServerIdentity as) async {
+    final nonce = await challenge(as.device);
     final sig = as.key.sign(utf8.encode(sessionText(origin, nonce)));
     final s = await _json('POST', '/api/v1/session',
         body: {'device': as.device, 'nonce': nonce, 'signature': b64url(sig)},
@@ -620,9 +637,11 @@ class ServerClient {
   /// `needs_approval` so every screen can say so (docs/server/23).
   Future<Map<String, dynamic>> manage(
       String method, String path, ServerIdentity as,
-      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
-    final r =
-        await _json(method, path, body: body, signAs: as, timeout: timeout);
+      {Object? body,
+      Map<String, String> headers = const {},
+      Duration timeout = const Duration(seconds: 60)}) async {
+    final r = await _json(method, path,
+        body: body, signAs: as, headers: headers, timeout: timeout);
     if (r['state'] == 'open' && r['request'] is String) {
       throw ServerProblem('needs_approval', status: 202);
     }
@@ -637,6 +656,17 @@ class ServerClient {
     final j =
         await _json('POST', '${_n(nb)}/files/missing', body: {'ids': ids});
     return [for (final x in (j['missing'] as List? ?? const [])) x as String];
+  }
+
+  /// Ask the server to let go of files the person deleted on purpose: they
+  /// stop counting at once and the server removes the bytes after 30 days.
+  /// Returns the ids it let go. [epoch] and [pos] say what this device has
+  /// seen, so a file a later edit still uses is left alone.
+  Future<List<String>> letGoNow(
+      String nb, List<String> ids, String epoch, int pos) async {
+    final j = await _json('POST', '${_n(nb)}/files/let-go',
+        body: {'ids': ids, 'epoch': epoch, 'pos': pos, 'now': true});
+    return [for (final x in (j['letGo'] as List? ?? const [])) x as String];
   }
 
   /// One upload up to 50 MiB. A blob's id is its SHA-256, sent as

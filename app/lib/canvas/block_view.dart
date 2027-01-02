@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../ui/touch_long_press.dart';
 import '../editor/chart_block_view.dart';
 import '../state/chart_ops.dart';
@@ -67,6 +68,12 @@ class BlockView extends StatefulWidget {
 /// Floored at [TextBlockView.minAutoW]: a box created hard against the edge
 /// still gets a usable width and pokes past rather than collapsing to a
 /// sliver, which is the lesser of the two wrongs.
+/// How far short of the viewport edge an auto-width box stops, in page units:
+/// 40 screen pixels (clear of the 12 pixel scroll bar) when zoomed out, and
+/// never less than the 24 units a box always kept, so zooming in cannot let a
+/// box run closer to the edge than it used to.
+double autoWidthBuffer(double scale) => math.max(24, 40 / scale);
+
 double? autoWidthEdgeCap({
   required double blockX,
   required double viewportRightPage,
@@ -88,6 +95,12 @@ double? autoWidthEdgeCap({
 /// box means every piece of chrome has a non-negative offset and is fully
 /// hit-testable, while the content still paints at exactly (b.x, b.y).
 const double _kChromePad = 8;
+
+final _onlyAPicture =
+    RegExp(r'^\s*!\[[^\]]*\]\(sha256:[0-9a-fA-F]+(?:\s+=\d+x\d+)?\)\s*$');
+
+/// Whether [markdown] is exactly one picture and no other words.
+bool pictureOnlyText(String markdown) => _onlyAPicture.hasMatch(markdown);
 
 /// Height of the move bar — the strip above the content that is the ONLY place
 /// a drag moves the container. OneNote's model, and the reason for it is that
@@ -264,6 +277,15 @@ class _BlockViewState extends State<BlockView> {
       b.type == BlockType.math ||
       b.type == BlockType.table;
 
+  /// A text box holding one picture and nothing else (what a pasted or
+  /// dropped picture makes). Grabbing the picture moves the box (#121), the
+  /// way an imported OneNote picture moves, so such a box is not "text to
+  /// select" until it is chosen: the first click chooses it and a second one
+  /// puts the caret in. Any word beside the picture makes it an ordinary box.
+  bool get _pictureOnly =>
+      b.type == BlockType.text &&
+      pictureOnlyText(b.content['text'] as String? ?? '');
+
   void _tap() {
     // The gesture scrolled the page; it was not a tap on this box.
     if (_touchPanning) {
@@ -297,6 +319,8 @@ class _BlockViewState extends State<BlockView> {
     }
     if (shift) {
       app.select(b.id, additive: true);
+    } else if (_pictureOnly && !selected) {
+      app.select(b.id);
     } else if (_editableType) {
       // Where the click landed, so the caret goes there instead of jumping to
       // the end of the block. Only types whose editors CONSUME the token may
@@ -450,6 +474,8 @@ class _BlockViewState extends State<BlockView> {
     if (_pressTookGroup) return;
     if (!_textDragging && (e.position - from).distance < 4) return;
     if (HardwareKeyboard.instance.isAltPressed) return; // Alt-drag moves
+    // A picture on its own has no words to select: the drag moves the box.
+    if (_pictureOnly && !editing) return;
     if (!_textDragging) {
       _textDragging = true;
       if (!editing) {
@@ -571,7 +597,7 @@ class _BlockViewState extends State<BlockView> {
     // bar, or by Alt-drag, like a text box.
     _bodyDragMoves = _locked
         ? false
-        : (!_editableType &&
+        : ((!_editableType || _pictureOnly) &&
                 b.type != BlockType.embed &&
                 b.type != BlockType.board &&
                 b.type != BlockType.graph &&
@@ -877,6 +903,10 @@ class _BlockViewState extends State<BlockView> {
           viewportRightPage: widget.controller
               .screenToPage(Offset(widget.controller.viewport.width, 0))
               .dx,
+          // Clear of the page's scroll bar, which is 12 screen pixels wide
+          // whatever the zoom: so the room is counted in screen pixels, and a
+          // panel beside the page never leaves a box under the bar.
+          buffer: autoWidthBuffer(widget.controller.scale),
         );
         if (cap != null && displayW > cap) {
           displayW = cap;

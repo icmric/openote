@@ -224,9 +224,39 @@ List<CloudFolder>? debugCloudFolders;
 List<CloudFolder> detectCloudFolders() {
   if (debugCloudFolders case final stand?) return stand;
   final home = _home;
+  if (home == null) return <CloudFolder>[];
+  if (!detectCloudFoldersInTests && _env('FLUTTER_TEST') != null) {
+    return <CloudFolder>[];
+  }
+  // **Looked at once every few seconds, not on every ask.** Callers ask from
+  // screens that draw often (the notebook list, the sync chip), and each ask
+  // is a probe of a dozen well-known paths: on Windows a drive letter that is
+  // a disconnected network drive can make one probe wait seconds, and every
+  // paint paid for it. A few seconds is short enough that a cloud client that
+  // mounts a minute after launch is found by the next look.
+  final now = DateTime.now();
+  final cached = _detected;
+  if (cached != null &&
+      now.difference(_detectedAt).inSeconds < _detectCacheSeconds) {
+    return List.of(cached);
+  }
+  final found = _detectNow(home);
+  _detected = found;
+  _detectedAt = now;
+  return List.of(found);
+}
+
+const _detectCacheSeconds = 8;
+List<CloudFolder>? _detected;
+DateTime _detectedAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+/// Forget what [detectCloudFolders] last found, for a test that changes the
+/// machine under it.
+@visibleForTesting
+void forgetDetectedCloudFolders() => _detected = null;
+
+List<CloudFolder> _detectNow(String home) {
   final out = <CloudFolder>[];
-  if (home == null) return out;
-  if (!detectCloudFoldersInTests && _env('FLUTTER_TEST') != null) return out;
 
   void add(String name, String path, CloudKind kind) {
     if (!Directory(path).existsSync()) return;

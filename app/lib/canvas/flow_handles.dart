@@ -20,6 +20,7 @@ import '../model/number_line.dart' show LineScale;
 import '../model/ray_measures.dart' show kMeasure;
 import '../state/app_state.dart';
 import '../state/diagram_blocks.dart' show wholeIds;
+import '../state/diagram_follow.dart';
 import '../state/flow_magnet.dart';
 import '../state/flowchart_ops.dart';
 import '../state/number_line_ops.dart';
@@ -379,8 +380,10 @@ class _FlowHandlesState extends State<FlowHandles>
         if (_drop == null || _drop!.side == side)
           _plus(context, b, side, frame, primary, used: used.contains(side)),
       if (lineRole(b) == 'axis') ..._lineEnds(b, frame, primary),
+      if (const {'object', 'image'}.contains(b.content['ray']))
+        _tip(b, frame, primary)
       // One of these is as big as it is.
-      if (lineRole(b) == null)
+      else if (lineRole(b) == null)
       for (final (left, top) in const [
         (true, true),
         (false, true),
@@ -415,6 +418,41 @@ class _FlowHandlesState extends State<FlowHandles>
         ),
     ];
   }
+
+  /// The tip of an arrow in a ray diagram, to pull taller or shorter. It stays
+  /// where it stands.
+  Widget _tip(Block b, Rect frame, Color primary) {
+    final down = app.rayPointsDown(b);
+    return Positioned(
+      key: const ValueKey('ray-tip'),
+      left: frame.center.dx - 16,
+      top: (down ? frame.bottom : frame.top) - 11,
+      width: 32,
+      height: 22,
+      child: Listener(
+        onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+        child: ResizeHandle(
+          shape: HandleShape.pillWide,
+          color: primary,
+          cursor: SystemMouseCursors.resizeUpDown,
+          onPanStart: (_) {
+            app.pushUndo();
+            app.setResizing(b.id);
+            _tall = app.blockRect(b).height;
+          },
+          onPanUpdate: (d) {
+            final now = app.blockById(b.id);
+            if (now == null) return;
+            _tall += d.delta.dy / c.scale * (down ? 1 : -1);
+            app.setRayHeight(now, _tall, free: flowFreeHeld);
+          },
+          onPanEnd: () => app.setResizing(null),
+        ),
+      ),
+    );
+  }
+
+  double _tall = 0;
 
   /// The two ends of a number line: taken along, it has more numbers or fewer.
   List<Widget> _lineEnds(Block axis, Rect frame, Color primary) => [
@@ -712,14 +750,14 @@ class _FlowHandlesState extends State<FlowHandles>
     // The point let go of is where the arrow arrives, so the shape goes on
     // from there, the way the arrow was heading.
     final r = app.blockRect(from), by = d.at - r.center;
+    final size = part.sizeAt();
     final along = by.dx.abs() / r.width > by.dy.abs() / r.height
         ? Offset(by.dx.sign, 0)
         : Offset(0, by.dy.sign);
     app.addFlowShape(from, d.side,
         part: part,
         centre: d.at +
-            Offset(along.dx * part.sizeAt().width / 2,
-                along.dy * part.sizeAt().height / 2));
+            Offset(along.dx * size.width / 2, along.dy * size.height / 2));
   }
 
   // ── An arrow ───────────────────────────────────────────────────────────

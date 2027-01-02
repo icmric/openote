@@ -4,6 +4,7 @@ import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
     OSError, RandomAccessFile;
 
+import 'largest_files.dart' show SpaceNode;
 import '../core/bytes.dart';
 import '../core/off_thread.dart';
 import 'demo_notebook.dart';
@@ -1010,6 +1011,18 @@ class Repository {
   /// cheaper than reasoning about that, and the next read reopens.
   ///
   /// Safe to call for a notebook that was never opened.
+  /// Lets go of the open handle on a notebook's container, after its file was changed in the registry.
+  ///
+  /// A move, a demotion and its undoing each `await` between choosing a new file and recording it, and
+  /// anything that touched the notebook meanwhile (a save, a scan, the folder watcher) opened a handle on
+  /// the OLD file and left it in [_open]. Kept, it went on being used after the switch: a later write went to
+  /// the file the registry no longer names, and a rejected one's file could not be deleted on Windows.
+  /// The next use opens the file the registry names now.
+  void _dropHandle(String notebookId) {
+    _open.remove(notebookId)?.dispose();
+    _decodedPages.remove(notebookId);
+  }
+
   void closeNotebook(String notebookId) {
     _open.remove(notebookId)?.dispose();
     _decodedPages.remove(notebookId);
@@ -1227,6 +1240,44 @@ class Repository {
     return done.same;
   }
 
+  /// Copies a notebook's container [src] to [dest] and proves the copy whole, such that **nothing wrote to
+  /// [src] after the copy was taken**.
+  ///
+  /// The copy and its check wait on the disk, and anything that touched the notebook meanwhile (a save, a
+  /// scan, the folder watcher) opened a handle on [src], through [_open], and may have written to it. Such a
+  /// write lands in `src`'s `-wal`, which the byte comparison does not read, and the copy never has it: once
+  /// the registry names the copy and the original is dropped it would be gone. So a handle found open when
+  /// the copy is checked means the copy may be stale: it is folded in, closed and the copy made again (three
+  /// tries; then the move stops with nothing changed). When this returns, no handle is open, and the caller
+  /// reaches its switch with no `await` in between, so nothing can open one first.
+  ///
+  /// [fold] closes the handle and folds the `-wal` into the main file; false means it could not.
+  Future<void> _copyUntouched(String notebookId, String src, String dest,
+      {required bool Function() fold, required String failure}) async {
+    for (var attempt = 0;; attempt++) {
+      if (!fold()) throw StateError(_walNotFolded);
+      _decodedPages.remove(notebookId);
+      await File(src).copy(dest);
+      // By hash, not by length: a copy torn in the middle by a crash or a cloud client has exactly the right
+      // length and passes a length check, and this copy decides whether the original may be deleted.
+      if (!await sameBytes(src, dest)) {
+        try {
+          File(dest).deleteSync();
+        } catch (_) {/* best effort; the original is untouched either way */}
+        throw StateError(failure);
+      }
+      if (!_open.containsKey(notebookId)) return;
+      try {
+        File(dest).deleteSync();
+      } catch (_) {/* the next copy replaces it */}
+      if (attempt >= 3) {
+        // stays-english: a log line, never shown
+        throw StateError(
+            'the notebook kept changing while it was copied — nothing was moved or deleted');
+      }
+    }
+  }
+
   /// Where the last [sameBytes] ran, for a test: `main` would mean the frame.
   @visibleForTesting
   static String? debugSameBytesIsolate;
@@ -1322,25 +1373,14 @@ class Repository {
     // away, and the result passes `PRAGMA integrity_check`. `_open` only holds
     // notebooks this session actually opened, so the notebook you had not
     // looked at yet is the one that gets destroyed.
-    final open = _open.remove(notebookId);
-    final folded = checkpointAndClose(open ??
-        openOnote(ref.file, notebookId: notebookId, title: ref.title));
-    _decodedPages.remove(notebookId);
     // Not folded in (another connection is mid-read, say): the main file is
     // not the whole notebook, and copying it then deleting the original would
     // lose what the `-wal` holds. Stop with nothing moved.
-    if (!folded) throw StateError(_walNotFolded);
-
-    await src.copy(dest);
-    // By hash, not by length. See [sameBytes] — and this is the copy that
-    // matters most, because what follows it deletes the only other copy.
-    if (!await sameBytes(src.path, dest)) {
-      try {
-        File(dest).deleteSync();
-      } catch (_) {/* best effort; the original is untouched either way */}
-      throw StateError(
-          'the copy did not complete — nothing was moved or deleted');
-    }
+    await _copyUntouched(notebookId, src.path, dest,
+        fold: () => checkpointAndClose(_open.remove(notebookId) ??
+            openOnote(ref.file, notebookId: notebookId, title: ref.title)),
+        // stays-english: a log line, never shown
+        failure: 'the copy did not complete — nothing was moved or deleted');
 
     // ── Commit: the registry first, the deletion second. ─────────────────
     //
@@ -1356,6 +1396,7 @@ class Repository {
     final oldLogDir = ref.logDir;
     ref.logDir = logs;
     ref.file = dest;
+    _dropHandle(notebookId);
     try {
       await _saveNow();
     } catch (_) {
@@ -1365,6 +1406,7 @@ class Repository {
       // pruning disaster, one step removed.
       ref.file = oldFile;
       ref.logDir = oldLogDir;
+      _dropHandle(notebookId);
       try {
         File(dest).deleteSync();
       } catch (_) {/* a stray copy; the original is still authoritative */}
@@ -1688,6 +1730,63 @@ class Repository {
     return SpaceReclaim(freed: freed > 0 ? freed : 0);
   }
 
+  @visibleForTesting
+  void debugExecute(String notebookId, String sql) => _db(notebookId).execute(sql);
+
+  /// What Tidy up could give back for [notebookId], before anyone presses it:
+  /// the empty space inside the file, and the older second copies of pictures
+  /// and drawings. Reads only. Zero when it cannot tell.
+  ({int empty, int copies}) tidyEstimate(String notebookId) {
+    try {
+      final db = _db(notebookId);
+      int one(String sql) => (db.select(sql).first.values.first as num? ?? 0).toInt();
+      final size = one('PRAGMA page_size;');
+      return (
+        empty: one('PRAGMA freelist_count;') * size,
+        copies: one('SELECT COALESCE(SUM(size), 0) FROM blobs'),
+      );
+    } catch (_) {
+      return (empty: 0, copies: 0);
+    }
+  }
+
+  /// [reclaimFreeSpace] without holding up the window: the compaction runs on a
+  /// connection of its own in another isolate. The open connection is idle (the
+  /// caller checks), SQLite lets the other one wait for it, and if it cannot
+  /// get the file in a few seconds it gives up and nothing changes.
+  Future<SpaceReclaim> reclaimFreeSpaceInBackground(String notebookId) async {
+    final ref = notebooks.where((n) => n.id == notebookId).firstOrNull;
+    if (ref == null) return const SpaceReclaim(freed: 0);
+    if (reclaimInProgress) return const SpaceReclaim(freed: 0);
+    final path = ref.file;
+    final file = File(path);
+    final wal = File('$path-wal');
+    int total() =>
+        (file.existsSync() ? file.lengthSync() : 0) +
+        (wal.existsSync() ? wal.lengthSync() : 0);
+    final before = total();
+    try {
+      await offThreadUnlessTesting(() {
+        final db = openSqliteFile(path);
+        try {
+          db.execute('PRAGMA busy_timeout=5000;');
+          db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+          db.execute('VACUUM;');
+          db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+        } finally {
+          db.dispose();
+        }
+      });
+    } catch (e) {
+      debugPrint('[openote/store] background compaction of $notebookId '
+          'stopped: $e');
+      return SpaceReclaim(
+          freed: 0, problem: _strings.storageFreeUpFailed, details: '$e');
+    }
+    final freed = before - total();
+    return SpaceReclaim(freed: freed > 0 ? freed : 0);
+  }
+
   // ── v0.17 Step 7: reclaim the container's copy of the blob bytes ──────
 
   /// The one file that says a reclaim is running, for the whole workspace.
@@ -1782,7 +1881,8 @@ class Repository {
   ///
   /// Its inverse is [refillContainerBlobs], in this same file, because a
   /// rollback that ships a release later is not a rollback.
-  Future<BlobReclaim> reclaimContainerBlobs(String notebookId) async {
+  Future<BlobReclaim> reclaimContainerBlobs(String notebookId,
+      {bool vacuum = true}) async {
     BlobReclaim refuse(String why, [String? details]) =>
         BlobReclaim(refusal: why, details: details);
 
@@ -1939,8 +2039,12 @@ class Repository {
             'the garbage-collection root set must not move');
       }
 
-      db.execute('VACUUM;');
-      db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+      // In the foreground unless the caller compacts in the background
+      // afterwards (the automatic tidy up does).
+      if (vacuum) {
+        db.execute('VACUUM;');
+        db.execute('PRAGMA wal_checkpoint(TRUNCATE);');
+      }
 
       // **A VACUUM that did not happen must not report success.** The plan's
       // own hazard list is headed by exactly this, and `VACUUM` on a full disk
@@ -2766,21 +2870,13 @@ class Repository {
       // newer revisions of 6 more, 1 of 5 blobs and 5 of 22 `page_versions`.
       // Copying the main file without this throws all of that away and the
       // result passes `PRAGMA integrity_check`.
-      final open = _open.remove(notebookId);
-      final folded = checkpointAndClose(open ??
-          openExistingOnote(ref.file, notebookId: notebookId, title: ref.title));
-      _decodedPages.remove(notebookId);
       // See [checkpointAndClose]: copying a main file whose `-wal` is not
       // folded in loses what it held, and the original is deleted after.
-      if (!folded) throw StateError(_walNotFolded);
-
-      await file.copy(dest);
-      // By hash, not by length: a copy torn in the middle by a crash or a cloud
-      // client has exactly the right length and passes a length check, and this
-      // is the copy that decides whether the original may be deleted.
-      if (!await sameBytes(oldFile, dest)) {
-        throw StateError('the copy of the notes file did not complete');
-      }
+      await _copyUntouched(notebookId, oldFile, dest,
+          fold: () => checkpointAndClose(_open.remove(notebookId) ??
+              openExistingOnote(ref.file, notebookId: notebookId, title: ref.title)),
+          // stays-english: a log line, never shown
+          failure: 'the copy of the notes file did not complete');
 
       // Stamp it, and drop the old snapshots. Both happen on the COPY, so a
       // failure anywhere here leaves the original untouched and the registry
@@ -2818,6 +2914,7 @@ class Repository {
       // container is not touched until that write has returned.
       ref.logDir = logs;
       ref.file = dest;
+      _dropHandle(notebookId);
       await _saveNow();
       committed = true;
 
@@ -2841,6 +2938,7 @@ class Repository {
       if (!committed) {
         ref.file = oldFile;
         ref.logDir = oldLogDir;
+        _dropHandle(notebookId);
         try {
           final dir = cacheDirFor(notebookId);
           if (dir.existsSync()) dir.deleteSync(recursive: true);
@@ -2924,18 +3022,13 @@ class Repository {
     _writeReclaimMarker(notebookId, 'undemote-from-cache');
     var committed = false;
     try {
-      final open = _open.remove(notebookId);
-      final folded = checkpointAndClose(open ??
-          openExistingOnote(ref.file, notebookId: notebookId, title: ref.title));
-      _decodedPages.remove(notebookId);
       // See [checkpointAndClose]: copying a main file whose `-wal` is not
       // folded in loses what it held, and the original is deleted after.
-      if (!folded) throw StateError(_walNotFolded);
-
-      await file.copy(dest);
-      if (!await sameBytes(oldFile, dest)) {
-        throw StateError('the copy of the notes file did not complete');
-      }
+      await _copyUntouched(notebookId, oldFile, dest,
+          fold: () => checkpointAndClose(_open.remove(notebookId) ??
+              openExistingOnote(ref.file, notebookId: notebookId, title: ref.title)),
+          // stays-english: a log line, never shown
+          failure: 'the copy of the notes file did not complete');
       final fresh =
           openExistingOnote(dest, notebookId: notebookId, title: ref.title);
       try {
@@ -2951,6 +3044,7 @@ class Repository {
       // released reads this field — so naming it is right and deriving it is a
       // guess.
       ref.file = dest;
+      _dropHandle(notebookId);
       await _saveNow();
       committed = true;
 
@@ -2979,6 +3073,7 @@ class Repository {
     } catch (e) {
       if (!committed) {
         ref.file = oldFile;
+        _dropHandle(notebookId);
         try {
           if (File(dest).existsSync()) _deleteContainerFiles(dest);
         } catch (_) {/* the leftovers scan reports it */}
@@ -3976,13 +4071,180 @@ class Repository {
     return perNb[pageId] = readPage(notebookId, pageId);
   }
 
+  /// **What each page's stored content can hold, found once and remembered.**
+  ///
+  /// The questions "which pages have tags / cards / tables / old ink" each used
+  /// to be a text search over the stored content of every page, asked again by
+  /// every screen that wanted the answer: opening a notebook ran several of
+  /// them one after the other, and the study badge ran one on every page
+  /// switch. On a notebook with a lot of ink that is the largest cost of
+  /// opening it and of moving about in it.
+  ///
+  /// Now one pass answers all five questions for a page, and the answer is
+  /// kept with the page's `mirror_rev` and `updated_at`, which both change with
+  /// every write of it. A later ask searches only the pages whose pair has
+  /// moved. The memory belongs to the open database handle, so a rebuilt or
+  /// reopened container starts from nothing. Like the searches it replaces this
+  /// can over-collect and cannot miss: each flag is the same text test.
+  List<String> _pagesWith(String notebookId, _PageFeature feature) {
+    final db = _db(notebookId);
+    final known = _pageFeatures[db] ??= {};
+    final bit = 1 << feature.index;
+    // Pages not yet tested for this feature, or written since they were.
+    final stale = <String, (int, int)>{};
+    final live = <String>{};
+    final asked = _pageFeaturesAsked[db] ?? 0;
+    if (asked & bit == 0) {
+      // The first ask for this question: one pass that reads each page once
+      // and answers both "what version is it" and the question, instead of
+      // two. What was remembered about other questions is kept for a page
+      // whose version has not moved.
+      _pageFeaturesAsked[db] = asked | bit;
+      for (final r in db.select(feature.firstSql)) {
+        final id = r['page_id'] as String;
+        live.add(id);
+        final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        final k = known[id];
+        final same = k != null && k.rev == rev && k.at == at;
+        final hit = (r['hit'] as int) != 0;
+        known[id] = (
+          rev: rev,
+          at: at,
+          tested: (same ? k.tested : 0) | bit,
+          flags: ((same ? k.flags : 0) & ~bit) | (hit ? bit : 0)
+        );
+      }
+    } else {
+      final rows = db
+          .select('SELECT page_id, mirror_rev, updated_at FROM page_mirror');
+      for (final r in rows) {
+        final id = r['page_id'] as String;
+        live.add(id);
+        final rev = r['mirror_rev'] as int, at = r['updated_at'] as int;
+        var k = known[id];
+        if (k == null || k.rev != rev || k.at != at) {
+          k = known[id] = (rev: rev, at: at, tested: 0, flags: 0);
+        }
+        if (k.tested & bit == 0) stale[id] = (rev, at);
+      }
+    }
+    known.removeWhere((id, _) => !live.contains(id));
+    if (stale.isNotEmpty) {
+      // Most pages stale (the first ask, or after a big import): one pass over
+      // everything is cheaper than one search per page.
+      final all = stale.length * 4 >= live.length;
+      final ps = db.prepare(
+          '${feature.sql}${all ? '' : ' WHERE page_id = ?'}');
+      try {
+        void note(Row r) {
+          final id = r['page_id'] as String;
+          final k = known[id];
+          if (k == null || !stale.containsKey(id)) return;
+          known[id] = (
+            rev: k.rev,
+            at: k.at,
+            tested: k.tested | bit,
+            flags: (r['hit'] as int) != 0 ? k.flags | bit : k.flags & ~bit
+          );
+        }
+
+        if (all) {
+          for (final r in ps.select(const [])) {
+            note(r);
+          }
+        } else {
+          for (final id in stale.keys) {
+            for (final r in ps.select([id])) {
+              note(r);
+            }
+          }
+        }
+      } finally {
+        ps.dispose();
+      }
+    }
+    return [
+      for (final e in known.entries)
+        if (e.value.flags & bit != 0) e.key
+    ];
+  }
+
+  final Expando<int> _pageFeaturesAsked = Expando('pageFeaturesAsked');
+  final Map<String, Future<void>> _warmingPageFeatures = {};
+
+  static final int _allPageFeatureBits = (1 << _PageFeature.values.length) - 1;
+
+  /// Whether the five page questions have already been answered for
+  /// [notebookId], so asking one costs a look at the page versions and no
+  /// more. False until [warmPageFeatures] has finished or each has been asked
+  /// once. Always true where there is no disk to read behind the UI.
+  bool pageFeaturesReady(String notebookId) {
+    if (!workspaceIsOnDisk) return true;
+    final db = _open[notebookId];
+    return db != null && (_pageFeaturesAsked[db] ?? 0) == _allPageFeatureBits;
+  }
+
+  /// Answers all five page questions for every page of [notebookId] on another
+  /// thread, and remembers them the way [_pagesWith] does. The first ask of a
+  /// big notebook reads every page, which took over a second with long
+  /// handwriting pages and held the window still; this moves that wait out of
+  /// the frame. Nothing is guessed: until it lands the questions are simply
+  /// not answered, and a page written meanwhile is found stale by its version
+  /// and asked again.
+  Future<void> warmPageFeatures(String notebookId) {
+    if (pageFeaturesReady(notebookId)) return Future.value();
+    return _warmingPageFeatures[notebookId] ??= _warmPageFeatures(notebookId)
+        .whenComplete(() {
+      _warmingPageFeatures.remove(notebookId);
+    });
+  }
+
+  Future<void> _warmPageFeatures(String notebookId) async {
+    final CommonDatabase db;
+    final String file;
+    try {
+      db = _db(notebookId);
+      file = notebooks.firstWhere((n) => n.id == notebookId).file;
+    } catch (_) {
+      return;
+    }
+    final List<(String, int, int, int)> rows;
+    try {
+      rows = Platform.environment.containsKey('FLUTTER_TEST')
+          ? scanPageFeatures(file)
+          : await offThread(() => scanPageFeatures(file));
+    } catch (_) {
+      return;
+    }
+    // The notebook was closed or reopened while that ran: that handle's
+    // memory is gone with it.
+    if (!identical(_open[notebookId], db)) return;
+    final known = _pageFeatures[db] ??= {};
+    final live = <String>{};
+    for (final (id, rev, at, flags) in rows) {
+      live.add(id);
+      final k = known[id];
+      if (k == null) {
+        known[id] =
+            (rev: rev, at: at, tested: _allPageFeatureBits, flags: flags);
+      } else if (k.rev == rev && k.at == at) {
+        known[id] =
+            (rev: rev, at: at, tested: _allPageFeatureBits, flags: flags);
+      }
+      // else written since the scan began: its own version will say so.
+    }
+    known.removeWhere((id, _) => !live.contains(id));
+    _pageFeaturesAsked[db] = _allPageFeatureBits;
+  }
+
+
+  final Expando<
+      Map<String, ({int rev, int at, int tested, int flags})>> _pageFeatures =
+      Expando('pageFeatures');
+
   /// Ids of pages whose stored JSON can contain tags, cheaply.
-  List<String> pageIdsWithTags(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const ['%"tags":%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithTags(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.tags);
 
   /// Pages that still hold their handwriting as inline JSON stroke arrays.
   ///
@@ -3999,12 +4261,8 @@ class Repository {
   /// for the same reason: materialising three hundred pages to discover that
   /// two of them have a table is most of the work for none of the answer.
   /// `Block.toJson` writes the type as exactly `"type":"table"`.
-  List<String> pageIdsWithTableBlocks(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const [r'%"type":"table"%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithTableBlocks(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.tableBlock);
 
   /// Ids of pages that can hold a **card**, cheaply: a tagged line, a card
   /// inside a paragraph (an atom of type `card`), or a card block of its own.
@@ -4017,18 +4275,9 @@ class Repository {
   /// over-collect (a page whose text happens to contain one of these strings is
   /// decoded and contributes nothing); it cannot miss a card, because each
   /// form writes exactly one of these strings.
-  List<String> pageIdsWithCards(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ? '
-            'OR json LIKE ? OR json LIKE ?',
-            const [
-              r'%"tags":%',
-              r'%"type":"flashcard"%',
-              r'%"type":"card"%',
-              r'%"card":true%', // a shape in a diagram
-            ]))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithCards(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.card);
+
 
   /// Pages that can hold a card written the old way (`?[front](back)`): a
   /// string scan of the page mirror, like [pageIdsWithTableBlocks]. It can only
@@ -4037,19 +4286,38 @@ class Repository {
   ///
   /// Also every page with a card box (`"type":"flashcard"`), which becomes a
   /// text box holding the card.
-  List<String> pageIdsWithLegacyCardLines(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ?',
-            const [r'%?[%', r'%"type":"flashcard"%']))
-          r['page_id'] as String
-      ];
+  List<String> pageIdsWithLegacyCardLines(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.legacyCard);
 
-  List<String> pageIdsWithInlineInk(String notebookId) => [
-        for (final r in _db(notebookId).select(
-            'SELECT page_id FROM page_mirror WHERE json LIKE ?',
-            const [r'%"strokes":[{%']))
-          r['page_id'] as String
-      ];
+  /// Which pages show each stored file, from the container's `blob_refs`.
+  ///
+  /// For *Largest files*, which only reads. `blob_refs` is a projection, so a
+  /// file missing here is not proof that nothing shows it; see
+  /// `store/largest_files.dart`.
+  Map<String, Set<String>> blobOwners(String notebookId) {
+    final out = <String, Set<String>>{};
+    for (final r in _db(notebookId).select('SELECT page_id, hash FROM blob_refs')) {
+      final hash = (r['hash'] as String).replaceFirst('sha256:', '');
+      (out[hash] ??= <String>{}).add(r['page_id'] as String);
+    }
+    return out;
+  }
+
+  /// The notebook's tree as *Largest files* needs it: ids, titles, and whether
+  /// each is in the recycle bin.
+  Map<String, SpaceNode> spaceNodes(String notebookId) => {
+        for (final r in _db(notebookId)
+            .select('SELECT id, kind, parent_id, title, deleted_at FROM nodes'))
+          r['id'] as String: SpaceNode(
+              id: r['id'] as String,
+              kind: r['kind'] as String,
+              title: r['title'] as String,
+              parentId: r['parent_id'] as String?,
+              deleted: r['deleted_at'] != null)
+      };
+
+  List<String> pageIdsWithInlineInk(String notebookId) =>
+      _pagesWith(notebookId, _PageFeature.inlineInk);
 
   /// Every block id in [notebookId], from the raw JSON, without decoding it.
   ///
@@ -4481,4 +4749,60 @@ class Repository {
   }
 
   bool _disposed = false;
+}
+
+
+/// The questions [Repository._pagesWith] answers about a page's stored content,
+/// each with the text test that asks it. Each test is the one the page-by-page
+/// searches used before the answers were remembered.
+enum _PageFeature {
+  tags(r"""json LIKE '%"tags":%'"""),
+  card(r"""json LIKE '%"tags":%' OR json LIKE '%"type":"flashcard"%' """
+      r"""OR json LIKE '%"type":"card"%' OR json LIKE '%"card":true%'"""),
+  legacyCard(r"""json LIKE '%?[%' OR json LIKE '%"type":"flashcard"%'"""),
+  tableBlock(r"""json LIKE '%"type":"table"%'"""),
+  inlineInk(r"""json LIKE '%"strokes":[{%'""");
+
+  const _PageFeature(this.test);
+
+  /// The text test for one page.
+  final String test;
+
+  /// The whole search: every page with its answer.
+  String get sql => 'SELECT page_id, ($test) AS hit FROM page_mirror';
+
+  /// [sql] with each page's version beside the answer.
+  String get firstSql => sql.replaceFirst(
+      'SELECT page_id, ', 'SELECT page_id, mirror_rev, updated_at, ');
+}
+
+
+/// The five page questions for every page of the container at [path], from a
+/// connection of its own, so it can run beside the open one. Each row is the
+/// page, its version, and one bit per [_PageFeature] (by index).
+List<(String, int, int, int)> scanPageFeatures(String path) {
+  final db = openSqliteFileReadOnly(path);
+  try {
+    final tests = [
+      for (final f in _PageFeature.values) '(${f.test})',
+    ];
+    final flags = [
+      for (var i = 0; i < tests.length; i++) '(${tests[i]} << $i)',
+    ].join(' | ');
+    final out = <(String, int, int, int)>[];
+
+    for (final r in db.select(
+        'SELECT page_id, mirror_rev, updated_at, ($flags) AS f '
+        'FROM page_mirror')) {
+      out.add((
+        r['page_id'] as String,
+        r['mirror_rev'] as int,
+        r['updated_at'] as int,
+        r['f'] as int
+      ));
+    }
+    return out;
+  } finally {
+    db.dispose();
+  }
 }

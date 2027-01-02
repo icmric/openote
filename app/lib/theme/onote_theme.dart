@@ -321,7 +321,7 @@ ThemeData onoteTheme(Brightness brightness,
     iconTheme: IconThemeData(size: OnoteIcon.sm, color: surfaces.textPrimary),
 
     tooltipTheme: TooltipThemeData(
-      waitDuration: const Duration(milliseconds: 500),
+      waitDuration: const Duration(milliseconds: 300),
       textStyle: OnoteType.caption.copyWith(
           color: dark ? OnoteColors.graphite900 : OnoteColors.moon0),
       decoration: BoxDecoration(
@@ -489,6 +489,10 @@ ThemeData onoteTheme(Brightness brightness,
     // ── Inputs & controls ──────────────────────────────────────────────
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
+      // What is said under a field is never cut off; without a number here
+      // Flutter keeps it to one line.
+      helperMaxLines: 10,
+      errorMaxLines: 10,
       filled: true,
       fillColor: surfaces.chrome2,
       contentPadding: OnoteSpace.control,

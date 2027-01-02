@@ -51,6 +51,14 @@ class _Fake implements ShareActions {
   @override
   String? get me => 'p0';
   @override
+  bool get links => true;
+  @override
+  Future<List<({String id, String? name})>> roles() async => const [];
+  @override
+  Future<ShareState> addRole(String role, String level) => _say('role $role $level');
+  @override
+  Future<ShareState> agree(String role, String? level) => _say('agree $role $level');
+  @override
   Future<ShareState> load() => _say('load');
   @override
   Future<ShareState> makeCode(String level, {bool open = false}) =>
@@ -87,6 +95,11 @@ class _Fake implements ShareActions {
   Future<List<({String id, String name})>> teams() async => const [];
   @override
   Future<ShareState> setWeb(bool on) => _say(on ? 'web on' : 'web off');
+  @override
+  Future<ShareState> setEnds(DateTime? at) =>
+      _say(at == null ? 'ends never' : 'ends set');
+  @override
+  Future<ShareState> setPasscode(String how) => _say('passcode $how');
 }
 
 /// The dialog is taller than the test's default window; every row on screen.
@@ -369,6 +382,59 @@ void main() {
     await t.tap(find.text('Also open in a web browser'));
     await t.pumpAndSettle();
     expect(f.calls, contains('web on'));
+  });
+
+  testWidgets('the link says when it ends and whether it has a passcode',
+      (t) async {
+    tall(t);
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('Never ends'), findsOneWidget);
+    expect(find.text('No passcode'), findsOneWidget);
+    await t.tap(find.text('Never ends'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('30 minutes'));
+    await t.pumpAndSettle();
+    expect(f.calls, contains('ends set'));
+    await t.tap(find.text('No passcode'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Passcode'));
+    await t.pumpAndSettle();
+    expect(f.calls, contains('passcode on'));
+  });
+
+  testWidgets('a link with a passcode shows it, and makes a new one',
+      (t) async {
+    tall(t);
+    final f = _Fake()
+      ..next = ({
+        ..._state(),
+        'codes': [
+          {
+            'id': 'c1',
+            'short': 'ABCD-EFGH',
+            'level': 'read',
+            'mode': 'approve',
+            'passcode': 'KQ7M2XWD',
+            'expires': DateTime.now()
+                .add(const Duration(minutes: 20))
+                .millisecondsSinceEpoch
+          }
+        ]
+      });
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('Passcode on'), findsOneWidget);
+    expect(find.textContaining('minutes'), findsOneWidget);
+    await t.tap(find.text('Passcode on'));
+    await t.pumpAndSettle();
+    expect(find.text('KQ7M2XWD'), findsOneWidget);
+    await t.tap(find.text('New passcode'));
+    await t.pumpAndSettle();
+    expect(f.calls, contains('passcode new'));
   });
 
   testWidgets('the owner sees how many opened the link, never who', (t) async {

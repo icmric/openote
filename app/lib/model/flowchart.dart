@@ -20,6 +20,7 @@ import 'dart:ui';
 
 import '../core/ids.dart' show newId;
 import 'flow_look.dart';
+import 'flow_parts.dart';
 import 'models.dart';
 import 'page_stats.dart' show plainTextOf;
 
@@ -757,7 +758,7 @@ FlowPath flowRoute(FlowSpot a, FlowSpot b, FlowRoute route,
         for (final r in avoid)
           if (r.overlaps(area) && !ends.contains(r)) r
       ];
-      if (near.any((r) => _crosses(pts, r))) {
+      if (near.any((r) => flowCrosses(pts, r))) {
         pts = _elbow(p0, a._out(sa), p1, b._out(sb), ends, bodies, near).$1;
       } else {
         pts = _level(a, sa, b, sb, p0, p1) ?? pts;
@@ -794,7 +795,7 @@ List<Offset>? _level(FlowSpot a, FlowSide sa, FlowSpot b, FlowSide sb,
 }
 
 /// Does the run of straight pieces [pts] pass through the inside of [r]?
-bool _crosses(List<Offset> pts, Rect r) {
+bool flowCrosses(List<Offset> pts, Rect r) {
   final box = r.deflate(1);
   for (var i = 1; i < pts.length; i++) {
     final s = Rect.fromPoints(pts[i - 1], pts[i]);
@@ -856,10 +857,10 @@ bool _crosses(List<Offset> pts, Rect r) {
       if (along(pts[i] - pts[i - 1], pts[i - 1] - pts[i - 2]) < 0) cost += 4000;
     }
     for (final r in bodies) {
-      if (_crosses(pts, r)) cost += 2000;
+      if (flowCrosses(pts, r)) cost += 2000;
     }
     for (final r in avoid) {
-      if (_crosses(pts, r)) cost += 400;
+      if (flowCrosses(pts, r)) cost += 400;
     }
     if (cost < bestCost) {
       bestCost = cost;
@@ -910,7 +911,7 @@ List<Offset> _tidy(List<Offset> raw) {
 /// The shapes on a page and the arrows between them, worked out once and kept
 /// while nothing has moved.
 class FlowScene {
-  FlowScene._(this._shapes);
+  FlowScene._(this._shapes, this._gates);
 
   /// The scene for [blocks], where [rectOf] says where a shape is right now
   /// (part way through a drag, say). [was] is handed back while it still
@@ -921,12 +922,20 @@ class FlowScene {
     final next = FlowScene._({
       for (final b in blocks)
         if (b.type == BlockType.shape) b.id: (FlowShape.ofBlock(b), rectOf(b)),
+    }, {
+      for (final b in blocks)
+        if (b.type == BlockType.shape && b.content['symbol'] != null)
+          if (FlowPart.of(b) case final part? when part.isGate) b.id: (part, b),
     });
     if (was != null) next._keep(was);
     return next;
   }
 
   final Map<String, (FlowShape, Rect)> _shapes;
+
+  /// The logic gates among them, read when asked: a gate can be given another
+  /// colour without anything having moved.
+  final Map<String, (FlowPart, Block)> _gates;
   final Map<String, (Object, FlowPath)> _paths = {};
   late final List<Rect> _rects = [
     for (final s in _shapes.values)
@@ -940,6 +949,12 @@ class FlowScene {
       if (b.type != BlockType.shape) continue;
       final s = _shapes[b.id];
       if (s == null || s.$1 != FlowShape.ofBlock(b) || s.$2 != rectOf(b)) {
+        return false;
+      }
+      final gate = _gates[b.id];
+      if (gate == null
+          ? b.content['symbol'] != null && (FlowPart.of(b)?.isGate ?? false)
+          : !identical(gate.$2, b) || FlowPart.of(b) != gate.$1) {
         return false;
       }
       n++;
@@ -961,6 +976,20 @@ class FlowScene {
   }
 
   bool has(String? id) => _shapes.containsKey(id);
+
+  /// How the arrow [c] looks among these shapes. One out of a logic gate has
+  /// the gate's colour all the way along, so it can be followed to where it
+  /// ends. One that joins two ways out belongs to neither.
+  ArrowLook lookOf(Block c) {
+    if (_gates.isEmpty) return ArrowLook.of(c);
+    Block? out(FlowEnd e, {required bool first}) => switch (_gates[e.id]) {
+          (final part, final b) when part.isWayOut(e, first: first)! => b,
+          _ => null,
+        };
+    final a = out(flowFrom(c), first: true), b = out(flowTo(c), first: false);
+    final gate = a == null || b == null ? a ?? b : null;
+    return ArrowLook.of(c, gate: gate == null ? null : FlowLook.of(gate));
+  }
 
   FlowSpot spotOf(FlowEnd e, [Offset shift = Offset.zero]) {
     final s = _shapes[e.id];
@@ -999,6 +1028,19 @@ class FlowScene {
               pathOf(c).toSide!,
           ]
       };
+}
+
+/// Where a line from the middle of [r] going [towards] comes out of [outline],
+/// as [FlowEnd.on] says it.
+Offset flowOutlineOn(Path outline, Rect r, Offset towards) {
+  final way = towards / towards.distance;
+  var inside = 0.0, past = r.longestSide;
+  for (var i = 0; i < 24; i++) {
+    final t = (inside + past) / 2;
+    outline.contains(r.center + way * t) ? inside = t : past = t;
+  }
+  final at = r.center + way * inside - r.topLeft;
+  return Offset(at.dx / r.width, at.dy / r.height);
 }
 
 /// Copies of a page's arrows framed by where they run, among its other

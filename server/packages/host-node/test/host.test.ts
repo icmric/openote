@@ -268,8 +268,16 @@ describe('Node host: HTTP', () => {
     const mine = a.mine;
     await a.push(mine, new TextEncoder().encode('{"op":"before"}\n'), { firstSeq: 1 });
     const key = (await body(await a.req('POST', '/api/v1/org/backups/key', {}))).key as string;
+    // Kim is in the backup. Suspended after it, she must not come back with it.
+    const share = await body(await a.req('POST', `/api/v1/notebooks/${mine}/codes`, { level: 'write', mode: 'open' }));
+    const kim = await TestDevice.make(first.fetch, first.origin, { socketOf });
+    await kim.join(share.short ?? share.code, 'Kim');
+    expect((await kim.signIn()).status).toBe(200);
     await a.req('POST', '/api/v1/org/backups/now', {});
     await a.push(mine, new TextEncoder().encode('{"op":"after"}\n'), { firstSeq: 2 });
+    expect((await a.req('POST', `/api/v1/org/people/${kim.person!.id}/suspend`, {})).status).toBe(200);
+    // Browsers turned off after the backup stay off when it comes back.
+    expect((await a.req('PATCH', '/api/v1/org/settings', { 'web.allowed': false })).status).toBe(200);
     const listed = await body(await a.req('GET', '/api/v1/org/backups'));
     expect(listed.list).toHaveLength(1);
     const name = listed.list[0].name as string;
@@ -291,9 +299,40 @@ describe('Node host: HTTP', () => {
     applyPendingRestore(data, { event() {} });
     expect(fs.existsSync(path.join(data, 'backups', 'restore-pending.json'))).toBe(false);
     expect(fs.readdirSync(path.join(data, 'backups')).some((n) => n.startsWith('replaced-'))).toBe(true);
-    const second = track(await startHost(opts, data));
+    const second = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
     (a as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
     expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
     expect((await a.readAll(mine)).batches.map((b) => new TextDecoder().decode(b.body))).toEqual(['{"op":"before"}\n']);
+    (kim as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
+    expect((await kim.signIn().catch(() => kim.signIn())).status).not.toBe(200);
+    const settings = await body(await a.req('GET', '/api/v1/org/settings'));
+    expect(settings['web.allowed'].value).toBe(false);
+  });
+  it('restoring an older backup and then a newer one is refused, and a newer one made after is fine', async () => {
+    const port = await freePort();
+    const opts = { listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` };
+    const data = tempData();
+    let host = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
+    const a = await setUp(host);
+    const key = (await body(await a.req('POST', '/api/v1/org/backups/key', {}))).key as string;
+    await a.req('POST', '/api/v1/org/backups/now', {});
+    await new Promise((r) => setTimeout(r, 1100));
+    const share = await body(await a.req('POST', `/api/v1/notebooks/${a.mine}/codes`, { level: 'write', mode: 'open' }));
+    const kim = await TestDevice.make(host.fetch, host.origin, { socketOf });
+    await kim.join(share.short ?? share.code, 'Kim');
+    await new Promise((r) => setTimeout(r, 1100));
+    await a.req('POST', '/api/v1/org/backups/now', {});
+    const names = ((await body(await a.req('GET', '/api/v1/org/backups'))).list as { name: string; at: number }[]).sort((x, y) => x.at - y.at).map((x) => x.name);
+    expect(names).toHaveLength(2);
+    // The older one is restored. The newer one was made in the stretch that this put aside, so it is refused with a reason.
+    expect((await a.req('POST', '/api/v1/org/backups/restore', { name: names[0], key, confirm: 'Eric notebooks' })).status).toBe(202);
+    await host.stop();
+    applyPendingRestore(data, { event() {} });
+    host = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
+    (a as unknown as { fetchFn: unknown }).fetchFn = host.fetch;
+    expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
+    const refused = await a.req('POST', '/api/v1/org/backups/restore', { name: names[1], key, confirm: 'Eric notebooks' });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).reason).toBe('abandoned_time');
   });
 });

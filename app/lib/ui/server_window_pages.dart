@@ -1,6 +1,7 @@
 /// The pages of a server's window (style guide §7h-3, docs/server window
 /// design, 25 December 2026): **Notebooks** and **Account** for everyone;
-/// **People**, **Sign-in**, **Server** and **Advanced** for admins.
+/// **Overview**, **People** and **Server** for admins, and People for whoever a
+/// role lets look after people.
 ///
 /// Each page is a column of rows: a name and one line on the left, what can be
 /// done on the right. Everything shown is what the server answered just now.
@@ -13,16 +14,22 @@ import '../state/app_state.dart';
 import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
+import '../sync/server_sharing.dart' show NotebookSharing, ShareRequest;
 import '../theme/tokens.dart';
+import '../viewer/viewer_mode.dart';
+import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'compact_choice.dart';
+import 'join_ask_row.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show ServerActivityDialog;
 import 'server_backups_dialog.dart' show ArchiveCopies, ServerBackupsDialog;
+import 'server_browser_section.dart';
 import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'server_collections.dart';
 import 'server_notebooks.dart';
 import 'server_people_dialog.dart' show ServerPeopleDialog;
+import 'server_roles.dart' show RolesPage, roleName;
 import 'server_team_page.dart';
 import 'server_signin_dialog.dart' show ServerSignInDialog, showServerSignInDialog;
 import 'server_updates_dialog.dart' show ServerUpdatesDialog;
@@ -32,6 +39,9 @@ import 'toast.dart';
 import 'your_devices_dialog.dart' show showYourDevicesDialog;
 
 /// What the window shows, read from the server.
+
+/// Someone who asked for one notebook, and which (its id on the server).
+typedef NotebookAsk = ({String notebook, ShareRequest request});
 
 class ServerListing {
   const ServerListing(
@@ -44,11 +54,24 @@ class ServerListing {
       this.maxEditable = false,
       this.selfAddSetting,
       this.collections = const [],
-      this.waiting});
+      this.waiting,
+      this.asked = const []});
   final List<ServerNotebook> mine;
 
-  /// How many people wait to be let in, for an admin; null when not known.
+  /// How many people wait on **People** to be let in; null when not known.
   final int? waiting;
+
+  /// Who asked for one of this person's notebooks. They are answered on
+  /// **Notebooks**, never on People.
+  final List<NotebookAsk> asked;
+
+  /// How many people wait for an answer on [page], so that a line or a dot
+  /// never leads to a page that does not show them.
+  int waitingOn(ServerWindowPage page) => switch (page) {
+        ServerWindowPage.people => waiting ?? 0,
+        ServerWindowPage.notebooks => asked.length,
+        _ => 0,
+      };
 
   /// The collections this person may see.
   final List<ServerCollection> collections;
@@ -71,8 +94,24 @@ class ServerListing {
   final int? shareGb;
 }
 
+/// The pages, in the order they are listed: first the ones [everyone] has.
+/// The app's window and the web page that manages a server both show these.
+enum ServerWindowPage {
+  notebooks(everyone: true),
+  account(everyone: true),
+  overview,
+  people,
+  server;
+
+  const ServerWindowPage({this.everyone = false});
+  final bool everyone;
+}
+
 /// What a page may ask of the window that holds it.
 abstract interface class ServerPageHost {
+  /// Shows another page of the window.
+  void openPage(ServerWindowPage page);
+
   AppState get app;
   ServerAccount get account;
   ServerListing? get listing;
@@ -88,6 +127,16 @@ abstract interface class ServerPageHost {
   Future<void> setting(String key, Object value);
   Future<void> renameMe();
   Future<void> reload();
+}
+
+/// The name at the top of a page.
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: OnoteType.uiStrong.copyWith(fontSize: 15));
 }
 
 /// A row on a page: [title], one line under it, and what can be done.
@@ -117,17 +166,29 @@ Widget rowButton(String label, VoidCallback? onPressed, {String? tip}) {
 
 /// The page's name, then its rows.
 class PageFrame extends StatelessWidget {
-  const PageFrame({super.key, required this.title, required this.children, this.error});
+  const PageFrame(
+      {super.key,
+      required this.title,
+      required this.children,
+      this.error,
+      this.onRetry});
   final String title;
   final List<Widget> children;
   final String? error;
 
+  /// Asks again; shown under [error] when there is one.
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+          PageTitle(title),
           ...children,
           if (error case final e?) DialogError(e),
+          if (error != null && onRetry != null)
+            TextButton(
+                onPressed: onRetry,
+                child: Text(L.of(context).serverTryAgain)),
         ]),
       );
 }
@@ -137,9 +198,13 @@ class PageFrame extends StatelessWidget {
 /// The notebooks this person can open or join: search, **Add**, then the ones
 /// outside any team, each team's under its name, and the ones to join last.
 class NotebooksPage extends StatefulWidget {
-  const NotebooksPage({super.key, required this.host, this.error});
+  const NotebooksPage(
+      {super.key, required this.host, this.error, this.onRetry});
   final ServerPageHost host;
   final String? error;
+
+  /// Reads the list again; null when it is here or asking again cannot help.
+  final VoidCallback? onRetry;
 
   @override
   State<NotebooksPage> createState() => _NotebooksPageState();
@@ -154,9 +219,10 @@ class _NotebooksPageState extends State<NotebooksPage> {
   /// The collections folded shut.
   final _folded = <String>{};
 
-  /// Whether this person arranges collections: admins of an organisation.
+  /// Whether this person arranges collections: an organisation's admins and
+  /// whoever a role lets.
   bool get _arranges =>
-      _h.account.isAdmin && _h.account.kind != 'personal';
+      _h.account.may('collections.arrange') && _h.account.kind != 'personal';
 
   ServerPageHost get _h => widget.host;
 
@@ -190,7 +256,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
   /// of an organisation (the server says no to anyone it does not allow).
   bool get _mayMakeTeams =>
       _h.account.kind != 'personal' &&
-      (_h.account.isAdmin || _h.account.role == 'lead');
+      _h.account.may('teams.make');
 
   Widget _addMenu(L l) {
     final a = _h.account;
@@ -202,7 +268,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
         label: Text(l.serverAddMenu),
       ),
       menuChildren: [
-        if (a.mayAddNotebooks)
+        if (a.mayAddNotebooks && !inServerPanel)
           MenuItemButton(
               leadingIcon: const Icon(Icons.note_add_outlined, size: OnoteIcon.sm),
               onPressed: _h.isBusy('new') ? null : _newNotebook,
@@ -224,7 +290,8 @@ class _NotebooksPageState extends State<NotebooksPage> {
                 }
               },
               child: Text(l.serverNewTeam)),
-        MenuItemButton(
+        if (!inServerPanel)
+          MenuItemButton(
             leadingIcon: const Icon(Icons.vpn_key_outlined, size: OnoteIcon.sm),
             onPressed: () async {
               await showJoinServerDialog(context, _h.app,
@@ -332,6 +399,44 @@ class _NotebooksPageState extends State<NotebooksPage> {
     return null;
   }
 
+  /// Who waits for an answer about a notebook: people who asked for one, then
+  /// this person's own notebooks that a role would open because of the
+  /// collection they are in (closed until they let it in).
+  List<Widget> _asks(L l, ServerListing list) => [
+        if (list.asked.isNotEmpty || list.mine.any((n) => n.asks.isNotEmpty))
+          DialogHeading(l.shareWaiting),
+        for (final x in list.asked)
+          JoinAskRow(
+              name: x.request.name,
+              lines: [
+                list.mine.where((n) => n.id == x.notebook).firstOrNull?.title ?? '',
+                joinAskLine(l, x.request),
+              ],
+              onAnswer: _h.isBusy(x.request.id)
+                  ? null
+                  : (yes) => _h.act(
+                      x.request.id,
+                      () => NotebookSharing(_h.account, x.notebook)
+                          .answer(x.request.id, yes))),
+        for (final n in list.mine)
+          for (final ask in n.asks)
+            DialogRow(n.title, lines: [
+              [
+                roleName(l, ask.role, ask.name),
+                ask.level == 'write' ? l.serverCanEdit : l.serverCanView,
+              ].join(' · ')
+            ], actions: [
+              OutlinedButton(
+                  onPressed: _h.isBusy(n.id)
+                      ? null
+                      : () => _h.act(
+                          n.id,
+                          () => NotebookSharing(_h.account, n.id)
+                              .agree(ask.role, ask.level)),
+                  child: Text(l.shareLetIn)),
+            ]),
+      ];
+
   /// What sits at one place in the tree: with [col] null the top, otherwise
   /// that collection's own teams and notebooks, then the collections inside it.
   /// While searching, or on a server with none, it is one flat list.
@@ -409,7 +514,11 @@ class _NotebooksPageState extends State<NotebooksPage> {
           onBack: () => setState(() => _team = null),
           row: _row);
     }
-    return PageFrame(title: l.nbTitle, error: widget.error, children: [
+    return PageFrame(
+        title: l.nbTitle,
+        error: widget.error,
+        onRetry: widget.onRetry,
+        children: [
       const SizedBox(height: 8),
       Row(children: [
         Expanded(
@@ -437,6 +546,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
             child: Text(l.serverSearchNone,
                 style: OnoteType.small.copyWith(color: s.textSecondary)),
           ),
+        ..._asks(l, list),
         ..._tree(list, mine, teams),
         if (join.isNotEmpty) ...[
           DialogHeading(l.serverNotebooksToJoin),
@@ -478,12 +588,21 @@ class AccountPage extends StatelessWidget {
                 : Text(l.serverDevicesUsed(list.devicesUsed, list.maxDevices!),
                     style: OnoteType.ui),
           ),
+          if (!inServerPanel) ...[
           rowButton(l.commonOpen, () async {
             await showYourDevicesDialog(context, host.app);
             await host.reload();
           }),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+              onPressed: () async {
+                await showAddDeviceDialog(context, host.app, account: a);
+                await host.reload();
+              },
+              child: Text(l.serversAddDevice)),
+          ],
         ]),
-        if (OwnDevicesState.crossServer)
+        if (OwnDevicesState.crossServer && !inServerPanel)
           DialogSwitch(
             title: l.yourDevicesHide,
             hint: l.yourDevicesHideHint,
@@ -493,8 +612,11 @@ class AccountPage extends StatelessWidget {
               host.reload();
             },
           ),
+        // An admin has these on Server in the app, with everyone else's.
+        if (inServerPanel || !a.isAdmin)
+          ServerBrowserSection(account: a, own: true),
         if (host.signInProvider != null && !a.isAdmin) ...[
-          DialogHeading(l.serverSignInButton),
+          const SizedBox(height: 8),
           PageRow(l.serverSignInButton,
               hint: l.serverSignInButtonTip,
               action: rowButton(l.commonOpen,
@@ -507,8 +629,34 @@ class AccountPage extends StatelessWidget {
 
 // ------------------------------------------------------------- Admin pages
 
-/// A page of two or three views of one thing, chosen with a row of choices
-/// (the dialogs they hold are shown as pages, without a frame or Done).
+/// A line between two parts of a page that hold several headings each, so it
+/// is clear which belong together.
+class PageDivider extends StatelessWidget {
+  const PageDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Divider(height: 1, color: context.surfaces.border));
+}
+
+/// One section of a longer page: a heading, then a page-sized view that is as
+/// tall as what it holds (the page around it scrolls).
+class _Section extends StatelessWidget {
+  const _Section(this.heading, this.child);
+  final String? heading;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (heading != null) DialogHeading(heading!),
+        InPage(child: InSection(child: child)),
+      ]);
+}
+
+/// A page of two views of one thing, chosen with a row of choices (the
+/// dialogs they hold are shown as pages, without a frame or Done).
 class _Tabbed extends StatefulWidget {
   const _Tabbed({required this.title, required this.tabs});
   final String title;
@@ -526,7 +674,7 @@ class _TabbedState extends State<_Tabbed> {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(widget.title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        PageTitle(widget.title),
         const SizedBox(height: 8),
         Wrap(spacing: 6, children: [
           for (var i = 0; i < widget.tabs.length; i++)
@@ -544,8 +692,9 @@ class _TabbedState extends State<_Tabbed> {
       ]);
 }
 
-/// **People**, then **Activity**: who is waiting and who is here, and what
-/// happened.
+/// **People**: who is waiting and who is here (search by name, email or
+/// member ID, filter by role), then how people sign in. **Roles** and
+/// **Activity** are the other views. Each shows only to whoever may use it.
 class PeoplePage extends StatelessWidget {
   const PeoplePage({super.key, required this.host});
   final ServerPageHost host;
@@ -555,145 +704,151 @@ class PeoplePage extends StatelessWidget {
     final l = L.of(context);
     final a = host.account;
     return _Tabbed(title: l.sharePeople, tabs: [
-      (
+      if (a.may('people.manage') || a.may('people.letIn')) (
         l.sharePeople,
-        () => ServerPeopleDialog(
-            kind: a.kind, origin: a.origin, me: a.person, call: a.manage)
+        () => DialogScrollBody(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Section(
+                        null,
+                        ServerPeopleDialog(
+                            kind: a.kind,
+                            origin: a.origin,
+                            me: a.person,
+                            isAdmin: a.isAdmin,
+                            looksAfter: a.may('people.manage'),
+                            call: a.manage)),
+                    // Signing in through an organisation is for organisations: a
+                    // personal server shares by code and link, and says nothing of it.
+                    if (a.isAdmin && a.kind != 'personal') ...[
+                      const PageDivider(),
+                      _Section(
+                          l.serverSignInHeading,
+                          ServerSignInDialog(
+                              origin: a.origin,
+                              isAdmin: a.isAdmin,
+                              call: a.manage)),
+                    ],
+                  ]),
+            )
       ),
-      (l.serverActivityButton, () => ServerActivityDialog(a)),
+      if (a.isAdmin && a.hasRoles)
+        (l.serverRoles, () => RolesPage(call: a.manage)),
+      if (a.may('activity.see'))
+        (l.serverActivityButton, () => ServerActivityDialog(a)),
     ]);
   }
 }
 
-/// **Sign-in**: the ways people prove who they are on this server.
-class SignInPage extends StatelessWidget {
-  const SignInPage({super.key, required this.host});
-  final ServerPageHost host;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final a = host.account;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(l.serverPageSignIn, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
-      const SizedBox(height: 8),
-      Expanded(
-          child: InPage(
-              child: ServerSignInDialog(
-                  origin: a.origin, isAdmin: a.isAdmin, call: a.manage))),
-    ]);
-  }
-}
-
-/// **Server**: updates, then backups.
-class ServerPage extends StatelessWidget {
+/// **Server**: updates, backups and safety, in reading order. What most
+/// servers never change is folded under **More**.
+class ServerPage extends StatefulWidget {
   const ServerPage({super.key, required this.host});
   final ServerPageHost host;
 
   @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final a = host.account;
-    final app = host.app;
-    return _Tabbed(title: l.serverHeading, tabs: [
-      (
-        l.serverUpdatesButton,
-        () => ServerUpdatesDialog(
-            orgName: a.orgName,
-            origin: a.origin,
-            call: a.manage,
-            onSetUpAgain: () => showSetupServerDialog(context, app,
-                updateName: workerNameOfAddress(a.origin),
-                updateHost: workerNameOfAddress(a.origin) == null
-                    ? Uri.tryParse(a.origin)?.host
-                    : null))
-      ),
-      (
-        l.serverBackupsHeading,
-        () => ServerBackupsDialog(
-            orgName: a.orgName,
-            call: a.manage,
-            copies: ArchiveCopies(
-                current: () => app.archiveAuto(a.org),
-                start: (folder) => app.startArchiveCopies(a, folder),
-                stop: () => app.stopArchiveCopies(a.org)))
-      ),
-    ]);
-  }
+  State<ServerPage> createState() => _ServerPageState();
 }
 
-/// **Advanced**: settings most servers never change.
-class AdvancedPage extends StatelessWidget {
-  const AdvancedPage({super.key, required this.host});
-  final ServerPageHost host;
+class _ServerPageState extends State<ServerPage> {
+  bool _more = false;
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final list = host.listing;
-    return PageFrame(title: l.nbdAdvanced, children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Text(l.serverAdvancedLead,
-            style: OnoteType.small.quiet(context)),
-      ),
-      if (list != null) ...[
-        if (list.maxDevices != null && list.maxEditable)
-          DialogSplit(
-            wide: true,
-            words: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.serverDevicesMaxTitle, style: OnoteType.uiStrong),
-              Text(l.serverDevicesMaxTip, style: OnoteType.caption.quiet(context)),
-            ]),
-            actions: [
-              compactChoice<int>(
-                  context,
-                  {1, 2, 3, 5, 10, 15, 20, list.maxDevices!}.toList()..sort(),
-                  list.maxDevices!,
-                  (v) => host.setting('devices.max', v),
-                  (v) => l.serverDevicesEach(v)),
-            ],
-          ),
-        // The number above is the whole control. This switch shows only where
-        // it is off today, so its admin can still see it and turn it on.
-        if (list.selfAddSetting == false)
-          DialogSwitch(
-            title: l.serverDevicesSelfAdd,
-            hint: l.serverDevicesSelfAddHint,
-            value: false,
-            onChanged: host.isBusy('settings')
-                ? null
-                : (v) => host.setting('devices.selfAdd', v),
-          ),
-        if (list.othersMayAdd != null)
-          DialogSwitch(
-            title: l.serverOthersMayAdd,
-            hint: l.serverOthersMayAddHint,
-            value: list.othersMayAdd!,
-            onChanged: host.isBusy('settings')
-                ? null
-                : (v) => host.setting('personal.othersMayAdd', v),
-          ),
-        if (list.shareGb != null)
-          DialogSplit(
-            words: Text(l.serverShareSpace, style: OnoteType.ui),
-            actions: [
-              Tooltip(
-                message: l.serverShareSpaceTip,
-                child: compactChoice<int>(
-                    context,
-                    {1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()..sort(),
-                    list.shareGb!,
-                    (v) => host.setting('storage.limit.member', v * 1000000000),
-                    (v) => l.serverSpaceEach(v)),
-              ),
-            ],
-          ),
-      ],
-      PageRow(l.serverMailButton,
-          hint: l.serverMailTip,
-          action: rowButton(l.commonOpen,
-              () => showServerMailDialog(context, host.account))),
-    ]);
+    final host = widget.host;
+    final a = host.account;
+    final app = host.app;
+    return DialogScrollBody(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        PageTitle(l.serverHeading),
+        _Section(
+            l.serverUpdatesButton,
+            ServerUpdatesDialog(
+                orgName: a.orgName,
+                origin: a.origin,
+                call: a.manage,
+                onSetUpAgain: inServerPanel ? null : () => showSetupServerDialog(context, app,
+                    updateName: workerNameOfAddress(a.origin),
+                    updateHost: workerNameOfAddress(a.origin) == null
+                        ? Uri.tryParse(a.origin)?.host
+                        : null))),
+        const PageDivider(),
+        _Section(
+            l.serverBackupsHeading,
+            ServerBackupsDialog(
+                orgName: a.orgName,
+                call: a.manage,
+                copies: ArchiveCopies(
+                    current: () => app.archiveAuto(a.org),
+                    start: (folder) => app.startArchiveCopies(a, folder),
+                    stop: () => app.stopArchiveCopies(a.org)))),
+        const PageDivider(),
+        ServerBrowserSection(account: a),
+        DialogHeading(l.serverSafetyHeading),
+        PageRow(l.serverMailButton,
+            hint: l.serverMailTip,
+            action: rowButton(
+                l.commonOpen, () => showServerMailDialog(context, a))),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              onPressed: () => setState(() => _more = !_more),
+              icon: Icon(_more ? Icons.expand_less : Icons.expand_more,
+                  size: OnoteIcon.sm),
+              label: Text(l.serversMore)),
+        ),
+        if (_more) ...advancedRows(context, host),
+      ]),
+    );
   }
+}
+
+/// What most servers never change (the rows under **More** on the Server page).
+List<Widget> advancedRows(BuildContext context, ServerPageHost host) {
+  final l = L.of(context);
+  final list = host.listing;
+  if (list == null) return const [];
+  return [
+    Text(l.serverAdvancedLead, style: OnoteType.small.quiet(context)),
+    if (list.maxDevices != null && list.maxEditable)
+      PageRow(l.serverDevicesMaxTitle,
+          hint: l.serverDevicesMaxTip,
+          action: compactChoice<int>(
+              context,
+              {1, 2, 3, 5, 10, 15, 20, list.maxDevices!}.toList()..sort(),
+              list.maxDevices!,
+              (v) => host.setting('devices.max', v),
+              (v) => l.serverDevicesEach(v))),
+    // The number above is the whole control. This switch shows only where
+    // it is off today, so its admin can still see it and turn it on.
+    if (list.selfAddSetting == false)
+      DialogSwitch(
+        title: l.serverDevicesSelfAdd,
+        hint: l.serverDevicesSelfAddHint,
+        value: false,
+        onChanged:
+            host.isBusy('settings') ? null : (v) => host.setting('devices.selfAdd', v),
+      ),
+    if (list.othersMayAdd != null)
+      DialogSwitch(
+        title: l.serverOthersMayAdd,
+        hint: l.serverOthersMayAddHint,
+        value: list.othersMayAdd!,
+        onChanged: host.isBusy('settings')
+            ? null
+            : (v) => host.setting('personal.othersMayAdd', v),
+      ),
+    if (list.shareGb != null)
+      PageRow(l.serverShareSpace,
+          hint: l.serverShareSpaceTip,
+          action: compactChoice<int>(
+              context,
+              {1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()..sort(),
+              list.shareGb!,
+              (v) => host.setting('storage.limit.member', v * 1000000000),
+              (v) => l.serverSpaceEach(v))),
+  ];
 }

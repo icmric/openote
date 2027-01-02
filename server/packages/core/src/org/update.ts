@@ -10,15 +10,14 @@
 //   5. the new build, when it starts, checks itself: it opened its database and migrated, so it
 //      records the update as done; if it could not migrate, it goes back to the previous build.
 // Installing runs from the alarm, never inside a request, so a restart cannot cut off an answer.
-import { carryOut as auditCarryOut } from './audit.js';
+import { abandoned, carryWithKept } from './kept.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { SERVER_VERSION } from '../version.js';
 import { compareVersions, newestRelease, releaseFile, RELEASE_KEYS, RELEASES, UpdateProblem, type CheckedRelease } from '../update/release.js';
 import type { Backups } from '../ports.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
-import { requireAdmin } from './manage.js';
+import { requireAdmin, type Call } from './gate.js';
 import { Q } from './queries.js';
 import { putSetting } from './settings.js';
 
@@ -299,12 +298,18 @@ function soon<T>(p: Promise<T>): Promise<T | typeof LATE> {
 
 async function backupsOut(a: OrgActor, b: Backups) {
   const job = jobs.get(a);
+  const last = await b.last();
+  // Until a first backup exists: when it is first due, so the app can say "not yet" before then and "late" after.
+  const setUp = a.env.sql.one<{ at: number | null }>("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at ?? Number(a.org().created_at);
+  const time = a.setting<string>('backup.time');
+  const firstDue = last || !/^\d\d:\d\d$/.test(time ?? '') ? null : nextLocalTime(setUp, a.org().time_zone, time);
   const problem = (await b.restoreProblem?.()) ?? null;
   return {
     supported: true,
     time: a.setting<string>('backup.time'),
     keep: a.setting<number>('backup.keep'),
-    last: await b.last(),
+    last,
+    firstDue,
     key: await b.key(),
     list: await b.list(),
     running: job?.state === 'running' ? job.kind : (await b.busy?.()) ? 'backup' : null,
@@ -352,16 +357,20 @@ export async function backupsRestore(a: OrgActor, call: Call): Promise<Response>
   if (typeof body.confirm !== 'string' || body.confirm.trim() !== a.org().name) fail('confirm_required', 'type the name of this server', { field: 'confirm' });
   const key = typeof body.key === 'string' && body.key.trim() ? body.key.trim() : undefined;
   if (jobs.get(a)?.state === 'running' || (await b!.busy?.())) fail('busy', 'a backup is already being made or opened', { retryAfter: 30 });
+  // When the copy was made: what it holds after that is nothing, and a restore of a newer one later must not take it for removed.
+  const backupAt = (await b!.list().catch(() => [])).find((x) => x.name === body.name)?.at;
+  // A copy made in a stretch of history that was put aside by a restore or a going back is not offered: go back to the time wanted with that one undone, or use the restore command on the host.
+  if (backupAt !== undefined && abandoned(a, backupAt)) fail('bad_request', 'that copy is from before the last restore', { field: 'name', reason: 'abandoned_time' });
   // The log is written first and kept aside whole: the restored database holds an older log, and what is
   // missing from it is put back at start-up, so a restore can never remove what happened (docs/server/23).
-  a.audit(w.person, w.device.id, 'server.restore', `server:${SERVER_VERSION}`, { backup: body.name });
-  await b!.keepAudit(auditCarryOut(a));
+  a.audit(w.person, w.device.id, 'server.restore', `server:${SERVER_VERSION}`, { backup: body.name, ...(backupAt === undefined ? {} : { backupAt }) });
+  await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...(backupAt === undefined ? {} : { to: backupAt }) }));
   jobs.set(a, { kind: 'restore', state: 'running' });
   const work = b!.restore(body.name as string, key).then(
     async (r) => {
       if (r.ok) {
         jobs.delete(a);
-        await b!.keepAudit(auditCarryOut(a)); // what was written while it was being opened too
+        await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...(backupAt === undefined ? {} : { to: backupAt }) })); // what was written while it was being opened too
       } else {
         jobs.set(a, { kind: 'restore', state: 'failed' });
         await b!.keepAudit('');

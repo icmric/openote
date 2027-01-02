@@ -196,4 +196,43 @@ void main() {
     expect(f.calls.last, 'push $_ann import');
     expect(f.calls, isNot(contains('done')));
   });
+
+  test('a push the server asks to wait for is waited out and sent again, nothing twice', () async {
+    store.appendLines(_me, [_line(_me, 1), _line(_me, 2)]);
+    var n = 0;
+    final f = _Fake()
+      ..refuse = (h) => ++n <= 2
+          ? {'t': 'nack', 'ref': h['ref'], 'error': 'rate_limited', 'retryAfter': 5}
+          : null;
+    final waited = <Duration>[];
+    final r = await ServerImport(
+            link: f,
+            notebook: _nb,
+            store: store,
+            self: _me,
+            pause: (d) async => waited.add(d))
+        .run();
+    expect(waited, [const Duration(seconds: 5), const Duration(seconds: 5)]);
+    expect(f.pushes, hasLength(1));
+    expect(f.pushes.single.seqs, [1, 2]);
+    expect(r.sent, 2);
+  });
+
+  test('waits that never end give up with the server\'s reason', () async {
+    store.appendLines(_me, [_line(_me, 1)]);
+    final f = _Fake()
+      ..refuse = (h) => {'t': 'nack', 'ref': h['ref'], 'error': 'rate_limited'};
+    var waits = 0;
+    await expectLater(
+        ServerImport(
+                link: f,
+                notebook: _nb,
+                store: store,
+                self: _me,
+                pause: (d) async => waits++)
+            .run(),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'rate_limited')));
+    expect(waits, 40);
+  });
 }

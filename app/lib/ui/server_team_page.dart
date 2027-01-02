@@ -23,7 +23,7 @@ import 'notebook_details.dart' show detailsHeading;
 import 'onote_dialog.dart';
 import 'server_handouts.dart';
 import 'server_notebooks.dart';
-import 'server_window_pages.dart' show PageRow, ServerPageHost, rowButton;
+import 'server_window_pages.dart' show PageRow, PageTitle, ServerPageHost, rowButton;
 import 'toast.dart';
 
 /// Asks for a team's name and makes it. True when it was made.
@@ -201,7 +201,9 @@ class _TeamPageState extends State<TeamPage> {
     final l = L.of(context);
     try {
       final team = await _a.manage('GET', '/api/v1/spaces/${widget.spaceId}');
-      final lead = _a.isAdmin || (team['leads'] as List? ?? const []).contains(_a.person);
+      final lead = _a.may('people.letIn') ||
+          _a.may('teams.run') ||
+          (team['leads'] as List? ?? const []).contains(_a.person);
       final r =
           await _a.manage('GET', '/api/v1/spaces/${widget.spaceId}/members');
       String? code;
@@ -256,7 +258,7 @@ class _TeamPageState extends State<TeamPage> {
               icon: const Icon(Icons.chevron_left, size: OnoteIcon.sm),
               label: Text(l.nbTitle)),
         ),
-        Text(widget.name, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        PageTitle(widget.name),
         DialogHeading(l.nbTitle),
         ...widget.notebooks.map(widget.row),
         if (Features.classes && _lead) HandoutBoard(app: widget.host.app, account: _a, spaceId: widget.spaceId),

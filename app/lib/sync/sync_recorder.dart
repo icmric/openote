@@ -786,6 +786,28 @@ class SyncRecorder {
     ]);
   }
 
+  /// **Record that these files were deleted on purpose, then delete their
+  /// bytes.** The order is the safety: the record goes first, so a stop between
+  /// the two leaves bytes nobody needs, never a file the log still expects.
+  ///
+  /// The caller has already taken every box that showed them off its page.
+  /// Returns the bytes freed on this device.
+  int forgetBlobs(Iterable<String> hashes) {
+    final bare = {
+      for (final h in hashes)
+        if (validBlobHash(h) != null) validBlobHash(h)!
+    };
+    if (bare.isEmpty) return 0;
+    _commit([
+      for (final h in bare) _op(OpKind.blobForget, {'hash': 'sha256:$h'})
+    ]);
+    var freed = 0;
+    for (final h in bare) {
+      freed += store.deleteBlob(h);
+    }
+    return freed;
+  }
+
   /// Copy blobs that exist only in the container into `blobs/`.
   ///
   /// Two callers, one mechanism. Notebooks created before the log existed hold
@@ -1345,6 +1367,7 @@ class SyncRecorder {
         case OpKind.nodePurge:
           treeChanged = true;
         case OpKind.blobPut:
+        case OpKind.blobForget:
         case OpKind.notebookMeta:
         case OpKind.unknown:
           break;

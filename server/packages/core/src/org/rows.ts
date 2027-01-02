@@ -15,6 +15,16 @@ export interface PersonRow extends R {
   trusted: number;
 }
 
+/** A role (docs/server/30-roles.md). `name` null: the app's own word for a built-in one. `can` null: as the settings say. */
+export interface RoleRow extends R {
+  id: string;
+  name: string | null;
+  can: string | null;
+  created_by: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
 export interface DeviceRow extends R {
   id: string;
   person_id: string;
@@ -44,11 +54,40 @@ export interface CodeRow extends R {
   expires_at: number | null;
   created_by: string;
   created_at: number;
-  /** 1 for a notebook's discover code (migration 6): never shown, never typed. */
+  /** 1 for a notebook's discover code: never shown, never typed. */
   discover: number;
   /** A grant (docs/server/28): the one device, by id and key, this lets in. Never shown or typed. */
   bound_device: string | null;
   bound_key: Uint8Array | null;
+  /** A share link's passcode: null for none, else which one (a new passcode is the next number). */
+  passcode: number | null;
+  /** 1 for the app's Open button: lets in a browser that manages the server, and nothing else. */
+  panel: number;
+}
+
+/** A browser signed in to manage the server (docs/server/31): its device, and how long it lasts. */
+export interface PanelRow extends R {
+  device_id: string;
+  person_id: string;
+  created_at: number;
+  seen_at: number;
+  expires_at: number;
+  /** When it ended by itself or signed out; null while open, and when someone removed it. */
+  ended_at: number | null;
+  /** What signed it in: `code` (one from the app, until it has saved a passkey), a passkey's id, else null. */
+  by: string | null;
+}
+
+/** A passkey for managing the server in a browser. It works only at the host name it was made for. */
+export interface PasskeyRow extends R {
+  id: string;
+  person_id: string;
+  public_key: Uint8Array;
+  rp_id: string;
+  count: number;
+  label: string;
+  created_at: number;
+  used_at: number;
 }
 
 /** A device waiting for its person's next one (docs/server/28). */
@@ -85,7 +124,7 @@ export interface JoinRow extends R {
   app_version: string;
   state: 'pending' | 'approved' | 'declined' | 'expired' | 'withdrawn';
   created_at: number;
-  /** The name the device gave itself (migration 7); null from older apps. */
+  /** The name the device gave itself; null from older apps. */
   label: string | null;
 }
 

@@ -3,7 +3,9 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import { bodyOf, type Call, type Who } from './gate.js';
+import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
+import * as panel from './panel.js';
+import { can, mayActOn, maySignInAs, requireCan, rolesOf } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -12,15 +14,12 @@ import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
 import { isNew, newUntil } from './approvals.js';
+import { leadsMayEdit } from './roles.js';
 
-const isAdmin = (w: Who) => w.person.role === 'admin';
-export const requireAdmin = (w: Who) => {
-  if (!isAdmin(w)) fail('forbidden', 'admins only');
-};
 const now = (a: OrgActor) => a.env.clock.now();
 
 /** Confirmed actions (spec §12) carry the target's name exactly as shown. */
-function confirmed(call: Call, name: string): void {
+export function confirmed(call: Call, name: string): void {
   const c = call.body.length ? call.json<{ confirm?: unknown }>().confirm : undefined;
   if (c !== name) fail('confirm_required', 'confirm with the name');
 }
@@ -34,11 +33,14 @@ function personOr404(a: OrgActor, id: string): PersonRow {
 const leadsSpace = (a: OrgActor, w: Who, spaceId: string | null) =>
   spaceId !== null && a.env.sql.one<{ space_role: string }>(Q.spaceMembership, spaceId, w.person.id)?.space_role === 'lead';
 
+/** Whether [w] may let people into team [spaceId]: its leads, and whoever lets people in or runs every team. */
+const letsInto = (a: OrgActor, w: Who, spaceId: string | null): boolean => leadsSpace(a, w, spaceId) || can(a, w.person, 'people.letIn') || can(a, w.person, 'teams.run');
+
 /** Whether [w] manages notebook [id]: who decides on its share codes (14 §3.2). */
 export const managesNotebook = (a: OrgActor, w: Who, id: string | null): boolean => {
   if (id === null) return false;
   const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
-  return !!nb && resolve(a, nb).get(w.person.id) === 'manage';
+  return !!nb && resolve(a, nb, w.person.id).get(w.person.id) === 'manage';
 };
 
 const leadsMember = (a: OrgActor, w: Who, personId: string) => a.env.sql.one(Q.isLeadOfMember, w.person.id, personId) !== undefined;
@@ -60,14 +62,17 @@ export const requestOut = (r: PendingRow) => ({
   rosterMatch: null,
 });
 
+/** How long a request waits for an answer before it is no longer shown. */
+export const PENDING_WINDOW_MS = 14 * 86_400_000;
+
 /** `GET /org/requests`: the people waiting to be let in. */
 export function requests(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - 14 * 86_400_000);
+  const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - PENDING_WINDOW_MS);
   // A share code's requests go to whoever manages that notebook, and to them only: an admin of a
   // personal server is its owner anyway (14 §3.2).
   const visible = rows.filter((r) =>
-    r.code_scope === 'notebook' ? managesNotebook(a, w, r.code_notebook) : isAdmin(w) || (r.code_scope === 'space' && leadsSpace(a, w, r.code_space)),
+    r.code_scope === 'notebook' ? managesNotebook(a, w, r.code_notebook) : r.code_scope === 'space' ? letsInto(a, w, r.code_space) : isAdmin(w),
   );
   return json({
     items: visible.map(requestOut),
@@ -86,11 +91,13 @@ export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Respo
     code.scope === 'staff'
       ? isAdmin(w)
       : code.scope === 'space'
-        ? isAdmin(w) || leadsSpace(a, w, code.space_id)
+        ? letsInto(a, w, code.space_id)
         : code.scope === 'notebook'
           ? managesNotebook(a, w, code.notebook_id)
           : false;
   if (!allowed) fail('forbidden');
+  // Letting people in does not open a team's notebooks: nobody answers their own request but an admin.
+  if (yes && code.scope === 'space' && r!.as_person === w.person.id && !isAdmin(w)) fail('forbidden', 'not yourself');
   if (yes) {
     const person = approve(a, id, w);
     return json({ state: 'approved', person: person.id });
@@ -104,7 +111,7 @@ export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Respo
 // ---------------------------------------------------------------- codes
 
 /** A code as the app sees it. */
-export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
+export function codeOut(a: OrgActor, c: CodeRow, link: string | null, passcode: string | null = null) {
   return {
     id: c.id,
     scope: c.scope,
@@ -112,15 +119,17 @@ export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
     ...(c.scope === 'notebook' ? { notebook: c.notebook_id, level: c.level, mode: c.mode } : {}),
     short: showShortCode(c.short),
     ...(link ? { link } : {}),
-    state: c.state,
+    // A code past its end time is still stored as active: the app is told it has ended.
+    state: c.state === 'active' && c.expires_at !== null && c.expires_at <= a.env.clock.now() ? 'expired' : c.state,
     expires: c.expires_at,
+    ...(passcode ? { passcode } : {}),
   };
 }
 
 /** `GET /org/codes`: the codes this person may see. */
 export function codes(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const rows = a.env.sql.all<CodeRow>(Q.codesVisible).filter((c) => isAdmin(w) || (c.scope === 'space' && leadsSpace(a, w, c.space_id)));
+  const rows = a.env.sql.all<CodeRow>(Q.codesVisible).filter((c) => c.scope === 'space' ? letsInto(a, w, c.space_id) : isAdmin(w));
   // Links are shown only when a code is made or replaced: only the token's hash is kept (02 §3.4).
   return json({ items: rows.map((c) => codeOut(a, c, null)), next: null });
 }
@@ -134,7 +143,7 @@ export async function makeCode(a: OrgActor, call: Call): Promise<Response> {
     const old = a.env.sql.one<CodeRow>(Q.codeActiveStaff);
     if (old) a.env.sql.run(Q.codeSetState, 'replaced', old.id);
   } else if (b.scope === 'space' && typeof b.space === 'string') {
-    if (!isAdmin(w) && !leadsSpace(a, w, b.space)) fail('forbidden');
+    if (!letsInto(a, w, b.space)) fail('forbidden');
     if (!a.env.sql.one(Q.spaceGet, b.space)) fail('not_found');
     const old = a.env.sql.one<CodeRow>(Q.codeActiveForSpace, b.space);
     if (old) a.env.sql.run(Q.codeSetState, 'replaced', old.id);
@@ -162,7 +171,7 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
   const c = sql.one<CodeRow>(Q.codeGet, id);
   if (!c || (c.scope !== 'staff' && c.scope !== 'space' && c.scope !== 'notebook')) fail('not_found');
   const allowed =
-    c!.scope === 'staff' ? isAdmin(w) : c!.scope === 'notebook' ? managesNotebook(a, w, c!.notebook_id) : isAdmin(w) || leadsSpace(a, w, c!.space_id);
+    c!.scope === 'staff' ? isAdmin(w) : c!.scope === 'notebook' ? managesNotebook(a, w, c!.notebook_id) : letsInto(a, w, c!.space_id);
   if (!allowed) fail(c!.scope === 'notebook' ? 'not_found' : 'forbidden');
   if (c!.state === 'replaced' || c!.state === 'used') fail('code_closed', 'replaced', { reason: 'replaced' });
   if (action === 'replace') {
@@ -187,6 +196,7 @@ function personOut(a: OrgActor, p: PersonRow, full: boolean, at?: number) {
     id: p.id,
     name: p.name,
     role: p.role,
+    ...(full ? { roles: rolesOf(a, p) } : {}),
     status: p.status,
     memberId: full ? p.member_id : null,
     email: full ? p.email : null,
@@ -201,7 +211,7 @@ function personOut(a: OrgActor, p: PersonRow, full: boolean, at?: number) {
 
 /** `GET /org/people`: everyone on the server. */
 export function people(a: OrgActor, call: Call): Response {
-  requireAdmin(call.who!);
+  requireCan(a, call.who!, 'people.manage');
   const after = call.url.searchParams.get('after') ?? '';
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<PersonRow>(Q.personList, after, 'erased', limit + 1);
@@ -213,9 +223,10 @@ export function people(a: OrgActor, call: Call): Response {
 export function person(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const p = personOr404(a, id);
-  if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail('forbidden');
-  const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(a, p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
+  const full = w.person.id === id || leadsMember(a, w, id) || can(a, w.person, 'people.manage');
+  if (!full) fail('forbidden');
+  const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, ...panel.mark(a, d) }));
+  return json({ ...personOut(a, p, full, now(a)), devices });
 }
 
 function lastAdminGuard(a: OrgActor, p: PersonRow): void {
@@ -236,7 +247,11 @@ const mayActAlone = (a: OrgActor, w: Who, p: PersonRow): boolean => p.role === '
 
 function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: PersonRow, role: PersonRow['role'], via: string | null): void {
   if (p.role === 'admin') lastAdminGuard(a, p);
+  // The roles they were given go with the old one: this route sets one of the three, whole.
+  const before = notebooksOfPerson(a, p.id);
+  a.env.sql.run(Q.rolePersonClear, p.id);
   a.env.sql.run(Q.personSetRole, role, now(a), p.id);
+  touch(a, new Set([...before, ...notebooksOfPerson(a, p.id)]));
   if (role === 'admin') a.env.sql.run(Q.personNewAdmin, now(a), 0, p.id);
   else if (p.role === 'admin') a.env.sql.run(Q.personFormerAdmin, p.id);
   a.audit(by.person, by.deviceId, 'person.role', `person:${p.id}`, { from: p.role, to: role, ...(via ? { agreedProposal: via } : {}) });
@@ -277,6 +292,8 @@ export function renameMe(a: OrgActor, call: Call): Response {
   const name = typeof b.name === 'string' ? b.name.trim() : '';
   if (!name) fail('bad_request', 'name');
   if (name !== w.person.name) {
+    // Every change is a line in the log, which is never trimmed.
+    a.rate('rename', w.person.id, 'hit', 30);
     a.env.sql.tx(() => {
       a.env.sql.run(Q.personSetName, name, now(a), w.person.id);
       touch(a, notebooksOfPerson(a, w.person.id));
@@ -362,8 +379,9 @@ export function declineProposal(a: OrgActor, call: Call, id: string): Response {
  */
 export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspended' | 'active'): Response {
   const w = call.who!;
-  requireAdmin(w);
+  requireCan(a, w, 'people.manage');
   const p = personOr404(a, id);
+  if (!mayActOn(a, w, p)) fail('forbidden', 'they can do more than you', { reason: 'outranked' });
   if (p.id === w.person.id) fail('forbidden', 'not yourself');
   if (status === 'suspended') lastAdminGuard(a, p);
   if (p.status === 'pending') fail('forbidden', 'pending');
@@ -386,8 +404,9 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
   if (!d || d.person_id !== personId || d.revoked_at !== null) fail('not_found');
   const own = personId === w.person.id;
   if (!own) {
-    requireAdmin(w);
+    requireCan(a, w, 'people.manage');
     const owner = sql.one<PersonRow>(Q.personGet, personId)!;
+    if (!mayActOn(a, w, owner)) fail('forbidden', 'they can do more than you', { reason: 'outranked' });
     if (owner.role === 'admin') confirmed(call, owner.name);
   }
   sql.tx(() => {
@@ -396,6 +415,8 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
     // has used yet is closed (they make new ones from a device they trust).
     sql.run(Q.codesEndByPerson, personId);
     endDevice(a, personId, deviceId);
+    // Nor a browser it may have signed in to manage the server.
+    if (d!.platform !== 'web') panel.endAll(a, personId, w.device.id);
     touch(a, notebooksOfPerson(a, personId));
   });
   a.audit(w.person, w.device.id, 'device.revoke', `device:${deviceId}`, { person: personId });
@@ -408,7 +429,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
   return json({
     max: a.setting<number>('devices.max'),
     selfAdd: isAdmin(w) || a.setting<boolean>('devices.selfAdd'),
-    items: a.env.sql.all<DeviceRow>(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id })),
+    items: a.env.sql.all<DeviceRow>(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id, ...panel.mark(a, d) })),
   });
 }
 
@@ -424,9 +445,8 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
   const w = call.who!;
   const p = personOr404(a, id);
   if (p.status !== 'active') fail('forbidden', 'not active');
-  if (!isAdmin(w)) {
-    if (!(w.person.role === 'lead' && p.role === 'member' && leadsMember(a, w, id))) fail('forbidden');
-  }
+  if (!maySignInAs(a, w, p)) fail('forbidden');
+  if (!mayActOn(a, w, p)) fail('forbidden', 'they can do more than you', { reason: 'outranked' });
   if (p.role === 'admin') confirmed(call, p.name);
   // A code that signs in as another admin needs a second admin to have agreed to it first; the
   // agreement is used up by making the code.
@@ -449,8 +469,19 @@ export function nextReplaces(a: OrgActor, w: Who, personId: string): DeviceRow |
   return active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (personId === w.person.id ? w.device.id : '')) ?? active[0]! : null;
 }
 
+/** Codes one person may make in an hour. Each is a row and a line in the log, which is never trimmed, so anyone who is signed in (a web viewer too) must not make them without end. */
+const CODES_PER_HOUR = 20;
+/** Sign-in codes made for other people (a lead or admin getting a class back in): only trusted people reach them, so far more. */
+const SIGN_IN_CODES_PER_HOUR = 200;
+/** A class or an office opening one link, each then adding the app, all from one address. */
+const VIEWER_CODES_PER_NETWORK_HOUR = 5000;
+
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
+  // Everyone who opened a view link is one person on the server, so each is counted by network instead.
+  const viewer = !!w.person.member_id?.startsWith('link:');
+  if (ttl === DEVICE_CODE_MS) viewer ? a.rate('viewer-device-code', call.ip, 'hit', VIEWER_CODES_PER_NETWORK_HOUR) : a.rate('device-code', w.person.id, 'hit', CODES_PER_HOUR);
+  else a.rate('sign-in-code', w.person.id, 'hit', SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id); // said first
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? 'device.code' : 'person.sign-in-code', `person:${p.id}`, { code: m.row.id });
@@ -471,6 +502,7 @@ export function endAll(a: OrgActor, call: Call): Response {
   confirmed(call, a.org().name);
   a.env.sql.tx(() => {
     a.env.sql.run(Q.orgBumpGeneration, now(a));
+    panel.endAll(a);
     // Every notebook checks tokens itself, so each learns the new generation (12 §11).
     touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
   });
@@ -480,12 +512,12 @@ export function endAll(a: OrgActor, call: Call): Response {
 
 /** `GET /org/audit`: the log of what admins did, newest first. */
 export function audit(a: OrgActor, call: Call): Response {
-  requireAdmin(call.who!);
+  requireCan(a, call.who!, 'activity.see');
   const before = Number(call.url.searchParams.get('after') ?? Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
-  const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
+  const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; device: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, actorName: r.actor ? (a.env.sql.one<PersonRow>(Q.personGet, r.actor)?.name ?? null) : null, action: r.action, target: r.target, detail: JSON.parse(r.detail), ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) })),
     next: rows.length > limit ? String(rows[limit - 1]!.id) : null,
   });
 }
@@ -516,9 +548,14 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
     if (!ok) fail('bad_request', `${k} cannot be changed here`, { field: k });
     if (!ok!(v)) fail('bad_request', `${k} has the wrong kind of value`, { field: k });
   }
+  // A browser can't open this door, or keep it open, for itself (docs/server/31).
+  if ('panel.allowed' in b && w.device.platform === 'web') fail('forbidden', 'only in the app', { reason: 'app_only' });
   const t = now(a);
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
+    if (b['panel.allowed'] === false) panel.endAll(a);
+    const edits = b['permissions.lead.editMemberPages'];
+    if (typeof edits === 'boolean') leadsMayEdit(a, edits);
   });
   // Browsers are let in or out of every notebook at once (docs/server/27); whether leads may write to members' pages
   // changes every member's own notebook.

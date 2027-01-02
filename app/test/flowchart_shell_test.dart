@@ -5,14 +5,18 @@
 // Settling is a fixed number of frames: the shell never goes idle.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart' show Icons, Scrollable, ScrollableState, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/canvas/diagram_walk_view.dart';
 import 'package:openote/canvas/page_canvas.dart';
 import 'package:openote/model/arrow_sorts.dart';
 import 'package:openote/model/chart.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/flow_code.dart' show flowText;
 import 'package:openote/model/flow_look.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
@@ -467,4 +471,205 @@ void main() {
     expect(one().content.containsKey('color'), isFalse);
     app.cancelPendingSave();
   }, variant: windows);
+
+  testWidgets('the grip moves all of a diagram, the first time too', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final first = await start(t);
+    await type(t, 'Wake up');
+    await ctrl(t, down);
+    await type(t, 'Get dressed');
+    final o = t.getTopLeft(find.byType(PageCanvas));
+    Future<void> drag(String how) async {
+      final was = {for (final b in of(BlockType.shape)) b.id: app.blockRect(b).topLeft};
+      final from = t.getCenter(find.byKey(const ValueKey('flow-grip')));
+      final g = await t.startGesture(from, kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 20; i++) {
+        await g.moveBy(const Offset(6, 4));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await settle(t);
+      expect(app.draggingBlock, isFalse, reason: how);
+      for (final b in of(BlockType.shape)) {
+        final by = (app.blockRect(b).topLeft - was[b.id]!) * app.canvas.scale;
+        expect(by.dx, closeTo(110, 25), reason: how);
+        expect(by.dy, closeTo(74, 25), reason: how);
+      }
+    }
+
+    await drag('while the words are being typed');
+    await drag('again');
+    await t.tapAt(app.canvas.pageToScreen(app.blockRect(first).center) + o,
+        kind: PointerDeviceKind.mouse);
+    await settle(t);
+    await drag('from one shape');
+    app.select(of(BlockType.connector).single.id);
+    await settle(t);
+    await drag('from an arrow');
+    app.cancelPendingSave();
+  }, variant: windows);
+
+  testWidgets('two arrow keys at once make a branch at 45 degrees', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final first = await start(t);
+    await type(t, 'Wake up');
+    Future<void> both(LogicalKeyboardKey a, LogicalKeyboardKey b,
+        {bool add = true, int apart = 40}) async {
+      if (add) await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await simulateKeyDownEvent(a);
+      await t.pump(Duration(milliseconds: apart));
+      await simulateKeyDownEvent(b);
+      await t.pump();
+      await t.sendKeyUpEvent(a);
+      await t.sendKeyUpEvent(b);
+      if (add) await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await settle(t);
+    }
+
+    await both(right, down);
+    expect(of(BlockType.shape), hasLength(2));
+    final made = one();
+    expect(app.editingBlockId, made.id);
+    final by = app.blockRect(made).center - app.blockRect(first).center;
+    expect(by.dx, closeTo(by.dy, .5));
+    expect(by.dx, greaterThan(60));
+    final path = app.flow.pathOf(of(BlockType.connector).single);
+    final line = path.end - path.start;
+    expect(line.dx, closeTo(line.dy, 1));
+    expect(app.blockRect(made).overlaps(app.blockRect(first)), isFalse);
+    await type(t, 'Slant');
+    // Round it by the same two keys.
+    await both(left, up, add: false);
+    expect(one().type, BlockType.connector);
+    await both(left, up, add: false);
+    expect(one().id, first.id);
+    // One undo takes back all of it.
+    app.undo();
+    app.undo();
+    await settle(t);
+    expect(of(BlockType.shape), hasLength(1));
+
+    // The first key never waits for a second one, and with nothing typed the
+    // making and the slanting are one step to undo.
+    app.select(first.id);
+    await settle(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await simulateKeyDownEvent(right);
+    expect(of(BlockType.shape), hasLength(2));
+    final straight = app.blockRect(of(BlockType.shape).last);
+    await simulateKeyDownEvent(down);
+    expect(of(BlockType.shape), hasLength(2));
+    expect(app.blockRect(of(BlockType.shape).last).top,
+        greaterThan(straight.top + 60));
+    for (final k in [right, down, LogicalKeyboardKey.controlLeft]) {
+      await t.sendKeyUpEvent(k);
+    }
+    await settle(t);
+    app.undo();
+    await settle(t);
+    expect(of(BlockType.shape), hasLength(1));
+    app.cancelPendingSave();
+  }, variant: windows);
+
+  // Eric, 29 December: what was just put in had to be clicked before it could
+  // be typed in, wherever the keys had been before.
+  for (final from in ['the sidebar', 'the title', 'a box being written in']) {
+    testWidgets('a new diagram can be typed in straight away, from $from',
+        (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await shell(t);
+      Future<void> click(Finder f) async {
+        await t.tap(f, kind: PointerDeviceKind.mouse);
+        await settle(t, frames: 12);
+      }
+
+      switch (from) {
+        case 'the sidebar':
+          await click(find
+              .text(app.nodes.firstWhere((n) => n.kind == NodeKind.page).title)
+              .first);
+        case 'the title':
+          app.titleEditing = true;
+          app.select(null);
+          await settle(t);
+        default:
+          await t.tapAt(t.getCenter(find.byType(PageCanvas)),
+              kind: PointerDeviceKind.mouse);
+          await settle(t);
+          await type(t, 'words');
+      }
+      await click(find.text('Insert').first);
+      await click(find.text('Diagram').first);
+      await click(find.text('Flowchart').last);
+      final first = of(BlockType.shape).single;
+      expect(app.editingBlockId, first.id);
+      await type(t, 'Wake up');
+      expect(said(first), 'Wake up');
+      app.cancelPendingSave();
+      await t.pump(const Duration(seconds: 2));
+      app.cancelPendingSave();
+    });
+  }
+
+  testWidgets('a run keeps the keys and the trackpad while its code is read',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    var last = await start(t);
+    for (final w in [
+      'Start', 'Input n', for (var i = 0; i < 20; i++) 'x$i = n + $i', 'Print x9', //
+    ]) {
+      last.content['text'] = w;
+      if (w == 'Input n') last.content['shape'] = 'io';
+      if (w != 'Print x9') last = app.addFlowShape(last, FlowSide.right)!;
+    }
+    app.select(of(BlockType.shape).first.id);
+    await settle(t);
+    final card = find.byType(DiagramWalkView);
+    Future<void> click(Finder f) async {
+      await t.tap(f, kind: PointerDeviceKind.mouse);
+      await settle(t);
+    }
+
+    await click(find.byTooltip('Run'));
+    await click(find.descendant(of: card, matching: find.byIcon(Icons.arrow_forward)));
+    final field = find.descendant(of: card, matching: find.byType(TextField));
+    bool ready() => t.widget<TextField>(field).focusNode!.hasPrimaryFocus;
+    expect(ready(), isTrue, reason: 'it asks, so it can be answered');
+    await click(find.descendant(of: card, matching: find.byTooltip('Code')));
+    expect(ready(), isTrue, reason: 'the code was only opened');
+
+    final code = find.descendant(of: card, matching: find.textContaining('x3 ='));
+    final at = t.state<ScrollableState>(
+        find.ancestor(of: code, matching: find.byType(Scrollable)).last);
+    final page = app.canvas.offset, was = at.position.pixels;
+    final middle = t.getCenter(find.byWidget(at.widget));
+    final two = await t.createGesture(kind: PointerDeviceKind.trackpad);
+    await two.panZoomStart(middle);
+    for (var i = 1; i <= 6; i++) {
+      await two.panZoomUpdate(middle, pan: Offset(0, -15.0 * i));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await two.panZoomEnd();
+    await settle(t);
+    expect(at.position.pixels, greaterThan(was + 40));
+    expect(app.canvas.offset, page, reason: 'the page stays');
+    final there = at.position.pixels;
+    app.refresh();
+    await settle(t);
+    expect(at.position.pixels, there, reason: 'not pulled back');
+
+    // A press in the card leaves the answer ready.
+    await t.tapAt(middle, kind: PointerDeviceKind.mouse);
+    await settle(t);
+    expect(ready(), isTrue);
+    await type(t, '7');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle(t);
+    expect(flowText(app.diagramWalk.value!.state!.vars.values.first), '7',
+        reason: 'Enter answers it');
+    expect([for (final b in of(BlockType.shape)) said(b)], isNot(contains('7')));
+    app.cancelPendingSave();
+    await t.pump(const Duration(seconds: 2));
+    app.cancelPendingSave();
+  });
 }

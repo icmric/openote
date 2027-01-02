@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "drawSpace": "Space",
+  "@drawSpace": {
+    "description": "Page tab: the name under the Space tool."
+  },
+  "barToolSpace": "Drag down or across to make room. Drag back to take it away.",
+  "@barToolSpace": {
+    "description": "Tooltip: drag across the page to push everything past the line apart, making room to write."
+  },
   "@@x-notes": "The English template, and the source of truth for every other language. Rules for anyone adding a string: name it <surface><Thing> so a grep for the surface finds all of it; give every message an @-entry saying WHERE it appears and what any placeholder holds, because a translator sees the string and nothing else; and never build a sentence by concatenating fragments — word order is not the same everywhere. Illustrations in this app are painted, not written, so there is deliberately nothing in them to translate.",
   "atomNewerVersion": "Made in Openote {version}",
   "@atomNewerVersion": {
@@ -1808,6 +1816,14 @@
   "@settingsReportProblemHint": {
     "description": "Supporting line under the row above. Say plainly that an account is needed."
   },
+  "settingsContact": "Contact",
+  "@settingsContact": {
+    "description": "Row in Settings, Help. Opens a new email to the project's contact address."
+  },
+  "settingsContactHint": "Email info@openote.org. Opens your mail app.",
+  "@settingsContactHint": {
+    "description": "Supporting line under the row above. Names the address."
+  },
   "settingsSpellCheck": "Spell check",
   "@settingsSpellCheck": {
     "description": "Row label."
@@ -3185,7 +3201,7 @@
   "@studyPracticeAll": {
     "description": "Study panel button: go through every flashcard without changing the schedule."
   },
-  "studyPracticeNote": "Practice doesn't change your schedule.",
+  "studyPracticeNote": "Practice doesn’t change your schedule.",
   "@studyPracticeNote": {
     "description": "Under the practice button."
   },
@@ -3353,7 +3369,7 @@
   "@studyNothingElseDue": {
     "description": "Session summary: nothing else is due."
   },
-  "studyNextCardIn": "Next card in {delay}.",
+  "studyNextCardIn": "Next flashcard in {delay}.",
   "@studyNextCardIn": {
     "description": "Session summary: when the next card is due.",
     "placeholders": {
@@ -3933,7 +3949,7 @@
       }
     }
   },
-  "planCouldNotOpenLink": "Couldn't open that link: {url}",
+  "planCouldNotOpenLink": "Couldn’t open that link: {url}",
   "@planCouldNotOpenLink": {
     "description": "Toast.",
     "placeholders": {
@@ -5251,10 +5267,6 @@
       }
     }
   },
-  "nbdPartFiles": "Files",
-  "@nbdPartFiles": {
-    "description": "One kind of thing a notebook takes room for, beside its size."
-  },
   "nbdPartVideos": "Videos",
   "@nbdPartVideos": {
     "description": "One kind of thing a notebook takes room for, beside its size."
@@ -5533,10 +5545,6 @@
   "expMdFolder": "Save as a folder of files instead of a zip",
   "@expMdFolder": {
     "description": "Tick box in the export dialog for the Markdown format."
-  },
-  "nbdPartFilesTip": "Pictures, PDFs and other files you added",
-  "@nbdPartFilesTip": {
-    "description": "Tooltip on the Files part of the notebook space bar legend."
   },
   "nbdPartVideosTip": "Videos and recordings",
   "@nbdPartVideosTip": {
@@ -7084,22 +7092,100 @@
   "@graphPageBack": {
     "description": "The browser page after signing in."
   },
+  "graphLinkNotUnderstood": "That isn’t a OneNote link. Paste the whole link.",
+  "@graphLinkNotUnderstood": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkNotOpenable": "Microsoft couldn’t open that link. It may have expired or you may not have access.",
+  "@graphLinkNotOpenable": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphWrongAccountKind": "That link needs a different kind of account. Use another account.",
+  "@graphWrongAccountKind": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkPersonalSoon": "Links to personal notebooks aren’t ready yet. Use a file instead.",
+  "@graphLinkPersonalSoon": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphLinkNotPublic": "That link asks for a sign-in. Ask the owner to share it with anyone who has the link, then paste it again.",
+  "@graphLinkNotPublic": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "graphNoBrowserComponent": "This device is missing the browser part Openote needs for links. Use a file instead.",
+  "@graphNoBrowserComponent": {
+    "description": "A reason a OneNote link import did not work."
+  },
+  "oneNoteLinkPartHidden": "Some of this notebook isn’t shared through the link. Ask the owner to share all of it.",
+  "@oneNoteLinkPartHidden": {
+    "description": "Shown after a link import when part of the notebook is not shared through the link."
+  },
+  "linkStageOpening": "Opening the link…",
+  "@linkStageOpening": {
+    "description": "Shown while a pasted OneNote link is being opened."
+  },
+  "linkStageWaiting": "Waiting for Microsoft to show the notebook…",
+  "@linkStageWaiting": {
+    "description": "Shown while Microsoft\u2019s page for the pasted link loads."
+  },
+  "linkStageListing": "Listing the notebook’s files…",
+  "@linkStageListing": {
+    "description": "Shown while the notebook\u2019s files are being listed."
+  },
+  "linkStageDownloading": "Downloading section {done} of {total}…",
+  "@linkStageDownloading": {
+    "description": "Shown while the notebook\u2019s files are brought in one by one.",
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "linkStageReading": "Reading section {done} of {total}…",
+  "@linkStageReading": {
+    "description": "Shown while the downloaded notebook files are read, one section at a time.",
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "linkAmountOf": "{done} of {total} MB",
+  "@linkAmountOf": {
+    "description": "How much of a download has come, in megabytes: 45 of 180 MB.",
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "linkStageSlow": "Still working. Microsoft is slow to answer.",
+  "@linkStageSlow": {
+    "description": "Shown under the step when nothing has moved for a while, so the person knows it is still going."
+  },
+  "graphLinkStalled": "Microsoft stopped answering. Check your connection, then try again.",
+  "@graphLinkStalled": {
+    "description": "The link import stopped getting anything from Microsoft for too long."
+  },
+  "linkTryAgain": "Try again",
+  "@linkTryAgain": {
+    "description": "Quiet button under a failed link import: start it again with the same link."
+  },
+  "pictureMissingWhy": "This picture is not in the file.",
+  "@pictureMissingWhy": {
+    "description": "Second line of the card shown in place of a picture the file does not hold."
+  },
+  "graphNoBrowserLinux": "Links need WebKitGTK. Install “libwebkit2gtk-4.1-0” (Debian, Ubuntu) or “webkit2gtk4.1” (Fedora), then try again.",
+  "@graphNoBrowserLinux": {
+    "description": "A reason a OneNote link import did not work, on Linux."
+  },
+  "oneNoteLinkHint": "Paste the link here",
+  "@oneNoteLinkHint": {
+    "description": "OneNote window: hint in the field for a pasted notebook link."
+  },
   "graphMicrosoftSaid": "Microsoft said: {reason}",
   "@graphMicrosoftSaid": {
     "description": "A failed Microsoft sign-in, in Microsoft’s own words.",
     "placeholders": {
       "reason": {
         "type": "String"
-      }
-    }
-  },
-  "pdfViewerKeys": "Page Up and Page Down turn pages. Drag to select, {keys} to copy.",
-  "@pdfViewerKeys": {
-    "description": "The PDF viewer’s hint at the top. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
-    "placeholders": {
-      "keys": {
-        "type": "String",
-        "example": "Ctrl+B"
       }
     }
   },
@@ -7766,6 +7852,14 @@
   "fileMissing": "The file is missing.",
   "@fileMissing": {
     "description": "A file box on the page."
+  },
+  "fileTooBigToImport": "This file is too big to bring across.",
+  "@fileTooBigToImport": {
+    "description": "A file box on a page, for an attached file that was too big to bring across when a notebook was imported."
+  },
+  "fileNotReadableToImport": "This file could not be read.",
+  "@fileNotReadableToImport": {
+    "description": "A file box on a page, for an attached file that could not be read when a notebook was imported."
   },
   "fileNoApp": "No app on this device opens this kind of file. Save a copy instead.",
   "@fileNoApp": {
@@ -9148,7 +9242,7 @@
   "@serverHeading": {
     "description": "Small heading in the Add notebook menu above Join with a code."
   },
-  "serverJoinTitle": "Join with a code",
+  "serverJoinTitle": "Join with a code or link",
   "@serverJoinTitle": {
     "description": "Menu item and dialog title: join an Openote Server with a code."
   },
@@ -9298,6 +9392,10 @@
   "serverErrCode": "A join code is 7 digits. Check it and try again.",
   "@serverErrCode": {
     "description": "Error under the code field."
+  },
+  "serverTryAgain": "Try again",
+  "@serverTryAgain": {
+    "description": "Button under a server window's message that the server could not be reached: ask again."
   },
   "serverErrOffline": "Openote couldn’t reach the server. Check the address and your connection.",
   "@serverErrOffline": {
@@ -9494,10 +9592,6 @@
         "type": "String"
       }
     }
-  },
-  "shareWithCode": "Share with a code",
-  "@shareWithCode": {
-    "description": "Small heading above the two share codes."
   },
   "shareAskEach": "You let each person in",
   "@shareAskEach": {
@@ -9788,7 +9882,7 @@
   "@serversForgetOld": {
     "description": "Button beside the error that an address now belongs to another organisation."
   },
-  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
+  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code or link, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
   "@addDeviceBody": {
     "description": "Add device: how to use the code on the other device."
   },
@@ -9835,7 +9929,7 @@
   "@serverWhereBody": {
     "description": "First step of Set up a server: choosing where the server runs."
   },
-  "serverWhereCloudflareHint": "Easiest. Free for personal use. You need a Cloudflare account",
+  "serverWhereCloudflareHint": "You need a Cloudflare account",
   "@serverWhereCloudflareHint": {
     "description": "Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is."
   },
@@ -9847,29 +9941,13 @@
   "@serverWhereOwnHint": {
     "description": "Caption under the choice of a server that is already running."
   },
-  "serverWhereNote": "Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.",
+  "serverWhereNote": "Whoever runs the server can read what is stored on it, as with any shared drive.",
   "@serverWhereNote": {
     "description": "Small print under the choices in Set up a server."
   },
   "cfConnectTitle": "Connect your Cloudflare account",
   "@cfConnectTitle": {
     "description": "Title of the step where the person connects their Cloudflare account."
-  },
-  "cfMakeKey": "Make an API token",
-  "@cfMakeKey": {
-    "description": "Numbered step: make an API token on Cloudflare (Cloudflare’s own name for it)."
-  },
-  "cfMakeKeyBody": "Cloudflare opens with the right permissions already ticked. Create the token, then copy it.",
-  "@cfMakeKeyBody": {
-    "description": "How to make the API token on Cloudflare."
-  },
-  "cfOpen": "Open Cloudflare",
-  "@cfOpen": {
-    "description": "Button: open Cloudflare in the browser to make the token."
-  },
-  "cfPasteKey": "Paste it here",
-  "@cfPasteKey": {
-    "description": "Numbered step: paste the token into Openote."
   },
   "cfKey": "API token",
   "@cfKey": {
@@ -9888,21 +9966,13 @@
   "@cfAccount": {
     "description": "Field label: which Cloudflare account, when the token reaches more than one."
   },
-  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.",
-  "@cfKeyNote": {
-    "description": "Small print about what happens to the token."
-  },
-  "cfFree": "Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.",
+  "cfFree": "Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.",
   "@cfFree": {
     "description": "Small print about cost before setting up on Cloudflare."
   },
   "cfWorkingTitle": "Setting up your server",
   "@cfWorkingTitle": {
     "description": "Title while the server is being set up on Cloudflare."
-  },
-  "cfStepCheck": "Checked the token and the account",
-  "@cfStepCheck": {
-    "description": "A step of setting up on Cloudflare."
   },
   "cfStepName": "Made sure the name is free",
   "@cfStepName": {
@@ -9933,15 +10003,7 @@
   "@cfTryAgain": {
     "description": "Button: run the failed step again."
   },
-  "cfErrBadKey": "That token doesn’t work. Make a new one with Open Cloudflare and paste it again.",
-  "@cfErrBadKey": {
-    "description": "Error: the Cloudflare token does not work."
-  },
-  "cfErrNoRights": "That token is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.",
-  "@cfErrNoRights": {
-    "description": "Error: the token lacks a permission."
-  },
-  "cfErrNoAccount": "That token can’t reach a Cloudflare account.",
+  "cfErrNoAccount": "This Cloudflare sign-in can’t reach an account. Sign out and sign in with another.",
   "@cfErrNoAccount": {
     "description": "Error: the token reaches no Cloudflare account."
   },
@@ -10050,7 +10112,7 @@
   "@serverReadyJoined": {
     "description": "Set up a server, last step: this device has joined the new server."
   },
-  "serverReadyMoveTitle": "Move a notebook to it",
+  "serverReadyMoveTitle": "Add a notebook",
   "@serverReadyMoveTitle": {
     "description": "Set up a server, last step: first next step, moving a notebook to the new server."
   },
@@ -10058,7 +10120,7 @@
   "@serverReadyMoveBody": {
     "description": "Under serverReadyMoveTitle: how to move a notebook."
   },
-  "serverReadyDeviceTitle": "Use it on another device",
+  "serverReadyDeviceTitle": "Add another device",
   "@serverReadyDeviceTitle": {
     "description": "Set up a server, last step: second next step, using the server on another device."
   },
@@ -10069,10 +10131,6 @@
   "serverUpdatesButton": "Updates",
   "@serverUpdatesButton": {
     "description": "Servers: button on a server the person is an admin of; opens Server updates."
-  },
-  "serverUpdatesTip": "Install a newer server version",
-  "@serverUpdatesTip": {
-    "description": "Tooltip on the Updates button in Servers."
   },
   "serverUpdatesTitle": "Server updates",
   "@serverUpdatesTitle": {
@@ -10123,10 +10181,6 @@
   "serverBackupsTitle": "Server backups",
   "@serverBackupsTitle": {
     "description": "Title of the window where an admin keeps copies of the server and goes back to one."
-  },
-  "serverBackupsTip": "Keep copies of the server, or go back to one",
-  "@serverBackupsTip": {
-    "description": "Tooltip on the Backups button in a server's window."
   },
   "serverBackupNightly": "Every night at {time}",
   "@serverBackupNightly": {
@@ -10271,6 +10325,8 @@
     "description": "Restore window: title."
   },
   "serverRestoreBody": "This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.",
+  "serverRestoreCheckPeople": "People and devices you removed after this archive was saved may have access again. Check People.",
+  "@serverRestoreCheckPeople": {"description": "Shown after restoring an archive on a new server: the old server's later removals are not known."},
   "@serverRestoreBody": {
     "description": "Restore window: what will happen."
   },
@@ -10366,7 +10422,9 @@
   "@serverBackupLocked": {
     "description": "Restore a backup window: a backup row that is locked with a key."
   },
-  "serverBackupChecked": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "serverBackupCheckedTip": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "@serverBackupCheckedTip": {"description": "Tooltip on the line that says the last backup was checked."},
+  "serverBackupChecked": "Opened and checked",
   "@serverBackupChecked": {
     "description": "Server window: the backup was opened and checked after it was made; the key is not tested here."
   },
@@ -10696,10 +10754,6 @@
   "@serverOpenTip": {
     "description": "Tooltip on Open, on a server in Servers: opens the server window."
   },
-  "serverNotebooksHere": "Your notebooks on this server",
-  "@serverNotebooksHere": {
-    "description": "Server window: heading over the notebooks on this server the person can open."
-  },
   "serverNotebooksToJoin": "Notebooks you can join",
   "@serverNotebooksToJoin": {
     "description": "Server window: heading over notebooks anyone on the server can find and join."
@@ -10708,10 +10762,6 @@
   "serverRailAdmins": "For admins",
   "@serverRailAdmins": {
     "description": "Small heading over the pages only a server's admins see, in the server window."
-  },
-  "serverPageSignIn": "Sign-in",
-  "@serverPageSignIn": {
-    "description": "Name of the server window page where admins choose the ways people sign in."
   },
   "serverPageAccount": "Account",
   "@serverPageAccount": {
@@ -10948,10 +10998,6 @@
   "@serverDevicesMaxTip": {
     "description": "Tooltip on the devices-per-person choice."
   },
-  "serverPeopleTip": "Who is on this server, and who is waiting",
-  "@serverPeopleTip": {
-    "description": "Tooltip on People in the server window, for admins."
-  },
   "serverAskedStaff": "Asked to join as staff",
   "@serverAskedStaff": {
     "description": "People, a request: someone asked to join as staff."
@@ -10964,7 +11010,7 @@
   "@serverStaffCode": {
     "description": "People: heading over the join code for staff."
   },
-  "serverStaffCodeHint": "Staff who join with it ask you first",
+  "serverStaffCodeHint": "People who join with this code wait for you to let them in",
   "@serverStaffCodeHint": {
     "description": "People: what the staff join code does."
   },
@@ -10972,7 +11018,7 @@
   "@serverStaffNoCode": {
     "description": "People: there is no staff join code yet."
   },
-  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.",
+  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code or link, and type {address} and {code}.",
   "@serverStaffCopyText": {
     "description": "What Copy puts on the clipboard for the staff join code.",
     "placeholders": {
@@ -11230,6 +11276,10 @@
   "@serverSignInTurnOffBody": {
     "description": "Account sign-in window: confirms turning sign-in off."
   },
+  "serverSignInCustomOffBody": "Everyone stays signed in on the devices they use now. On a new device they need a code from an admin.",
+  "@serverSignInCustomOffBody": {
+    "description": "Asked before an organisation's own sign-in is turned off: who stays signed in, and how people get in on a new device"
+  },
   "hintCapitalsText": "Openote adds capitals at the start of sentences.",
   "hintTurnOff": "Turn off",
   "@hintCapitalsText": {
@@ -11340,10 +11390,6 @@
   "serverActivityButton": "Activity",
   "@serverActivityButton": {
     "description": "Button in the server window: opens the admin log."
-  },
-  "serverActivityTip": "Who did what on this server",
-  "@serverActivityTip": {
-    "description": "Tooltip of Activity."
   },
   "serverActivityTitle": "Activity",
   "@serverActivityTitle": {
@@ -11588,7 +11634,7 @@
   "@serverActServer": {
     "description": "Who, when nobody did it (the server itself)."
   },
-  "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.",
+  "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it. Choose another name.",
   "@cfErrTaken": {
     "description": "Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.",
     "placeholders": {
@@ -11601,44 +11647,6 @@
   "@cfErrNameBad": {
     "description": "Error under the address name field: characters a Cloudflare name can't have."
   },
-  "cfErrNameTaken": "This account already has something called “{name}”.",
-  "@cfErrNameTaken": {
-    "description": "Error under the address name field: the name is already used in the account.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "cfServerTitle": "Servers on this account",
-  "@cfServerTitle": {
-    "description": "Title: the Cloudflare account already has Openote servers; choose to update one or make a new one."
-  },
-  "cfServerBody": "This Cloudflare account already has an Openote server. Make another, or update one of them.",
-  "@cfServerBody": {
-    "description": "Body of the choice between making a new server and updating one on a Cloudflare account."
-  },
-  "cfMakeNewServer": "Make a new server",
-  "@cfMakeNewServer": {
-    "description": "Choice: make another server on the Cloudflare account."
-  },
-  "cfMakeNewHint": "Its own address, notebooks and people. The others aren’t changed.",
-  "@cfMakeNewHint": {
-    "description": "One line under Make a new server."
-  },
-  "cfUpdateServer": "Update “{name}”",
-  "@cfUpdateServer": {
-    "description": "Choice: update the Openote server with this name on the Cloudflare account.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "cfAddressName": "Address name",
-  "@cfAddressName": {
-    "description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."
-  },
   "cfAddressIs": "Its address will be {address}",
   "@cfAddressIs": {
     "description": "Under the address name field: the full web address that results.",
@@ -11648,10 +11656,6 @@
       }
     }
   },
-  "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
-  "@cfSameTokenNote": {
-    "description": "Note when making a second server: the API token reaches every server on the account."
-  },
   "cfDifferentToken": "Use a different token",
   "@cfDifferentToken": {
     "description": "Quiet button: go back and paste another API token for the new server."
@@ -11660,21 +11664,13 @@
   "@serverMoveChoose": {
     "description": "Move to my server: shown above the list when this person has more than one Personal server."
   },
-  "cfForgetToken": "Forget the saved token",
-  "@cfForgetToken": {
-    "description": "Quiet button under the API token field when one is saved on this device: forgets it."
-  },
   "cfSignIn": "Sign in with Cloudflare",
   "@cfSignIn": {
     "description": "Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token."
   },
-  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.",
+  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.",
   "@cfSignInBody": {
     "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
-  },
-  "cfSignInOr": "Or use an API token",
-  "@cfSignInOr": {
-    "description": "Small line between the sign-in button and the API token steps."
   },
   "cfSignInSaid": "Cloudflare said: {said}",
   "@cfSignInSaid": {
@@ -11698,7 +11694,7 @@
   "@cfErrNotFoundHere": {
     "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
   },
-  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.",
+  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Sign out and sign in again. Nothing was changed.",
   "@cfErrNoRightsSignIn": {
     "description": "Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs."
   },
@@ -11842,7 +11838,7 @@
   "@iconStar": {
     "description": "Read aloud for an icon in the icon panel."
   },
-  "serverWhereDockerHint": "On a device you own. Free",
+  "serverWhereDockerHint": "On a device you own",
   "@serverWhereDockerHint": {
     "description": "Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is."
   },
@@ -11893,10 +11889,6 @@
   "dkNoZones": "This account has no web address yet. Add one to Cloudflare, then paste the token again.",
   "@dkNoZones": {
     "description": "The Cloudflare account has no web address (zone) to put the server under."
-  },
-  "dkKeyNote": "Used once. Not kept on this device.",
-  "@dkKeyNote": {
-    "description": "Small print under the Cloudflare key for a Docker server."
   },
   "dkStepDocker": "Docker running",
   "@dkStepDocker": {
@@ -11955,7 +11947,7 @@
   "@dkDeviceOn": {
     "description": "Warning on the ready screen of a server running on this device."
   },
-  "dkErrNoRights": "That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.",
+  "dkErrNoRights": "Your Cloudflare sign-in can’t make the address. Sign out, then sign in again.",
   "@dkErrNoRights": {
     "description": "Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address."
   },
@@ -12812,6 +12804,12 @@
     }
   },
   "serverActRollbackFailed": "Going back to an earlier time did not work",
+  "serverActRollbackKept": "Access ended since that time was kept off",
+  "serverErrNoAdminThen": "Nobody who was an admin at that time can sign in now. Use the recovery code instead.",
+  "@serverErrNoAdminThen": {"description": "Shown when going back to an earlier time is refused because no admin of that time could sign in."},
+  "serverErrPutAside": "That time is from before the last restore, so it can’t be used now. Undo the last going back first, or use the restore command on the server.",
+  "@serverErrPutAside": {"description": "Shown when a time or a copy is from before the last restore or going back and cannot be chosen."},
+  "@serverActRollbackKept": {"description": "An activity line: after going back to an earlier time or restoring a backup, what had been ended since stayed ended."},
   "@serverActRollbackFailed": {
     "description": "Activity log."
   },
@@ -13260,16 +13258,7 @@
       }
     }
   },
-  "addrExistingServer": "{address} is already an Openote server on this account. Update it, or go back and choose another address.",
-  "@addrExistingServer": {
-    "description": "Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.",
-    "placeholders": {
-      "address": {
-        "type": "String"
-      }
-    }
-  },
-  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
+  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code or link, and type this.",
   "@addDeviceHow": {
     "description": "Add device: what to do on the other device with the code below it."
   },
@@ -13778,10 +13767,6 @@
   "@serverSignInOrgsAdd": {
     "description": "Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list."
   },
-  "serverSignInOrgsAsked": "Sent to the other admins to approve.",
-  "@serverSignInOrgsAsked": {
-    "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
-  },
   "viewerOpenApp": "Open in Openote",
   "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
   "viewerGetApp": "Download Openote",
@@ -13824,10 +13809,12 @@
   "@serverSignInOrganisation": {
     "description": "Join: button for the sign-in of the server's organisation."
   },
-  "serverSignInCustomTitle": "Your organisation's own sign-in",
+  "serverSignInCustomTitle": "Your organisation’s own sign-in",
   "@serverSignInCustomTitle": {
     "description": "Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's)."
   },
+  "serverSignInCustomHint": "For Okta, Keycloak, a university and others",
+  "@serverSignInCustomHint": {"description": "Under the row that opens the organisation's own sign-in, while it is not set up."},
   "serverSignInCustomHelp": "For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.",
   "@serverSignInCustomHelp": {
     "description": "Server sign-in page, admin: how to set up an organisation's own sign-in."
@@ -13835,10 +13822,6 @@
   "serverSignInIssuer": "Sign-in address",
   "@serverSignInIssuer": {
     "description": "Server sign-in page, admin: field for the provider's address (issuer)."
-  },
-  "serverSignInCustomSave": "Save organisation sign-in",
-  "@serverSignInCustomSave": {
-    "description": "Server sign-in page, admin: saves the organisation's own sign-in."
   },
   "serverSignInCustomClient": "Client ID registered for Openote",
   "@serverSignInCustomClient": {
@@ -13854,8 +13837,6 @@
   "@shareCopyLink": {"description": "Share window: copies the join link only."},
   "shareCopyInvite": "Copy invitation",
   "@shareCopyInvite": {"description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."},
-  "shareMoreTip": "More ways to share",
-  "@shareMoreTip": {"description": "Share window: tooltip on the button that opens more ways to copy."},
   "shareCodeCopied": "Copied the code",
   "@shareCodeCopied": {"description": "Share window: toast after the code was copied."},
   "shareInviteCopied": "Copied the invitation",
@@ -14158,7 +14139,7 @@
   "@serverNotFinishedRemoveBody": {
     "description": "Body of that question."
   },
-  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved. If setup never got that far the server is empty. Anything already made in your hosting account stays there.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
   },
@@ -14178,8 +14159,6 @@
   "@markingSent": {"description": "Marking panel: markingSent"},
   "markingDraft": "Draft",
   "@markingDraft": {"description": "Marking panel: markingDraft"},
-  "markingEmpty": "No box on this page has a worth yet.",
-  "@markingEmpty": {"description": "Marking panel: markingEmpty"},
   "markingQuestion": "Question",
   "@markingQuestion": {"description": "Marking panel: markingQuestion"},
   "markingOutOf": "out of",
@@ -14194,38 +14173,6 @@
   "@markingSendAll": {"description": "Marking panel: markingSendAll"},
   "markingBack": "Your marks and feedback are back",
   "@markingBack": {"description": "Marking panel: markingBack"},
-  "markingNotSent": "Not sent yet",
-  "@markingNotSent": {"description": "Marking panel: markingNotSent"},
-  "markingShow": "Show",
-  "@markingShow": {"description": "Marking panel: markingShow"},
-  "feedbackTitle": "Feedback",
-  "@feedbackTitle": {"description": "Marking panel: feedbackTitle"},
-  "feedbackEmpty": "No feedback on this page yet.",
-  "@feedbackEmpty": {"description": "Marking panel: feedbackEmpty"},
-  "feedbackNote": "Note",
-  "@feedbackNote": {"description": "Marking panel: feedbackNote"},
-  "feedbackAdd": "Add",
-  "@feedbackAdd": {"description": "Marking panel: feedbackAdd"},
-  "feedbackWords": "Words",
-  "@feedbackWords": {"description": "Marking panel: feedbackWords"},
-  "feedbackInstead": "Use instead",
-  "@feedbackInstead": {"description": "Marking panel: feedbackInstead"},
-  "feedbackUse": "Use this",
-  "@feedbackUse": {"description": "Marking panel: feedbackUse"},
-  "feedbackUsed": "Used",
-  "@feedbackUsed": {"description": "Marking panel: feedbackUsed"},
-  "feedbackOpen": "Open",
-  "@feedbackOpen": {"description": "Marking panel: feedbackOpen"},
-  "feedbackResubmit": "Resubmit",
-  "@feedbackResubmit": {"description": "Marking panel: feedbackResubmit"},
-  "decisionPending": "Pending",
-  "@decisionPending": {"description": "Marking panel: decisionPending"},
-  "decisionApproved": "Approved",
-  "@decisionApproved": {"description": "Marking panel: decisionApproved"},
-  "decisionChanges": "Changes needed",
-  "@decisionChanges": {"description": "Marking panel: decisionChanges"},
-  "decisionRejected": "Rejected",
-  "@decisionRejected": {"description": "Marking panel: decisionRejected"},
   "markingNotSent": "Not sent yet",
   "@markingNotSent": {"description": "Marking panel: markingNotSent"},
   "markingShow": "Show",
@@ -14293,7 +14240,7 @@
       "said": {"type": "String"}
     }
   },
-  "serverUpdatesCheckFailed": "The server could not check for a newer version.",
+  "serverUpdatesCheckFailed": "The server could not check for a newer version. Try again later.",
   "@serverUpdatesCheckFailed": {
     "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
   },
@@ -14617,5 +14564,1039 @@
   "viewerPrevious": "Previous",
   "@viewerPrevious": {
     "description": "Viewer toolbar: go to the previous search match."
+  },
+  "partGateIn": "Input",
+  "@partGateIn": {
+    "description": "A switch that goes in to logic gates"
+  },
+  "partGateOut": "Output",
+  "@partGateOut": {
+    "description": "A lamp for what comes out of logic gates"
+  },
+  "nbNameLabel": "Name",
+  "@nbNameLabel": {
+    "description": "The label above a new notebook's name field"
+  },
+  "importNotebookTitle": "Import a notebook",
+  "@importNotebookTitle": {
+    "description": "Title of the Import window and the button that opens it"
+  },
+  "importWhere": "Where is it now?",
+  "@importWhere": {
+    "description": "Question under the Import window title"
+  },
+  "importFromApp": "From another app",
+  "@importFromApp": {
+    "description": "Heading over other apps in the Import window"
+  },
+  "importFromOpenote": "From Openote",
+  "@importFromOpenote": {
+    "description": "Heading over Openote sources in the Import window"
+  },
+  "importOneNoteLine": "Paste a link, use an exported file or sign in.",
+  "@importOneNoteLine": {
+    "description": "What the OneNote row does"
+  },
+  "importMarkdownLine": "Notes you keep as .md files.",
+  "@importMarkdownLine": {
+    "description": "What the Markdown row does"
+  },
+  "importFolderLine": "A notebook folder on this device or in your cloud.",
+  "@importFolderLine": {
+    "description": "What the folder row does"
+  },
+  "importCopyLine": "An Openote file someone sent you.",
+  "@importCopyLine": {
+    "description": "What the Openote file row does"
+  },
+  "importBackupLine": "Restore a notebook from a backup.",
+  "@importBackupLine": {
+    "description": "What the backup row does"
+  },
+  "importGitLine": "Download a notebook kept in git.",
+  "@importGitLine": {
+    "description": "What the git row does"
+  },
+  "oneNoteLinkIntro": "Paste the link to a OneNote notebook. Nobody has to sign in.",
+  "@oneNoteLinkIntro": {
+    "description": "Line above the OneNote link field"
+  },
+  "oneNoteLinkLabel": "OneNote link",
+  "@oneNoteLinkLabel": {
+    "description": "Label of the OneNote link field"
+  },
+  "oneNoteStepsTitle": "Get the link in OneNote",
+  "@oneNoteStepsTitle": {
+    "description": "Heading of the steps for getting a link"
+  },
+  "oneNoteStepShare": "Open the notebook and choose Share.",
+  "@oneNoteStepShare": {
+    "description": "Step 1 of getting a link"
+  },
+  "oneNoteStepAnyone": "Pick “Anyone with the link can view”.",
+  "@oneNoteStepAnyone": {
+    "description": "Step 2 of getting a link, naming the OneNote setting"
+  },
+  "oneNoteStepCopy": "Copy the link and paste it here.",
+  "@oneNoteStepCopy": {
+    "description": "Step 3 of getting a link"
+  },
+  "oneNoteImportThis": "Import this notebook",
+  "@oneNoteImportThis": {
+    "description": "Button that imports the pasted OneNote link"
+  },
+  "oneNoteOtherWays": "Other ways in",
+  "@oneNoteOtherWays": {
+    "description": "Heading over the other ways to import from OneNote"
+  },
+  "oneNoteImportingTitle": "Importing from OneNote",
+  "@oneNoteImportingTitle": {
+    "description": "Title while a OneNote link is being imported"
+  },
+  "linkNothingAdded": "Nothing was added to your notebooks.",
+  "@linkNothingAdded": {
+    "description": "Said under a failed link import"
+  },
+  "linkPercent": "{percent}%",
+  "@linkPercent": {
+    "description": "How far the download is",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsNever": "Never ends",
+  "@shareEndsNever": {
+    "description": "Share window: the link has no end time. Pressing it opens the list of times."
+  },
+  "shareEndsMinutes": "{count, plural, =1{Ends in 1 minute} other{Ends in {count} minutes}}",
+  "@shareEndsMinutes": {
+    "description": "Share window: the link ends in less than an hour.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsHours": "{count, plural, =1{Ends in 1 hour} other{Ends in {count} hours}}",
+  "@shareEndsHours": {
+    "description": "Share window: the link ends in less than a day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEndsOn": "Ends {when}",
+  "@shareEndsOn": {
+    "description": "Share window: the link ends on a date. when is a short date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "shareEnded": "Ended",
+  "@shareEnded": {
+    "description": "Share window: the link has ended; pressing it lets the owner pick a new end."
+  },
+  "shareEndsNeverItem": "Never",
+  "@shareEndsNeverItem": {
+    "description": "Share window: menu item, the link never ends."
+  },
+  "shareEnds30m": "30 minutes",
+  "@shareEnds30m": {
+    "description": "Share window: menu item, the link ends in 30 minutes."
+  },
+  "shareEnds6h": "6 hours",
+  "@shareEnds6h": {
+    "description": "Share window: menu item, the link ends in 6 hours."
+  },
+  "shareEnds1d": "1 day",
+  "@shareEnds1d": {
+    "description": "Share window: menu item, the link ends in a day."
+  },
+  "shareEnds1w": "1 week",
+  "@shareEnds1w": {
+    "description": "Share window: menu item, the link ends in a week."
+  },
+  "shareEnds1mo": "1 month",
+  "@shareEnds1mo": {
+    "description": "Share window: menu item, the link ends in a month."
+  },
+  "shareEndsPick": "Pick a date",
+  "@shareEndsPick": {
+    "description": "Share window: menu item that opens a calendar to choose when the link ends."
+  },
+  "shareNoPasscode": "No passcode",
+  "@shareNoPasscode": {
+    "description": "Share window: the link has no passcode. Pressing it opens the passcode choices."
+  },
+  "sharePasscodeOn": "Passcode on",
+  "@sharePasscodeOn": {
+    "description": "Share window: the link has a passcode. Pressing it shows the passcode."
+  },
+  "sharePasscodeTitle": "Passcode",
+  "@sharePasscodeTitle": {
+    "description": "Share window: title of the passcode switch."
+  },
+  "sharePasscodeHint": "People with the link and the passcode come in without asking.",
+  "@sharePasscodeHint": {
+    "description": "Share window: what the passcode does."
+  },
+  "sharePasscodeNew": "New passcode",
+  "@sharePasscodeNew": {
+    "description": "Share window: button that makes another passcode."
+  },
+  "sharePasscodeNewTip": "The old passcode stops working, and so do browsers that used it.",
+  "@sharePasscodeNewTip": {
+    "description": "Share window: tooltip on New passcode."
+  },
+  "sharePasscodeCopied": "Passcode copied",
+  "@sharePasscodeCopied": {
+    "description": "Toast after copying the passcode."
+  },
+  "sharePasscodeLine": "Passcode: {code}",
+  "@sharePasscodeLine": {
+    "description": "Last line of a copied invitation when the link has a passcode.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "passcodeLabel": "Passcode",
+  "@passcodeLabel": {
+    "description": "Label of the box where a link’s passcode is typed (web page and Join)."
+  },
+  "passcodeWrong": "That passcode is not right.",
+  "@passcodeWrong": {
+    "description": "Error under the passcode box."
+  },
+  "passcodeLocked": "Too many tries. Try again in an hour.",
+  "@passcodeLocked": {
+    "description": "Error when a link’s passcode has been tried wrongly too often."
+  },
+  "viewerEnded": "This link has ended. Ask the owner for a new one.",
+  "@viewerEnded": {
+    "description": "Web viewer: the link’s end time has passed."
+  },
+  "nbdPartPictures": "Pictures and files",
+  "@nbdPartPictures": {
+    "description": "One kind of thing a notebook takes room for: what the person added, as a name in the space bar legend."
+  },
+  "nbdPartPicturesTip": "Pictures, PDFs and other files you added",
+  "@nbdPartPicturesTip": {
+    "description": "Tooltip on the Pictures and files part of the notebook space bar legend."
+  },
+  "nbdPartDrawings": "Drawings",
+  "@nbdPartDrawings": {
+    "description": "One kind of thing a notebook takes room for: pen drawings, in the space bar legend."
+  },
+  "nbdPartDrawingsTip": "Every save of your pen drawings",
+  "@nbdPartDrawingsTip": {
+    "description": "Tooltip on the Drawings part of the notebook space bar legend. Drawings keep every save."
+  },
+  "nbdPartGit": "Git history",
+  "@nbdPartGit": {
+    "description": "One kind of thing a notebook takes room for: a Git folder left inside the notebook folder. Git is a name and stays."
+  },
+  "nbdPartGitTip": "A Git folder kept inside the notebook folder",
+  "@nbdPartGitTip": {
+    "description": "Tooltip on the Git history part of the notebook space bar legend."
+  },
+  "nbdLargestFiles": "Largest files",
+  "@nbdLargestFiles": {
+    "description": "Button under the notebook space bar that opens the list of the biggest files, page by page."
+  },
+  "lfTitle": "Largest files",
+  "@lfTitle": {
+    "description": "Title of the window listing what takes the space in a notebook, page by page."
+  },
+  "lfAll": "All",
+  "@lfAll": {
+    "description": "Filter in the Largest files window: every kind."
+  },
+  "lfDrawings": "Drawings",
+  "@lfDrawings": {
+    "description": "Filter in the Largest files window: pen drawings."
+  },
+  "lfPictures": "Pictures",
+  "@lfPictures": {
+    "description": "Filter in the Largest files window: pictures."
+  },
+  "lfFiles": "Files",
+  "@lfFiles": {
+    "description": "Filter in the Largest files window: PDFs and other files."
+  },
+  "lfTotal": "{size} in files",
+  "@lfTotal": {
+    "description": "Total beside the filter in the Largest files window, e.g. \"94 MB in files\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfEmpty": "Nothing here.",
+  "@lfEmpty": {
+    "description": "Shown in the Largest files window when the chosen kind has nothing."
+  },
+  "lfBin": "In the recycle bin",
+  "@lfBin": {
+    "description": "Row in the Largest files window: the files of pages in the recycle bin, together."
+  },
+  "lfBinPages": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@lfBinPages": {
+    "description": "Count of pages in the recycle bin row of the Largest files window.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfEarlier": "Earlier saves of drawings",
+  "@lfEarlier": {
+    "description": "Row in the Largest files window: earlier saves of drawings that no page shows any more."
+  },
+  "lfEarlierNote": "No page shows these now. They are kept for earlier versions and sync.",
+  "@lfEarlierNote": {
+    "description": "Second line of the earlier saves row in the Largest files window. Plain: what they are and why they are kept."
+  },
+  "lfUnused": "Not on any page",
+  "@lfUnused": {
+    "description": "Row in the Largest files window: files no page names."
+  },
+  "lfUnusedNote": "No page shows these. Files under 14 days old are kept, in case a page is still arriving.",
+  "@lfUnusedNote": {
+    "description": "Second line of the not on any page row in the Largest files window."
+  },
+  "lfSaves": "{count, plural, =1{1 save} other{{count} saves}}",
+  "@lfSaves": {
+    "description": "Count in the earlier saves row: how many saves of drawings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfDrawingSaves": "{count, plural, =1{1 save of drawings} other{{count} saves of drawings}}",
+  "@lfDrawingSaves": {
+    "description": "Count on a page row: how many saves of its drawings the notebook keeps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfPictureCount": "{count, plural, =1{1 picture} other{{count} pictures}}",
+  "@lfPictureCount": {
+    "description": "Count on a row: pictures.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfPdfCount": "{count, plural, =1{1 PDF} other{{count} PDFs}}",
+  "@lfPdfCount": {
+    "description": "Count on a row: PDFs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfFileCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@lfFileCount": {
+    "description": "Count on a row: other files.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lfDelete": "Delete",
+  "@lfDelete": {
+    "description": "Button that deletes a file or earlier saves in the Largest files window."
+  },
+  "lfShowFiles": "Show files",
+  "@lfShowFiles": {
+    "description": "Tooltip: show the files in a row of the Largest files window."
+  },
+  "lfHideFiles": "Hide files",
+  "@lfHideFiles": {
+    "description": "Tooltip: hide the files in a row of the Largest files window."
+  },
+  "lfOnePdf": "PDF",
+  "@lfOnePdf": {
+    "description": "One PDF, on a file line of the Largest files window."
+  },
+  "lfOnePicture": "Picture",
+  "@lfOnePicture": {
+    "description": "One picture, on a file line of the Largest files window."
+  },
+  "lfOneFile": "File",
+  "@lfOneFile": {
+    "description": "One other file, on a file line of the Largest files window."
+  },
+  "lfDeleteTitle": "Delete this file?",
+  "@lfDeleteTitle": {
+    "description": "Question title before deleting one file."
+  },
+  "lfDeleteWhat": "This deletes {size} for good.",
+  "@lfDeleteWhat": {
+    "description": "First sentence of the delete question: how much is deleted.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfDeleteFromPages": "{count, plural, =1{It comes off the page that shows it ({names}).} other{It comes off the {count} pages that show it ({names}).}}",
+  "@lfDeleteFromPages": {
+    "description": "Sentence of the delete question: the file's boxes come off these pages.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "lfDeleteHistory": "Earlier versions of those pages can no longer show it.",
+  "@lfDeleteHistory": {
+    "description": "Sentence of the delete question: earlier versions cannot show it."
+  },
+  "lfDeleteShared": "This notebook is shared, so it goes for everyone who shares it.",
+  "@lfDeleteShared": {
+    "description": "Sentence of the delete question on a shared notebook."
+  },
+  "lfDeleteServer": "The server stops counting it at once and clears its copy within 30 days.",
+  "@lfDeleteServer": {
+    "description": "Sentence of the delete question on a notebook that uses a server."
+  },
+  "lfDeleteNoUndo": "This can’t be undone.",
+  "@lfDeleteNoUndo": {
+    "description": "Last sentence of a delete question."
+  },
+  "lfDeleteRefused": "Not deleted. Writing on a page names this file, so it stays.",
+  "@lfDeleteRefused": {
+    "description": "Shown when a file cannot be deleted because a page's own writing names it."
+  },
+  "lfEarlierTitle": "Delete earlier saves?",
+  "@lfEarlierTitle": {
+    "description": "Question title before deleting earlier saves of drawings."
+  },
+  "lfEarlierBody": "This deletes {size} of earlier saves of drawings that no page shows. Your drawings stay as they are. Saves from the last 14 days are kept. Earlier versions of a page can no longer show its older drawings.",
+  "@lfEarlierBody": {
+    "description": "Question before deleting earlier saves of drawings.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfEarlierNone": "No earlier saves are old enough to delete yet.",
+  "@lfEarlierNone": {
+    "description": "Shown when no earlier saves of drawings are old enough to delete."
+  },
+  "lfDeleteNothing": "Nothing was deleted.",
+  "@lfDeleteNothing": {
+    "description": "Shown when a delete removed nothing."
+  },
+  "lfDeleted": "Deleted. {size} freed on this device.",
+  "@lfDeleted": {
+    "description": "Shown after a delete: how much space came back on this device.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfDeletedStuck": "Deleted. {size} freed, but another program is using some files, so they stay for now.",
+  "@lfDeletedStuck": {
+    "description": "Shown after a delete when some files are in use by another program.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lfGoTo": "Go to it",
+  "@lfGoTo": {
+    "description": "Button on a file line of the Largest files window: go to the file on its page."
+  },
+  "lfOneDrawing": "Drawing",
+  "@lfOneDrawing": {
+    "description": "One drawing, on a file line of the Largest files window."
+  },
+  "lfEarlierThis": "Earlier saves of this page",
+  "@lfEarlierThis": {
+    "description": "Line in a page's fold-out: earlier saves of this page's drawings."
+  },
+  "lfOpenBin": "Open recycle bin",
+  "@lfOpenBin": {
+    "description": "Button on a recycle bin line of the Largest files window."
+  },
+  "lfEarlierPageBody": "This deletes {size} of earlier saves of this page for good. The drawing on the page stays as it is.",
+  "@lfEarlierPageBody": {
+    "description": "Question before deleting one page's earlier saves.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nbdFreeUpGain": "It should free about {size}.",
+  "@nbdFreeUpGain": {
+    "description": "Last line of the Tidy up question: how much room it should give back.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serversAddButton": "Add a server",
+  "@serversAddButton": {
+    "description": "Button on the Servers page: opens the menu with the three ways to get a server."
+  },
+  "serversMakeOwn": "Make my own",
+  "@serversMakeOwn": {
+    "description": "Add a server menu: make a new server of your own."
+  },
+  "serversMakeOwnHint": "Set up a new server",
+  "@serversMakeOwnHint": {
+    "description": "The line under Make my own in the Add a server menu."
+  },
+  "serversJoinHint": "Someone sent you one",
+  "@serversJoinHint": {
+    "description": "The line under Join with a code or link in the Add a server menu."
+  },
+  "serversRecover": "Recover a server",
+  "@serversRecover": {
+    "description": "Add a server menu and the title of its window: get back into a server, or finish one that is waiting."
+  },
+  "serversRecoverHint": "Get back in, or finish a setup",
+  "@serversRecoverHint": {
+    "description": "The line under Recover a server in the Add a server menu."
+  },
+  "serversRecoverCodeTitle": "A recovery code",
+  "@serversRecoverCodeTitle": {
+    "description": "A row in the Recover a server window: use a recovery code."
+  },
+  "serversRecoverCodeHint": "Get back in when none of your devices can",
+  "@serversRecoverCodeHint": {
+    "description": "The line under A recovery code."
+  },
+  "serversRecoverWaitingTitle": "A server waiting for its setup",
+  "@serversRecoverWaitingTitle": {
+    "description": "A row in the Recover a server window: a server that is running but has not been set up yet."
+  },
+  "serversRecoverWaitingHint": "You have its address and a setup code. Use them to finish setup or to restore an archive.",
+  "@serversRecoverWaitingHint": {
+    "description": "The line under that row."
+  },
+  "serverSignInHeading": "How people sign in",
+  "@serverSignInHeading": {
+    "description": "Heading on the People page over how people sign in to the server."
+  },
+  "serverSafetyHeading": "Safety",
+  "@serverSafetyHeading": {
+    "description": "Heading on the Server page over the safety rows (email alerts)."
+  },
+  "serversMore": "More",
+  "@serversMore": {
+    "description": "A button on the Server page that unfolds the settings most servers never change."
+  },
+  "serverPageOverview": "Overview",
+  "@serverPageOverview": {
+    "description": "Name of the first page an admin sees in a server's window."
+  },
+  "serverOverviewUpdateReady": "Update ready",
+  "@serverOverviewUpdateReady": {
+    "description": "Overview: a row saying a newer server version is ready."
+  },
+  "serverOverviewNeeds": "{count, plural, =1{1 thing needs you} other{{count} things need you}}",
+  "@serverOverviewNeeds": {
+    "description": "Overview: the sentence at the top when things need the admin.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverOverviewAllWell": "All well",
+  "@serverOverviewAllWell": {
+    "description": "Overview: the sentence at the top when nothing needs the admin and everything was read."
+  },
+  "serverOverviewWell": "Good",
+  "@serverOverviewWell": {
+    "description": "Overview: heading over the things that are fine."
+  },
+  "serverPeopleSearchHint": "Search by name or email",
+  "@serverPeopleSearchHint": {
+    "description": "Hint in the search box on the People page."
+  },
+  "serverPeopleNone": "No one matches.",
+  "@serverPeopleNone": {
+    "description": "Shown on the People page when the search or the role filter matches no one."
+  },
+  "serverPeopleAllRoles": "Everyone",
+  "@serverPeopleAllRoles": {
+    "description": "The choice on the People page's role filter that shows every role."
+  },
+  "serverErrNotAllowed": "This account can’t do that on this server.",
+  "serverErrLimit": "You’ve reached the most this server allows one person. Ask an admin.",
+  "@serverErrLimit": {"description": "Shown when a person has made as many notebooks or teams as the server allows."},
+  "@serverErrNotAllowed": {
+    "description": "A server refused something this account may not do (no reason given)."
+  },
+  "serverErrSignedOut": "Openote couldn’t sign in to the server. Close this window and open it again.",
+  "@serverErrSignedOut": {
+    "description": "The server did not accept Openote's signed request, or there was none."
+  },
+  "serverErrPaused": "Your access to this server is paused. Ask an admin.",
+  "@serverErrPaused": {
+    "description": "The person's access to the server is suspended."
+  },
+  "serverErrDeviceOut": "This device was signed out of the server. Join it again to use it.",
+  "@serverErrDeviceOut": {
+    "description": "This device was signed out of the server (removed by its owner or an admin)."
+  },
+  "serverErrUpdating": "The server is updating. Try again in a minute.",
+  "@serverErrUpdating": {
+    "description": "The server is being updated or moved and cannot answer yet."
+  },
+  "serverErrTooBig": "That’s more than this server allows.",
+  "@serverErrTooBig": {
+    "description": "What was sent is more than the server's limits allow."
+  },
+  "serverRunsOn": "It runs on",
+  "@serverRunsOn": {
+    "description": "First setup screen: the label over the choice of where the new server runs (Cloudflare or Docker)."
+  },
+  "serverWebTitle": "Manage in a browser",
+  "@serverWebTitle": {"description": "Server page: the switch that lets admins manage this server in a web browser."},
+  "serverWebHint": "Sign in at {address}",
+  "@serverWebHint": {"description": "Under the switch above: the web address where admins sign in.", "placeholders": {"address": {"type": "String"}}},
+  "serverWebOpenTip": "Opens your browser, already signed in",
+  "@serverWebOpenTip": {"description": "Tooltip of the Open button beside Manage in a browser."},
+  "serverWebSignedIn": "Signed-in browsers",
+  "@serverWebSignedIn": {"description": "Heading over the list of browsers that are signed in to manage this server."},
+  "serverWebThis": "This browser",
+  "@serverWebThis": {"description": "In that list: the browser the page is open in."},
+  "panelTitle": "Manage this server",
+  "@panelTitle": {"description": "Web page for managing a server: its title before signing in."},
+  "panelCode": "Code from Add device",
+  "@panelCode": {"description": "Web page for managing a server: the box for the code. Add device is the button in the app that makes one."},
+  "panelCodeWrong": "This code doesn’t work. Make a new one in Openote.",
+  "@panelCodeWrong": {"description": "Web page for managing a server: the code is wrong, used or too old."},
+  "panelLinkUsed": "This link was already used or is too old. Press Open in Openote again.",
+  "@panelLinkUsed": {"description": "Web page for managing a server: the one-time link from the app no longer works. Open is the button in the app."},
+  "panelOff": "Managing in a browser is off. An admin can turn it on in Openote.",
+  "@panelOff": {"description": "Web page for managing a server: it is turned off on this server."},
+  "panelNotAdmin": "You can’t manage this server.",
+  "@panelNotAdmin": {"description": "Web page for managing a server: the code belongs to someone who is not an admin."},
+  "panelEnded": "You’re signed out.",
+  "@panelEnded": {"description": "Web page for managing a server: after signing out, or after half an hour without use."},
+  "serverErrAppOnly": "Do this in the Openote app.",
+  "@serverErrAppOnly": {"description": "Error on the web page for managing a server: this can only be done in the app."},
+  "serverActInBrowser": "In a browser",
+  "@serverActInBrowser": {"description": "Activity: beside the time of something done on the web page for managing the server."},
+  "serverActWebIn": "{who} signed in to manage the server",
+  "@serverActWebIn": {"description": "An activity line: an admin signed in on the web page for managing the server.", "placeholders": {"who": {"type": "String"}}},
+  "serverActWebOut": "{who} signed out",
+  "@serverActWebOut": {"description": "An activity line: an admin signed out of the web page for managing the server.", "placeholders": {"who": {"type": "String"}}},
+  "serverRoles": "Roles",
+  "@serverRoles": {
+    "description": "The page that lists a server's roles, and the heading over a person's roles."
+  },
+  "roleNew": "New role",
+  "@roleNew": {
+    "description": "Button and window title: make a role."
+  },
+  "roleManager": "Manager",
+  "@roleManager": {
+    "description": "A role a server starts with: looks after people and teams, but is not an admin."
+  },
+  "roleGuest": "Guest",
+  "@roleGuest": {
+    "description": "A role a server starts with: opens only what is shared with them."
+  },
+  "roleCan": "Can",
+  "@roleCan": {
+    "description": "Heading over the list of things a role lets someone do."
+  },
+  "roleOpens": "Opens",
+  "@roleOpens": {
+    "description": "Heading over the collections a role opens."
+  },
+  "roleAddCollection": "Add collection",
+  "@roleAddCollection": {
+    "description": "Button: choose a collection this role opens."
+  },
+  "roleNoCollections": "Collections are made in Notebooks.",
+  "@roleNoCollections": {
+    "description": "Shown for a role when the server has no collection yet. Notebooks is the page of that name."
+  },
+  "roleOwnNote": "Someone’s own notebook opens only after they agree.",
+  "@roleOwnNote": {
+    "description": "Under the collections a role opens: notebooks that belong to a person need that person's agreement."
+  },
+  "roleEverything": "Can do everything",
+  "@roleEverything": {
+    "description": "What the Admin role can do."
+  },
+  "roleNewGet": "Role for new people",
+  "@roleNewGet": {
+    "description": "Heading over which role new people on the server get."
+  },
+  "roleAnyoneElse": "Anyone else",
+  "@roleAnyoneElse": {
+    "description": "Which role new people get when no email address rule matches."
+  },
+  "roleAddAddress": "Add email ending",
+  "@roleAddAddress": {
+    "description": "Button: add the end of an email address that gives new people a role."
+  },
+  "roleAfterAt": "What comes after the @",
+  "@roleAfterAt": {
+    "description": "Title of the prompt for the end of an email address, such as school.edu."
+  },
+  "roleAddressNote": "An email address counts when someone first joins by signing in.",
+  "@roleAddressNote": {
+    "description": "Under the email address rules: they only apply the first time someone joins, and only with a sign-in."
+  },
+  "roleCopy": "Copy role",
+  "@roleCopy": {
+    "description": "Button: start a new role from this one."
+  },
+  "roleDelete": "Delete role",
+  "@roleDelete": {
+    "description": "Button: delete a role."
+  },
+  "roleNameHint": "Role name",
+  "@roleNameHint": {
+    "description": "Field for a role's name."
+  },
+  "roleMakeNotebooks": "Make notebooks",
+  "@roleMakeNotebooks": {
+    "description": "A tick on a role."
+  },
+  "roleShareNotebooks": "Share notebooks",
+  "@roleShareNotebooks": {
+    "description": "A tick on a role: share the notebooks they own."
+  },
+  "roleMakeTeams": "Make teams",
+  "@roleMakeTeams": {
+    "description": "A tick on a role."
+  },
+  "roleRunTeams": "Run every team",
+  "@roleRunTeams": {
+    "description": "A tick on a role."
+  },
+  "roleRunTeamsTip": "Rename teams and choose who is in them. Their notebooks stay closed",
+  "@roleRunTeamsTip": {
+    "description": "Tooltip for the tick Run every team."
+  },
+  "roleArrange": "Arrange collections",
+  "@roleArrange": {
+    "description": "A tick on a role."
+  },
+  "roleLayouts": "Make layouts for everyone",
+  "@roleLayouts": {
+    "description": "A tick on a role."
+  },
+  "roleSeePeople": "Find everyone by name",
+  "@roleSeePeople": {
+    "description": "A tick on a role."
+  },
+  "roleLetIn": "Let people into teams",
+  "@roleLetIn": {
+    "description": "A tick on a role: answer people waiting to join any team."
+  },
+  "roleManagePeople": "Look after people",
+  "@roleManagePeople": {
+    "description": "A tick on a role."
+  },
+  "roleManagePeopleTip": "See email addresses and suspend people. Make codes that sign in as them, which opens their notebooks",
+  "@roleManagePeopleTip": {
+    "description": "Tooltip for the tick Look after people."
+  },
+  "roleActivity": "See activity",
+  "@roleActivity": {
+    "description": "A tick on a role: read the server's activity list."
+  },
+  "roleMemberPages": "Write on members’ pages",
+  "@roleMemberPages": {
+    "description": "A tick on a role, only where class features are on."
+  },
+  "roleErrTaken": "Another role has this name.",
+  "@roleErrTaken": {
+    "description": "Why a role was not saved."
+  },
+  "roleErrInUse": "New people get this role. Choose another for them first.",
+  "@roleErrInUse": {
+    "description": "Why a role could not be deleted."
+  },
+  "roleErrAddress": "That isn’t the end of an email address. Type it like school.edu.",
+  "@roleErrAddress": {
+    "description": "Why an email address rule was not saved."
+  },
+  "roleErrOutranked": "They can do more here than you can, so an admin has to do this.",
+  "@roleErrOutranked": {
+    "description": "Why someone could not suspend a person."
+  },
+  "roleErrOpens": "A role opens that collection, so only an admin can put something in it.",
+  "@roleErrOpens": {
+    "description": "Why something could not be moved into a collection."
+  },
+  "serverApprovalRoles": "Change roles",
+  "@serverApprovalRoles": {
+    "description": "A big action a new admin asked for."
+  },
+  "shareAddPeopleRoles": "Add people or roles",
+  "@shareAddPeopleRoles": {
+    "description": "Search box in Share on an organisation's server."
+  },
+  "shareRoleTag": "Role",
+  "@shareRoleTag": {
+    "description": "Small line under a role's name among people a notebook is shared with."
+  },
+  "shareByCollection": "Through its collection",
+  "@shareByCollection": {
+    "description": "Small line under a role that opens a notebook because of the collection it is in."
+  },
+  "rolePeople": "{count, plural, =0{No one} =1{1 person} other{{count} people}}",
+  "@rolePeople": {
+    "description": "How many people have a role.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roleDeleteTitle": "Delete “{name}”?",
+  "@roleDeleteTitle": {
+    "description": "Question before deleting a role.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roleDeleteBody": "Everyone on this server stays. What only this role let them open closes for them.",
+  "@roleDeleteBody": {
+    "description": "What deleting a role does."
+  },
+  "roleFrom": "From {role}",
+  "@roleFrom": {
+    "description": "Which role opens a collection for a person.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "serverActRoles": "{who} changed the roles",
+  "@serverActRoles": {
+    "description": "Activity line: a role was made, changed or deleted, or what new people get.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "serverActAgree": "{who} changed which roles open their notebook",
+  "@serverActAgree": {
+    "description": "Activity line: a notebook's owner let roles open it, or took that back.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNoOneWaiting": "No one is waiting.",
+  "@serverNoOneWaiting": {
+    "description": "People page for someone who only lets people into teams, when nobody is waiting."
+  },
+  "passkeysTitle": "Passkeys",
+  "@passkeysTitle": {"description": "Heading over the list of passkeys that sign in to manage this server."},
+  "passkeyAdd": "Add passkey",
+  "@passkeyAdd": {"description": "Button: save a passkey (fingerprint, face or PIN) for managing this server in a browser."},
+  "passkeyAddTip": "Signs you in and approves big changes",
+  "@passkeyAddTip": {"description": "Tooltip of Add passkey."},
+  "passkeyUse": "Use a passkey",
+  "@passkeyUse": {"description": "Button on the sign-in page: sign in with a passkey instead of a code."},
+  "passkeyNeeded": "Add a passkey in Account to do this.",
+  "@passkeyNeeded": {"description": "Error: this change needs a passkey and the person has none yet. Account is the page of that name."},
+  "passkeyNeedsCode": "Sign in with a new code to add a passkey.",
+  "@passkeyNeedsCode": {"description": "Error when adding a passkey too long after signing in."},
+  "passkeyNotUsed": "Nothing changed. Try again or do it in the Openote app.",
+  "@passkeyNotUsed": {"description": "Error: the browser asked for the passkey and the person cancelled."},
+  "passkeySignInNot": "The passkey wasn’t used. Try again or use a code.",
+  "@passkeySignInNot": {"description": "Error on the sign-in page: the passkey was cancelled or there is none here. The code box is beside it."},
+  "passkeyPress": "It confirms it’s you.",
+  "@passkeyPress": {"description": "In a small dialog titled Use a passkey or Add passkey, above its button. It is the passkey."},
+  "passkeyOffer": "Big changes need a passkey. It uses your fingerprint, face or PIN.",
+  "@passkeyOffer": {"description": "In the Add passkey dialog, shown when a change needs a passkey and the person has none."},
+  "passkeyKnown": "This device already has a passkey.",
+  "@passkeyKnown": {"description": "Error when adding a passkey on a device that has one for this server."},
+  "passkeysNotHere": "Passkeys don’t work here. Make big changes in the Openote app.",
+  "@passkeysNotHere": {"description": "On Account, in a browser or at an address where passkeys cannot work."},
+  "passkeyUnknown": "This passkey doesn’t work here.",
+  "@passkeyUnknown": {"description": "Error: the passkey is not one this server knows, or it was removed."},
+  "serverActPasskeyAdd": "{who} added a passkey",
+  "@serverActPasskeyAdd": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActPasskeyRemove": "{who} removed a passkey",
+  "@serverActPasskeyRemove": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverApprovalSigninCustom": "Change your organisation’s own sign-in",
+  "@serverApprovalSigninCustom": {"description": "A big action waiting for another admin: an organisation's own sign-in was set up or changed."},
+  "serverApprovalSigninCustomOff": "Turn off your organisation’s own sign-in",
+  "@serverApprovalSigninCustomOff": {"description": "A big action waiting for another admin."},
+  "serverApprovalSigninOrgs": "Change which organisations join by signing in",
+  "@serverApprovalSigninOrgs": {"description": "A big action waiting for another admin: the list of organisations whose people may join by signing in."},
+  "serverActSomeone": "Someone",
+  "@serverActSomeone": {"description": "In place of a name in an activity line when the name is not known."},
+  "serverActAbout": "{about} · {when}",
+  "@serverActAbout": {"description": "The small line under an activity line: who or what it was about, then the time.", "placeholders": {"about": {"type": "String"}, "when": {"type": "String"}}},
+  "serverActShare": "{who} shared a notebook",
+  "@serverActShare": {"description": "Activity line: a person or role was given a notebook.", "placeholders": {"who": {"type": "String"}}},
+  "serverActShareChange": "{who} changed what someone can do in a notebook",
+  "@serverActShareChange": {"description": "Activity line: what someone may do with a notebook changed.", "placeholders": {"who": {"type": "String"}}},
+  "serverActShareRemove": "{who} took a notebook away from someone",
+  "@serverActShareRemove": {"description": "Activity line: one person or role lost a notebook.", "placeholders": {"who": {"type": "String"}}},
+  "serverActShareStop": "{who} stopped sharing a notebook",
+  "@serverActShareStop": {"description": "Activity line: everyone but the owner lost a notebook.", "placeholders": {"who": {"type": "String"}}},
+  "serverActAccess": "{who} changed who can open a notebook",
+  "@serverActAccess": {"description": "Activity line: the whole list of who opens a notebook was changed.", "placeholders": {"who": {"type": "String"}}},
+  "serverActDiscover": "{who} changed who can find a notebook",
+  "@serverActDiscover": {"description": "Activity line: who can find a notebook on the server.", "placeholders": {"who": {"type": "String"}}},
+  "serverActWebOn": "{who} let a notebook open in a browser",
+  "@serverActWebOn": {"description": "Activity line: a notebook may be read in a browser.", "placeholders": {"who": {"type": "String"}}},
+  "serverActWebOff": "{who} stopped a notebook opening in a browser",
+  "@serverActWebOff": {"description": "Activity line: a notebook may no longer be read in a browser.", "placeholders": {"who": {"type": "String"}}},
+  "serverActLinkEnds": "{who} changed when a link ends",
+  "@serverActLinkEnds": {"description": "Activity line: when a share link stops working.", "placeholders": {"who": {"type": "String"}}},
+  "serverActLinkPasscode": "{who} changed a link’s passcode",
+  "@serverActLinkPasscode": {"description": "Activity line: a share link's passcode was set, changed or removed.", "placeholders": {"who": {"type": "String"}}},
+  "serverActLinkBlocked": "A link was blocked after too many wrong passcodes",
+  "@serverActLinkBlocked": {"description": "Activity line: too many wrong passcodes on a share link."},
+  "serverActLinkViewed": "A notebook’s link was opened in a browser for the first time",
+  "@serverActLinkViewed": {"description": "Activity line: the first time anyone opened a notebook's view link in a browser."},
+  "serverActNotebookRename": "{who} renamed a notebook",
+  "@serverActNotebookRename": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActNotebookArchive": "{who} archived a notebook",
+  "@serverActNotebookArchive": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActNotebookBack": "{who} brought back a notebook",
+  "@serverActNotebookBack": {"description": "Activity line: an archived notebook is in use again.", "placeholders": {"who": {"type": "String"}}},
+  "serverActNotebookMove": "{who} moved a notebook to another collection",
+  "@serverActNotebookMove": {"description": "Activity line: a notebook was put in a collection or taken out.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamMove": "{who} moved a team to another collection",
+  "@serverActTeamMove": {"description": "Activity line: a team was put in a collection or taken out.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamCreate": "{who} made a team",
+  "@serverActTeamCreate": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamChange": "{who} changed a team’s details",
+  "@serverActTeamChange": {"description": "Activity line: a team's name, colour or how people join it.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamArchive": "{who} archived a team",
+  "@serverActTeamArchive": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamBack": "{who} brought back a team",
+  "@serverActTeamBack": {"description": "Activity line: an archived team is in use again.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamDelete": "{who} deleted a team",
+  "@serverActTeamDelete": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamHandover": "{who} handed a team to someone else",
+  "@serverActTeamHandover": {"description": "Activity line: another person leads the team now.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamAdd": "{who} added someone to a team",
+  "@serverActTeamAdd": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamRole": "{who} changed someone’s role in a team",
+  "@serverActTeamRole": {"description": "Activity line: someone became a team lead or a member.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamRemove": "{who} removed someone from a team",
+  "@serverActTeamRemove": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTeamLeave": "{who} left a team",
+  "@serverActTeamLeave": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCollectionCreate": "{who} made a collection",
+  "@serverActCollectionCreate": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCollectionChange": "{who} changed a collection",
+  "@serverActCollectionChange": {"description": "Activity line: a collection was renamed or moved.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCollectionDelete": "{who} deleted a collection",
+  "@serverActCollectionDelete": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActRename": "{who} changed their name",
+  "@serverActRename": {"description": "Activity line: a person changed the name others see.", "placeholders": {"who": {"type": "String"}}},
+  "serverActJoinAsk": "{who} asked to join",
+  "@serverActJoinAsk": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActJoinDecline": "{who} declined someone who asked to join",
+  "@serverActJoinDecline": {"description": "Activity line: someone who asked to join was not let in.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCodePause": "{who} paused a code",
+  "@serverActCodePause": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCodeResume": "{who} turned a code back on",
+  "@serverActCodeResume": {"description": "Activity line: a paused code works again.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCodePerson": "{who} made a sign-in code for someone",
+  "@serverActCodePerson": {"description": "Activity line: an admin made a code that signs someone else in.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCodeDevice": "{who} made a code to add a device",
+  "@serverActCodeDevice": {"description": "Activity line: a person made a code to add a device of their own.", "placeholders": {"who": {"type": "String"}}},
+  "serverActPropose": "{who} asked another admin to agree to a change",
+  "@serverActPropose": {"description": "Activity line: a change to an admin that another admin must agree to.", "placeholders": {"who": {"type": "String"}}},
+  "serverActWithdraw": "{who} took back a request",
+  "@serverActWithdraw": {"description": "Activity line: someone took back what they had asked another admin for.", "placeholders": {"who": {"type": "String"}}},
+  "serverActRequestFailed": "{who} agreed to a request but it did not work",
+  "@serverActRequestFailed": {"description": "Activity line: an admin agreed to a request and the server could not do it.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSetup": "{who} set up the server",
+  "@serverActSetup": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActRecovery": "The recovery code was used",
+  "@serverActRecovery": {"description": "Activity line: someone used the server's recovery code to get back in as an admin."},
+  "serverActFromArchive": "The server was restored from an archive",
+  "@serverActFromArchive": {"description": "Activity line: the server was made from an archive of another one."},
+  "serverActLogKept": "This log was kept when the server went back",
+  "@serverActLogKept": {"description": "Activity line: going back to an earlier time kept every entry of this log."},
+  "serverActLogNotKept": "Part of this log was lost when the server went back",
+  "@serverActLogNotKept": {"description": "Activity line: going back to an earlier time lost the later entries of this log."},
+  "serverActUpdateStart": "{who} started a server update",
+  "@serverActUpdateStart": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActUpdateAuto": "{who} changed automatic updates",
+  "@serverActUpdateAuto": {"description": "Activity line: automatic updates were turned on, off or moved to another time.", "placeholders": {"who": {"type": "String"}}},
+  "serverActUpdated": "The server was updated to {version}",
+  "@serverActUpdated": {"description": "Activity line: a newer version is running.", "placeholders": {"version": {"type": "String"}}},
+  "serverActUpdateFailed": "A server update did not work",
+  "@serverActUpdateFailed": {"description": "An activity line."},
+  "serverActRestoreFailed": "{who} tried to restore a backup but it did not work",
+  "@serverActRestoreFailed": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSignedIn": "{who} signed in",
+  "@serverActSignedIn": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSignedInNew": "{who} joined by signing in",
+  "@serverActSignedInNew": {"description": "Activity line: someone new joined by signing in with Google, Microsoft or their organisation.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSigninLink": "{who} added a way to sign in",
+  "@serverActSigninLink": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSigninUnlink": "{who} removed a way to sign in",
+  "@serverActSigninUnlink": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSigninCustom": "{who} changed the organisation’s own sign-in",
+  "@serverActSigninCustom": {"description": "Activity line: an organisation's own sign-in was set up or changed.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSigninCustomOff": "{who} turned off the organisation’s own sign-in",
+  "@serverActSigninCustomOff": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSigninOrgs": "{who} changed which organisations join by signing in",
+  "@serverActSigninOrgs": {"description": "Activity line: which organisations' people may join by signing in.", "placeholders": {"who": {"type": "String"}}},
+  "serverBackupFirst": "The first backup runs at {time}.",
+  "@serverBackupFirst": {
+    "description": "Overview, Good line on a new server that has not made a backup yet. {time} is the time of day, e.g. 2am.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "serverInviteHeading": "Invite people",
+  "@serverInviteHeading": {
+    "description": "Heading on People, over the join code an organisation's admin gives to new people."
+  },
+  "serverOverviewPeople": "{count, plural, one{Person} other{People}}",
+  "@serverOverviewPeople": {
+    "description": "Label under the number of people on a server's Overview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

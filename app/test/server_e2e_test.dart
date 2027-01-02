@@ -11,6 +11,10 @@ library;
 //   ONOTE_TEST_SERVER=http://127.0.0.1:8788 \
 //     ONOTE_TEST_SETUP=e2e-setup-token-not-secret flutter test test/server_e2e_test.dart
 //
+// Easiest: server/tools/live-server-tests.sh starts a fresh server for every
+// test, with class features on (OPENOTE_CLASS_FEATURES=1, which the class tests
+// need: without it "set up, join" fails with bad_request on class teams).
+//
 // The Node host (Docker) works the same: start
 // server/packages/host-node/dist/openote-server.mjs with OPENOTE_ADDRESS,
 // OPENOTE_PORT, OPENOTE_DATA (an empty temp folder), OPENOTE_SETUP_TOKEN and
@@ -20,7 +24,7 @@ library;
 // at a time with --plain-name "set up, join", --plain-name "moves to",
 // --plain-name "same box", --plain-name "a cloud folder",
 // --plain-name "my other device", --plain-name "your devices:",
-// --plain-name "discoverable:", --plain-name "hand-outs:", "class import:" and
+// --plain-name "discoverable:", --plain-name "roles:", --plain-name "hand-outs:", "class import:" and
 // --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
@@ -45,10 +49,13 @@ import 'package:openote/sync/cloudflare_setup.dart';
 import 'package:openote/sync/device_code.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_audit.dart';
 import 'package:openote/sync/server_bridge.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
 import 'package:openote/sync/server_inbox.dart';
 import 'package:openote/sync/server_setup.dart';
+import 'package:openote/ui/server_notebooks.dart';
+import 'package:openote/ui/server_roles.dart';
 
 import 'support/fake_server.dart' show DeviceSecrets, onDevice;
 import 'support/sqlite.dart';
@@ -1134,6 +1141,145 @@ void main() {
     expect(again.state, JoinState.approved);
     expect(again.person, isNot(accB.person), reason: 'joined as new');
     expect(await b.addServerNotebooks(again, joined: true), 1);
+  }, skip: skip, timeout: _long);
+
+  test(
+      'roles: an admin makes one, it opens a collection and a shared notebook, '
+      'and the app says what each person may do', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.organisation,
+        name: 'Riverside',
+        adminName: 'Alex',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final admin = await a.joinServer(
+        address: made.address, code: made.code, name: 'Alex');
+    await admin.ensureSession(again: true);
+    expect(admin.hasRoles, isTrue);
+    final team = await admin.manage('POST', '/api/v1/spaces', body: {
+      'name': 'Maths',
+      'color': 'teal',
+      'layout': 'team',
+      'joinMode': 'open'
+    });
+    final code = (team['code'] as Map)['short'] as String;
+    final k = await device('K'), m = await device('M');
+    final kim = await k.joinServer(address: _server!, code: code, name: 'Kim');
+    final mo = await m.joinServer(address: _server!, code: code, name: 'Mo');
+    await kim.ensureSession(again: true);
+    await mo.ensureSession(again: true);
+    expect(mo.may('people.manage'), isFalse);
+
+    // The list, a new role, and giving it.
+    final before = (await ServerRoles.read(admin.manage))!;
+    expect(before.items.map((r) => r.id), ['manager', 'lead', 'member', 'guest']);
+    expect(before.newPeople, 'member');
+    await admin.manage('PATCH', '/api/v1/org/roles/member',
+        body: {'can': ['notebooks.make', 'notebooks.share']});
+    final collection = await admin
+        .manage('POST', '/api/v1/collections', body: {'name': 'Resources'});
+    final role = ServerRole.fromJson(
+        await admin.manage('POST', '/api/v1/org/roles', body: {
+      'name': 'Maths staff',
+      'can': ['people.manage'],
+      'opens': [
+        {'collection': collection['id'], 'level': 'write'}
+      ]
+    }));
+    expect(role.opens.single, (collection: collection['id'], level: 'write'));
+    final given = await admin.manage(
+        'PUT', '/api/v1/org/people/${mo.person}/roles',
+        body: {'roles': [role.id]});
+    expect(given['roles'], [role.id]);
+    await mo.ensureSession(again: true);
+    expect(mo.may('people.manage'), isTrue);
+    expect(mo.may('notebooks.make'), isFalse);
+    final people = await mo.manage('GET', '/api/v1/org/people');
+    expect(
+        (people['items'] as List)
+            .cast<Map<String, dynamic>>()
+            .where((x) => x['id'] == mo.person)
+            .map(rolesOfPerson)
+            .single,
+        [role.id]);
+
+    // Kim shares a notebook with the role by name, and takes it back.
+    await k.createNotebook('Fractions');
+    await k.addSection(nameIt: false);
+    final nb = k.notebookId!;
+    await k.flushSave();
+    await kim.ensureSession(again: true);
+    expect(await k.moveNotebookToServer(nb, kim), isNull);
+    final sharing = k.sharingFor(nb)!;
+    expect(sharing.links, isFalse);
+    expect((await sharing.roles()).map((r) => r.id), contains(role.id));
+    Future<String?> moHas() async => (await mo.ensureSession(again: true))
+        .notebooks
+        .where((n) => n['id'] == sharing.notebook)
+        .firstOrNull?['level'] as String?;
+    var st = await sharing.addRole(role.id, 'read');
+    expect(st.roles.single.level, 'read');
+    expect(st.roles.single.waits, isFalse);
+    expect(await moHas(), 'read');
+    await sharing.setLevel('role:${role.id}', 'write');
+    expect(await moHas(), 'write');
+    st = await sharing.remove('role:${role.id}');
+    expect(st.roles, isEmpty);
+    expect(await moHas(), isNull);
+
+    // In a collection the role opens it stays shut until Kim lets it in.
+    await admin.manage('PUT', '/api/v1/notebooks/${sharing.notebook}/collection',
+        body: {'collection': collection['id']});
+    expect(await moHas(), isNull);
+    final asks = (await readServerNotebooks(k, kim))
+        .mine
+        .firstWhere((n) => n.id == sharing.notebook)
+        .asks;
+    expect(asks, [(role: role.id, name: 'Maths staff', level: 'write')]);
+    expect((await sharing.load()).roles.single.waits, isTrue);
+    st = await sharing.agree(role.id, 'write');
+    expect(st.roles.single.waits, isFalse);
+    expect(await moHas(), 'write');
+    await sharing.agree(role.id, null);
+    expect(await moHas(), isNull);
+
+    // Who did what, with names, for whoever reads the activity.
+    final log = await ServerAudit(admin).latest();
+    expect(log.firstWhere((e) => e.action == 'notebook.agree').actorName, 'Kim');
+
+    // What is refused is said in its own words.
+    Future<String?> reason(Future<Object?> f) async {
+      try {
+        await f;
+        return null;
+      } on ServerProblem catch (e) {
+        return e.extra['reason'] as String? ?? e.extra['field'] as String?;
+      }
+    }
+
+    expect(
+        await reason(mo.manage(
+            'POST', '/api/v1/org/people/${admin.person}/suspend', body: {})),
+        'outranked');
+    expect(
+        await reason(admin.manage('POST', '/api/v1/org/roles',
+            body: {'name': 'maths STAFF'})),
+        'taken');
+    await admin.manage('PUT', '/api/v1/org/roles/default',
+        body: {'role': role.id});
+    expect(
+        await reason(admin.manage('DELETE', '/api/v1/org/roles/${role.id}')),
+        'in_use');
+    expect(
+        await reason(admin.manage('PUT', '/api/v1/org/sign-in/rules', body: {
+          'items': [
+            {'domain': 'nope', 'role': 'member'}
+          ]
+        })),
+        'domain');
   }, skip: skip, timeout: _long);
 
   test(

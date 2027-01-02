@@ -90,31 +90,6 @@ describe('setup: an organisation, apart or together', () => {
   });
 });
 
-describe('migration 4 (14 §3.1, §3.2)', () => {
-  it('keeps an existing organisation, its codes and its join requests, foreign keys and all', () => {
-    const sql = new NodeSql();
-    expect(migrate(sql, ORG_MIGRATIONS.slice(0, 3))).toBe(3);
-    sql.run("INSERT INTO org (id, name, kind, time_zone, locale, created_at, updated_at) VALUES ('o', 'Riverside', 'school', 'UTC', 'en-AU', 1, 1)");
-    sql.run("INSERT INTO code (id, scope, short, token_hash, state, created_by, created_at) VALUES ('c1', 'staff', 'ABCDEFGH', x'01', 'active', 'p', 1)");
-    sql.run("INSERT INTO join_request (id, code_id, device_id, public_key, name, platform, app_version, state, created_at) VALUES ('j1', 'c1', 'd', x'02', 'Sam', 'windows', '1.0.4', 'pending', 1)");
-
-    expect(migrate(sql, ORG_MIGRATIONS)).toBe(ORG_MIGRATIONS.length);
-    expect(sql.one<{ kind: string; name: string }>('SELECT kind, name FROM org')).toEqual({ kind: 'organisation', name: 'Riverside' });
-    expect(sql.one<{ short: string }>("SELECT short FROM code WHERE id = 'c1'")?.short).toBe('ABCDEFGH');
-    expect(sql.one<{ name: string }>("SELECT name FROM join_request WHERE id = 'j1'")?.name).toBe('Sam');
-    expect(sql.all('PRAGMA foreign_key_check')).toEqual([]);
-
-    // The new shapes are allowed, and the old rules still hold.
-    sql.run("UPDATE org SET kind = 'personal'");
-    sql.run("INSERT INTO code (id, scope, notebook_id, level, mode, short, token_hash, state, created_by, created_at) VALUES ('c2', 'notebook', 'n', 'read', 'approve', 'JKMNPQRS', x'03', 'active', 'p', 1)");
-    // Migration 8 adds 'manage' to a code's levels; anything else still fails.
-    sql.run("INSERT INTO code (id, scope, notebook_id, level, short, token_hash, state, created_by, created_at) VALUES ('c3', 'notebook', 'n', 'manage', 'TUVWXYZ2', x'04', 'active', 'p', 1)");
-    expect(() => sql.run("INSERT INTO code (id, scope, notebook_id, level, short, token_hash, state, created_by, created_at) VALUES ('c4', 'notebook', 'n', 'owner', 'ABCDEFG2', x'05', 'active', 'p', 1)")).toThrow();
-    expect(() => sql.run("INSERT INTO join_request (id, code_id, device_id, public_key, name, platform, app_version, state, created_at) VALUES ('j2', 'nope', 'd', x'02', 'Sam', 'w', '1', 'pending', 1)")).toThrow();
-    expect(sql.all("SELECT name FROM sqlite_master WHERE name LIKE '%_v4%' OR name LIKE '%_v8%'")).toEqual([]);
-  });
-});
-
 async function eric() {
   const s = new TestServer();
   const { admin } = await s.setUp('Eric', "Eric's notebooks", 'personal');
@@ -476,37 +451,23 @@ describe('the limit for people a personal server is shared with (owner, 22 Dec 2
   });
 });
 
-describe('migration 15: one kind of organisation', () => {
-  const run = (kind: string) => {
+describe('the schema as the baseline leaves it', () => {
+  it('a new organisation starts careful: members apart, links off, 5 GB', () => {
     const sql = new NodeSql();
-    expect(migrate(sql, ORG_MIGRATIONS.slice(0, 14))).toBe(14);
-    sql.run(`INSERT INTO org (id, name, kind, time_zone, locale, created_at, updated_at) VALUES ('o', 'X', '${kind}', 'UTC', 'en-AU', 1, 1)`);
     expect(migrate(sql, ORG_MIGRATIONS)).toBe(ORG_MIGRATIONS.length);
     expect(sql.all('PRAGMA foreign_key_check')).toEqual([]);
-    return sql;
-  };
-  it('a business server keeps every answer it had', () => {
-    const sql = run('business');
-    expect(sql.one<{ kind: string }>('SELECT kind FROM org')?.kind).toBe('organisation');
-    for (const k of ['spaces.membersSeeEachOther', 'personal.membersMayShare', 'links.allowed']) expect(setting<boolean>(sql, 'organisation', k), k).toBe(true);
-    expect(setting<string>(sql, 'organisation', 'spaces.cursors')).toBe('everyone');
-    expect(setting<boolean>(sql, 'organisation', 'spaces.submitting')).toBe(false);
-  });
-  it('a school server keeps its 1 GB and its other answers, and an admin change survives', () => {
-    const sql = new NodeSql();
-    migrate(sql, ORG_MIGRATIONS.slice(0, 14));
-    sql.run("INSERT INTO org (id, name, kind, time_zone, locale, created_at, updated_at) VALUES ('o', 'X', 'school', 'UTC', 'en-AU', 1, 1)");
-    sql.run("INSERT INTO setting (key, value, updated_by, updated_at) VALUES ('links.allowed', 'true', 'a', 5)");
-    migrate(sql, ORG_MIGRATIONS);
-    expect(setting<number>(sql, 'organisation', 'storage.limit.member')).toBe(1_000_000_000);
-    expect(setting<boolean>(sql, 'organisation', 'links.allowed')).toBe(true);
-    expect(setting<boolean>(sql, 'organisation', 'spaces.membersSeeEachOther')).toBe(false);
-  });
-  it('a new organisation starts careful: members apart, links off, 5 GB', () => {
-    const sql = run('school');
-    sql.run('DELETE FROM setting');
     expect(setting<boolean>(sql, 'organisation', 'links.allowed')).toBe(false);
     expect(setting<boolean>(sql, 'organisation', 'spaces.membersSeeEachOther')).toBe(false);
     expect(setting<number>(sql, 'organisation', 'storage.limit.member')).toBe(5_000_000_000);
+  });
+
+  it('a database from before the baseline is refused, not opened and not changed', () => {
+    const sql = new NodeSql();
+    migrate(sql, ORG_MIGRATIONS);
+    // What the 24-step era left behind: a version past the baseline whose steps were not all additive.
+    sql.run('UPDATE schema_version SET version = 26 WHERE id = 1');
+    for (let v = ORG_MIGRATIONS.length + 1; v <= 26; v++) sql.run('INSERT INTO schema_step (version, additive) VALUES (?, ?)', v, v % 3 === 0 ? 0 : 1);
+    expect(() => migrate(sql, ORG_MIGRATIONS)).toThrow(/database is at version 26/);
+    expect(sql.one<{ version: number }>('SELECT version FROM schema_version WHERE id = 1')?.version).toBe(26);
   });
 });

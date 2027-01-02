@@ -361,7 +361,29 @@ extension AppSyncedFolder on AppState {
     // change actually arrives, which is the earliest moment its replayed state
     // is needed.
     final store = _bareLog(notebookId!);
-    if (store == null || !store.opsDir.existsSync()) return stopped;
+    if (store == null) return stopped;
+    final nb = notebookId!;
+    final generation = _watchGeneration;
+    // A test asks in order and has no drive to wait for.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      if (!store.opsDir.existsSync()) return stopped;
+      _armWatcher(store);
+      return stopped;
+    }
+    // The log folder is often on a cloud drive, where even asking whether it
+    // is there can wait for the network. It is asked without holding the
+    // window, and the watcher is armed only if nothing has stopped or moved it
+    // in the meantime.
+    return stopped.then<void>((_) async {
+      if (!await store.opsDir.exists()) return;
+      if (_disposed || generation != _watchGeneration || notebookId != nb) {
+        return;
+      }
+      _armWatcher(store);
+    });
+  }
+
+  void _armWatcher(OpLogStore store) {
     _watcher = OpFolderWatcher(
       opsDir: store.opsDir,
       ownDevice: localDeviceId(),
@@ -410,7 +432,6 @@ extension AppSyncedFolder on AppState {
         }));
       },
     )..start();
-    return stopped;
   }
 
   /// Stop the folder watcher, and wait for the work it already started.
@@ -434,6 +455,7 @@ extension AppSyncedFolder on AppState {
   /// `dispose` is the one place that legitimately cannot wait: it is
   /// synchronous by signature, and the process is going anyway.
   Future<void> _stopWatching() async {
+    _watchGeneration++;
     final w = _watcher;
     _watcher = null;
     await w?.stop();
@@ -656,17 +678,50 @@ extension AppSyncedFolder on AppState {
     }
     final logPath = ref.logDirPath;
     final logDir = Directory(logPath);
+    // What the blobs are, by their first bytes. Off the main isolate: a
+    // notebook with a thousand files opens a thousand files to size them up.
+    final blobsDir = p.join(logPath, 'blobs');
+    final kinds = await offThreadUnlessTesting(
+        () => SpaceTotals.of(scanBlobsFolder(blobsDir)));
     return NotebookStorage(
       containerPath: ref.file,
       containerBytes: _fileBytes(ref.file),
       logPath: logPath,
       logBytes: await _dirBytes(logDir),
-      filesBytes: await _dirBytes(Directory(p.join(logPath, 'blobs'))),
+      filesBytes: await _dirBytes(Directory(blobsDir)),
+      drawingBytes: kinds.drawingBytes,
+      gitBytes: await _dirBytes(Directory(p.join(logPath, '.git'))),
       mediaBytes: MediaStore.totalBytes(ref),
       logExists: logDir.existsSync(),
       containerCloud: cloudFolderContaining(ref.file, also: _syncRoots),
       logCloud: cloudFolderContaining(logPath, also: _syncRoots),
     );
+  }
+
+  /// Every file in [nb]'s notebook folder, placed on a page or in a group, for
+  /// *Largest files*. Reads only.
+  Future<List<LargestRow>> largestFiles(String nb) async {
+    final ref = _repo.notebooks.where((n) => n.id == nb).firstOrNull ??
+        _repo.trashedNotebooks.where((n) => n.id == nb).firstOrNull;
+    if (ref == null) return const [];
+    final blobsDir = p.join(ref.logDirPath, 'blobs');
+    final entries =
+        await offThreadUnlessTesting(() => scanBlobsFolder(blobsDir));
+    final refs = _repo.blobOwners(nb);
+    // Drawings no page shows: which page each was saved on, from the logs.
+    final loose = {
+      for (final e in entries)
+        if (e.kind == SpaceKind.drawing && !refs.containsKey(e.hash)) e.hash
+    };
+    final opsDir = p.join(ref.logDirPath, 'ops');
+    final earlierPage = await offThreadUnlessTesting(
+        () => pagesOfSavedHashes(opsDir, loose));
+    return buildLargestFiles(
+        entries: entries,
+        refs: refs,
+        nodes: _repo.spaceNodes(nb),
+        boxes: boxesOfFiles(nb),
+        earlierPage: earlierPage);
   }
 
   /// How many of [nb]'s pages still hold handwriting as inline JSON.

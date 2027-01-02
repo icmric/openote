@@ -60,6 +60,11 @@ class ServerNotebookState {
   /// the next start.
   Map<String, String> held = {};
 
+  /// Files deleted here on purpose that the server has not been told to drop
+  /// yet (it was out of reach). Told again on the next start, and forgotten
+  /// once it has answered.
+  Set<String> dropLater = {};
+
   /// Device → name, from `welcome.people` (only those this person may see).
   Map<String, String> people = {};
 
@@ -80,6 +85,9 @@ class ServerNotebookState {
         s.kind = j['kind'] as String?;
         if (j['held'] case final Map h) {
           s.held = {for (final e in h.entries) '${e.key}': '${e.value}'};
+        }
+        if (j['dropLater'] case final List d) {
+          s.dropLater = {for (final e in d) '$e'};
         }
         final ppl = j['people'];
         if (ppl is Map) {
@@ -110,6 +118,7 @@ class ServerNotebookState {
         'kind': kind,
         'people': people,
         if (held.isNotEmpty) 'held': held,
+        if (dropLater.isNotEmpty) 'dropLater': dropLater.toList(),
       }),
       createParent: true);
 }

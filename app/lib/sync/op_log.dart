@@ -38,6 +38,7 @@ import 'package:path/path.dart' as p;
 import '../core/open_target.dart' show ensureNotebookPointer;
 import '../l10n/l10n.dart' show L;
 import '../core/bytes.dart' show sha256Hex;
+import '../core/off_thread.dart' show offThreadUnlessTesting;
 import 'op.dart';
 import '../store/atomic_write.dart';
 
@@ -147,6 +148,34 @@ class OpLogStore {
     final legacy = blobFileLegacy(hash)!;
     if (legacy.existsSync()) return legacy;
     return canonical;
+  }
+
+  /// **Delete one file's bytes, on purpose** (*Largest files* ▸ *Delete*).
+  ///
+  /// Every spelling of it goes: the canonical name, the old bare name, and the
+  /// numbered copies a cloud client makes. A hash that is not a blob hash
+  /// deletes nothing. Returns the bytes freed; a file that cannot be removed
+  /// (a cloud client holding it) is left and counted as not freed, and the
+  /// caller says so.
+  int deleteBlob(String hash) {
+    final bare = validBlobHash(hash);
+    if (bare == null) return 0;
+    var freed = 0;
+    void drop(File? f) {
+      if (f == null || !f.existsSync()) return;
+      try {
+        final n = f.lengthSync();
+        f.deleteSync();
+        freed += n;
+      } catch (_) {/* held by something: left, not counted */}
+    }
+
+    drop(blobFileCanonical(bare));
+    drop(blobFileLegacy(bare));
+    for (final f in renamedBlobCopies()[bare] ?? const <File>[]) {
+      drop(f);
+    }
+    return freed;
   }
 
   bool hasBlob(String hash) =>
@@ -773,9 +802,15 @@ class OpLogStore {
   ///
   /// With [withEnds], `ends[i]` is the byte offset just after the line of
   /// `ops[i]`: where a read could resume having consumed it.
+  ///
+  /// With [keep] (only with [withEnds]), an op it refuses is not kept: [dropped] is told of it and where
+  /// its line ends, and it is let go at once. A caller that wants only the ops past a point in a log of
+  /// 50,000 does not hold all 50,000 at once (that was 900 MB for one big notebook).
   Future<({List<Op> ops, int next, List<int> ends})> readDeviceFrom(
       String device, int from,
-      {bool withEnds = false}) async {
+      {bool withEnds = false,
+      bool Function(Op op)? keep,
+      void Function(Op op, int end)? dropped}) async {
     final f = logFor(device);
     if (!f.existsSync()) {
       return (ops: const <Op>[], next: 0, ends: const <int>[]);
@@ -836,8 +871,12 @@ class OpLogStore {
                   Uint8List.sublistView(complete, s, i),
                   allowMalformed: true));
               if (op != null) {
-                ops.add(op);
-                ends.add(base + i + 1);
+                if (keep == null || keep(op)) {
+                  ops.add(op);
+                  ends.add(base + i + 1);
+                } else {
+                  dropped?.call(op, base + i + 1);
+                }
               }
               s = i + 1;
             }
@@ -921,11 +960,8 @@ class OpLogStore {
         len >= seen.len &&
         opEndingAt(device, seen.len)?.encode() == seen.line;
     var hi = same ? seen.hi : 0;
-    final ops =
-        same ? readDeviceFromSync(device, seen.len) : readDevice(device);
-    for (final op in ops) {
-      if (op.seq > hi) hi = op.seq;
-    }
+    final top = _maxSeqIn(f, same ? seen.len : 0);
+    if (top > hi) hi = top;
     final end = opEndingAt(device, len)?.encode();
     if (end == null) {
       _lastSeqSeen.remove(device);
@@ -933,6 +969,22 @@ class OpLogStore {
       _lastSeqSeen[device] = (len: len, line: end, hi: hi);
     }
     return hi;
+  }
+
+  /// Learns [device]'s last seq without holding the screen. The first [lastSeq] after a start reads
+  /// the whole log, and for a big notebook that is a second or more with nothing drawn (a 170 MB log:
+  /// 1.8 s, on every start of an app with a server). This does that read on another thread and keeps
+  /// the answer as [lastSeq] keeps its own; the [lastSeq] after it reads only what was added since.
+  /// A log that cannot be read leaves things as they were: [lastSeq] then reads it, as before.
+  Future<void> primeLastSeq(String device) async {
+    if (_lastSeqSeen.containsKey(device) || !logFor(device).existsSync()) return;
+    final path = dir.path;
+    try {
+      final seen = await offThreadUnlessTesting(() => _scanLastSeq(path, device));
+      if (seen != null) _lastSeqSeen.putIfAbsent(device, () => seen);
+    } catch (_) {
+      // Read on the next lastSeq, where a failure is the same as it always was.
+    }
   }
 
   /// What [lastSeq] last found for each device.
@@ -989,4 +1041,97 @@ class OpLogStore {
       raf.closeSync();
     }
   }
+}
+
+/// [OpLogStore.lastSeq] for one device, run from a fresh store (it holds nothing but its folder), and
+/// what it remembered. Top-level so it can be sent to another thread.
+({int len, String line, int hi})? _scanLastSeq(String dirPath, String device) {
+  final s = OpLogStore(Directory(dirPath));
+  s.lastSeq(device);
+  return s._lastSeqSeen[device];
+}
+
+/// The highest seq on any usable line of [f] from byte [from], without making an [Op] of each line.
+/// A big log made every start decode every op just to learn this number (a second or two, and a
+/// gigabyte of short-lived objects that stalled the screen while they were cleaned up). A line the
+/// app wrote begins `{"v":1,"dev":"...","seq":N,"lc":N,` and its numbers are read straight from the
+/// bytes. A line that does not begin like that, or has no end of line yet (a torn or still-growing
+/// tail), is decoded in full as before, so what counts is unchanged.
+int _maxSeqIn(File f, int from) {
+  var hi = 0;
+  final raf = f.openSync();
+  try {
+    final len = raf.lengthSync();
+    var pos = from < 0 || from > len ? 0 : from;
+    final carry = BytesBuilder(copy: false);
+    while (pos < len) {
+      raf.setPositionSync(pos);
+      final chunk = raf.readSync(math.min(4 * 1024 * 1024, len - pos));
+      if (chunk.isEmpty) break;
+      pos += chunk.length;
+      var start = 0;
+      for (var i = 0; i < chunk.length; i++) {
+        if (chunk[i] != 0x0A) continue;
+        Uint8List line;
+        if (carry.isEmpty) {
+          line = Uint8List.sublistView(chunk, start, i);
+        } else {
+          carry.add(Uint8List.sublistView(chunk, start, i));
+          line = carry.takeBytes();
+        }
+        start = i + 1;
+        final n = _seqOfLine(line, wholeLine: true);
+        if (n > hi) hi = n;
+      }
+      if (start < chunk.length) carry.add(Uint8List.sublistView(chunk, start));
+    }
+    if (carry.isNotEmpty) {
+      final n = _seqOfLine(carry.takeBytes(), wholeLine: false);
+      if (n > hi) hi = n;
+    }
+  } finally {
+    raf.closeSync();
+  }
+  return hi;
+}
+
+/// `{"v":1,"dev":"`
+const _seqPrefix = [0x7B, 0x22, 0x76, 0x22, 0x3A, 0x31, 0x2C, 0x22, 0x64, 0x65, 0x76, 0x22, 0x3A, 0x22];
+
+/// `","seq":`
+const _seqMid = [0x22, 0x2C, 0x22, 0x73, 0x65, 0x71, 0x22, 0x3A];
+
+/// `,"lc":`
+const _seqLc = [0x2C, 0x22, 0x6C, 0x63, 0x22, 0x3A];
+
+bool _at(Uint8List b, int i, List<int> want) {
+  if (i + want.length > b.length) return false;
+  for (var k = 0; k < want.length; k++) {
+    if (b[i + k] != want[k]) return false;
+  }
+  return true;
+}
+
+/// The seq of one line, or 0 when it is not a usable op. See [_maxSeqIn].
+int _seqOfLine(Uint8List b, {required bool wholeLine}) {
+  if (wholeLine && _at(b, 0, _seqPrefix)) {
+    // The device id: plain characters up to its closing quote.
+    var i = _seqPrefix.length;
+    while (i < b.length && i < 80 && b[i] != 0x22 && b[i] != 0x5C) {
+      i++;
+    }
+    if (i < 80 && _at(b, i, _seqMid)) {
+      var j = i + _seqMid.length;
+      final d0 = j;
+      var n = 0;
+      while (j < b.length && b[j] >= 0x30 && b[j] <= 0x39 && j - d0 < 15) {
+        n = n * 10 + (b[j] - 0x30);
+        j++;
+      }
+      // `,"lc":` follows: the line has the shape the app writes.
+      if (j > d0 && _at(b, j, _seqLc)) return n;
+    }
+  }
+  final op = Op.decode(utf8.decode(b, allowMalformed: true));
+  return op?.seq ?? 0;
 }

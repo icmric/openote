@@ -6,7 +6,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { isAdmin, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import { touch, type NotebookRow } from './access.js';
 import type { PersonRow } from './rows.js';
@@ -16,7 +16,6 @@ type HeldRow = {
   collected_at: number | null; collected_part: string | null; created_by: string; created_at: number;
 };
 
-const isAdmin = (w: Who) => w.person.role === 'admin';
 const roleIn = (a: OrgActor, spaceId: string, personId: string) =>
   a.env.sql.one<{ space_role: 'lead' | 'member' }>(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 

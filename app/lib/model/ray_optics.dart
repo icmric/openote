@@ -11,8 +11,8 @@ import 'dart:ui';
 
 import 'flow_parts.dart';
 
-/// Further than this an image is as good as nowhere: the rays are level.
-const double kFarImage = 1400;
+/// Further than this an image is not drawn, and the rays only lead that way.
+const double kFarImage = 800;
 
 /// One ray: to where it meets the lens, on from there, and, where the light
 /// only seems to come from the image, back to that.
@@ -48,7 +48,8 @@ Seen raysThrough(FlowPart part,
   final on = mirror ? -1.0 : 1.0;
   final off = flat ? -away : 1 / away == 1 / f ? double.infinity : 1 / (1 / f - 1 / away);
   final there = off.isFinite && off.abs() < kFarImage;
-  final image = there ? (along: on * off, tall: -off / away * tall) : null;
+  final leads = -off / away * tall;
+  final image = there ? (along: on * off, tall: leads) : null;
 
   Ray ray(double meets, double slope) {
     // Up for each step along, on the way out.
@@ -66,8 +67,8 @@ Seen raysThrough(FlowPart part,
 
   // Up for each step on, for what meets the glass at [meets]: they all lead to
   // the image, or away from it.
-  double slope(double meets) => image != null
-      ? (image.tall - meets) / off
+  double slope(double meets) => off.isFinite
+      ? (leads - meets) / off
       : -tall / away;
   final hits = <double>[
     tall,

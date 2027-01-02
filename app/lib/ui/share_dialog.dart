@@ -1,5 +1,8 @@
-/// **Share**: a notebook on a personal server, with other people, to view or
-/// to edit (style guide §7k; docs/server/14 §3.2, §3.3).
+/// **Share**: a notebook on a server, with other people, to view or to edit
+/// (style guide §7k; docs/server/14 §3.2, §3.3).
+///
+/// On an organisation's server there is no link: people and roles are added
+/// by name (docs/server/30-roles.md §4). On a personal one:
 ///
 /// One link with Copy link and what anyone with it can do (view or edit),
 /// the people waiting to be let in, the people who have it, and under More
@@ -14,13 +17,14 @@ import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
-import '../sync/device_label.dart';
 import '../sync/server_sharing.dart';
 import '../theme/tokens.dart';
 import 'compact_choice.dart';
+import 'join_ask_row.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'server_calls.dart';
+import 'server_roles.dart' show roleName;
 
 Future<void> showShareDialog(
         BuildContext context, ShareActions sharing, String title,
@@ -68,6 +72,10 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
   /// is typed.
   List<FoundPerson>? _found;
 
+  /// The roles this server has, and the ones the last search found.
+  List<({String id, String? name})> _roles = const [];
+  List<({String id, String? name})> _foundRoles = const [];
+
   /// What a person added from the search can do; Can view until chosen.
   String _addLevel = 'read';
 
@@ -86,7 +94,10 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     _findTimer?.cancel();
     final q = text.trim();
     if (q.length < 2) {
-      setState(() => _found = null);
+      setState(() {
+        _found = null;
+        _foundRoles = const [];
+      });
       return;
     }
     _findTimer = Timer(const Duration(milliseconds: 450), () async {
@@ -101,21 +112,40 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
         r = const [];
       }
       if (!mounted || _findCtl.text.trim() != q) return;
+      final l = L.of(context);
       setState(() {
         _found = r;
+        final have = {
+          for (final x in _state?.roles ?? const <ShareRole>[])
+            if (!x.byCollection) x.id
+        };
+        _foundRoles = [
+          for (final x in _roles)
+            if (!have.contains(x.id) &&
+                roleName(l, x.id, x.name)
+                    .toLowerCase()
+                    .contains(q.toLowerCase()))
+              x
+        ];
         _tooOld = old;
       });
     });
   }
 
-  Future<void> _add(FoundPerson p) async {
+  Future<void> _add(FoundPerson p) =>
+      _addAs(p.name, () => widget.sharing.add(p.id, _addLevel));
+
+  Future<void> _addAs(String name, Future<ShareState> Function() add) async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
-    final ok = await _run(() => widget.sharing.add(p.id, _addLevel));
+    final ok = await _run(add);
     if (!ok || !mounted) return;
     _findCtl.clear();
-    setState(() => _found = null);
-    m?.showToast(SnackBar(content: Text(l.shareAddedToast(p.name))));
+    setState(() {
+      _found = null;
+      _foundRoles = const [];
+    });
+    m?.showToast(SnackBar(content: Text(l.shareAddedToast(name))));
   }
 
   /// **Add people**: type a name (or a whole email address or member id) and
@@ -129,15 +159,21 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
         onChanged: _typed,
         decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search, size: OnoteIcon.sm),
-            hintText: l.shareAddPeople),
+            hintText:
+                _roles.isEmpty ? l.shareAddPeople : l.shareAddPeopleRoles),
       ),
-      if (found != null && found.isEmpty)
+      if (found != null && found.isEmpty && _foundRoles.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(_tooOld ? l.shareFindOld : l.shareFindNone,
+          child: Text(
+              _tooOld
+                  ? l.shareFindOld
+                  : widget.sharing.links
+                      ? l.shareFindNone
+                      : l.serverPeopleNone,
               style: OnoteType.small.quiet(context)),
         ),
-      if (found != null && found.isNotEmpty)
+      if (found != null && (found.isNotEmpty || _foundRoles.isNotEmpty))
         DialogSplit(
           words: Text(l.shareAddAs, style: OnoteType.small.quiet(context)),
           actions: [
@@ -152,6 +188,17 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
             ),
           ],
         ),
+      for (final r in _foundRoles)
+        DialogRow(roleName(l, r.id, r.name), lines: [
+          l.shareRoleTag
+        ], actions: [
+          OutlinedButton(
+              onPressed: isBusy()
+                  ? null
+                  : () => _addAs(roleName(l, r.id, r.name),
+                      () => widget.sharing.addRole(r.id, _addLevel)),
+              child: Text(l.shareAdd)),
+        ]),
       if (found != null)
         for (final p in found)
           DialogRow(p.name, lines: [
@@ -173,6 +220,9 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
       _run(widget.sharing.load);
       widget.sharing.teams().then((t) {
         if (mounted) setState(() => _teams = t);
+      }, onError: (_) {});
+      widget.sharing.roles().then((r) {
+        if (mounted) setState(() => _roles = r);
       }, onError: (_) {});
     }
   }
@@ -217,6 +267,126 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     return 'read';
   }
 
+  bool _passOpen = false;
+
+  /// The whole invitation: the link and code, and the passcode when there is
+  /// one (sent in the same message, or on its own by hand).
+  String _invite(ShareCode c) {
+    final l = L.of(context);
+    final text = l.shareCopyLinkText(widget.title, _linkOf(c), c.short);
+    return c.passcode == null
+        ? text
+        : '$text\n${l.sharePasscodeLine(c.passcode!)}';
+  }
+
+  /// When the link ends, in words: in minutes or hours while it is near,
+  /// else the date and time.
+  String _endsText(L l, ShareCode c) {
+    final ends = c.ends;
+    if (c.ended) return l.shareEnded;
+    if (ends == null) return l.shareEndsNever;
+    final left = DateTime.fromMillisecondsSinceEpoch(ends).difference(DateTime.now());
+    if (left.inMinutes < 60) {
+      return l.shareEndsMinutes(left.inMinutes < 1 ? 1 : left.inMinutes);
+    }
+    if (left.inHours < 24) return l.shareEndsHours((left.inMinutes / 60).ceil());
+    final at = DateTime.fromMillisecondsSinceEpoch(ends);
+    return l.shareEndsOn(dateTimeIn(l, at));
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final day = await showDatePicker(
+        context: context,
+        initialDate: now.add(const Duration(days: 7)),
+        firstDate: now,
+        lastDate: now.add(const Duration(days: 365)));
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+        context: context, initialTime: const TimeOfDay(hour: 17, minute: 0));
+    if (time == null || !mounted) return;
+    final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    await _run(() => widget.sharing.setEnds(at));
+  }
+
+  /// One quiet line under the link: when it ends, and whether it has a
+  /// passcode. Each part opens its own small choice.
+  Widget _linkFacts(ShareCode code) {
+    final l = L.of(context);
+    final on = code.passcode != null;
+    Future<void> inFor(Duration d) =>
+        _run(() => widget.sharing.setEnds(DateTime.now().add(d)));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        MenuAnchor(
+          builder: (context, controller, _) => TextButton(
+              onPressed: isBusy()
+                  ? null
+                  : () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+              child: Text(_endsText(l, code))),
+          menuChildren: [
+            MenuItemButton(
+                onPressed: () => _run(() => widget.sharing.setEnds(null)),
+                child: Text(l.shareEndsNeverItem)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(minutes: 30)),
+                child: Text(l.shareEnds30m)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(hours: 6)),
+                child: Text(l.shareEnds6h)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(days: 1)),
+                child: Text(l.shareEnds1d)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(days: 7)),
+                child: Text(l.shareEnds1w)),
+            MenuItemButton(
+                onPressed: () => inFor(const Duration(days: 30)),
+                child: Text(l.shareEnds1mo)),
+            MenuItemButton(onPressed: _pickDate, child: Text(l.shareEndsPick)),
+          ],
+        ),
+        Text('·', style: OnoteType.small.quiet(context)),
+        TextButton(
+            onPressed: () => setState(() => _passOpen = !_passOpen),
+            child: Text(on ? l.sharePasscodeOn : l.shareNoPasscode)),
+      ]),
+      if (_passOpen) ...[
+        DialogSwitch(
+          title: l.sharePasscodeTitle,
+          hint: l.sharePasscodeHint,
+          value: on,
+          onChanged: isBusy()
+              ? null
+              : (v) => _run(() => widget.sharing.setPasscode(v ? 'on' : 'off')),
+        ),
+        if (on)
+          DialogSplit(
+            words: SelectableText(code.passcode!,
+                maxLines: 1,
+                style: OnoteType.mono.copyWith(fontSize: 20, letterSpacing: 3)),
+            wide: false,
+            actions: [
+              TextButton(
+                  onPressed: () =>
+                      _copy(code.passcode!, l.sharePasscodeCopied),
+                  child: Text(l.commonCopy)),
+              Tooltip(
+                message: l.sharePasscodeNewTip,
+                child: TextButton(
+                    onPressed: isBusy()
+                        ? null
+                        : () => _run(() => widget.sharing.setPasscode('new')),
+                    child: Text(l.sharePasscodeNew)),
+              ),
+            ],
+          ),
+      ],
+    ]);
+  }
+
   /// The link, with Copy link beside it, and what anyone who has it can do.
   /// With no link yet, one button makes it.
   Widget _linkBlock() {
@@ -253,6 +423,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
           ]),
         ),
       ),
+      if (code != null) _linkFacts(code),
       const SizedBox(height: 8),
       DialogSplit(
         words:
@@ -309,14 +480,15 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
               onPressed: () => _copy(
-                  l.shareCopyLinkText(widget.title, _linkOf(code), code.short),
+                  _invite(code),
                   l.shareInviteCopied),
               icon: const Icon(Icons.mail_outline, size: OnoteIcon.sm),
               label: Text(l.shareCopyInvite)),
         ),
       ],
-      _openRow(),
-      _webRow(),
+      // Without a link, letting people in is only about who finds it.
+      if (widget.sharing.links || _state?.discover != null) _openRow(),
+      if (widget.sharing.links) _webRow(),
       DialogHeading(l.shareFindHeading),
       _findRows(),
     ]);
@@ -486,33 +658,12 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     ]);
   }
 
-  Widget _requestRow(ShareRequest r) {
-    final l = L.of(context);
-    return DialogRow(
-      r.name,
-      lines: [
-        [
-          r.level == 'write'
-              ? l.shareAskedEdit(askedWhenIn(l, r.at))
-              : l.shareAskedView(askedWhenIn(l, r.at)),
-          DeviceLabels.kindOf(l, r.platform),
-        ].whereType<String>().join(' · '),
-      ],
-      actions: [
-        OutlinedButton(
-            onPressed: isBusy()
-                ? null
-                : () => _run(() => widget.sharing.answer(r.id, true)),
-            child: Text(l.shareLetIn)),
-        const SizedBox(width: 4),
-        TextButton(
-            onPressed: isBusy()
-                ? null
-                : () => _run(() => widget.sharing.answer(r.id, false)),
-            child: Text(l.shareDecline)),
-      ],
-    );
-  }
+  Widget _requestRow(ShareRequest r) => JoinAskRow(
+      name: r.name,
+      lines: [joinAskLine(L.of(context), r)],
+      onAnswer: isBusy()
+          ? null
+          : (yes) => _run(() => widget.sharing.answer(r.id, yes)));
 
   /// Whether this person owns the notebook, as the server lists it. Not
   /// known counts as not the owner.
@@ -584,6 +735,67 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     ]);
   }
 
+  /// A role that has the notebook. One shared with by name is changed and
+  /// removed like a person; one that comes through the collection waits for
+  /// the owner, who can also take it back.
+  Widget _roleRow(ShareRole r) {
+    final l = L.of(context);
+    final subject = 'role:${r.id}';
+    return DialogRow(roleName(l, r.id, r.name), lines: [
+      r.byCollection ? l.shareByCollection : l.shareRoleTag
+    ], actions: [
+      if (r.byCollection && !_iAmOwner)
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(
+              r.agreed == null ? l.shareWaiting : _levelName(l, r.agreed!),
+              style: OnoteType.small.quiet(context)),
+        )
+      else if (r.byCollection && r.waits) ...[
+        Text(_levelName(l, r.level), style: OnoteType.small.quiet(context)),
+        const SizedBox(width: 8),
+        OutlinedButton(
+            onPressed: isBusy()
+                ? null
+                : () => _run(() => widget.sharing.agree(r.id, r.level)),
+            child: Text(l.shareLetIn)),
+      ] else
+        MenuAnchor(
+          builder: (context, controller, _) => TextButton.icon(
+            onPressed: isBusy()
+                ? null
+                : () =>
+                    controller.isOpen ? controller.close() : controller.open(),
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.arrow_drop_down, size: OnoteIcon.sm),
+            label: Text(_levelName(l, r.level)),
+          ),
+          menuChildren: [
+            if (!r.byCollection) ...[
+              for (final v in const ['read', 'write'])
+                MenuItemButton(
+                  leadingIcon: Icon(v == r.level ? Icons.check : null,
+                      size: OnoteIcon.sm),
+                  onPressed: v == r.level
+                      ? null
+                      : () => _run(() => widget.sharing.setLevel(subject, v)),
+                  child: Text(_levelName(l, v)),
+                ),
+              const Divider(height: 8),
+            ],
+            MenuItemButton(
+              leadingIcon:
+                  const Icon(Icons.person_remove_outlined, size: OnoteIcon.sm),
+              onPressed: () => _run(() => r.byCollection
+                  ? widget.sharing.agree(r.id, null)
+                  : widget.sharing.remove(subject)),
+              child: Text(l.shareRemove),
+            ),
+          ],
+        ),
+    ]);
+  }
+
   /// **Remove someone, and close the door behind them when it is open**
   /// (owner, 18 Dec 2026: "There are legitimate reasons where someone might
   /// be removed and rejoin. Maybe we have a prompt in there though when
@@ -628,6 +840,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
         (st.codes.isNotEmpty ||
             st.discover != null ||
             st.requests.isNotEmpty ||
+            st.roles.any((r) => r.agreed != null) ||
             st.people.any((p) => !p.owner));
     return AlertDialog(
       title: Text(l.shareTitle(widget.title)),
@@ -638,13 +851,14 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
         children: [
           if (st != null) ...[
             _addBox(),
-            _linkBlock(),
+            if (widget.sharing.links) _linkBlock(),
             if (st.requests.isNotEmpty) ...[
               DialogHeading(l.shareWaiting),
               ...st.requests.map(_requestRow),
             ],
             DialogHeading(l.sharePeople),
             ...st.people.map(_personRow),
+            ...st.roles.map(_roleRow),
             if (_more) _moreBlock(),
           ],
         ],

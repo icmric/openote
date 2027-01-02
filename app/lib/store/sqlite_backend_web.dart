@@ -42,7 +42,9 @@ InMemoryFileSystem? _vfs;
 /// here again and re-instantiating would silently discard the open databases.
 Future<void> platformInitSqlite() async {
   if (_sqlite != null) return;
-  final url = Uri.parse(kSqliteWasmFile);
+  // Beside index.html, wherever the page itself is: a server's /manage is the
+  // page of /web/ (docs/server/31).
+  final url = Uri.parse(web.document.baseURI).resolve(kSqliteWasmFile);
   final WasmSqlite3 sqlite;
   try {
     sqlite = await WasmSqlite3.loadFromUrl(url);
@@ -74,6 +76,10 @@ CommonDatabase platformOpenSqliteFile(String path) {
   }
   return sqlite.open(path);
 }
+
+/// There is no second thread in a browser, so nothing asks for this.
+CommonDatabase platformOpenSqliteFileReadOnly(String path) =>
+    platformOpenSqliteFile(path);
 
 CommonDatabase platformOpenSqliteInMemory() {
   final sqlite = _sqlite;

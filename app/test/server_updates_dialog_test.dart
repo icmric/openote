@@ -4,6 +4,8 @@
 // which the server asks for. A server that cannot update itself offers no
 // install, and says what to do instead.
 
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
@@ -42,6 +44,11 @@ Map<String, dynamic> answer(
       },
       'canInstall': blocked,
     };
+
+/// The server version this app carries.
+final carried =
+    (jsonDecode(File('assets/server/openote-server.json').readAsStringSync())
+        as Map<String, dynamic>)['version'] as String;
 
 void main() {
   late List<(String, String, Object?)> calls;
@@ -259,13 +266,12 @@ void main() {
   testWidgets(
       'a Cloudflare server behind the version this app carries is offered the '
       'app\'s own, even when it says it is up to date', (tester) async {
-    // The app carries 1.1.3 (assets/server/openote-server.json).
-    answers = [answer(version: '1.1.2'), answer(version: '1.1.2')];
+    answers = [answer(version: '1.1.3'), answer(version: '1.1.3')];
     var pressed = 0;
     final l =
         await openCf(tester, 'https://notes.eric.workers.dev', () => pressed++);
     expect(find.text(l.serverUpdatesUpToDate), findsNothing);
-    expect(find.text(l.serverUpdatesReady('1.1.3')), findsOneWidget);
+    expect(find.text(l.serverUpdatesReady(carried)), findsOneWidget);
     await tester
         .tap(find.widgetWithText(FilledButton, l.serverUpdateSignInButton));
     expect(pressed, 1);
@@ -273,7 +279,7 @@ void main() {
 
   testWidgets('the same version or a newer one is never offered the app\'s',
       (tester) async {
-    for (final v in ['1.1.3', '1.2.0']) {
+    for (final v in [carried, '99.0.0']) {
       answers = [answer(version: v), answer(version: v)];
       final l = await openCf(tester, 'https://notes.eric.workers.dev', () {});
       expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
@@ -300,6 +306,10 @@ void main() {
         with_: failing);
     expect(find.text(l.serverUpdatesUpToDate), findsNothing);
     expect(find.text(l.serverUpdatesCheckFailed), findsOneWidget);
+    // The technical line is there for support, one tap away, not in the way.
+    expect(find.textContaining('status 429'), findsNothing);
+    await tester.tap(find.text(l.commonDetails));
+    await tester.pumpAndSettle();
     expect(find.textContaining('status 429'), findsOneWidget);
     expect(find.textContaining('offline'), findsOneWidget);
   });

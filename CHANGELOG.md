@@ -4,22 +4,46 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+- **Tidy up needs fewer clicks.** When a notebook has been quiet for a moment Openote now removes the older second copies of pictures and drawings (only after the same checks Tidy up makes, and never for a notebook in a cloud drive folder) and compacts a working file that is mostly empty space. Compaction no longer freezes the window, in Tidy up or on its own. The Tidy up question says roughly how much it should free.
+
+- **Git history clears itself.** Once Git sync is off, a `.git` folder that Openote made itself is removed when nothing in it would be lost: every commit is Openote's, nothing is waiting to be pushed, and every log file in it is still in the notebook. Anything else is kept and still shows in the breakdown.
+- **Largest files folds out everywhere.** Every file has *Go to it*, which lands on the exact box. Pages with drawings list their earlier saves with a Delete for that page. Recycle bin rows list their pages.
+
 ### Added
 
+- **Space tool (#119).** On the Page tab, after Snap: press on the page and drag down or across to make room for more writing in the middle of a page, like OneNote's Insert Space. Drag back to take the room away again. One undo puts it all back.
+- **Largest files.** *Files and space* in Manage now splits what you added from
+  your drawings, and shows a leftover Git folder on its own line instead of
+  counting it as changes. *Largest files* lists every picture, PDF and drawing
+  save by page, biggest first, and a click opens the page. Each file there has
+  a *Delete* button, and so do the earlier saves of drawings that no page shows
+  (the ones under 14 days old are kept). Deleting takes the file off its pages
+  and frees its space on every device. Earlier versions of those pages can no
+  longer show it, and it can't be undone.
 - **Diagrams.** *Insert, Diagram* has flowcharts, mind maps, databases,
   timelines, Gantt charts, circuits and more, and charts of numbers that follow
   a table as you type in it. Press the + beside a shape for the next one,
   already joined. Arrows follow when a shape moves, and Ctrl with the arrow keys
-  draws one without the mouse. Two people can draw in one diagram at once. Move a lens and
-  its rays follow, with distances and angles if you want them, drag a point along a number line, and a critical path finds
+  draws one without the mouse, or at 45 degrees with two of them at once. Two people can draw in one diagram at once. Move a lens and
+  its rays follow, with distances and angles if you want them, pull an arrow
+  taller by its tip, drag a point along a number line, and a critical path finds
   itself. Databases, classes and sequences have arrows of their own. Pull the end of a bar or a
   point on a chart to change its number.
 - **Step through, run and study a diagram.** Go through it one step at a time,
   work out the sums in a flowchart and copy it as Python, or make flashcards
   that ask for the words in the diagram itself. Logic gates can be played with:
-  turn an input on and see what lights up, with the truth table.
-- **An AI helper can see its diagrams.** A picture comes back with each one it
-  makes or tidies, and it can ask for one of any diagram or chart on a page.
+  turn an input on and see what lights up, with the truth table. Each line has
+  the colour of the gate it comes out of, so it is easy to follow. Every open
+  end of a gate has a dotted + that puts an input or an output there. An input's
+  own letter turns it on and off. *Tidy* lines gates up too.
+- **An AI helper can draw every kind of diagram.** Logic gates, circuits, ray
+  diagrams, pedigrees, Punnett squares and the rest, and it is shown how to ask
+  for each. A picture comes back with each one it makes or tidies, and it can ask
+  for one of any diagram or chart on a page. It is told whether a flowchart can
+  be worked out, but cannot run it.
+- **Type straight away.** What you insert is ready to be typed in, also after
+  pressing a page in the sidebar. A flowchart that is run keeps its answer field
+  ready, and its code scrolls with a trackpad.
 - **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
   canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
   right-click menu writes PNG, SVG, PDF, draw.io, Excalidraw, Obsidian and Mermaid.
@@ -58,6 +82,10 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- **Better translations.** Portuguese is Brazilian throughout, where parts were
+  European. French always says *vous* and German *du*, each language has one
+  kind of quote mark, and one thing has one name. The server's own web pages are
+  corrected too, and a server shows them from its next version.
 - **A shorter right-click menu.** Copy, cut, duplicate, front, back, pin and
   delete are one row of icons at the top, and the rest is only what that box
   can do.

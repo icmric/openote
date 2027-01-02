@@ -400,6 +400,7 @@ extension AppServers on AppState {
       {required String address,
       required String? code,
       String? token,
+      String? passcode,
       required String name,
       String? memberId,
       String? email,
@@ -411,6 +412,7 @@ extension AppServers on AppState {
         address: address,
         code: code,
         token: token,
+        passcode: passcode,
         name: name,
         memberId: memberId,
         email: email,
@@ -891,7 +893,15 @@ extension AppServers on AppState {
     final org = raw['org'], notebook = raw['notebook'];
     if (org is! String || notebook is! String) return null;
     final account = _serverAccount(org);
-    if (account == null || account.kind != 'personal') return null;
+    if (account == null) return null;
+    // On an organisation's server, a notebook of someone's own and not a
+    // team's, by whoever a role lets share.
+    if (account.kind != 'personal' &&
+        (raw['space'] is String ||
+            !account.hasRoles ||
+            !account.may('notebooks.share'))) {
+      return null;
+    }
     final dir = notebookLogDir(nb);
     if (dir == null || ServerNotebookState.load(dir).level != 'manage') {
       return null;

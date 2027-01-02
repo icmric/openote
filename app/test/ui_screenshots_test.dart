@@ -23,7 +23,7 @@
 import 'package:openote/state/chart_ops.dart';
 import 'package:openote/model/inline_atom.dart';
 import 'package:openote/model/chart.dart';
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -31,6 +31,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'dart:ui' show CheckedState, Tristate;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,6 +42,9 @@ import 'package:openote/editor/code_language_picker.dart';
 import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
+import 'package:openote/onenote/graph_problem.dart';
+import 'package:openote/onenote/link_browser.dart';
+import 'package:openote/onenote/share_files.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/features.dart';
 import 'package:openote/ui/dock_layout.dart';
@@ -48,6 +53,9 @@ import 'package:openote/ui/file_link_dialog.dart';
 import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
+import 'package:openote/ui/largest_files_dialog.dart' show showLargestFilesWith, LargestFilesHooks;
+import 'package:openote/store/largest_files.dart';
+import 'package:openote/store/space_scan.dart';
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/new_notebook_dialog.dart';
 import 'package:openote/ui/class_found_dialog.dart';
@@ -97,8 +105,10 @@ import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
+import 'package:openote/ui/server_browser_section.dart';
 import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/server_roles.dart';
 import 'package:openote/sync/server_audit.dart';
 import 'package:openote/ui/server_activity_dialog.dart';
 import 'package:openote/ui/server_mail_dialog.dart';
@@ -107,9 +117,10 @@ import 'package:openote/ui/server_backups_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
-import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
 import 'package:openote/ui/server_collections.dart';
 import 'package:openote/ui/server_window.dart';
+import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
+import 'package:openote/ui/server_overview_page.dart' show OverviewFacts;
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_blocks.dart';
@@ -122,6 +133,8 @@ import 'package:openote/ui/search_results.dart';
 import 'package:openote/ui/settings_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
+import 'support/fake_server_account.dart';
+import 'support/fonts.dart';
 import 'support/sqlite.dart';
 import 'support/wait.dart';
 import 'package:openote/sync/server_presence.dart';
@@ -136,37 +149,7 @@ import 'package:openote/ui/font_picker.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
-Future<void> _loadFonts() async {
-  Future<void> load(String family, List<String> assets) async {
-    final loader = FontLoader(family);
-    for (final a in assets) {
-      loader.addFont(rootBundle.load(a));
-    }
-    await loader.load();
-  }
-
-  await load('Inter', [
-    'assets/fonts/inter/Inter-Regular.ttf',
-    'assets/fonts/inter/Inter-Medium.ttf',
-    'assets/fonts/inter/Inter-SemiBold.ttf',
-    'assets/fonts/inter/Inter-Bold.ttf',
-  ]);
-  await load('JetBrains Mono', [
-    'assets/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf',
-    'assets/fonts/jetbrains-mono/JetBrainsMono-Bold.ttf',
-  ]);
-  // Material icons ship in the SDK, not the app bundle.
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root != null) {
-    final icons =
-        File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-    if (icons.existsSync()) {
-      final loader = FontLoader('MaterialIcons')
-        ..addFont(Future.value(icons.readAsBytesSync().buffer.asByteData()));
-      await loader.load();
-    }
-  }
-}
+Future<void> _loadFonts() => loadTestFonts();
 
 /// The open notebook's latest change: a version to come back to.
 VersionCut _lastChange(AppState app) => VersionCut.of(
@@ -252,6 +235,104 @@ final List<PageChoice> _somePages = [
       here: false
     ),
 ];
+
+Future<void> _showLargestFilesMadeUp(
+    BuildContext c, bool Function(LargestRow) open) async {
+      String h(int n) => n.toRadixString(16).padLeft(64, '0');
+      final nodes = {
+        's1': const SpaceNode(id: 's1', kind: 'section', title: 'Linear algebra'),
+        's2': const SpaceNode(id: 's2', kind: 'section', title: 'Physics'),
+        'p1': const SpaceNode(
+            id: 'p1', kind: 'page', title: 'Lecture slides week 2', parentId: 's1'),
+        'p2': const SpaceNode(
+            id: 'p2', kind: 'page', title: 'Lab photos', parentId: 's2'),
+        'p3': const SpaceNode(
+            id: 'p3', kind: 'page', title: 'Revision map', parentId: 's1'),
+        'p4': const SpaceNode(
+            id: 'p4', kind: 'page', title: 'Old', parentId: 's1', deleted: true),
+      };
+      final entries = [
+        BlobEntry(h(1), 39171110, SpaceKind.pdf),
+        BlobEntry(h(2), 21863220, SpaceKind.pdf),
+        for (var i = 0; i < 6; i++) BlobEntry(h(10 + i), 1100000, SpaceKind.picture),
+        for (var i = 0; i < 40; i++) BlobEntry(h(100 + i), 90000, SpaceKind.drawing),
+        BlobEntry(h(300), 800000, SpaceKind.picture),
+        BlobEntry(h(301), 120000, SpaceKind.other),
+      ];
+      final refs = <String, Set<String>>{
+        h(1): {'p1'},
+        h(2): {'p1'},
+        for (var i = 0; i < 6; i++) h(10 + i): {'p2'},
+        for (var i = 0; i < 4; i++) h(100 + i): {'p3'},
+        h(300): {'p4'},
+      };
+      // Older saves of the Revision map's drawings, found in the logs.
+      final earlierPage = {for (var i = 4; i < 20; i++) h(100 + i): 'p3'};
+      unawaited(showLargestFilesWith(c,
+          load: () async => buildLargestFiles(
+              entries: entries,
+              refs: refs,
+              nodes: nodes,
+              earlierPage: earlierPage),
+          onOpenPage: (_) async {},
+          startOpen: open,
+          hooks: LargestFilesHooks(
+            canDelete: true,
+            shared: true,
+            onServer: true,
+            plan: (_) => const FileDeletePlan(
+                hashes: [],
+                bytes: 0,
+                pages: 0,
+                pageNames: [],
+                refusedPages: [],
+                refusedHashes: {}),
+            run: (_) async => const FileDeleteResult(
+                deleted: 0, freed: 0, pages: 0),
+            earlierSaves: () async => const {},
+            onGoTo: (_, __) async {},
+            onOpenBin: () async {},
+          )));
+}
+
+/// The OneNote window with a link pasted and the import under way.
+Future<void> _linkShot(WidgetTester t, AppState app, BuildContext c,
+    {required bool stops}) async {
+  debugLinkSession = () => _ShotLink(stops);
+  addTearDown(() => debugLinkSession = null);
+  unawaited(showOneNoteCloudDialog(c, app));
+  await t.pumpAndSettle();
+  await t.enterText(find.byKey(const ValueKey('onenote-link')),
+      'https://x.sharepoint.com/:o:/g/a/b');
+  await t.tap(find.byKey(const ValueKey('onenote-link-go')));
+  await t.pump(const Duration(milliseconds: 100));
+}
+
+class _ShotLink implements PublicLinkSession {
+  _ShotLink(this.stops);
+  final bool stops;
+
+  @override
+  Future<PublicNotebook> open(Uri link,
+      {PublicLinkStageCallback? onStage}) async {
+    if (stops) throw ShareFilesException(GraphProblem.linkStalled);
+    onStage?.call(PublicLinkStage.downloading,
+        done: 13,
+        total: 26,
+        bytes: 96 * 1024 * 1024,
+        totalBytes: 177 * 1024 * 1024);
+    return Completer<PublicNotebook>().future;
+  }
+
+  @override
+  Future<void> download(PublicNotebook nb, Directory into,
+      {void Function(int done, int total)? onProgress,
+      void Function(ShareFile file, File saved)? onFile,
+      void Function(int bytes)? onBytes}) async {}
+
+  @override
+  Future<void> close() async {}
+}
 
 void main() {
   var haveSqlite = false;
@@ -1636,9 +1717,13 @@ void main() {
     bool touch = true,
     Future<void> Function(WidgetTester t, AppState app, BuildContext shell)? act,
     List<String> more = const [],
+    String lang = 'en',
+    double scale = 1.0,
   }) async {
     final app = await seed(t, more: more);
     app.systemLocale = () => const Locale('en', 'AU');
+    if (lang != 'en') app.uiLocale = Locale(lang);
+    if (scale != 1.0) app.setUiScale(scale);
     final tablet = size.shortestSide >= 600;
     final pad = tablet
         ? const FakeViewPadding(top: 24, bottom: 16)
@@ -1654,6 +1739,7 @@ void main() {
       await t.pumpWidget(MaterialApp(
         localizationsDelegates: kOnoteLocalizations,
         supportedLocales: kOnoteLocales,
+        locale: lang == 'en' ? null : Locale(lang),
         theme: onoteTheme(b),
         debugShowCheckedModeBanner: false,
         builder: (c, child) => RepaintBoundary(
@@ -2053,7 +2139,7 @@ void main() {
     },
     // Ready-made layouts and the class notebook import (Eric, 26 Dec 2026).
     'layout-new-notebook': (t, app, c) async =>
-        unawaited(promptNewNotebook(c, app)),
+        unawaited(promptNewNotebook(c, app, offerImport: true)),
     'layout-class-found': (t, app, c) async => unawaited(confirmClassNotebook(
         c,
         detectClassNotebook(const [
@@ -2125,6 +2211,9 @@ void main() {
     'server-setup-docker-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 12))),
+    'server-setup-first': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 14))),
     'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 2))),
@@ -2141,6 +2230,8 @@ void main() {
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    'servers-recover': (t, app, c) async =>
+        unawaited(showRecoverChoiceDialog(c, app)),
     // A setup that stopped part way, listed beside a finished server.
     'servers-not-finished': (t, app, c) async {
       _twoServers(app);
@@ -2252,17 +2343,91 @@ void main() {
         _serverWindowShot(app, c, ServerWindowPage.account),
     'server-window-people': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.people, school: true),
-    'server-window-signin': (t, app, c) async =>
-        _serverWindowShot(app, c, ServerWindowPage.signIn, school: true),
-    'server-new-team': (t, app, c) async {
-      _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true);
-      final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
-      unawaited(showNewTeamDialog(c, a, teams: 2));
-    },
+    'server-window-overview': (t, app, c) async => _serverWindowShot(
+        app, c, ServerWindowPage.overview,
+        school: true,
+        overview: OverviewFacts(updates: const {
+          'version': '1.1.4',
+          'available': {'version': '1.2.0'}
+        }, backups: {
+          'supported': true,
+          'last': {
+            'ok': true,
+            'at': DateTime(2027, 1, 2, 2, 10).millisecondsSinceEpoch,
+            'bytes': 4200000
+          }
+        }, people: 14)),
+    'server-window-overview-well': (t, app, c) async => _serverWindowShot(
+        app, c, ServerWindowPage.overview,
+        overview: OverviewFacts(updates: const {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'last': {
+            'ok': true,
+            'at': DateTime(2027, 1, 2, 2, 10).millisecondsSinceEpoch,
+            'bytes': 4200000
+          }
+        }, people: 2)),
     'server-window-server': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.server),
-    'server-window-advanced': (t, app, c) async =>
-        _serverWindowShot(app, c, ServerWindowPage.advanced, school: true),
+    'server-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => AlertDialog(
+            title: Text(app.strings.serverRoles),
+            content: RolesPage(call: _noCall, debugListing: (
+              roles: _roles,
+              collections: _collections,
+              rules: const [
+                (domain: 'staff.riverside.example', role: 'lead'),
+                (domain: 'student.riverside.example', role: 'guest'),
+              ]
+            ))))),
+    'server-role': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => RoleDialog(
+            call: _noCall,
+            ticks: _roles.ticks,
+            collections: _collections,
+            role: _roles.items.last))),
+    'server-role-new': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => RoleDialog(
+            call: _noCall, ticks: _roles.ticks, collections: const []))),
+    'server-person': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => PersonRolesDialog(
+            call: _noCall,
+            person: const {
+              'id': 'p2',
+              'name': 'Mr Okafor',
+              'email': 'okafor@staff.riverside.example',
+              'role': 'lead',
+              'roles': ['lead', 'maths'],
+              'status': 'active'
+            },
+            roles: _roles,
+            isMe: false,
+            canGive: true,
+            collections: _collections))),
+    'server-people-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerPeopleDialog(
+            kind: 'organisation',
+            origin: 'https://notes.riverside.example',
+            me: 'me',
+            call: _noCall,
+            debugListing: PeopleListing(roles: _roles, people: const [
+              {'id': 'me', 'name': 'Ms Patel', 'email': 'patel@staff.riverside.example', 'role': 'admin', 'roles': ['admin'], 'status': 'active'},
+              {'id': 'p2', 'name': 'Mr Okafor', 'email': 'okafor@staff.riverside.example', 'role': 'lead', 'roles': ['lead', 'maths'], 'status': 'active'},
+              {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'roles': ['member'], 'status': 'active'},
+              {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'roles': ['guest'], 'status': 'suspended'},
+              {'id': 'p5', 'name': 'Dev Rao', 'role': 'member', 'roles': ['maths'], 'status': 'active'},
+            ], requests: const [], staffCode: 'K7QM-2XPA')))),
+    'server-share-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) =>
+            ShareDialog(sharing: _NoOrgServer(), title: 'Fractions'))),
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerPeopleDialog(
@@ -2299,14 +2464,16 @@ void main() {
         builder: (_) => ServerActivityDialog(null,
             debugEntries: [
               for (final (i, e) in [
-                ('p5', 'admin.request', '{"what":"notebook.delete"}'),
-                ('p2', 'notebook.create', '{"title":"Year 9 science"}'),
-                ('me', 'person.suspend', '{}'),
-                ('me', 'server.backup', '{}'),
-                ('p2', 'notebook.delete', '{"title":"Old drafts"}'),
+                ('p5', 'admin.request', '{"what":"signin.orgs"}'),
+                ('p2', 'notebook.share.add', '{"person":"p4"}'),
+                ('me', 'space.member-add', '{"person":"p5"}'),
+                ('me', 'collection.create', '{"name":"Science"}'),
+                ('me', 'person.sign-in-code', '{"person":"p4"}'),
+                ('p4', 'person.rename', '{}'),
+                ('me', 'server.update-started', '{}'),
               ].indexed)
                 AuditEntry({
-                  'id': 5 - i,
+                  'id': 7 - i,
                   'at': DateTime(2026, 12, 23, 9 - i).millisecondsSinceEpoch,
                   'actor': e.$1,
                   'action': e.$2,
@@ -2317,9 +2484,10 @@ void main() {
             debugNames: const {
               'me': 'Ms Patel',
               'p2': 'Mr Okafor',
+              'p4': 'Ann Lee',
               'p5': 'Dev Rao'
             },
-            debugCheck: const AuditCheck.ok(5, 0)))),
+            debugCheck: const AuditCheck.ok(7, 0)))),
     'server-mail': (t, app, c) async {
       unawaited(showOnoteDialog<void>(
           context: c,
@@ -2346,6 +2514,33 @@ void main() {
                 'ok': false
               },
             }))),
+    // Managing in a browser, turned on, with two browsers signed in (docs/server/31).
+    'server-browser': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => AlertDialog(
+            title: Text(L.of(c).serverHeading),
+            content: SizedBox(
+                width: 560,
+                child: ServerBrowserSection(
+                    account: _serverAccount(app, school: true),
+                    debugAnswer: {
+                      'can': true,
+                      'allowed': true,
+                      'items': [
+                        for (final (who, browser, hour) in const [
+                          ('Eric', 'Firefox', 9),
+                          ('Maya Cohen', 'Edge', 8),
+                        ])
+                          {
+                            'device': browser,
+                            'person': who,
+                            'name': who,
+                            'label': browser,
+                            'lastSeen': DateTime(2027, 1, 2, hour, 41)
+                                .millisecondsSinceEpoch,
+                          }
+                      ],
+                    }))))),
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(
@@ -2594,6 +2789,11 @@ void main() {
     // The OneNote window's first screen: a file, or signing in, and which
     // accounts can sign in.
     'onenote': (t, app, c) async => unawaited(showOneNoteCloudDialog(c, app)),
+    // A pasted link being brought in, and one Microsoft stopped answering.
+    'onenote-link-progress': (t, app, c) async =>
+        _linkShot(t, app, c, stops: false),
+    'onenote-link-stopped': (t, app, c) async =>
+        _linkShot(t, app, c, stops: true),
     // Add notebook, open: one OneNote item, and Restore a backup.
     'add-notebook': (t, app, c) async {
       unawaited(showNotebookManager(c, app));
@@ -2621,6 +2821,11 @@ void main() {
       }
       unawaited(showBackupsOf(c, app, holder));
     },
+    // Largest files: made-up pages, sizes and files.
+    'largest-files': (t, app, c) =>
+        _showLargestFilesMadeUp(c, (r) => r.pageId == 'p3'),
+    'largest-files-bin': (t, app, c) => _showLargestFilesMadeUp(
+        c, (r) => r.group == LargestGroup.recycleBin),
     // The OneNote list with two ticked and One notebook chosen.
     'onenote-several': (t, app, c) async {
       SecretStore.debugBackend = {'onenote.graph.refresh': 'GOOD'};
@@ -2785,6 +2990,153 @@ void main() {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await device(t, 'dialog_${d.key}_phone', const Size(390, 844),
           touch: true, act: d.value, more: const []);
+    });
+  }
+
+  // The server screens where words run long and room is short: German and
+  // French, dark, in a small window and at a larger size. A screen that does
+  // not fit fails here with an overflow, before anyone meets it.
+  for (final d in dialogs.entries.where((d) => d.key.startsWith('server'))) {
+    for (final (lang, dark, size, scale) in const [
+      ('de', true, Size(900, 600), 1.0),
+      ('fr', false, Size(800, 560), 1.5),
+    ]) {
+      testWidgets('dialog ${d.key} $lang ${size.width.toInt()} x$scale', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        await device(t, 'dialog_${d.key}_${lang}_small', size,
+            b: dark ? Brightness.dark : Brightness.light,
+            touch: false,
+            act: d.value,
+            lang: lang,
+            scale: scale);
+      });
+    }
+  }
+
+  // Keyboard only: Tab must reach something in every server dialog, must not
+  // get stuck on one control, and Escape must close it (a dialog that is busy
+  // working is left out). Each focused control must have a size to draw a
+  // focus ring on.
+  for (final d in dialogs.entries.where((d) => d.key.startsWith('server') &&
+      !d.key.contains('window') && !d.key.contains('working') &&
+      !d.key.contains('signing-in'))) {
+    testWidgets('keyboard ${d.key}', (t) async {
+      final shows = d.key == 'server-join-chosen' || d.key == 'server-setup-about';
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await device(t, 'kbd_${d.key}', const Size(1100, 760), touch: false,
+          act: (t, app, c) async {
+        await d.value(t, app, c);
+        await t.pump(const Duration(milliseconds: 400));
+        final seen = <FocusNode>{};
+        for (var i = 0; i < 40; i++) {
+          await t.sendKeyEvent(LogicalKeyboardKey.tab);
+          await t.pump(const Duration(milliseconds: 50));
+          final f = FocusManager.instance.primaryFocus;
+          if (f != null) {
+            seen.add(f);
+            final box = f.context?.findRenderObject();
+            if (box is RenderBox && f.context != null && f.canRequestFocus) {
+              expect(box.size.isEmpty, isFalse, reason: '${d.key}: focused a zero-size thing');
+            }
+          }
+        }
+        final controls = [
+          FilledButton,
+          TextButton,
+          OutlinedButton,
+          TextField,
+        ].fold<int>(0, (n, type) {
+          final inside = find.descendant(
+              of: find.byType(Dialog).last, matching: find.byType(type));
+          return n +
+              inside.evaluate().where((e) {
+                final w = e.widget;
+                return w is ButtonStyleButton ? w.onPressed != null : true;
+              }).length;
+        });
+        expect(seen.length, greaterThanOrEqualTo(controls == 0 ? 0 : controls == 1 ? 1 : 2),
+            reason: '${d.key}: Tab goes nowhere or is trapped ($controls controls)');
+        if (shows) {
+          // A picture of where focus sits after a few Tabs.
+          await t.sendKeyEvent(LogicalKeyboardKey.tab);
+          await t.pump(const Duration(milliseconds: 100));
+          return;
+        }
+        // A tooltip a focused control is showing takes the first Escape, as
+        // it should; the second closes the dialog.
+        final open = find.byType(Dialog).evaluate().length;
+        for (var i = 0; i < open + 1 && find.byType(Dialog).evaluate().isNotEmpty; i++) {
+          await t.sendKeyEvent(LogicalKeyboardKey.escape);
+          await t.pump(const Duration(milliseconds: 1200));
+        }
+        // The copy-to-another-place windows are made so that a stray key or
+        // click cannot close them halfway; they have a Cancel to Tab to.
+        if (!d.key.startsWith('server-copy')) expect(find.byType(Dialog).evaluate().length, lessThanOrEqualTo(open - 1),
+            reason: '${d.key}: Escape did not close it');
+      });
+    });
+  }
+
+  // Screen readers: every button, switch and text box in the server screens
+  // has a spoken name (its label, its tooltip or, for a box, its label or
+  // hint), in every language. An icon-only button without a tooltip is the
+  // usual way to fail.
+  for (final lang in const ['en', 'de', 'es', 'fr', 'it', 'pt', 'zh']) {
+    testWidgets('spoken names $lang', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final missing = <String>[];
+      for (final d in dialogs.entries.where((d) =>
+          d.key.startsWith('server') &&
+          !d.key.contains('working') &&
+          !d.key.contains('signing-in'))) {
+        await device(t, 'names_${d.key}', const Size(1100, 760),
+            touch: false, lang: lang, act: (t, app, c) async {
+          final handle = t.ensureSemantics();
+          await d.value(t, app, c);
+          await t.pump(const Duration(milliseconds: 600));
+          final root = t.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+          void walk(SemanticsNode n) {
+            final data = n.getSemanticsData();
+            final hidden = data.flagsCollection.isHidden;
+            final named = data.label.trim().isNotEmpty ||
+                data.tooltip.trim().isNotEmpty ||
+                (data.flagsCollection.isTextField &&
+                    (data.hint.trim().isNotEmpty || data.value.trim().isNotEmpty));
+            final f = data.flagsCollection;
+            final interactive = f.isButton ||
+                f.isTextField ||
+                f.isToggled != Tristate.none ||
+                f.isChecked != CheckedState.none;
+            // The round radio inside a choice tile is read as the tile, which
+            // carries the name: a named ancestor that is itself a control.
+            var inNamedControl = false;
+            for (var a = n.parent; a != null; a = a.parent) {
+              final ad = a.getSemanticsData();
+              final af = ad.flagsCollection;
+              if (ad.label.trim().isNotEmpty &&
+                  (af.isButton ||
+                      af.isChecked != CheckedState.none ||
+                      af.isToggled != Tristate.none)) {
+                inNamedControl = true;
+              }
+            }
+            if (!hidden && interactive && !named && !inNamedControl) {
+              missing.add('$lang ${d.key}: ${n.rect.size} ${f.isTextField ? 'text box' : f.isButton ? 'button' : 'switch'}');
+            }
+            n.visitChildren((k) {
+              walk(k);
+              return true;
+            });
+          }
+          if (root != null) walk(root);
+          handle.dispose();
+        });
+      }
+      expect(missing.toSet().toList(), isEmpty,
+          reason: 'controls without a spoken name:\n${missing.toSet().join('\n')}');
     });
   }
 
@@ -2960,32 +3312,87 @@ ServerLookup _recipesLookup() =>
 /// The Share dialog's screenshot is drawn from a fixed answer; nothing is sent.
 /// The server window on [page], for a personal server or, with [school], an
 /// organisation's with two teams.
+/// What the server behind the window answers, so that no page is drawn with an
+/// error in place of what it holds.
+FakeServerAccount _windowAccount({required bool school}) {
+  int at(int day, int hour) =>
+      DateTime(2027, 1, day, hour).millisecondsSinceEpoch;
+  final updates = {
+    'auto': true,
+    'time': '03:00',
+    'version': '1.1.6',
+    'available': null,
+    'history': const [],
+    'state': {'phase': 'idle', 'checkedAt': at(2, 3)},
+    'canInstall': null,
+    'viewer': true,
+  };
+  return FakeServerAccount(
+      kind: school ? 'school' : 'personal',
+      orgName: school ? 'Riverside High School' : "Eric's notebooks",
+      origin: 'https://notes.example.workers.dev',
+      spaces: school
+          ? const [
+              {'id': 's1', 'name': 'Year 10 Physics'},
+              {'id': 's2', 'name': 'Year 10 Maths'},
+            ]
+          : const [],
+      answers: {
+        '/api/v1/org/updates': updates,
+        '/api/v1/org/updates/check': updates,
+        '/api/v1/org/backups': {
+          'supported': true,
+          'time': '02:00',
+          'keep': 14,
+          'last': {
+            'ok': true,
+            'at': at(2, 2),
+            'bytes': 41 * 1024 * 1024,
+            'check': {'ok': true, 'databases': 3, 'files': 2},
+          },
+          'key': {'set': true, 'at': at(1, 9)},
+          'list': const [],
+        },
+        '/api/v1/org/panels': {'can': true, 'allowed': false, 'items': const []},
+        '/api/v1/org/signin': {
+          'provider': null,
+          'redirect': 'https://notes.example.workers.dev/auth/callback',
+        },
+        '/api/v1/org/requests': const {
+          'items': [
+            {'id': 'r1', 'scope': 'staff', 'name': 'Lou Brown', 'platform': 'windows'},
+            {'id': 'r2', 'scope': 'space', 'name': 'Ari Chen', 'platform': 'macos'},
+            {'id': 'r3', 'scope': 'space', 'name': 'Noa Levi', 'platform': 'linux'},
+          ]
+        },
+        '/api/v1/org/codes': const {
+          'items': [
+            {'scope': 'staff', 'state': 'active', 'short': 'K7QM-2XPA'}
+          ]
+        },
+        '/api/v1/org/people': const {
+          'items': [
+            {'id': 'p1', 'name': 'Ms Patel', 'role': 'admin', 'roles': ['admin'], 'status': 'active'},
+            {'id': 'p2', 'name': 'Mr Okafor', 'role': 'lead', 'roles': ['lead', 'maths'], 'status': 'active'},
+            {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'roles': ['member'], 'status': 'active'},
+            {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'roles': ['guest'], 'status': 'suspended'},
+            {'id': 'p5', 'name': 'Dev Rao', 'role': 'member', 'roles': ['maths'], 'status': 'active'},
+          ]
+        },
+        if (school) '/api/v1/org/roles': _rolesAnswer,
+      });
+}
+
 void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
-    {bool school = false}) {
-  File('${app.workspacePath}/servers/org-a/account.json')
-    ..createSync(recursive: true)
-    ..writeAsStringSync(jsonEncode({
-      'origin': 'https://notes.example.workers.dev',
-      'org': 'org-a',
-      'orgName': school ? 'Riverside High School' : "Eric's notebooks",
-      'kind': school ? 'school' : 'personal',
-      'device': 'dev-a',
-      'name': 'Eric',
-      'state': 'approved',
-      'role': 'admin',
-      if (school)
-        'spaces': [
-          {'id': 's1', 'name': 'Year 10 Physics'},
-          {'id': 's2', 'name': 'Year 10 Maths'},
-        ],
-    }));
-  final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
+    {bool school = false, OverviewFacts? overview}) {
+  final a = _windowAccount(school: school);
   unawaited(showOnoteDialog<void>(
       context: c,
       builder: (_) => ServerWindow(
           app: app,
           account: a,
           page: page,
+          debugOverview: overview,
           debugListing: ServerListing(mine: [
             const ServerNotebook(
                 id: 'n1', title: 'Recipes', level: 'manage', here: true),
@@ -3042,8 +3449,74 @@ class _NoServer implements ShareActions {
   @override
   String? get me => 'p0';
   @override
+  bool get links => true;
+  @override
   dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
 }
+
+/// The same on an organisation's server, which shares by name.
+class _NoOrgServer extends _NoServer {
+  @override
+  bool get links => false;
+
+  @override
+  Future<List<({String id, String? name})>> roles() async =>
+      const [(id: 'lead', name: null), (id: 'maths', name: 'Maths staff')];
+
+  @override
+  Future<List<({String id, String name})>> teams() async => const [];
+
+  @override
+  Future<ShareState> load() async => ShareState.fromJson(const {
+        'codes': [],
+        'people': [
+          {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+          {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'write', 'owner': false},
+        ],
+        'roles': [
+          {'role': 'lead', 'name': null, 'level': 'read', 'agreed': 'read', 'via': 'share', 'people': 6},
+          {'role': 'maths', 'name': 'Maths staff', 'level': 'write', 'agreed': null, 'via': 'collection', 'people': 4},
+        ],
+        'requests': [],
+      });
+}
+
+/// The roles of Riverside High School, with one it made itself.
+final _roles = ServerRoles.fromJson(_rolesAnswer);
+
+const _rolesAnswer = <String, dynamic>{
+  'default': 'member',
+  'admins': 2,
+  'permissions': [
+    'notebooks.make', 'notebooks.share', 'teams.make', 'teams.run',
+    'collections.arrange', 'layouts.shared', 'people.see', 'people.letIn',
+    'people.manage', 'activity.see', //
+  ],
+  'items': [
+    {'id': 'manager', 'name': null, 'people': 1, 'removable': true,
+      'can': ['notebooks.make', 'notebooks.share', 'teams.make', 'people.manage'], 'opens': []},
+    {'id': 'lead', 'name': null, 'people': 6, 'removable': false,
+      'can': ['notebooks.make', 'notebooks.share', 'teams.make'], 'opens': []},
+    {'id': 'member', 'name': null, 'people': 41, 'removable': false,
+      'can': ['notebooks.make'], 'opens': []},
+    {'id': 'guest', 'name': null, 'people': 0, 'removable': true, 'can': [], 'opens': []},
+    {'id': 'maths', 'name': 'Maths staff', 'people': 4, 'removable': true,
+      'can': ['notebooks.make', 'people.see'],
+      'opens': [
+        {'collection': 'c2', 'level': 'write'},
+        {'collection': 'c3', 'level': 'read'},
+      ]},
+  ],
+};
+
+const _collections = [
+  ServerCollection(id: 'c1', name: 'Year 9'),
+  ServerCollection(id: 'c2', name: 'Maths', parent: 'c1'),
+  ServerCollection(id: 'c3', name: 'Resources'),
+];
+
+Future<Map<String, dynamic>> _noCall(String m, String p, {Object? body}) =>
+    throw UnimplementedError();
 
 /// One server joined and one still waiting for an answer.
 void _twoServers(AppState app, {String first = 'approved'}) {
@@ -3132,4 +3605,26 @@ void _myDevices(AppState app) {
           addedBy: desktop.link,
           servers: {_homeOrg: 'Home', _workOrg: 'Work'}),
       at: 1);
+}
+
+/// An admin's account on a server, written into the test's own workspace.
+ServerAccount _serverAccount(AppState app, {required bool school}) {
+  File('${app.workspacePath}/servers/org-a/account.json')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode({
+      'origin': 'https://notes.example.workers.dev',
+      'org': 'org-a',
+      'orgName': school ? 'Riverside High School' : "Eric's notebooks",
+      'kind': school ? 'school' : 'personal',
+      'device': 'dev-a',
+      'name': 'Eric',
+      'state': 'approved',
+      'role': 'admin',
+      if (school)
+        'spaces': [
+          {'id': 's1', 'name': 'Year 10 Physics'},
+          {'id': 's2', 'name': 'Year 10 Maths'},
+        ],
+    }));
+  return app.serverAccounts().firstWhere((x) => x.org == 'org-a');
 }

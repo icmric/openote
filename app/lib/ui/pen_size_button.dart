@@ -17,8 +17,9 @@ import '../theme/tokens.dart';
 import 'command_bar.dart' show kPenSizeMax, snapPenSize;
 import 'command_button.dart';
 
-/// How wide the control lays out: two steps, the dot, the field with its ▾.
-const double kPenSizeWidth = 156;
+/// How wide the control lays out: two steps, the dot, the field with its ▾
+/// (137 drawn; the row's names stay on at a 1366 window with this).
+const double kPenSizeWidth = 140;
 
 /// The smallest the pen goes.
 const double _kPenSizeMin = 0.5;

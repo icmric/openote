@@ -1,4 +1,4 @@
-// Sharing one notebook on a personal server (docs/server/14 §3.2, §3.3):
+// Sharing one notebook (docs/server/14 §3.2, §3.3; roles, docs/server/30):
 // its two share codes, who has it, who is waiting, and taking it back. Every
 // call needs `manage` of the notebook, which only its owner has.
 import '../model/models.dart' show NotebookRef;
@@ -11,12 +11,25 @@ class ShareCode {
         short = j['short'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
         open = j['mode'] == 'open',
-        link = j['link'] as String?;
+        link = j['link'] as String?,
+        ends = (j['expires'] as num?)?.toInt(),
+        ended = j['state'] == 'expired',
+        passcode = j['passcode'] as String?;
   final String id;
 
   /// The link with its secret, as the server gives it to the notebook's
   /// managers: null for a code made before links had one.
   final String? link;
+
+  /// When the link ends (milliseconds since 1970), or null for never.
+  final int? ends;
+
+  /// The end has passed: nobody new gets in with it.
+  final bool ended;
+
+  /// The passcode, as the server shows it to the notebook's managers; null
+  /// when the link has none.
+  final String? passcode;
 
   /// As the server shows it (`ABCD-EFGH`).
   final String short;
@@ -46,6 +59,31 @@ class SharePerson {
   final bool owner;
 }
 
+/// A role that has a notebook on an organisation's server: shared with it by
+/// name, or through the collection the notebook is in (docs/server/30 §4).
+class ShareRole {
+  ShareRole.fromJson(Map j)
+      : id = j['role'] as String? ?? '',
+        name = j['name'] as String?,
+        level = j['level'] as String? ?? 'read',
+        agreed = j['agreed'] as String?,
+        byCollection = j['via'] == 'collection';
+  final String id;
+
+  /// Null for a role the app has its own word for.
+  final String? name;
+
+  /// `read` or `write`.
+  final String level;
+
+  /// How far its owner has let it in. Less than [level], or null, while it
+  /// waits for them.
+  final String? agreed;
+  final bool byCollection;
+
+  bool get waits => agreed != level;
+}
+
 class ShareRequest {
   ShareRequest.fromJson(Map j)
       : id = j['id'] as String? ?? '',
@@ -72,6 +110,10 @@ class ShareState {
         people = [
           for (final p in (j['people'] as List? ?? const []))
             if (p is Map) SharePerson.fromJson(p)
+        ],
+        roles = [
+          for (final r in (j['roles'] as List? ?? const []))
+            if (r is Map) ShareRole.fromJson(r)
         ],
         requests = [
           for (final r in (j['requests'] as List? ?? const []))
@@ -108,6 +150,7 @@ class ShareState {
   final List<ShareCode> codes;
   final List<SharePerson> people;
   final List<ShareRequest> requests;
+  final List<ShareRole> roles;
 
   ShareCode? codeFor(String level) =>
       codes.where((c) => c.level == level).firstOrNull;
@@ -137,6 +180,21 @@ abstract interface class ShareActions {
   /// (only the owner gives or takes away *Can edit and share*). Null when not
   /// known, which is treated as not the owner.
   String? get me;
+
+  /// Whether links and codes share it: a personal server. On an
+  /// organisation's, people and roles are added by name.
+  bool get links;
+
+  /// The roles a notebook here can be shared with; none on a personal server.
+  Future<List<({String id, String? name})>> roles();
+
+  /// Gives everyone who holds [role] the notebook at [level], now and later.
+  /// [setLevel] and [remove] take `role:` and its id for one that has it.
+  Future<ShareState> addRole(String role, String level);
+
+  /// The owner lets [role] in through the collection, as far as [level], or
+  /// takes that back with null.
+  Future<ShareState> agree(String role, String? level);
   Future<ShareState> load();
   Future<ShareState> makeCode(String level, {bool open = false});
   Future<ShareState> setLevel(String person, String level);
@@ -163,6 +221,13 @@ abstract interface class ShareActions {
 
   /// Let people read the notebook in a web browser ([on]), or not.
   Future<ShareState> setWeb(bool on);
+
+  /// When the link ends ([at]), or never when null. People already added stay.
+  Future<ShareState> setEnds(DateTime? at);
+
+  /// The link's passcode: `on`, `off`, or `new` (the old one and the
+  /// browsers that used it stop).
+  Future<ShareState> setPasscode(String how);
 }
 
 /// One notebook's sharing on [account]'s server. Each change answers with the
@@ -178,6 +243,44 @@ class NotebookSharing implements ShareActions {
   String get address => account.origin;
   @override
   String? get me => account.person;
+  @override
+  bool get links => account.kind == 'personal';
+
+  @override
+  Future<List<({String id, String? name})>> roles() async {
+    if (!account.hasRoles) return const [];
+    final r = await account.manage('GET', '/api/v1/org/roles');
+    return [
+      for (final x in (r['items'] as List? ?? const []))
+        if (x is Map && x['id'] is String)
+          (id: x['id'] as String, name: x['name'] as String?)
+    ];
+  }
+
+  @override
+  Future<ShareState> addRole(String role, String level) async {
+    await account
+        .manage('POST', '$_n/people', body: {'role': role, 'level': level});
+    return load();
+  }
+
+  @override
+  Future<ShareState> agree(String role, String? level) async {
+    // The server takes the whole list: what was agreed for the other roles is
+    // read fresh and sent back as it was.
+    final now = await load();
+    // stays-english: an HTTP method, never shown
+    await account.manage('PUT', '$_n/collection/agree', body: {
+      'roles': [
+        for (final r in now.roles)
+          if (r.byCollection)
+            if (r.id == role ? level : r.agreed case final String to)
+              {'role': r.id, 'level': to}
+      ]
+    });
+    return load();
+  }
+
   String get _n => '/api/v1/notebooks/$notebook';
 
   @override
@@ -195,7 +298,11 @@ class NotebookSharing implements ShareActions {
   @override
   Future<ShareState> setLevel(String person, String level) async {
     // stays-english: an HTTP method, never shown
-    await account.manage('PATCH', '$_n/people/$person', body: {'level': level});
+    await account.manage(
+        // stays-english: an HTTP method, never shown
+        'PATCH',
+        '$_n/people/${Uri.encodeComponent(person)}',
+        body: {'level': level});
     return load();
   }
 
@@ -228,7 +335,8 @@ class NotebookSharing implements ShareActions {
 
   @override
   Future<ShareState> remove(String person) async {
-    await account.manage('DELETE', '$_n/people/$person');
+    await account.manage(
+        'DELETE', '$_n/people/${Uri.encodeComponent(person)}');
     return load();
   }
 
@@ -273,6 +381,19 @@ class NotebookSharing implements ShareActions {
   @override
   Future<ShareState> setWeb(bool on) async {
     await account.manage('PUT', '$_n/web', body: {'on': on});
+    return load();
+  }
+
+  @override
+  Future<ShareState> setEnds(DateTime? at) async {
+    await account.manage('PUT', '$_n/link',
+        body: {'ends': at?.millisecondsSinceEpoch});
+    return load();
+  }
+
+  @override
+  Future<ShareState> setPasscode(String how) async {
+    await account.manage('PUT', '$_n/link', body: {'passcode': how});
     return load();
   }
 }

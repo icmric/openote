@@ -27,10 +27,16 @@ class AuditEntry {
   int get id => json['id'] as int;
   int get at => json['at'] as int;
   String? get actor => json['actor'] as String?;
+
+  /// Who it was, when the server says (from 1.1.5). Not part of the chain.
+  String? get actorName => json['actorName'] as String?;
   String get action => json['action'] as String;
   String get target => json['target'] as String;
   String get prev => (json['prev'] as String?) ?? genesis;
   String? get hash => json['hash'] as String?;
+
+  /// Done on the web page that manages the server (docs/server/31).
+  bool get inBrowser => json['browser'] == true;
 
   /// The facts kept with it (never note content).
   Map<String, dynamic> get detail {
@@ -219,6 +225,7 @@ class ServerAudit {
         'id': x['id'] ?? 0,
         'at': x['at'],
         'actor': x['actor'],
+        'actorName': x['actorName'],
         'action': x['action'],
         'target': x['target'],
         'detail': jsonEncode(x['detail'] ?? const {}),

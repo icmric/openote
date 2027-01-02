@@ -8,9 +8,9 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { Sha256 } from '../util/sha256.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
-import { requireAdmin } from './manage.js';
+import { requireAdmin, type Call } from './gate.js';
 import { orgPublicKey, signText } from './orgkey.js';
+import * as panel from './panel.js';
 import { Q } from './queries.js';
 
 /** What an entry's hash covers: the hash of the entry before, then all of its fields, one to a line, in this order. */
@@ -69,7 +69,7 @@ export async function chain(a: OrgActor, call: Call): Promise<Response> {
   const limit = Math.min(500, Math.max(1, Number(call.url.searchParams.get('limit') ?? '200') || 200));
   const rows = a.env.sql.all<AuditRow>(Q.auditAfter, after, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, device: r.device, action: r.action, target: r.target, detail: r.detail, prev: r.prev, hash: r.hash })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, device: r.device, action: r.action, target: r.target, detail: r.detail, prev: r.prev, hash: r.hash, ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) })),
     more: rows.length > limit,
     head: await signedHead(a),
   });

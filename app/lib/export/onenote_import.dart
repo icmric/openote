@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -10,8 +11,10 @@ import '../core/ids.dart';
 import '../core/onote_ffi.dart';
 import '../editor/inline_table.dart' show kTableCellPad;
 import '../model/models.dart';
+import '../onenote/graph_links.dart' show settleOneNoteLinks;
 import '../model/tags.dart';
 import '../state/app_state.dart';
+import '../theme/section_palette.dart' show sectionPalette, sectionTokenNear;
 import '../store/repository.dart';
 import 'import_sink.dart';
 import '../ui/onote_dialog.dart';
@@ -53,11 +56,16 @@ Map<String, dynamic> parseOnepkgStructured(Uint8List bytes) {
 }
 
 /// Same, for a single `.one` section.
-Map<String, dynamic> parseOneStructured(Uint8List bytes) {
+///
+/// [decodeImages] false leaves each picture as `data_base64`: for a caller that
+/// turns the result into JSON and hands it on, where bytes would become a list
+/// of numbers (the link import did, and its last step failed on it).
+Map<String, dynamic> parseOneStructured(Uint8List bytes,
+    {bool decodeImages = true}) {
   final core = OnoteCore.instance;
   if (core == null) throw StateError('core unavailable');
   final result = jsonDecode(core.importOne(bytes)) as Map<String, dynamic>;
-  if (result['ok'] == true) {
+  if (decodeImages && result['ok'] == true) {
     for (final page in (result['pages'] as List? ?? const [])) {
       decodePageImagesInPlace((page as Map).cast<String, dynamic>());
     }
@@ -75,6 +83,11 @@ Map<String, dynamic> parseOneStructured(Uint8List bytes) {
 void decodePageImagesInPlace(Map<String, dynamic> page) {
   for (final imgRaw in (page['images'] as List? ?? const [])) {
     final img = imgRaw as Map;
+    final had = img['bytes'];
+    // Bytes that went through JSON come back as a list of numbers.
+    if (had is List && had is! Uint8List) {
+      img['bytes'] = Uint8List.fromList(had.cast<int>());
+    }
     final b64 = img.remove('data_base64') as String?;
     if (b64 == null || b64.isEmpty) continue;
     try {
@@ -192,7 +205,145 @@ const double _flowGapAfterTable = 20.0;
 /// Height of one table row, over and above its tallest cell's text: the cell's
 /// vertical content padding (6 top + 6 bottom, from `TableBlockView`) plus its
 /// share of the 1px borders.
-const double _tableRowChrome = 13.0;
+const double _tableRowChrome = 11.0;
+
+/// A table row is never shorter than this (`InlineTable`'s minimum row).
+const double _tableRowMin = 24.0;
+
+/// The size a table's text is drawn at, and its line height: the table block's
+/// own (`TableBlockView`, `InlineTable._cellStyle`). Measuring anything else
+/// would size rows for a table that is not the one that gets drawn.
+const double _tableFontPx = 13;
+const double _tableLineHeight = 1.35;
+
+/// A column may be raised by at most this much to hold its words on one line.
+/// More than that and OneNote itself wrapped the text, so it is left to wrap.
+const double _tableFitMax = 1.4;
+
+/// …and by at most this many pixels. The gap between OneNote's width and ours is
+/// a few pixels of padding and letter shapes, not a whole word.
+const double _tableFitPx = 28;
+
+/// **Keep OneNote's short cells on one line.**
+///
+/// OneNote records each column's width. Its text is narrower than ours and its
+/// cell padding smaller, so a column that held "Operator" or "Z = X + Y" on one
+/// line there is a few pixels too narrow here, and the words wrap: "Operat" over
+/// "or". Every wrapped row is taller, a table of eight rows grew by half, and
+/// what sat below it was drawn over.
+///
+/// So a column whose widest line would fit on one line if the column were up to
+/// 40% wider is widened to just hold it. A column that needs more than that was
+/// wrapping in OneNote too and stays as recorded. The table's own width grows by
+/// the same amount, and nothing else is touched.
+///
+/// Measures text, so it runs where `TextPainter` does (the main isolate).
+void fitTableColumns(List<dynamic> boxes) {
+  for (final raw in boxes) {
+    if (raw is! Map) continue;
+    final b = raw.cast<String, dynamic>();
+    if (b['kind'] != 'table') continue;
+    final rows = (b['cells'] as List?) ?? const [];
+    final rawW = (b['col_w'] as List?) ?? const [];
+    if (rows.isEmpty || rawW.isEmpty) continue;
+    final cols = (rows.first as List).length;
+    if (rawW.length != cols) continue;
+    final widths = [for (final v in rawW) (v as num).toDouble()];
+    var grew = 0.0;
+    final room = _roomRightOf(boxes, b);
+    for (var c = 0; c < cols; c++) {
+      var widest = 0.0;
+      for (var r = 0; r < rows.length; r++) {
+        final row = rows[r] as List;
+        if (c >= row.length) continue;
+        final text = row[c]?.toString() ?? '';
+        // Pictures and links carry long references that draw short.
+        if (text.contains('![') || text.contains('](')) continue;
+        for (final line in text.split('\n')) {
+          final plain = line.replaceAll(RegExp(r'[*_`~]'), '');
+          if (plain.trim().isEmpty) continue;
+          final w = _lineWidth(plain, bold: r == 0);
+          if (w > widest) widest = w;
+        }
+      }
+      final need = (widest + kTableCellPad.horizontal + 2).ceilToDouble();
+      final more = need - widths[c];
+      if (more > 0 && need <= widths[c] * _tableFitMax && more <= _tableFitPx) {
+        // Never grow into a box beside the table.
+        if (grew + more > room) continue;
+        grew += more;
+        widths[c] = need;
+      }
+    }
+    if (grew <= 0) continue;
+    b['col_w'] = widths;
+    final w = (b['w'] as num?)?.toDouble();
+    if (w != null) b['w'] = w + grew;
+  }
+}
+
+/// How far a table may grow to the right before it touches a box beside it.
+double _roomRightOf(List<dynamic> boxes, Map<String, dynamic> table) {
+  final x = (table['x'] as num?)?.toDouble();
+  final y = (table['y'] as num?)?.toDouble();
+  final w = (table['w'] as num?)?.toDouble();
+  if (x == null || y == null || w == null) return double.infinity;
+  final rows = (table['cells'] as List?)?.length ?? 1;
+  final bottom = y + rows * 40.0;
+  var room = double.infinity;
+  for (final o in boxes) {
+    if (o is! Map || identical(o, table)) continue;
+    final ox = (o['x'] as num?)?.toDouble();
+    final oy = (o['y'] as num?)?.toDouble();
+    if (ox == null || oy == null) continue;
+    if (ox < x + w - 1 || oy > bottom) continue;
+    final oh = (o['h'] as num?)?.toDouble() ?? 20.0;
+    if (oy + oh < y) continue;
+    room = math.min(room, ox - 8 - (x + w));
+  }
+  return math.max(0.0, room);
+}
+
+double _lineWidth(String text, {required bool bold}) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: _tableFontPx,
+        height: _tableLineHeight,
+        fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w;
+}
+
+/// Height of one table cell's text in a column [colWidth] wide, drawn as the
+/// table block draws it: its own font and line height, inside its own padding.
+double _tableCellHeight(String text, double colWidth) {
+  if (text.isEmpty) return 0;
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: _tableFontPx,
+          height: _tableLineHeight),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout(
+      maxWidth: colWidth.isFinite
+          ? math.max(10.0, colWidth - kTableCellPad.horizontal)
+          : double.infinity);
+  final h = tp.height;
+  tp.dispose();
+  return h;
+}
 
 /// Re-stack each container's flow using real text measurement.
 ///
@@ -294,16 +445,17 @@ Future<double> _measuredFlowHeightPaced(
         for (var c = 0; c < row.length; c++) {
           final w =
               c < rawW.length ? (rawW[c] as num).toDouble() : double.infinity;
-          final h =
-              _textHeight(row[c]?.toString() ?? '', width: w, fontSizePx: 15);
+          final h = _tableCellHeight(row[c]?.toString() ?? '', w);
           if (h > tallest) tallest = h;
         }
-        total += tallest + _tableRowChrome;
+        total += math.max(tallest + _tableRowChrome, _tableRowMin);
         await maybeYield();
       }
       return total + _flowGapAfterTable;
     case 'math':
       return 48.0;
+    case 'file':
+      return 56.0;
     default:
       final md = b['markdown'] as String? ?? '';
       if (md.trim().isEmpty) return 0;
@@ -406,17 +558,18 @@ double _measuredFlowHeight(Map<String, dynamic> b) {
           // things apart instead of overlapping them.
           final w =
               c < rawW.length ? (rawW[c] as num).toDouble() : double.infinity;
-          final h =
-              _textHeight(row[c]?.toString() ?? '', width: w, fontSizePx: 15);
+          final h = _tableCellHeight(row[c]?.toString() ?? '', w);
           if (h > tallest) tallest = h;
         }
-        total += tallest + _tableRowChrome;
+        total += math.max(tallest + _tableRowChrome, _tableRowMin);
       }
       return total + _flowGapAfterTable;
     case 'math':
       // flutter_math can't be measured without laying it out; keep the
       // parser's allowance rather than pretend to a number we don't have.
       return 48.0;
+    case 'file':
+      return 56.0;
     default:
       final md = b['markdown'] as String? ?? '';
       if (md.trim().isEmpty) return 0;
@@ -488,7 +641,8 @@ Future<int?> importOneNoteFile(AppState app,
   // notebook or a section.
   final file = chosen ??
       await openFile(acceptedTypeGroups: [
-        XTypeGroup(label: app.strings.importOneNoteSection, extensions: const ['one'])
+        XTypeGroup(
+            label: app.strings.importOneNoteSection, extensions: const ['one'])
       ]);
   if (file == null) return null;
 
@@ -534,6 +688,8 @@ Future<int?> importOneNoteFile(AppState app,
             message.value = app.strings.importPageOf(done, total));
     imported = count;
     firstPageId = first;
+    // Words that stand for something in the reader's language are written now.
+    app.settleImportedLinks(app.notebookId!, lastPageGuids, lastLinkPageIds);
   });
   // Nothing usable in the file — the three `return`s above. Same answer, and
   // same early exit, as before the dialog was widened to cover the write.
@@ -560,6 +716,27 @@ List<String> lastSkippedSections = const [];
 /// reference notebook). Non-zero means the notes look complete but a handful
 /// of pen marks are missing — worth a sentence, not silence.
 int lastDroppedStrokes = 0;
+
+/// Pages written by the last import that the source no longer lists (`in_bin`):
+/// the job puts them in the recycle bin once the notebook is whole.
+List<String> lastBinnedPageIds = [];
+
+/// OneNote's own identity of each page written by the last import (the
+/// `page-id` its links carry) → the page written for it, and the pages whose
+/// text holds a link to a OneNote page. The job settles those links once every
+/// page exists, because a link on the first page points at the last.
+Map<String, String> lastPageGuids = {};
+List<String> lastLinkPageIds = [];
+
+/// Stands for "picture missing" in text and table cells until the import
+/// settles, because the words come from the reader's language and the parser
+/// may run where there are none.
+const String kMissingPictureToken = '{{missing-picture}}';
+
+/// Set by the background writer, which settles page links itself afterwards.
+/// Anywhere else a link to a OneNote page is written as its label and address
+/// straight away, so no text is ever left holding source.
+bool settleLinksAfterImport = false;
 
 /// Import already-parsed pages as a new section. Returns (page count, first id).
 ///
@@ -590,12 +767,26 @@ Future<(int, String?)> importParsedSection(
   return (pages.length, firstPageId);
 }
 
+/// The colour an imported section wears: the one OneNote gave it (the nearest
+/// we have), or else the next of ours in turn, so a notebook that came without
+/// colours does not turn out all one colour. [turn] counts sections so far.
+String _importedSectionColour(Map<String, dynamic> section, int turn) {
+  final given = section['color'];
+  if (given is String && RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(given)) {
+    return sectionTokenNear(int.parse(given.substring(1), radix: 16));
+  }
+  return sectionPalette[turn % sectionPalette.length].token;
+}
+
 /// Clear every last-import counter. One function, because they are reset from
 /// two entry points and the one that forgot was silently wrong. Public because
 /// the background job (import_job.dart) is one of those entry points now.
 void resetImportReport() {
   lastSkippedSections = const [];
   lastDroppedStrokes = 0;
+  lastBinnedPageIds = [];
+  lastPageGuids = {};
+  lastLinkPageIds = [];
   lastImportedImages = 0;
   lastImportedStrokes = 0;
   lastImportedTags = 0;
@@ -634,6 +825,7 @@ Future<int> buildNotebookFromPackage(ImportSink sink, List<dynamic> sections,
   var imported = 0;
   String? firstPageId;
   final groupIds = <String, String>{}; // group path → node id
+  var coloured = 0;
   for (var si = 0; si < sections.length; si++) {
     final s = (sections[si] as Map).cast<String, dynamic>();
     final pages = ((s['section'] as Map?)?['pages'] as List?) ?? const [];
@@ -655,10 +847,12 @@ Future<int> buildNotebookFromPackage(ImportSink sink, List<dynamic> sections,
                   position: next()))
               .id);
     }
+    final colour = _importedSectionColour(s, coloured++);
     final section = sink.node(TreeNode(
       kind: NodeKind.section,
       parentId: groupId,
       title: name,
+      color: colour,
       position: next(),
     ));
     // NOTE: must not be `firstPageId ??= _import…` — `??=` short-circuits its
@@ -707,6 +901,7 @@ Future<({int pages, String? firstPageId})> writePackageInBatches(
   }
 
   var written = 0;
+  var coloured = 0;
   String? firstPageId;
   final groupIds = <String, String>{};
   for (final sRaw in sections) {
@@ -733,6 +928,7 @@ Future<({int pages, String? firstPageId})> writePackageInBatches(
       kind: NodeKind.section,
       parentId: groupId,
       title: name,
+      color: _importedSectionColour(s, coloured++),
       position: next(),
     ));
 
@@ -951,14 +1147,36 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       level: ((page['level'] as num?)?.toInt() ?? 0).clamp(0, 2),
     ));
 
+    if (page['in_bin'] == true) lastBinnedPageIds.add(node.id);
+    final guid = (page['guid'] as String?)?.toLowerCase();
+    if (guid != null && guid.isNotEmpty) lastPageGuids[guid] = node.id;
+
     // Store image blobs FIRST: box markdown references in-flow images by index
     // (`![image](onote-img://N)`), which we rewrite to the stored blob hash so
     // the text renderer flows them inside the box (Data Model §5.1). Floating
     // images (in_flow == false) become positioned image blocks.
     final blocks = <Block>[];
     final hashByIndex = <int, String>{};
+    final missingByIndex = <int>{};
     for (var i = 0; i < images.length; i++) {
       final img = (images[i] as Map).cast<String, dynamic>();
+      // A picture the file holds no pixels for: it keeps its place and size,
+      // and says so, where it was. In a text box or a cell the words stand in
+      // the flow; a floating one becomes a card of its own.
+      if (img['missing'] == true) {
+        missingByIndex.add(i);
+        if (img['in_flow'] != true) {
+          blocks.add(Block(
+            type: BlockType.file,
+            x: (img['x'] as num?)?.toDouble() ?? 640,
+            y: (img['y'] as num?)?.toDouble() ?? AppState.contentTop,
+            w: (img['disp_w'] as num?)?.toDouble() ?? 160,
+            h: (img['disp_h'] as num?)?.toDouble() ?? 48,
+            content: {'name': '', 'size': 0, 'notImported': 'noPicture'},
+          ));
+        }
+        continue;
+      }
       // Bytes when the structured isolate already decoded them (the fast
       // path); base64 when a caller fed this parser output verbatim. Decoding
       // here is the compatibility spelling, not the intended one — on the UI
@@ -1000,7 +1218,10 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       ));
     }
 
-    if (restack) restackFlows(boxes);
+    if (restack) {
+      fitTableColumns(boxes);
+      restackFlows(boxes);
+    }
 
     /// Point each in-flow picture placeholder at the stored picture, keeping
     /// its ` =WxH` display size; a placeholder whose picture failed to store
@@ -1012,7 +1233,13 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     String placePictures(String text, {double? maxW}) => text.replaceAllMapped(
             RegExp(r'!\[([^\]]*)\]\(onote-img://(\d+)(?:\s+=(\d+)x(\d+))?\)'),
             (m) {
-          final hash = hashByIndex[int.parse(m.group(2)!)];
+          final at = int.parse(m.group(2)!);
+          if (missingByIndex.contains(at)) {
+            if (!lastLinkPageIds.contains(node.id))
+              lastLinkPageIds.add(node.id);
+            return kMissingPictureToken;
+          }
+          final hash = hashByIndex[at];
           if (hash == null) return '';
           var w = double.tryParse(m.group(3) ?? '');
           var h = double.tryParse(m.group(4) ?? '');
@@ -1020,9 +1247,8 @@ String importOneParsedPage(ImportSink sink, String sectionId,
             h = h * maxW / w;
             w = maxW;
           }
-          final size = (w != null && h != null)
-              ? ' =${w.round()}x${h.round()}'
-              : '';
+          final size =
+              (w != null && h != null) ? ' =${w.round()}x${h.round()}' : '';
           return '![${m.group(1)}](sha256:$hash$size)';
         });
 
@@ -1056,9 +1282,11 @@ String importOneParsedPage(ImportSink sink, String sectionId,
           for (final row in raw)
             [
               for (var c = 0; c < row.length; c++)
-                placePictures(row[c],
-                    maxW: (c < colWidths.length ? colWidths[c] : 240) -
-                        kTableCellPad.horizontal)
+                settleOneNoteLinks(
+                    placePictures(row[c],
+                        maxW: (c < colWidths.length ? colWidths[c] : 240) -
+                            kTableCellPad.horizontal),
+                    const {})
             ]
         ];
         final content = <String, dynamic>{'cells': cells};
@@ -1073,6 +1301,11 @@ String importOneParsedPage(ImportSink sink, String sectionId,
                   : (140.0 * cells.first.length).clamp(240.0, 900.0)),
           content: content,
         ));
+        continue;
+      }
+      if (b['kind'] == 'file') {
+        final block = _attachedFile(sink, page, b, x, y);
+        if (block != null) blocks.add(block);
         continue;
       }
       if (b['kind'] == 'math') {
@@ -1091,6 +1324,13 @@ String importOneParsedPage(ImportSink sink, String sectionId,
       if (text.isEmpty) continue;
       text = placePictures(text);
       if (text.trim().isEmpty) continue;
+      if (text.contains('](onenote:')) {
+        if (settleLinksAfterImport) {
+          if (!lastLinkPageIds.contains(node.id)) lastLinkPageIds.add(node.id);
+        } else {
+          text = settleOneNoteLinks(text, const {});
+        }
+      }
       final content = <String, dynamic>{'text': text, 'autoWidth': false};
       final font = b['font'] as String?;
       if (font != null && font.isNotEmpty) content['font'] = font;
@@ -1248,6 +1488,65 @@ String importOneParsedPage(ImportSink sink, String sectionId,
     sink.page(node.id, blocks, PageProps());
     return node.id;
   }
+}
+
+/// One attached file of a page, as the block it becomes: the file itself in the
+/// notebook's blob store, or, when its bytes did not come (too big, or not
+/// readable), a card with its name that says so. The same block a dropped file
+/// is, so opening one follows the same rules for programs and scripts.
+Block? _attachedFile(ImportSink sink, Map<String, dynamic> page,
+    Map<String, dynamic> box, double x, double y) {
+  final files = (page['files'] as List?) ?? const [];
+  final i = (box['file'] as num?)?.toInt() ?? -1;
+  if (i < 0 || i >= files.length) return null;
+  final f = (files[i] as Map).cast<String, dynamic>();
+  final name = (f['name'] as String?)?.trim() ?? '';
+  final shown = name.isEmpty ? sink.words.importUnnamedFile : name;
+  final size = (f['size'] as num?)?.toInt() ?? 0;
+  final problem = f['problem'] as String? ?? '';
+  Uint8List? bytes;
+  final b64 = f['data_base64'] as String? ?? '';
+  if (problem.isEmpty && b64.isNotEmpty) {
+    try {
+      bytes = base64Decode(b64);
+    } catch (_) {
+      bytes = null;
+    }
+  }
+  if (bytes == null || bytes.isEmpty) {
+    // `notImported` names the reason; the card shows it in the reader's
+    // language. Nothing is stored, so nothing can be opened from it.
+    return Block(
+      type: BlockType.file,
+      x: x,
+      y: y,
+      w: 300,
+      content: {
+        'name': shown,
+        'size': size,
+        'notImported': problem == 'too_big' ? 'tooBig' : 'unreadable',
+      },
+    );
+  }
+  final isPdf = bytes.length > 4 &&
+      bytes[0] == 0x25 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x44 &&
+      bytes[3] == 0x46;
+  final mime = isPdf ? 'application/pdf' : 'application/octet-stream';
+  final hash = sink.blob(bytes, mime);
+  return Block(
+    type: BlockType.file,
+    x: x,
+    y: y,
+    w: 300,
+    content: {
+      'blob': 'sha256:$hash',
+      'name': shown,
+      'mime': mime,
+      'size': bytes.length,
+    },
+  );
 }
 
 /// A section/notebook title from a file or folder name. Public because the

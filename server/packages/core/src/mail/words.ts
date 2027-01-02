@@ -7,6 +7,7 @@ const en = {
   takeover: 'Someone tried to take over {server}',
   recovered: 'The recovery code was used on {server}',
   newAdmin: 'New admin on {server}',
+  webSignIn: '{server}: signed in on the web',
   several: 'Security alerts from {server}',
   test: 'Email alerts are on for {server}',
   testBody: 'You will get an email here when wrong codes are blocked, when the recovery code is used, and when someone becomes an admin.',
@@ -24,6 +25,9 @@ const en = {
   usedRecovery: 'Someone at {network} used the recovery code to get in as an admin. If that was not one of you, remove them in People now.',
   usedRecoveryOwner: 'Someone at {network} used the recovery code to get in as the owner. If that was not you, sign their device out now.',
   madeAdmin: '{name} is now an admin. {by} did this.',
+  signedInWeb: '{name} signed in to manage the server in a browser.',
+  savedPasskey: '{name} saved a passkey for managing the server in a browser.',
+  newPasskey: '{server}: new passkey',
   end: 'Activity in Openote has the full list.',
 };
 export type MailWords = typeof en;
@@ -33,6 +37,7 @@ const de: MailWords = {
   takeover: 'Jemand wollte {server} übernehmen',
   recovered: 'Der Wiederherstellungscode wurde auf {server} benutzt',
   newAdmin: 'Neuer Admin auf {server}',
+  webSignIn: '{server}: im Web angemeldet',
   several: 'Sicherheitshinweise von {server}',
   test: 'E-Mail-Hinweise sind an für {server}',
   testBody: 'Du bekommst hier eine E-Mail, wenn falsche Codes gesperrt werden, wenn der Wiederherstellungscode benutzt wird und wenn jemand Admin wird.',
@@ -50,6 +55,9 @@ const de: MailWords = {
   usedRecovery: 'Jemand unter {network} ist mit dem Wiederherstellungscode als Admin hereingekommen. Wenn das niemand von euch war, entferne die Person jetzt unter Personen.',
   usedRecoveryOwner: 'Jemand unter {network} ist mit dem Wiederherstellungscode als Eigentümer hereingekommen. Wenn du das nicht warst, melde das Gerät jetzt ab.',
   madeAdmin: '{name} ist jetzt Admin. Das war {by}.',
+  signedInWeb: '{name} hat sich im Browser angemeldet, um den Server zu verwalten.',
+  savedPasskey: '{name} hat einen Passkey gespeichert, um den Server im Browser zu verwalten.',
+  newPasskey: '{server}: neuer Passkey',
   end: 'Die ganze Liste steht in Openote unter Aktivität.',
 };
 
@@ -58,6 +66,7 @@ const es: MailWords = {
   takeover: 'Alguien intentó tomar el control de {server}',
   recovered: 'Se usó el código de recuperación en {server}',
   newAdmin: 'Nuevo administrador en {server}',
+  webSignIn: '{server}: sesión iniciada en la web',
   several: 'Avisos de seguridad de {server}',
   test: 'Los avisos por correo están activados para {server}',
   testBody: 'Recibirás un correo aquí cuando se bloqueen códigos incorrectos, cuando se use el código de recuperación y cuando alguien pase a ser administrador.',
@@ -75,6 +84,9 @@ const es: MailWords = {
   usedRecovery: 'Alguien en {network} usó el código de recuperación para entrar como administrador. Si no fue ninguno de vosotros, quítalo ahora en Personas.',
   usedRecoveryOwner: 'Alguien en {network} usó el código de recuperación para entrar como propietario. Si no fuiste tú, cierra la sesión de su dispositivo ahora.',
   madeAdmin: '{name} ahora es administrador. Lo hizo {by}.',
+  signedInWeb: '{name} inició sesión en un navegador para administrar el servidor.',
+  savedPasskey: '{name} guardó una llave de acceso para administrar el servidor en un navegador.',
+  newPasskey: '{server}: nueva llave de acceso',
   end: 'La lista completa está en Actividad, en Openote.',
 };
 
@@ -83,6 +95,7 @@ const fr: MailWords = {
   takeover: 'Quelqu’un a tenté de prendre le contrôle de {server}',
   recovered: 'Le code de récupération a été utilisé sur {server}',
   newAdmin: 'Nouvel administrateur sur {server}',
+  webSignIn: '{server} : connexion sur le web',
   several: 'Alertes de sécurité de {server}',
   test: 'Les alertes par e-mail sont activées pour {server}',
   testBody: 'Vous recevrez un e-mail ici quand des codes erronés sont bloqués, quand le code de récupération est utilisé et quand quelqu’un devient administrateur.',
@@ -100,6 +113,9 @@ const fr: MailWords = {
   usedRecovery: 'Quelqu’un à l’adresse {network} a utilisé le code de récupération pour entrer comme administrateur. Si ce n’était aucun de vous, retirez cette personne maintenant dans Personnes.',
   usedRecoveryOwner: 'Quelqu’un à l’adresse {network} a utilisé le code de récupération pour entrer comme propriétaire. Si ce n’était pas vous, déconnectez son appareil maintenant.',
   madeAdmin: '{name} est maintenant administrateur. Fait par {by}.',
+  signedInWeb: '{name} s’est connecté dans un navigateur pour gérer le serveur.',
+  savedPasskey: '{name} a enregistré une clé d’accès pour gérer le serveur dans un navigateur.',
+  newPasskey: '{server} : nouvelle clé d’accès',
   end: 'La liste complète se trouve dans Activité, dans Openote.',
 };
 
@@ -108,6 +124,7 @@ const it: MailWords = {
   takeover: 'Qualcuno ha provato a prendere il controllo di {server}',
   recovered: 'Il codice di recupero è stato usato su {server}',
   newAdmin: 'Nuovo amministratore su {server}',
+  webSignIn: '{server}: accesso dal web',
   several: 'Avvisi di sicurezza da {server}',
   test: 'Gli avvisi via email sono attivi per {server}',
   testBody: 'Riceverai un’email qui quando vengono bloccati codici errati, quando viene usato il codice di recupero e quando qualcuno diventa amministratore.',
@@ -125,6 +142,9 @@ const it: MailWords = {
   usedRecovery: 'Qualcuno da {network} ha usato il codice di recupero per entrare come amministratore. Se non era nessuno di voi, rimuovilo subito in Persone.',
   usedRecoveryOwner: 'Qualcuno da {network} ha usato il codice di recupero per entrare come proprietario. Se non eri tu, disconnetti subito il suo dispositivo.',
   madeAdmin: '{name} ora è amministratore. Lo ha fatto {by}.',
+  signedInWeb: '{name} ha effettuato l’accesso da un browser per gestire il server.',
+  savedPasskey: '{name} ha salvato una passkey per gestire il server in un browser.',
+  newPasskey: '{server}: nuova passkey',
   end: 'L’elenco completo è in Attività, in Openote.',
 };
 
@@ -133,6 +153,7 @@ const pt: MailWords = {
   takeover: 'Alguém tentou assumir o controlo de {server}',
   recovered: 'O código de recuperação foi usado em {server}',
   newAdmin: 'Novo administrador em {server}',
+  webSignIn: '{server}: sessão iniciada na web',
   several: 'Alertas de segurança de {server}',
   test: 'Os alertas por e-mail estão ligados para {server}',
   testBody: 'Vai receber um e-mail aqui quando forem bloqueados códigos errados, quando o código de recuperação for usado e quando alguém passar a administrador.',
@@ -150,6 +171,9 @@ const pt: MailWords = {
   usedRecovery: 'Alguém em {network} usou o código de recuperação para entrar como administrador. Se não foi nenhum de vocês, remova essa pessoa já em Pessoas.',
   usedRecoveryOwner: 'Alguém em {network} usou o código de recuperação para entrar como proprietário. Se não foi você, termine já a sessão do dispositivo.',
   madeAdmin: '{name} é agora administrador. Feito por {by}.',
+  signedInWeb: '{name} iniciou sessão num navegador para gerir o servidor.',
+  savedPasskey: '{name} guardou uma chave de acesso para gerir o servidor num navegador.',
+  newPasskey: '{server}: nova chave de acesso',
   end: 'A lista completa está em Atividade, no Openote.',
 };
 
@@ -158,6 +182,7 @@ const zh: MailWords = {
   takeover: '有人试图接管 {server}',
   recovered: '{server} 的恢复代码已被使用',
   newAdmin: '{server} 有新的管理员',
+  webSignIn: '{server}：已在网页上登录',
   several: '来自 {server} 的安全提醒',
   test: '{server} 的邮件提醒已开启',
   testBody: '当错误代码被阻止、恢复代码被使用，或有人成为管理员时，你会在此收到邮件。',
@@ -175,6 +200,9 @@ const zh: MailWords = {
   usedRecovery: '有人从 {network} 使用恢复代码以管理员身份进入。如果不是你们中的人，请立即在“人员”中移除。',
   usedRecoveryOwner: '有人从 {network} 使用恢复代码以所有者身份进入。如果不是你，请立即将其设备退出登录。',
   madeAdmin: '{name} 现在是管理员。操作者：{by}。',
+  signedInWeb: '{name} 已在浏览器中登录以管理服务器。',
+  savedPasskey: '{name} 已保存用于在浏览器中管理服务器的通行密钥。',
+  newPasskey: '{server}：新的通行密钥',
   end: '完整列表见 Openote 的“活动”。',
 };
 

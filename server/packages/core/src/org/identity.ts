@@ -5,16 +5,21 @@ import { json } from '../http/respond.js';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
 import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
-import { linkToken } from './orgkey.js';
+import { linkPasscode, linkToken } from './orgkey.js';
 import { newLinkToken, newLongCode, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
-import type { OrgActor } from './actor.js';
+import { networkOf, type OrgActor } from './actor.js';
 import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
+import * as panel from './panel.js';
+import * as passkeys from './passkeys.js';
+import type { Assertion } from '../auth/passkey.js';
+import { can, opensTeams, rolesOf, signInCodeStands, ticksOf } from './permissions.js';
+import { addLead, firstRole } from './roles.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
@@ -27,7 +32,11 @@ export const WEB_DEVICES_MAX = 3;
 /** The browsers that have opened one view link, at most; past it the one unused longest is let go. */
 export const LINK_VIEWERS_MAX = 300;
 /** New browsers one network may bring in through view links in an hour. */
-const LINK_JOINS_PER_NETWORK_HOUR = 300;
+const LINK_JOINS_PER_NETWORK_HOUR = 5000;
+/** Requests to join that one network may start in an hour, and waiting on one code: each is a row and a line in the log.
+ *  A school of several thousand shares one address and must get in on the first day, so these only stop a flood. */
+const JOIN_REQUESTS_PER_NETWORK_HOUR = 10_000;
+const JOIN_WAITING_PER_CODE = 20_000;
 /** What names the stand-in for everyone who opened one link: not a person, so it is never listed. */
 export const GUEST_PREFIX = 'link:';
 export const isGuest = (p: { member_id: string | null }): boolean => p.member_id?.startsWith(GUEST_PREFIX) === true;
@@ -94,6 +103,7 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
   if ((code.scope === 'device' || code.scope === 'admin') && code.person_id) {
     const p = a.env.sql.one<PersonRow>(Q.personGet, code.person_id);
     if (!p || p.status !== 'active') return 'closed';
+    if (code.scope === 'device' && !signInCodeStands(a, code, p)) return 'closed';
   }
   return null;
 }
@@ -146,11 +156,12 @@ const CHALLENGES_OPEN_MAX = 20_000;
 /** `POST /session/challenge`: something new for a device to sign. */
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
-  const { device } = bodyOf<{ device: string }>(call, 'http', 'challengeRequest');
+  const { device, passkey } = bodyOf<{ device: string; passkey?: boolean }>(call, 'http', 'challengeRequest');
   const now = a.env.clock.now();
   // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
   // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
   a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
+  if (passkey) return passkeys.askToSignIn(a, call, device);
   a.env.sql.run(Q.challengePrune, now);
   if (a.env.sql.one<{ n: number }>(Q.challengeCount)!.n >= CHALLENGES_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));
@@ -175,6 +186,8 @@ export async function session(a: OrgActor, call: Call): Promise<Response> {
   if (person.status === 'suspended') fail('person_suspended');
   if (person.status === 'pending') fail('person_pending');
   if (person.status !== 'active') fail('unknown_device');
+  const managing = panel.of(a, device!.id);
+  if (managing) panel.requireLive(a, managing, person);
   sql.run(Q.deviceSeen, roundHour(now), device!.id, roundHour(now));
   sql.run(Q.personSeen, roundHour(now), person.id, roundHour(now));
   return json(await sessionAnswer(a, person, device!));
@@ -192,7 +205,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
   return {
     token,
     expires: exp,
-    person: { id: person.id, name: person.name, role: person.role },
+    person: { id: person.id, name: person.name, role: person.role, roles: rolesOf(a, person), can: [...ticksOf(a, person)] },
     org: {
       id: org.id,
       name: org.name,
@@ -202,14 +215,15 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
       addNotebooks:
         a.setting<boolean>('personal.allowed') &&
-        (org.kind !== 'personal' || person.role === 'admin' || a.setting<boolean>('personal.othersMayAdd')),
+        can(a, person, 'notebooks.make'),
     },
     devices: {
       max: a.setting<number>('devices.max'),
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person.id),
-    notebooks: notebooksFor(a, person.id, device.platform === 'web'),
+    // A browser that manages the server is told their names, to arrange them; no notebook lets it in (docs/server/31).
+    notebooks: notebooksFor(a, person.id, device.platform === 'web' && !panel.of(a, device.id)),
   };
 }
 
@@ -241,7 +255,9 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
     out.notebook = { title: nb?.title ?? '', owner: owner?.name ?? org.name };
     out.level = code.level;
     // The long secret in a view link lets people view without asking; a typed code asks unless the owner said not to.
-    out.mode = req.token !== undefined && code.level === 'read' ? 'open' : (code.mode ?? 'approve');
+    out.mode = req.token !== undefined && code.level === 'read' && !code.passcode ? 'open' : (code.mode ?? 'approve');
+    // A passcode comes first: the person is asked for it, and it is the approval.
+    if (code.passcode) out.passcode = true;
   } else if (code.scope === 'staff') {
     out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
   } else {
@@ -263,6 +279,8 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
 interface JoinBody {
   code?: string;
   token?: string;
+  /** The passcode of a link that has one. */
+  passcode?: string;
   /** A device of this person already here let this one in, by its key (docs/server/28). */
   grant?: true;
   device: string;
@@ -274,6 +292,10 @@ interface JoinBody {
   platform: string;
   appVersion: string;
   label?: string;
+  /** A browser that wants to manage the server, not read a notebook (docs/server/31). */
+  panel?: true;
+  /** Instead of a code, for a browser that manages the server. */
+  passkey?: Assertion;
 }
 
 /** `POST /join`: joins with a code, or asks to. */
@@ -286,9 +308,19 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const who = await optionalSession(a, req);
   if (who && who.device.id !== b.device) fail('bad_request', 'session is for another device', { field: 'device' });
   // No code to guess: the request is signed with the very key that was let in.
+  if (b.passkey) {
+    if (!b.panel || who) fail('bad_request', 'a passkey signs in a browser that manages the server', { field: 'passkey' });
+    return panel.signInWithPasskey(a, call, { ...b, passkey: b.passkey }, publicKey);
+  }
   const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
+  if (b.panel) {
+    if (who) fail('bad_request', 'already signed in', { field: 'panel' });
+    return panel.signIn(a, b, code, publicKey);
+  }
+  // The app's Open button makes a code for a browser that manages the server, and for nothing else.
+  if (code.panel === 1 || panel.of(a, b.device)) fail('forbidden', 'only for managing in a browser', { reason: 'panel_only' });
   // A browser asks only for a notebook whose manager has opened it to browsers (docs/server/27).
   const ssoBrowser = code.scope === 'device' && code.created_by === 'sso';
   if (b.platform === 'web' && !ssoBrowser) {
@@ -297,9 +329,12 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   }
   // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
-  // A browser that opens a view link (the long secret, not the typed code) reads that one notebook, with no name
+  // A link with a passcode lets in only those who give it, and that is the approval (owner, 30 Dec 2026).
+  const withPasscode = code.scope === 'notebook' && !!code.passcode && !b.grant;
+  if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip, b.device);
+  // A browser that opens a view link (the long secret, or the code and its passcode) reads that one notebook, with no name
   // and no one to approve it, and is not a person on the server (owner, 26 Dec 2026).
-  if (b.platform === 'web' && b.token !== undefined && !who && !b.grant && code.scope === 'notebook' && code.level === 'read') return linkViewer(a, call, b, code, publicKey);
+  if (b.platform === 'web' && (b.token !== undefined || withPasscode) && !who && !b.grant && code.scope === 'notebook' && code.level === 'read') return linkViewer(a, call, b, code, publicKey);
 
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -341,7 +376,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     // Someone who can already use the notebook at this level or more has nothing to join.
     if (asPerson) {
       const nb = sql.one<NotebookRow>(Q.notebookGet, code.notebook_id!)!;
-      const have = resolve(a, nb).get(asPerson.id);
+      const have = resolve(a, nb, asPerson.id).get(asPerson.id);
       if (have === 'manage' || have === code.level || (have === 'write' && code.level === 'read')) fail('already_member');
     }
   } else {
@@ -360,6 +395,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   }
   if (asPerson) memberId = null;
 
+  a.rate('join-request', call.ip, 'hit', JOIN_REQUESTS_PER_NETWORK_HOUR);
+  if (Number(sql.one<{ n: number }>("SELECT COUNT(*) AS n FROM join_request WHERE code_id = ? AND state = 'pending'", code.id)!.n) >= JOIN_WAITING_PER_CODE) fail('rate_limited', 'too many waiting', { retryAfter: 3600 });
   const id = crypto.randomUUID();
   sql.run(
     Q.joinInsert,
@@ -392,10 +429,12 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     // approve the one this replaces (pages.ts recoverFinish).
     (code.scope === 'device' && code.created_by === 'recovery') ||
     (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||
-    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open') ||
+    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open' && !(asPerson && opensTeams(a, asPerson))) ||
     (code.scope === 'notebook' && code.mode === 'open') ||
     // The secret in a view link is the approval to view (an edit link still asks).
-    (code.scope === 'notebook' && b.token !== undefined && code.level === 'read');
+    (code.scope === 'notebook' && b.token !== undefined && code.level === 'read') ||
+    // The passcode was right: that is the approval, to view or to edit.
+    withPasscode;
   if (autoApprove) approve(a, id, null);
   return json(joinAnswer(a, sql.one<JoinRow>(Q.joinGet, id)!));
 }
@@ -498,7 +537,7 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
     let person: PersonRow;
     if (r!.as_person) {
       person = sql.one<PersonRow>(Q.personGet, r!.as_person)!;
-      if (code.scope === 'staff' && person.role === 'member') sql.run(Q.personSetRole, 'lead', now, person.id);
+      if (code.scope === 'staff' && person.role === 'member') addLead(a, person, by?.person.id ?? null);
     } else {
       const id = crypto.randomUUID();
       const role = code.scope === 'admin' ? 'admin' : code.scope === 'staff' ? 'lead' : 'member';
@@ -509,6 +548,8 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
         const viaRecovery = code.created_by === 'recovery';
         sql.run(Q.personNewAdmin, viaRecovery ? now - 6 * 86_400_000 : now, viaRecovery ? 2 : 0, id);
       }
+      // The address they typed is nobody's word but theirs, so it never chooses the role.
+      if (role === 'member') firstRole(a, id, null);
       person = sql.one<PersonRow>(Q.personGet, id)!;
     }
     if (r!.replaces_device) sql.run(Q.deviceRevoke, now, person.id, now, r!.replaces_device);
@@ -595,4 +636,54 @@ export async function notebookLink(a: OrgActor, c: CodeRow, origin: string): Pro
   let diff = 0;
   for (let i = 0; i < want.length; i++) diff |= want[i]! ^ have[i]!;
   return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+}
+
+/**
+ * Wrong passcodes in an hour: 10 for one device or browser (what a person mistyping meets, and not shared), a few hundred for one
+ * network (a whole school is often one network, so this must be far above what honest mistakes add up to), and 1000 for the link
+ * as a whole. A passcode is 31^8 (about 850 billion), so even the link's 1000 an hour leaves a guesser nowhere. A device id is
+ * free to make up, so the network and link limits are what hold a guesser. A right passcode is held while its limit is.
+ */
+const PASSCODE_TRIES_PER_DEVICE = 10;
+const PASSCODE_TRIES_PER_NETWORK = 300;
+const PASSCODE_TRIES_PER_LINK = 1000;
+const passKeys = (code: CodeRow, ip: string, device: string) => ({ device: `passcode:${code.id}:d:${device}`, network: `passcode:${code.id}:${networkOf(ip)}`, link: `passcode:${code.id}` });
+
+/** Checks the passcode of a link that has one: needed, right, and not tried too often. Refuses with reason `passcode`. */
+async function checkPasscode(a: OrgActor, code: CodeRow, supplied: string | undefined, ip: string, device: string): Promise<void> {
+  if (!code.passcode || code.scope !== 'notebook' || !code.notebook_id) return;
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const keys = passKeys(code, ip, device);
+  const window = (key: string) => {
+    const row = sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
+    const fresh = !row || now - row.window_start >= HOUR;
+    return { count: fresh ? 0 : row!.count, start: fresh ? now : row!.window_start };
+  };
+  const dev = window(keys.device);
+  const net = window(keys.network);
+  const link = window(keys.link);
+  const held = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net.count >= PASSCODE_TRIES_PER_NETWORK ? net : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
+  if (held) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((held.start + HOUR - now) / 1000), reason: 'passcode' });
+  const given = (supplied ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (given === '') fail('forbidden', 'a passcode is needed', { reason: 'passcode' });
+  const want = await linkPasscode(a, code.notebook_id, code.passcode);
+  let diff = want.length ^ given.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
+  if (diff !== 0) {
+    sql.run(Q.ratePut, keys.device, dev.start, dev.count + 1);
+    sql.run(Q.ratePut, keys.network, net.start, net.count + 1);
+    sql.run(Q.ratePut, keys.link, link.start, link.count + 1);
+    if (dev.count + 1 === PASSCODE_TRIES_PER_DEVICE || net.count + 1 === PASSCODE_TRIES_PER_NETWORK || link.count + 1 === PASSCODE_TRIES_PER_LINK) {
+      a.audit(null, null, 'link.passcode.locked', `code:${code.id}`, { notebook: code.notebook_id, network: link.count + 1 === PASSCODE_TRIES_PER_LINK ? null : networkOf(ip), device: dev.count + 1 === PASSCODE_TRIES_PER_DEVICE ? device : null });
+    }
+    fail('forbidden', 'that passcode is not right', { reason: 'passcode' });
+  }
+}
+
+/** Whether a stand-in person's link has ended (expired, replaced or stopped): its browsers then stop at once. */
+export function linkEnded(a: OrgActor, p: { member_id: string | null }): boolean {
+  if (!isGuest(p)) return false;
+  const code = a.env.sql.one<CodeRow>(Q.codeGet, p.member_id!.slice(GUEST_PREFIX.length));
+  return !code || code.state !== 'active' || (code.expires_at !== null && code.expires_at <= a.env.clock.now());
 }

@@ -3,8 +3,12 @@
 ///
 /// Who is waiting to be let in (staff and class requests) with **Let in** and
 /// **Decline**; the **join code for staff** on a School or Business server;
-/// and everyone on the server with their role, which an admin changes
-/// (making or unmaking an admin is confirmed), and **Suspend** / **Resume**.
+/// and everyone on the server with their roles. **Open** shows one person:
+/// an admin gives and takes roles there (making or unmaking an admin is
+/// confirmed), and **Suspend** / **Resume** is there too. A server with no
+/// roles has the three choices and Suspend on the row.
+/// Someone whose role lets them look after people sees the same list and
+/// gives no roles.
 /// Every change is sent to the server and the list then shows what the
 /// server says.
 library;
@@ -16,27 +20,18 @@ import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
-import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
 import 'alert_popup.dart'
     show UnblockButton, blockText, blockWhen, unblockedText;
 import 'compact_choice.dart';
+import 'join_ask_row.dart';
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show approvalText;
 import 'toast.dart';
 import 'server_calls.dart';
-
-Future<void> showServerPeopleDialog(
-        BuildContext context, ServerAccount account) =>
-    showOnoteDialog<void>(
-      context: context,
-      builder: (_) => ServerPeopleDialog(
-          kind: account.kind,
-          origin: account.origin,
-          me: account.person,
-          call: account.manage),
-    );
+import 'server_collections.dart';
+import 'server_roles.dart';
 
 /// What the dialog shows, read from the server.
 @visibleForTesting
@@ -48,7 +43,9 @@ class PeopleListing {
       this.proposals = const [],
       this.approvals = const [],
       this.canApprove = false,
-      this.blocks = const []});
+      this.blocks = const [],
+      this.roles,
+      this.collections = const []});
   final List<Map<String, dynamic>> people;
   final List<Map<String, dynamic>> requests;
 
@@ -60,6 +57,13 @@ class PeopleListing {
 
   /// Whether this admin is established, so may agree to them.
   final bool canApprove;
+
+  /// The roles of this server, or null where it has none: then a person is
+  /// one of three things, chosen on their row.
+  final ServerRoles? roles;
+
+  /// The collections roles open, for an admin.
+  final List<ServerCollection> collections;
 
   /// Networks blocked now for wrong join codes.
   final List<ServerBlock> blocks;
@@ -76,6 +80,8 @@ class ServerPeopleDialog extends StatefulWidget {
       required this.origin,
       required this.me,
       required this.call,
+      this.isAdmin = true,
+      this.looksAfter = true,
       this.debugListing});
 
   /// `school`, `business` or `personal`.
@@ -85,6 +91,14 @@ class ServerPeopleDialog extends StatefulWidget {
   /// This person's id on the server: their own role is not changed here.
   final String? me;
   final ManageCall call;
+
+  /// Whether the one looking is an admin: only an admin gives roles, makes the
+  /// staff code and answers other admins.
+  final bool isAdmin;
+
+  /// Whether they see everyone (`people.manage`). Without it there are only
+  /// the people waiting for a team they may let into.
+  final bool looksAfter;
   final PeopleListing? debugListing;
 
   @override
@@ -94,6 +108,11 @@ class ServerPeopleDialog extends StatefulWidget {
 class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     with ServerCalls {
   PeopleListing? _list;
+
+  /// What the person typed in the search box, and the role chosen to show
+  /// (null is everyone).
+  String _search = '';
+  String? _role;
 
   bool get _personal => widget.kind == 'personal';
 
@@ -105,12 +124,30 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
   }
 
   Future<void> _load() async {
-    final people = await widget.call('GET', '/api/v1/org/people');
+    // Everyone, a page at a time: a search that only saw the first hundred
+    // would say "no one" about the rest.
+    final everyone = <Object?>[];
+    String? after;
+    for (var page = 0; widget.looksAfter && page < 200; page++) {
+      final got = await widget.call('GET',
+          after == null ? '/api/v1/org/people' : '/api/v1/org/people?after=$after');
+      everyone.addAll(got['items'] as List? ?? const []);
+      after = got['next'] as String?;
+      if (after == null) break;
+    }
+    final people = <String, dynamic>{'items': everyone};
     final reqs = await widget.call('GET', '/api/v1/org/requests');
-    // Only admins see this dialog, and only admins may ask for these.
+    final roles =
+        _personal || !widget.looksAfter ? null : await ServerRoles.read(widget.call);
+    final collections = roles == null || !widget.isAdmin
+        ? const <ServerCollection>[]
+        : await readCollections(widget.call);
+    // Only admins may ask for these.
     var proposals = const <Map<String, dynamic>>[];
     try {
-      final got = await widget.call('GET', '/api/v1/org/proposals');
+      final got = widget.isAdmin
+          ? await widget.call('GET', '/api/v1/org/proposals')
+          : const <String, dynamic>{};
       proposals = [
         for (final x in (got['items'] as List? ?? const []))
           if (x is Map) x.cast<String, dynamic>()
@@ -121,7 +158,9 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     var approvals = const <Map<String, dynamic>>[];
     var canApprove = false;
     try {
-      final got = await widget.call('GET', '/api/v1/org/approvals');
+      final got = widget.isAdmin
+          ? await widget.call('GET', '/api/v1/org/approvals')
+          : const <String, dynamic>{};
       approvals = [
         for (final x in (got['items'] as List? ?? const []))
           if (x is Map) x.cast<String, dynamic>()
@@ -132,16 +171,18 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     }
     var blocks = const <ServerBlock>[];
     try {
-      blocks = ServerBlocks.fromJson(
-              await widget.call('GET', '/api/v1/org/limits'))
-          .blocks
-          .where((b) => b.active)
-          .toList();
+      if (widget.isAdmin) {
+        blocks = ServerBlocks.fromJson(
+                await widget.call('GET', '/api/v1/org/limits'))
+            .blocks
+            .where((b) => b.active)
+            .toList();
+      }
     } on ServerProblem {
       // A server from before this: nothing to show.
     }
     String? staff;
-    if (!_personal) {
+    if (!_personal && widget.isAdmin) {
       final codes = await widget.call('GET', '/api/v1/org/codes');
       for (final c in (codes['items'] as List? ?? const [])) {
         if (c is Map && c['scope'] == 'staff' && c['state'] == 'active') {
@@ -158,7 +199,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         ]..sort((a, b) => '${a['name']}'
             .toLowerCase()
             .compareTo('${b['name']}'.toLowerCase())),
-        // A share code's requests are answered in that notebook's Share.
+        // A notebook's requests are on Notebooks and in that notebook's Share.
         requests: [
           for (final r in (reqs['items'] as List? ?? const []))
             if (r is Map && r['scope'] != 'notebook')
@@ -169,6 +210,8 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         approvals: approvals,
         canApprove: canApprove,
         blocks: blocks,
+        roles: roles,
+        collections: collections,
       );
     });
   }
@@ -180,13 +223,22 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         await _load();
       });
 
-  String _roleName(L l, String role) => switch ((widget.kind, role)) {
-        ('personal', 'admin') => l.serverRoleOwner,
-        ('personal', _) => l.serverRoleGuest,
-        (_, 'admin') => l.serverRoleAdmin,
-        (_, 'lead') => l.serverRoleLead,
-        _ => l.serverRoleMember,
-      };
+  String _roleName(L l, String role) => roleNameOn(l, widget.kind, role);
+
+  /// A change to [person] that, for an admin on a server with two or more,
+  /// another admin must agree to first: says so when that is what happened.
+  Future<void> _actOnAdmin(
+      String person, Future<Map<String, dynamic>> Function() change) async {
+    final l = L.of(context);
+    var waiting = false;
+    await _act(person, () async {
+      waiting = (await change())['proposal'] != null;
+    });
+    if (waiting && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
+    }
+  }
 
   Future<void> _setRole(Map<String, dynamic> p, String role) async {
     final l = L.of(context);
@@ -202,22 +254,14 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
           confirm: l.serverChangeRole);
       if (!ok || !mounted) return;
     }
-    var waiting = false;
-    await _act(p['id'] as String, () async {
-      final got =
-          // stays-english: an HTTP method, never shown
-          await widget.call('PATCH', '/api/v1/org/people/${p['id']}', body: {
-        'role': role,
-        // The server asks for the name when an admin is made or unmade.
-        if (adminChange) 'confirm': name,
-      });
-      // With two or more admins, another must agree before it happens.
-      waiting = got['proposal'] != null;
-    });
-    if (waiting && mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
-    }
+    await _actOnAdmin(
+        p['id'] as String,
+        // stays-english: an HTTP method, never shown
+        () => widget.call('PATCH', '/api/v1/org/people/${p['id']}', body: {
+              'role': role,
+              // The server asks for the name when an admin is made or unmade.
+              if (adminChange) 'confirm': name,
+            }));
   }
 
   Widget _proposal(L l, Map<String, dynamic> x) {
@@ -225,6 +269,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final busy = isBusy(id);
     final name = x['name'] as String? ?? '';
     final mine = x['mine'] == true;
+    void answer(String how) => _act(
+        id,
+        () => widget.call('POST', '/api/v1/org/proposals/$id/$how',
+            body: const {}));
     return DialogRow(// The confirm window's question, as a statement.
         (x['role'] == 'suspend'
                 ? l.serverSuspendTitle(name)
@@ -232,37 +280,15 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
                     ? l.serverMakeAdminTitle(name)
                     : l.serverUnmakeAdminTitle(name))
             .replaceAll(RegExp(r'[?？]$'), ''), lines: [l.serverProposalBy(x['by'] as String? ?? '')], actions: [
-          if (mine)
-            TextButton(
-                onPressed: busy
-                    ? null
-                    : () => _act(
-                        id,
-                        () => widget.call(
-                            'POST', '/api/v1/org/proposals/$id/decline',
-                            body: const {})),
-                child: Text(l.serverProposalWithdraw))
-          else ...[
+          if (!mine) ...[
             OutlinedButton(
-                onPressed: busy
-                    ? null
-                    : () => _act(
-                        id,
-                        () => widget.call(
-                            'POST', '/api/v1/org/proposals/$id/agree',
-                            body: const {})),
+                onPressed: busy ? null : () => answer('agree'),
                 child: Text(l.serverProposalAgree)),
             const SizedBox(width: 4),
-            TextButton(
-                onPressed: busy
-                    ? null
-                    : () => _act(
-                        id,
-                        () => widget.call(
-                            'POST', '/api/v1/org/proposals/$id/decline',
-                            body: const {})),
-                child: Text(l.shareDecline)),
           ],
+          TextButton(
+              onPressed: busy ? null : () => answer('decline'),
+              child: Text(mine ? l.serverProposalWithdraw : l.shareDecline)),
         ]);
   }
 
@@ -330,18 +356,11 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
           danger: true);
       if (!ok || !mounted) return;
     }
-    var waiting = false;
-    await _act(p['id'] as String, () async {
-      final got = await widget.call('POST',
-          '/api/v1/org/people/${p['id']}/${suspended ? 'resume' : 'suspend'}',
-          body: const {});
-      // Suspending an admin waits for another admin when there are two or more.
-      waiting = got['proposal'] != null;
-    });
-    if (waiting && mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
-    }
+    await _actOnAdmin(
+        p['id'] as String,
+        () => widget.call('POST',
+            '/api/v1/org/people/${p['id']}/${suspended ? 'resume' : 'suspend'}',
+            body: const {}));
   }
 
   Future<void> _newStaffCode() => _act(
@@ -367,33 +386,106 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     m?.showToast(SnackBar(content: Text(l.shareCopied)));
   }
 
+  /// Opens one person: their roles, and suspending them.
+  Future<void> _openPerson(Map<String, dynamic> p, ServerRoles roles) async {
+    final done = await showOnoteDialog<PersonDone>(
+        context: context,
+        builder: (_) => PersonRolesDialog(
+            call: widget.call,
+            person: p,
+            roles: roles,
+            isMe: p['id'] == widget.me,
+            canGive: widget.isAdmin,
+            collections: _list?.collections ?? const []));
+    if (!mounted) return;
+    switch (done) {
+      case PersonDone.admin:
+        await _setRole(p, p['role'] == 'admin' ? 'member' : 'admin');
+      case PersonDone.suspend:
+        await _suspend(p);
+      case null:
+        await run(_load);
+    }
+  }
+
   Widget _request(L l, Map<String, dynamic> r) {
     final id = r['id'] as String;
-    final busy = isBusy(id);
-    final kind = DeviceLabels.kindOf(l, r['platform'] as String? ?? '');
-    return DialogRow(r['name'] as String? ?? '', lines: [[r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedTeam, kind]
-            .whereType<String>()
-            .join(' · ')], actions: [
-          OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () => _act(
-                      id,
-                      () => widget.call(
-                          'POST', '/api/v1/org/requests/$id/approve',
-                          body: const {})),
-              child: Text(l.shareLetIn)),
-          const SizedBox(width: 4),
-          TextButton(
-              onPressed: busy
-                  ? null
-                  : () => _act(
-                      id,
-                      () => widget.call(
-                          'POST', '/api/v1/org/requests/$id/decline',
-                          body: const {})),
-              child: Text(l.shareDecline)),
-        ]);
+    return JoinAskRow(
+        name: r['name'] as String? ?? '',
+        lines: [
+          [
+            r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedTeam,
+            DeviceLabels.kindOf(l, r['platform'] as String? ?? ''),
+          ].whereType<String>().join(' · ')
+        ],
+        onAnswer: isBusy(id)
+            ? null
+            : (yes) => _act(
+                id,
+                () => widget.call('POST',
+                    '/api/v1/org/requests/$id/${yes ? 'approve' : 'decline'}',
+                    body: const {})));
+  }
+
+  /// Who the search and the role choice leave: a name, an email or a member
+  /// ID that contains what was typed, and the chosen role.
+  List<Map<String, dynamic>> _matching(PeopleListing list) {
+    final q = _search.trim().toLowerCase();
+    return [
+      for (final p in list.people)
+        if ((_role == null || _rolesOf(list, p).contains(_role)) &&
+            (q.isEmpty ||
+                [p['name'], p['email'], p['memberId']].any(
+                    (v) => v is String && v.toLowerCase().contains(q))))
+          p
+    ];
+  }
+
+  List<String> _rolesOf(PeopleListing list, Map<String, dynamic> p) =>
+      list.roles == null
+          ? [p['role'] as String? ?? 'member']
+          : rolesOfPerson(p);
+
+  /// A role's name here, whether the server has roles or only the three.
+  String _nameOf(L l, PeopleListing list, String role) =>
+      list.roles?.title(l, role) ?? _roleName(l, role);
+
+  /// The search box and the role choices, once there are enough people for
+  /// them to help.
+  List<Widget> _filters(L l, PeopleListing list) {
+    if (list.people.length < 5) return const [];
+    final held = <String>{for (final p in list.people) ..._rolesOf(list, p)};
+    // In the order the server lists them, Admin first.
+    final roles = list.roles == null
+        ? (held.toList()..sort())
+        : [
+            for (final id in ['admin', for (final r in list.roles!.items) r.id])
+              if (held.contains(id)) id
+          ];
+    return [
+      TextField(
+        decoration: InputDecoration(
+            hintText: l.serverPeopleSearchHint,
+            prefixIcon: const Icon(Icons.search, size: OnoteIcon.md),
+            isDense: true),
+        onChanged: (v) => setState(() => _search = v),
+      ),
+      if (roles.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Wrap(spacing: 6, runSpacing: 4, children: [
+            ChoiceChip(
+                label: Text(l.serverPeopleAllRoles),
+                selected: _role == null,
+                onSelected: (_) => setState(() => _role = null)),
+            for (final r in roles)
+              ChoiceChip(
+                  label: Text(_nameOf(l, list, r)),
+                  selected: _role == r,
+                  onSelected: (_) => setState(() => _role = r)),
+          ]),
+        ),
+    ];
   }
 
   Widget _person(L l, Map<String, dynamic> p) {
@@ -403,8 +495,12 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final suspended = p['status'] == 'suspended';
     final busy = isBusy(id);
     final ask = _askLine(l, p);
+    final roles = _list?.roles;
     final canTrust = ask != null && !mine && (_list?.canApprove ?? false);
     return DialogRow(p['name'] as String? ?? '', lines: [[
+          p['email'],
+          if (roles != null)
+            rolesOfPerson(p).map((r) => roles.title(l, r)).join(', '),
           suspended ? l.serverSuspended : ask,
           if (p['web'] == true) l.deviceBrowser,
         ].whereType<String>().where((x) => x.isNotEmpty).join(' · ')], actions: [
@@ -415,7 +511,11 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
                   onPressed: busy ? null : () => _trust(p),
                   child: Text(l.serverTrust)),
             ),
-          if (mine || _personal)
+          if (roles != null)
+            OutlinedButton(
+                onPressed: busy ? null : () => _openPerson(p, roles),
+                child: Text(l.commonOpen))
+          else if (mine || _personal)
             Text(_roleName(l, role),
                 style: OnoteType.small.quiet(context))
           else
@@ -423,7 +523,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
                 context, const ['admin', 'lead', 'member'], role, (v) {
               if (!busy && v != role) _setRole(p, v);
             }, (v) => _roleName(l, v)),
-          if (!mine) ...[
+          if (!mine && roles == null) ...[
             const SizedBox(width: 4),
             TextButton(
                 onPressed: busy ? null : () => _suspend(p),
@@ -437,6 +537,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final l = L.of(context);
     final list = _list;
     final code = list?.staffCode;
+    final shown = list == null ? const <Map<String, dynamic>>[] : _matching(list);
     return dialogOrPage(context,
       title: Text(l.sharePeople),
       content: DialogBody(
@@ -458,8 +559,8 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
               DialogHeading(l.serverProposalsHeading),
               ...list.proposals.map((x) => _proposal(l, x)),
             ],
-            if (!_personal) ...[
-              DialogHeading(l.serverStaffCode),
+            if (!_personal && widget.isAdmin) ...[
+              DialogHeading(l.serverInviteHeading),
               DialogRow(code ?? l.serverStaffNoCode, lines: [l.serverStaffCodeHint], actions: [
                 if (code != null) ...[
                   TextButton.icon(
@@ -485,8 +586,17 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
                           ? null
                           : () => _unblock(b)),
               ]),
-            DialogHeading(l.sharePeople),
-            ...list.people.map((p) => _person(l, p)),
+            if (widget.looksAfter) ...[
+              DialogHeading(l.sharePeople),
+              ..._filters(l, list),
+              ...shown.map((p) => _person(l, p)),
+            ] else if (list.requests.isEmpty)
+              Text(l.serverNoOneWaiting, style: OnoteType.ui.quiet(context)),
+            if (shown.isEmpty && list.people.isNotEmpty)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(l.serverPeopleNone,
+                      style: OnoteType.ui.quiet(context))),
           ],
         ],
       ),

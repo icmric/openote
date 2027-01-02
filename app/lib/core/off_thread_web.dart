@@ -9,3 +9,5 @@ library;
 Future<T> platformOffThread<T>(T Function() work) => Future(work);
 
 const String platformOffThreadName = 'main';
+
+bool platformUnderTest() => false;

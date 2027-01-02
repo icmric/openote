@@ -254,7 +254,7 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
       // --allow-unlocked: a backup made before this server locked its backups, asked for by name.
       const allow = args.includes('--allow-unlocked');
       const r = restore(data, name, args.slice(2).find((a) => a !== '--allow-unlocked') ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
-      say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
+      say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again. People and devices you removed after this backup may have access again: check People.`);
       process.exit(0);
     } catch (e) {
       process.stderr.write((e instanceof Error ? e.message : String(e)) + '\n');

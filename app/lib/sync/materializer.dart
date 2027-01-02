@@ -288,6 +288,7 @@ List<String> keysOf(Op op) {
     case OpKind.notebookMeta:
       return const ['meta'];
     case OpKind.blobPut:
+    case OpKind.blobForget:
     case OpKind.unknown:
       return const [];
   }
@@ -349,7 +350,14 @@ class Materializer {
 
   final Map<String, MatNode> nodes = {};
   final Map<String, MatPage> pages = {};
+  /// The files the log says exist: a `blob.put` not since followed by a
+  /// `blob.forget` of the same hash, in the total order.
   final Set<String> blobs = {};
+  final Map<String, (int, String, int)> _blobPutAt = {};
+  final Map<String, (int, String, int)> _blobForgetAt = {};
+
+  /// Files a `blob.forget` has retired and nothing has put back since.
+  final Set<String> forgotten = {};
   Map<String, dynamic> meta = {};
 
   /// Ops this build could not apply because they were written by a newer
@@ -543,7 +551,10 @@ class Materializer {
       case OpKind.blobPut:
         // A set: the order of arrival cannot matter.
         final h = d['hash'] as String?;
-        if (h != null) blobs.add(h);
+        if (h != null) _blobEvent(h, op, put: true);
+      case OpKind.blobForget:
+        final h = d['hash'] as String?;
+        if (h != null) _blobEvent(h, op, put: false);
       case OpKind.blockSet:
       case OpKind.blockRemove:
       case OpKind.blockPatch:
@@ -929,8 +940,30 @@ class Materializer {
         meta = {...meta, ...d};
 
       case OpKind.blobPut:
+      case OpKind.blobForget:
       case OpKind.unknown:
         break;
+    }
+  }
+
+  /// Put or forget of [hash]: the later in the total order decides, whatever
+  /// order the ops arrive in.
+  void _blobEvent(String raw, Op op, {required bool put}) {
+    final hash = raw.replaceFirst('sha256:', '');
+    final stamp = (op.lamport, op.device, op.seq);
+    final into = put ? _blobPutAt : _blobForgetAt;
+    final old = into[hash];
+    if (old == null || compareStamps(stamp, old) > 0) into[hash] = stamp;
+    final p = _blobPutAt[hash], f = _blobForgetAt[hash];
+    final live = p != null && (f == null || compareStamps(p, f) > 0);
+    if (live) {
+      blobs.add(raw);
+      forgotten.remove(hash);
+    } else {
+      blobs
+        ..remove(hash)
+        ..remove('sha256:$hash');
+      if (f != null) forgotten.add(hash);
     }
   }
 

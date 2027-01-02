@@ -9,6 +9,11 @@ environment:
   sdk: ">=3.4.0 <4.0.0"
 
 dependencies:
+  # Opens a pasted public OneNote link in the device's own browser engine (hidden).
+  # Vendored from version 0.4.3 (Apache-2.0), native code read; only the Linux
+  # side is changed: WebKitGTK is loaded on first use (vendor/.../linux/dww_stub.cc).
+  desktop_webview_window:
+    path: vendor/desktop_webview_window
   flutter:
     sdk: flutter
   # Translation (see docs/planning/v0.24-road-to-1.0.md §Languages). The

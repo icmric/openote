@@ -667,9 +667,8 @@ typedef FlowArrow = ({
   Color? halo,
 });
 
-FlowArrow flowArrow(BuildContext context, Block c, FlowPath path,
+FlowArrow flowArrow(BuildContext context, ArrowLook look, FlowPath path,
     {bool selected = false}) {
-  final look = ArrowLook.of(c);
   return (
     path: path,
     tips: look.tips,
@@ -737,7 +736,7 @@ class _FlowLayerState extends State<FlowLayer> {
       final path = scene.pathOf(c, _shift(c));
       final editing = widget.live && app.editingBlockId == c.id;
       if (!editing && !path.bounds.overlaps(widget.visible)) continue;
-      arrows.add(flowArrow(context, c, path,
+      arrows.add(flowArrow(context, scene.lookOf(c), path,
           selected: widget.live && app.selectedIds.contains(c.id)));
       labels.add(_label(context, c, path, editing: editing));
     }
@@ -844,6 +843,7 @@ String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
   final box = kind != null && kind != DiagramKind.flowchart && kind != DiagramKind.process;
   return switch (part) {
     FlowPart.step when box => l.partBox,
+    FlowPart.words when kind == DiagramKind.logicGates => l.flowInput,
     FlowPart.start when box => l.partRounded,
     FlowPart.jump when box => l.partCircle,
     FlowPart.decision when box && kind != DiagramKind.decisionTree => l.partDiamond,
@@ -875,6 +875,8 @@ String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
     FlowPart.nor => l.partNor,
     FlowPart.xor => l.partXor,
     FlowPart.xnor => l.partXnor,
+    FlowPart.gateIn => l.partGateIn,
+    FlowPart.gateOut => l.partGateOut,
     FlowPart.convexLens => l.partConvexLens,
     FlowPart.concaveLens => l.partConcaveLens,
     FlowPart.concaveMirror => l.partConcaveMirror,

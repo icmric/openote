@@ -115,6 +115,22 @@ enum OpKind {
   inkStrokes('ink.strokes'),
   pageProps('page.props'),
   blobPut('blob.put'),
+
+  /// **A file the owner chose to delete: its bytes are gone on purpose.**
+  ///
+  /// `{'hash': 'sha256:…'}`. Written by *Largest files* ▸ *Delete* after the
+  /// boxes that showed the file are removed and its bytes are deleted. Without
+  /// it every device would go on reporting the file as "not arrived yet" for
+  /// ever, because a log never forgets that a `blob.put` happened.
+  ///
+  /// Ordered like any op: a `blob.put` of the same hash written later (the same
+  /// picture added again) wins, because a hash is its content and the file may
+  /// legitimately come back.
+  ///
+  /// **An older build skips this kind** (it is [unknown] to it) and keeps
+  /// listing the file as missing until it is updated; nothing else changes for
+  /// it. That is why the kind is written at the ordinary envelope version.
+  blobForget('blob.forget'),
   notebookMeta('notebook.meta'),
 
   /// An op written by a newer version than this one. Retained in order and

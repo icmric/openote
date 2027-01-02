@@ -559,10 +559,9 @@ export function backupsFor(data: string, env: Record<string, string | undefined>
     takeAudit: () => {
       const f = path.join(data, 'audit-carry.json');
       if (!fs.existsSync(f)) return null;
-      const text = fs.readFileSync(f, 'utf8');
-      fs.rmSync(f, { force: true });
-      return text;
+      return fs.readFileSync(f, 'utf8');
     },
+    clearAudit: () => fs.rmSync(path.join(data, 'audit-carry.json'), { force: true }),
     last: async () => lastBackup(data),
     now: () => work.backup(),
     busy: async () => atWork(data),

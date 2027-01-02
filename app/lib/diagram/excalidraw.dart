@@ -715,7 +715,7 @@ String writeExcalidraw(List<Block> of,
 
   final scene = flowSceneOf(of);
   void arrow(Block c) {
-    final path = scene.pathOf(c), look = ArrowLook.of(c);
+    final path = scene.pathOf(c), look = scene.lookOf(c);
     final from = flowFrom(c), to = flowTo(c);
     final route = FlowRoute.of(c.content['route']);
     var pts = path.points;

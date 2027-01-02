@@ -109,8 +109,9 @@ Version: ${VERSION}
 Section: office
 Priority: optional
 Architecture: amd64
-Maintainer: Openote <noreply@openote.org>
+Maintainer: Openote <info@openote.org>
 Depends: libgtk-3-0, libglib2.0-0, libstdc++6, libmpv2
+Recommends: libwebkit2gtk-4.1-0
 Homepage: https://openote.org
 Description: Open-source alternative to Microsoft OneNote
  A freeform notebook with handwriting, maths and an open file format.
@@ -172,6 +173,7 @@ Requires:       gtk3
 Requires:       glib2
 Requires:       libstdc++
 Requires:       mpv-libs
+Recommends:     webkit2gtk4.1
 
 %description
 A freeform notebook with handwriting, maths and an open file format.

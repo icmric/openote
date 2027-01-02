@@ -85,17 +85,51 @@ class DockLayout<T extends Object> {
   }
 }
 
-/// How close to an edge a drag must be before the snap zone lights up.
-const double kDockSnapReach = 56;
-
 /// The edge a window dragged to [pointer] would snap to, or null when it is
 /// out in the middle and stays floating. The bottom wins in the bottom corners
 /// because a bottom dock spans the full width.
-DockEdge? dockEdgeAt(Offset pointer, Size area) {
-  if (pointer.dy >= area.height - kDockSnapReach) return DockEdge.bottom;
-  if (pointer.dx >= area.width - kDockSnapReach) return DockEdge.right;
-  if (pointer.dx <= kDockSnapReach) return DockEdge.left;
+///
+/// [reluctant] is the edge the window has just been pulled away from: its zone
+/// is a good deal smaller, so it does not catch the window again at once and
+/// the other edges are easy to reach. The caller drops it once the window has
+/// been out in the middle.
+DockEdge? dockEdgeAt(Offset pointer, Size area, {DockEdge? reluctant}) {
+  // A share of the area, within limits, so it is easy to reach on a big
+  // screen and still leaves a middle on a small one.
+  double zone(DockEdge e, double full) =>
+      e == reluctant ? full * kReluctantZone : full;
+  final across = (area.width * .14).clamp(96.0, 220.0);
+  final down = (area.height * .22).clamp(96.0, 200.0);
+  if (pointer.dy >= area.height - zone(DockEdge.bottom, down)) {
+    return DockEdge.bottom;
+  }
+  if (pointer.dx >= area.width - zone(DockEdge.right, across)) {
+    return DockEdge.right;
+  }
+  if (pointer.dx <= zone(DockEdge.left, across)) return DockEdge.left;
   return null;
+}
+
+/// How much of its zone an edge keeps just after a window leaves it.
+const kReluctantZone = .35;
+
+/// The same for a window with a body: the part of it that leads. Dragged
+/// right, its right edge is what meets the edge of the page, dragged left its
+/// left edge, dragged down its bottom edge, wherever it was grabbed. [heading]
+/// says which way it has been moving (-1, 0 or 1 on each axis; 0 means no
+/// lean, and the pointer is used).
+DockEdge? dockEdgeForWindow(
+    Rect window, Offset pointer, ({int x, int y}) heading, Size area,
+    {DockEdge? reluctant}) {
+  final probe = Offset(
+    heading.x > 0
+        ? window.right
+        : heading.x < 0
+            ? window.left
+            : pointer.dx,
+    heading.y > 0 ? window.bottom : pointer.dy,
+  );
+  return dockEdgeAt(probe, area, reluctant: reluctant);
 }
 
 /// The strip that lights up for [edge] inside [area], [share] of the way across

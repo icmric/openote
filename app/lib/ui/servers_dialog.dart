@@ -14,11 +14,11 @@ import '../sync/pending_server.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'change_address_dialog.dart';
+import 'server_roles.dart' show roleNameOn;
 import 'server_window.dart' show showServerWindow;
-import 'recover_server_dialog.dart' show showRecoverServerDialog;
+import 'server_add_menu.dart';
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -35,13 +35,9 @@ String shownAddress(String origin) =>
 
 /// What this person is on [a]'s server, in that kind of server's words, or
 /// null before this device has signed in there.
-String? serverRoleName(L l, ServerAccount a) => switch ((a.kind, a.role)) {
-      (_, null) => null,
-      ('personal', 'admin') => l.serverRoleOwner,
-      ('personal', _) => l.serverRoleGuest,
-      (_, 'admin') => l.serverRoleAdmin,
-      (_, 'lead') => l.serverRoleLead,
-      _ => l.serverRoleMember,
+String? serverRoleName(L l, ServerAccount a) => switch (a.role) {
+      null => null,
+      final role => roleNameOn(l, a.kind, role),
     };
 
 /// Forget [account] on this device, after asking. True when it was forgotten.
@@ -150,9 +146,13 @@ class _ServersDialogState extends State<ServersDialog> {
     // the open notebook keeps a connection, so a server none of whose
     // notebooks is open says when it syncs instead of guessing.
     final link = widget.app.serverAccountLinkState(a);
-    final (SyncState dot, String status) = a.state == JoinState.pending
-        ? (SyncState.connecting, l.serverWaiting)
-        : switch (link) {
+    final shown = a.orgName.isEmpty ? shownAddress(a.origin) : a.orgName;
+    final (SyncState dot, String status) = switch (a.state) {
+      JoinState.pending => (SyncState.connecting, l.serverWaiting),
+      // A refused or lapsed request never syncs: say so, not "syncs when open".
+      JoinState.declined => (SyncState.serverTrouble, l.serverDeclined(shown)),
+      JoinState.expired => (SyncState.serverTrouble, l.serverExpired(shown)),
+      _ => switch (link) {
             ServerLinkState.connected => (SyncState.synced, l.serversConnected),
             ServerLinkState.connecting => (
                 SyncState.connecting,
@@ -163,7 +163,8 @@ class _ServersDialogState extends State<ServersDialog> {
                 l.serverNotConnected
               ),
             _ => (SyncState.local, l.serversWhenOpen),
-          };
+          },
+    };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -335,12 +336,6 @@ class _ServersDialogState extends State<ServersDialog> {
   Widget _empty(L l) {
     final s = context.surfaces;
     final app = widget.app;
-    void then(Future<void> Function(BuildContext) open) {
-      final nav = Navigator.of(context);
-      nav.pop();
-      open(nav.context);
-    }
-
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
       decoration: BoxDecoration(
@@ -358,33 +353,7 @@ class _ServersDialogState extends State<ServersDialog> {
             textAlign: TextAlign.center,
             style: OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
         const SizedBox(height: 16),
-        Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                  onPressed: () => then((c) => showJoinServerDialog(c, app)),
-                  icon: const Icon(Icons.vpn_key_outlined, size: OnoteIcon.sm),
-                  label: Text(l.serverJoinTitle)),
-              OutlinedButton.icon(
-                  onPressed: () => then((c) => showSetupServerDialog(c, app)),
-                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
-                  label: Text(l.serverSetupTitle)),
-            ]),
-        const SizedBox(height: 8),
-        const SizedBox(height: 8),
-        Wrap(spacing: 4, alignment: WrapAlignment.center, children: [
-          TextButton.icon(
-              onPressed: () =>
-                  then((c) => showSetupServerDialog(c, app, finish: true)),
-              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
-              label: Text(l.serverFinishTitle)),
-          TextButton.icon(
-              onPressed: () => then((c) => showRecoverServerDialog(c, app)),
-              icon: const Icon(Icons.restore, size: OnoteIcon.sm),
-              label: Text(l.serverRecoverUse)),
-        ]),
+        ServersAddMenu(app: app),
       ]),
     );
   }
@@ -410,23 +379,7 @@ class _ServersDialogState extends State<ServersDialog> {
       ),
       actions: [
         if (servers.isNotEmpty || pending.isNotEmpty)
-          TextButton.icon(
-              onPressed: () {
-                final nav = Navigator.of(context);
-                nav.pop();
-                showRecoverServerDialog(nav.context, widget.app);
-              },
-              icon: const Icon(Icons.restore, size: OnoteIcon.sm),
-              label: Text(l.serverRecoverUse)),
-        if (servers.isNotEmpty)
-          TextButton.icon(
-              onPressed: () {
-                final nav = Navigator.of(context);
-                nav.pop();
-                showSetupServerDialog(nav.context, widget.app, finish: true);
-              },
-              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
-              label: Text(l.serverFinishTitle)),
+          ServersAddMenu(app: widget.app),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],

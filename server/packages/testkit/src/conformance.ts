@@ -212,6 +212,58 @@ export const scenarios: Scenario[] = [
       expect((await a.since(shared)).status).toBe(200);
     },
   },
+  {
+    name: 'an ordinary member is refused the management routes, limited in the codes it makes, and a bad path is not found',
+    timeout: 20_000,
+    async run(h) {
+      const { a } = await withClass(h);
+      const code = (await body(await a.req('GET', '/api/v1/spaces'))).items?.[0]?.code?.short as string | undefined;
+      const mk = await body(await a.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+      const sam = await device(h);
+      // A member joins through a team's code; use the team's own.
+      const team = (await body(await a.req('GET', '/api/v1/org/codes'))).items as { scope: string; short: string }[];
+      const teamCode = team.find((c) => c.scope === 'space')?.short ?? code;
+      void mk;
+      const asked = await body(await sam.join(teamCode!, 'Sam Lee'));
+      expect((await a.req('POST', `/api/v1/org/requests/${asked.request}/approve`, {})).status).toBe(200);
+      expect((await sam.signIn()).status).toBe(200);
+      for (const [m, p, b] of [
+        ['GET', '/api/v1/org/people'],
+        ['GET', '/api/v1/org/audit'],
+        ['GET', '/api/v1/org/settings'],
+        ['POST', '/api/v1/org/codes', { scope: 'staff' }],
+        ['PATCH', '/api/v1/org/settings', { 'devices.max': 5 }],
+        ['POST', '/api/v1/org/archive', { key: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA' }],
+      ] as const) expect([m + ' ' + p, (await sam.req(m, p, b)).status]).toEqual([m + ' ' + p, 403]);
+      // Codes for a next device: twenty in an hour, then told to wait.
+      const codes: number[] = [];
+      for (let i = 0; i < 24; i++) codes.push((await sam.req('POST', '/api/v1/me/devices', {})).status);
+      expect(codes.filter((c) => c === 201)).toHaveLength(20);
+      expect(codes.slice(20).every((c) => c === 429)).toBe(true);
+      // A broken %-escape and a made-up cursor are answered plainly.
+      expect((await h.fetch('/j/%ff')).status).toBe(404);
+      expect((await a.req('POST', '/api/v1/org/archive', { key: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', cursor: { id: 'x', n: 0, stage: 'o', o: { t: -1, r: 0 } } })).status).toBe(400);
+    },
+  },
+  {
+    name: 'holds the upload, push and device-document limits on real storage',
+    timeout: 30_000,
+    async run(h) {
+      const { a, shared } = await withClass(h);
+      const opens: number[] = [];
+      for (let i = 0; i < 10; i++) opens.push((await a.nb('POST', `/api/v1/n/${shared}/files/m${i}.bin/upload`, { size: 10, mime: 'application/octet-stream' })).status);
+      expect(opens.filter((c) => c === 201)).toHaveLength(8);
+      expect(opens.slice(8)).toEqual([503, 503]);
+      const line = (n: number) => new TextEncoder().encode(`${' '.repeat(3)}${n % 10}\n`);
+      const pushes: number[] = [];
+      for (let i = 1; i <= 34; i++) pushes.push((await a.push(shared, line(i), { firstSeq: i, ref: i })).status);
+      expect(pushes.filter((c) => c === 200).length).toBeLessThanOrEqual(30);
+      expect(pushes).toContain(429);
+      const docs: number[] = [];
+      for (let i = 0; i < 10; i++) docs.push((await a.nb('PUT', `/api/v1/n/${shared}/device`, { doc: { n: i } })).status);
+      expect(docs).toContain(429);
+    },
+  },
 ];
 
 /** The Blobs port's own contract, for each host's file store. */

@@ -29,7 +29,7 @@ for the owner are in [08-open-questions.md](08-open-questions.md).
 | App sync | How the app sends and receives through a server | [13-app-sync-plan.md](13-app-sync-plan.md) | Built |
 | Sharing | Personal servers, and sharing one notebook with a code | [14-sharing-plan.md](14-sharing-plan.md) | Built |
 | Polish | Bringing the screens up to the designs | [15-polish-plan.md](15-polish-plan.md) | Built |
-| Cloudflare from the app | Setting up a server from a pasted token | [16-cloudflare-from-the-app-plan.md](16-cloudflare-from-the-app-plan.md) | Built |
+| Cloudflare from the app | Setting up a server on the owner's Cloudflare account (now by signing in, not by a pasted token) | [16-cloudflare-from-the-app-plan.md](16-cloudflare-from-the-app-plan.md) | Built |
 | Website guides | The help pages for servers and sharing | [17-website-guides-plan.md](17-website-guides-plan.md) | Written, not published |
 | Docker | The host that runs on a person's own machine | [18-docker-plan.md](18-docker-plan.md) | Built |
 | Teams in the sidebar | How a team shows in the notebooks column | [19-class-sidebar.md](19-class-sidebar.md) | Built |
@@ -41,11 +41,13 @@ for the owner are in [08-open-questions.md](08-open-questions.md).
 | Email alerts | Emails to admins through their own mailbox | [25-email-alerts.md](25-email-alerts.md) | Built |
 | Web sharing links | Reading a shared notebook in a browser | [27-web-sharing-links.md](27-web-sharing-links.md) | Built |
 | Your devices | How a person's devices know each other | [28-your-devices.md](28-your-devices.md) | Built; other servers off in releases |
+| Adding to the server | The baseline, the rules for steps, and the order to add a feature in | [29-adding-to-the-server.md](29-adding-to-the-server.md) | Written 30 Dec |
+| Roles | What a role can do and open, who gets one, and what the server refuses | [30-roles.md](30-roles.md) | Built 2 Jan |
+| Managing in a browser | Signing in on the web, what needs a passkey, and what stays in the app | [31-managing-in-a-browser.md](31-managing-in-a-browser.md) | Built 2 Jan |
 
-**Out of scope here, on purpose:** the class features (To do, hand-in, marking, groups, follow me,
-scaffolds, writing history) and share links. Their data and messages are reserved in 02 and 03 so
-nothing has to be reshaped later, but their screens are a separate design round once this core is
-agreed. They are plan §11 steps 6 to 9; this folder is steps 1, 3 and 4.
+**Out of scope in documents 01 to 12, on purpose:** the class features (To do, hand-in, marking, groups, follow me,
+scaffolds, writing history) and share links. Their data and messages were reserved in 02 and 03 so nothing had to
+be reshaped later. Share links and hand-outs have been built since.
 
 ## Reading order
 

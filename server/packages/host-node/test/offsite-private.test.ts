@@ -24,9 +24,17 @@ afterEach(async () => {
 
 it('a copy is never sent to a name that points at this machine, and an open port looks like a closed one', async () => {
   let connections = 0;
+  // Another test that runs at the same time may have been given this port before us and still be asking
+  // it over plain HTTP. A copy goes over https, so anything else that connects, even silently, counts.
   const listener = net.createServer((s) => {
-    connections++;
-    s.destroy();
+    let stray = false;
+    s.once('data', (d) => {
+      stray = /^(GET|POST|PUT|HEAD) \//.test(d.toString('latin1'));
+      if (!stray) connections++;
+      s.destroy();
+    });
+    s.once('end', () => void (stray || connections++));
+    s.on('error', () => undefined);
   });
   await new Promise<void>((r) => listener.listen(0, '127.0.0.1', r));
   cleanup.push(() => new Promise((r) => listener.close(r)));

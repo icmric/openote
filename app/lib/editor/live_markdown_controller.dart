@@ -190,6 +190,11 @@ class LiveMarkdownController extends TextEditingController {
   /// a picture then clamps to it exactly as it did before.
   void Function(double extra)? requestExtraWidth;
 
+  /// A picture being dragged to another place (#121). The session decides
+  /// where it lands; the controller only says which line was picked up.
+  void Function(int lineStart, int lineEnd, String line, PictureDrag phase,
+      Offset global)? onPictureDrag;
+
   /// Resolved blobs, so a repaint per keystroke is not a SQLite read per
   /// keystroke. A miss is never cached: the bytes may still be arriving from a
   /// sync, and a notebook the user never leaves would remember the gap forever.
@@ -1669,6 +1674,8 @@ class LiveMarkdownController extends TextEditingController {
                     selected: onLine,
                     picked: picked,
                     onPick: () => pickObject(lineStart, lineEnd, line),
+                    onDrag: (phase, global) => onPictureDrag
+                        ?.call(lineStart, lineEnd, line, phase, global),
                     onNeedWidth: requestExtraWidth,
                     label: line,
                     labelStyle: refStyle,
@@ -2160,6 +2167,7 @@ class _EditImage extends StatefulWidget {
     required this.selected,
     this.picked = false,
     this.onPick,
+    this.onDrag,
     required this.label,
     required this.labelStyle,
     required this.onResize,
@@ -2182,6 +2190,10 @@ class _EditImage extends StatefulWidget {
   /// field never sees this press (a placeholder has its own gestures), so the
   /// caret would otherwise not move at all.
   final VoidCallback? onPick;
+
+  /// The picture itself being dragged (#121): where the pointer is, and which
+  /// part of the drag this is.
+  final void Function(PictureDrag phase, Offset global)? onDrag;
 
   /// The raw reference, shown if the bytes turn out not to be an image.
   final String label;
@@ -2311,9 +2323,17 @@ class _EditImageState extends State<_EditImage> {
           left: widget.indent, top: sized ? 0 : 4, bottom: sized ? 0 : 4),
       child: Stack(
         children: [
-          GestureDetector(
+          RawGestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: widget.onPick,
+            gestures: {
+              _PictureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<_PictureRecognizer>(
+                _PictureRecognizer.new,
+                (r) => r
+                  ..onTap = widget.onPick
+                  ..onDrag = widget.onDrag,
+              ),
+            },
             child: Container(
               // A foreground decoration, so the outline costs no layout: with
               // a real border the picture would shift a pixel every time the
@@ -2380,6 +2400,72 @@ class _EditImageState extends State<_EditImage> {
           ),
         ),
       );
+}
+
+/// Which part of a picture's drag a report is.
+enum PictureDrag { start, update, end, cancel }
+
+/// **A press on the picture itself.** Wins on press, like the resize grip, so
+/// the field never starts selecting text under it. Let go within a few pixels
+/// and it was a click ([onTap]); go further and it is a drag ([onDrag]).
+class _PictureRecognizer extends OneSequenceGestureRecognizer {
+  VoidCallback? onTap;
+  void Function(PictureDrag phase, Offset global)? onDrag;
+  Offset? _down;
+  int? _pointer;
+  bool _dragging = false;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+    _pointer = event.pointer;
+    _down = event.position;
+    _dragging = false;
+    PointerClaims.claim(event.pointer);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent) {
+      if (!_dragging && (event.position - _down!).distance > 6) {
+        _dragging = true;
+        onDrag?.call(PictureDrag.start, _down!);
+      }
+      if (_dragging) onDrag?.call(PictureDrag.update, event.position);
+    } else if (event is PointerUpEvent) {
+      if (_dragging) {
+        onDrag?.call(PictureDrag.end, event.position);
+      } else {
+        onTap?.call();
+      }
+      _finish();
+      stopTrackingPointer(event.pointer);
+    } else if (event is PointerCancelEvent) {
+      if (_dragging) onDrag?.call(PictureDrag.cancel, event.position);
+      _finish();
+      stopTrackingPointer(event.pointer);
+    }
+  }
+
+  void _finish() {
+    final p = _pointer;
+    if (p != null) PointerClaims.release(p);
+    _pointer = null;
+    _dragging = false;
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    _finish();
+    super.rejectGesture(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'picture drag';
 }
 
 /// **A drag that wins on press.** Accepts the pointer as it goes down, so no

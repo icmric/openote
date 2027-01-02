@@ -23,6 +23,7 @@ import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show signInFailedText;
 import 'onote_dialog.dart';
 import 'server_calls.dart';
+import 'server_window_pages.dart' show PageRow, rowButton;
 
 Future<void> showServerSignInDialog(BuildContext context, ServerAccount a) =>
     showOnoteDialog<void>(
@@ -69,12 +70,9 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   final _secret = TextEditingController();
   final _domains = TextEditingController();
   final _orgs = TextEditingController();
-  final _issuer = TextEditingController();
-  final _custClient = TextEditingController();
-  final _custDomains = TextEditingController();
 
-  /// What the last organisation change did, when it is not in the list yet.
-  String? _orgNote;
+  /// The organisation's own sign-in, as the server said; null until it has.
+  Map<String, dynamic>? _custom;
 
   @override
   void initState() {
@@ -95,9 +93,6 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
       _secret,
       _domains,
       _orgs,
-      _issuer,
-      _custClient,
-      _custDomains
     ]) {
       c.dispose();
     }
@@ -110,9 +105,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
     _require = c['required'] == true;
     _tenant.text = c['tenant'] as String? ?? '';
     _clientId.text = c['clientId'] as String? ?? '';
-    _domains.text = [
-      for (final d in (c['domains'] as List? ?? const [])) d as String
-    ].join(', ');
+    _domains.text = _domainsIn(c);
     _secret.clear();
   }
 
@@ -123,7 +116,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           final o = await widget.call('GET', '$_path/orgs');
           if (mounted) setState(() => _fillOrgs(o));
           final c2 = await widget.call('GET', '$_path/custom');
-          if (mounted) setState(() => _fillCustom(c2));
+          if (mounted) setState(() => _custom = c2);
         }
       });
 
@@ -159,47 +152,24 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           return;
         }
         // Checked now; adding it is a big action, so a new admin's goes to
-        // the others to approve (the answer then names the request).
+        // the others to approve (which [ServerCalls.run] then says).
         await widget.call('POST', '$_path/orgs/verify',
             body: {'id': id, 'idToken': token});
         final o = await widget.call('POST', '$_path/orgs/add', body: {'id': id});
         if (!mounted) return;
         setState(() {
-          if (o['request'] != null) {
-            _orgNote = L.of(context).serverSignInOrgsAsked;
-          } else {
-            _orgNote = null;
-            _fillOrgs(o);
-          }
+          _fillOrgs(o);
         });
       });
 
-  void _fillCustom(Map<String, dynamic> c) {
-    _issuer.text = c['issuer'] as String? ?? '';
-    _custClient.text = c['clientId'] as String? ?? '';
-    _custDomains.text = [
-      for (final d in (c['domains'] as List? ?? const [])) d as String
-    ].join(', ');
+  /// The organisation's own sign-in, in a window of its own: one row says
+  /// whether it is set up, and most servers never open it.
+  Future<void> _openCustom() async {
+    final saved = await showOnoteDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _OwnSignInDialog(call: widget.call, now: _custom!));
+    if (saved != null && mounted) setState(() => _custom = saved);
   }
-
-  bool get _canSaveCustom =>
-      _issuer.text.trim().isNotEmpty &&
-      _custClient.text.trim().isNotEmpty &&
-      _custDomains.text.trim().isNotEmpty;
-
-  Future<void> _saveCustom() => run(() async {
-        final domains = [
-          for (final d in _custDomains.text.split(RegExp(r'[,\s;]+')))
-            if (d.trim().isNotEmpty) d.trim()
-        ];
-        // stays-english: an HTTP method, never shown
-        final c = await widget.call('PUT', '$_path/custom', body: {
-          'issuer': _issuer.text.trim(),
-          'clientId': _custClient.text.trim(),
-          'domains': domains,
-        });
-        if (mounted) setState(() => _fillCustom(c));
-      });
 
   Future<void> _saveOrgs() => run(() async {
         final orgs = <Map<String, String>>[];
@@ -234,17 +204,13 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
       (_provider != 'microsoft' || _tenant.text.trim().isNotEmpty);
 
   Future<void> _save() => run(() async {
-        final domains = [
-          for (final d in _domains.text.split(RegExp(r'[,\s;]+')))
-            if (d.trim().isNotEmpty) d.trim()
-        ];
         // stays-english: an HTTP method, never shown
         final c = await widget.call('PUT', _path, body: {
           'provider': _provider,
           if (_provider == 'microsoft') 'tenant': _tenant.text.trim(),
           'clientId': _clientId.text.trim(),
           if (_secret.text.isNotEmpty) 'clientSecret': _secret.text,
-          'domains': domains,
+          'domains': _domainsOf(_domains.text),
           'required': _require,
         });
         if (mounted) setState(() => _fill(c));
@@ -321,10 +287,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           if (cfg != null) ...[
             Text(l.serverSignInSettingsBody, style: prose),
             if (_on) ...[
-              const SizedBox(height: 16),
-              Text(l.serverSignInMine,
-                  style: OnoteType.uiStrong),
-              const SizedBox(height: 6),
+              DialogHeading(l.serverSignInMine),
               Row(children: [
                 Expanded(
                   child: Text(
@@ -362,9 +325,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               Text(l.serverSignInNotSetUp, style: prose),
             ],
             if (widget.isAdmin) ...[
-              const SizedBox(height: 20),
-              Text(l.serverSignInOrgs, style: OnoteType.uiStrong),
-              const SizedBox(height: 6),
+              DialogHeading(l.serverSignInOrgs),
               TextField(
                 controller: _orgs,
                 enabled: !isBusy(),
@@ -375,8 +336,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                 style: OnoteType.mono.copyWith(fontSize: 12),
                 decoration: InputDecoration(
                     isDense: true,
-                    helperText: l.serverSignInOrgsHelp,
-                    helperMaxLines: 3),
+                    helperText: l.serverSignInOrgsHelp),
               ),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -391,50 +351,14 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                       child: Text(l.serverSignInOrgsSave)),
                 ],
               ),
-              if (_orgNote != null) ...[
-                const SizedBox(height: 6),
-                Text(_orgNote!, style: small),
-              ],
-              const SizedBox(height: 20),
-              Text(l.serverSignInCustomTitle, style: OnoteType.uiStrong),
-              const SizedBox(height: 4),
-              Text(l.serverSignInCustomHelp, style: small),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _issuer,
-                enabled: !isBusy(),
-                autocorrect: false,
-                onChanged: (_) => setState(() {}),
-                style: OnoteType.mono.copyWith(fontSize: 12),
-                decoration: InputDecoration(
-                    isDense: true, labelText: l.serverSignInIssuer),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _custClient,
-                enabled: !isBusy(),
-                autocorrect: false,
-                onChanged: (_) => setState(() {}),
-                style: OnoteType.mono.copyWith(fontSize: 12),
-                decoration: InputDecoration(
-                    isDense: true, labelText: l.serverSignInCustomClient),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _custDomains,
-                enabled: !isBusy(),
-                autocorrect: false,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                    isDense: true, labelText: l.serverSignInCustomDomains),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: OutlinedButton(
-                    onPressed:
-                        isBusy() || !_canSaveCustom ? null : _saveCustom,
-                    child: Text(l.serverSignInCustomSave)),
-              ),
+              const SizedBox(height: 12),
+              if (_custom case final own?)
+                PageRow(l.serverSignInCustomTitle,
+                    hint: _domainsIn(own).isEmpty
+                        ? l.serverSignInCustomHint
+                        : _domainsIn(own),
+                    action: rowButton(
+                        l.commonOpen, isBusy() ? null : _openCustom)),
               const SizedBox(height: 20),
               SegmentedButton<String>(
                 showSelectedIcon: false,
@@ -459,8 +383,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                   decoration: InputDecoration(
                       isDense: true,
                       labelText: l.serverSignInTenant,
-                      helperText: l.serverSignInTenantHelp,
-                      helperMaxLines: 2),
+                      helperText: l.serverSignInTenantHelp),
                 ),
               ],
               const SizedBox(height: 12),
@@ -494,8 +417,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                 decoration: InputDecoration(
                     isDense: true,
                     labelText: l.serverSignInDomains,
-                    helperText: l.serverSignInDomainsHelp,
-                    helperMaxLines: 3),
+                    helperText: l.serverSignInDomainsHelp),
               ),
               const SizedBox(height: 4),
               DialogSwitch(
@@ -532,10 +454,114 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               onPressed: () => Navigator.pop(context),
               child: Text(widget.isAdmin ? l.commonCancel : l.commonDone)),
         if (widget.isAdmin)
-          FilledButton(
+          mainAction(context,
               onPressed: isBusy() || cfg == null || !_canSave ? null : _save,
               child: Text(l.serverSignInSave)),
       ],
     );
+  }
+}
+
+/// The email domains in a server's answer, as they are typed and shown.
+String _domainsIn(Map<String, dynamic> answer) =>
+    (answer['domains'] as List? ?? const []).whereType<String>().join(', ');
+
+/// The domains in what was typed, with commas or spaces between them.
+List<String> _domainsOf(String typed) => [
+      for (final d in typed.split(RegExp(r'[,\s;]+')))
+        if (d.isNotEmpty) d
+    ];
+
+/// **Your organisation's own sign-in**: where it is, this app's ID there, and
+/// whose people may join. Answers with what the server saved.
+class _OwnSignInDialog extends StatefulWidget {
+  const _OwnSignInDialog({required this.call, required this.now});
+  final ManageCall call;
+  final Map<String, dynamic> now;
+
+  @override
+  State<_OwnSignInDialog> createState() => _OwnSignInDialogState();
+}
+
+class _OwnSignInDialogState extends State<_OwnSignInDialog> with ServerCalls {
+  late final _issuer =
+      TextEditingController(text: widget.now['issuer'] as String? ?? '');
+  late final _client =
+      TextEditingController(text: widget.now['clientId'] as String? ?? '');
+  late final _domains = TextEditingController(text: _domainsIn(widget.now));
+
+  @override
+  void dispose() {
+    _issuer.dispose();
+    _client.dispose();
+    _domains.dispose();
+    super.dispose();
+  }
+
+  bool get _canSave =>
+      _issuer.text.trim().isNotEmpty &&
+      _client.text.trim().isNotEmpty &&
+      _domains.text.trim().isNotEmpty;
+
+  Future<void> _save() => run(() async {
+        // stays-english: an HTTP method, never shown
+        final saved = await widget.call('PUT', '$_path/custom', body: {
+          'issuer': _issuer.text.trim(),
+          'clientId': _client.text.trim(),
+          'domains': _domainsOf(_domains.text),
+        });
+        if (mounted) Navigator.pop(context, saved);
+      });
+
+  Future<void> _turnOff() async {
+    final l = L.of(context);
+    final ok = await confirmAction(context,
+        title: l.serverSignInTurnOff,
+        body: l.serverSignInCustomOffBody,
+        confirm: l.serverSignInTurnOff);
+    if (!ok || !mounted) return;
+    await run(() async {
+      // stays-english: an HTTP method, never shown
+      final off = await widget.call('DELETE', '$_path/custom');
+      if (mounted) Navigator.pop(context, off);
+    });
+  }
+
+  Widget _field(TextEditingController c, String label, {bool mono = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: TextField(
+          controller: c,
+          enabled: !isBusy(),
+          autocorrect: false,
+          onChanged: (_) => setState(() {}),
+          style: mono ? OnoteType.mono.copyWith(fontSize: 12) : null,
+          decoration: InputDecoration(isDense: true, labelText: label),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return dialogOrPage(context,
+        title: Text(l.serverSignInCustomTitle),
+        content: DialogBody(width: 440, error: error, children: [
+          Text(l.serverSignInCustomHelp, style: OnoteType.small.quiet(context)),
+          _field(_issuer, l.serverSignInIssuer, mono: true),
+          _field(_client, l.serverSignInCustomClient, mono: true),
+          _field(_domains, l.serverSignInCustomDomains),
+        ]),
+        actions: [
+          if ((widget.now['issuer'] as String? ?? '').isNotEmpty)
+            TextButton(
+                onPressed: isBusy() ? null : _turnOff,
+                child: Text(l.serverSignInTurnOff)),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonCancel)),
+          FilledButton(
+              onPressed: isBusy() || !_canSave ? null : _save,
+              child: Text(l.serverSignInSave)),
+        ]);
   }
 }

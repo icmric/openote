@@ -48,8 +48,27 @@ export const Q = {
   devicesOfPerson: 'SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at',
   // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
   devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
-  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
-  devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' AND id NOT IN (SELECT device_id FROM panel) ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  // Browsers that manage the server (docs/server/31)
+  panelGet: 'SELECT * FROM panel WHERE device_id = ?',
+  panelInsert: 'INSERT INTO panel (device_id, person_id, created_at, seen_at, expires_at, by) VALUES (?, ?, ?, ?, ?, ?)',
+  panelSeen: 'UPDATE panel SET seen_at = ? WHERE device_id = ?',
+  panelEnd: 'UPDATE panel SET ended_at = ? WHERE device_id = ? AND ended_at IS NULL',
+  panelsOpen: 'SELECT p.*, d.label, n.name FROM panel p JOIN device d ON d.id = p.device_id JOIN person n ON n.id = p.person_id WHERE p.ended_at IS NULL AND d.revoked_at IS NULL ORDER BY p.created_at',
+  panelFreshUsed: "UPDATE panel SET by = NULL WHERE device_id = ? AND by = 'code'",
+  passkeyGet: 'SELECT * FROM passkey WHERE id = ?',
+  passkeysOfPerson: 'SELECT * FROM passkey WHERE person_id = ? ORDER BY created_at, id',
+  passkeysAll: "SELECT k.*, p.name FROM passkey k JOIN person p ON p.id = k.person_id WHERE p.status != 'erased' ORDER BY k.created_at, k.id",
+  passkeyInsert: 'INSERT INTO passkey (id, person_id, public_key, rp_id, count, label, created_at, used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  passkeyUsed: 'UPDATE passkey SET count = ?, used_at = ? WHERE id = ? AND count = ? RETURNING id',
+  passkeyDelete: 'DELETE FROM passkey WHERE id = ?',
+  passkeyAskInsert: 'INSERT INTO passkey_ask (nonce, device_id, purpose, expires_at) VALUES (?, ?, ?, ?)',
+  passkeyAskTake: 'DELETE FROM passkey_ask WHERE nonce = ? AND device_id = ? AND purpose = ? AND expires_at > ? RETURNING nonce',
+  passkeyAskCount: 'SELECT COUNT(*) AS n FROM passkey_ask WHERE purpose = ?',
+  passkeyAskPrune: 'DELETE FROM passkey_ask WHERE expires_at <= ?',
+  // A browser keeps the newest few, so asking over and over fills nothing.
+  passkeyAskTrim: 'DELETE FROM passkey_ask WHERE device_id = ? AND nonce NOT IN (SELECT nonce FROM passkey_ask WHERE device_id = ? ORDER BY expires_at DESC LIMIT 7)',
+  codeForPanel: 'UPDATE code SET panel = 1 WHERE id = ?',
 
   // Sign-in records
   challengeInsert: 'INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)',
@@ -81,7 +100,7 @@ export const Q = {
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
   codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
-  // A notebook anyone on the server can find (migration 6).
+  // A notebook anyone on the server can find.
   codeDiscoverOf: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state = 'active' ORDER BY created_at DESC LIMIT 1",
   codeMarkDiscover: 'UPDATE code SET discover = 1 WHERE id = ?',
   codeSetSpace: 'UPDATE code SET space_id = ? WHERE id = ?',
@@ -91,6 +110,10 @@ export const Q = {
   codeByShort: 'SELECT * FROM code WHERE short = ?',
   codeByTokenHash: 'SELECT * FROM code WHERE token_hash = ?',
   codeGet: 'SELECT * FROM code WHERE id = ?',
+  codesEndedWithViewers: "SELECT c.* FROM code c JOIN person p ON p.member_id = 'link:' || c.id AND p.status = 'active' WHERE c.scope = 'notebook' AND c.state = 'active' AND c.expires_at IS NOT NULL AND c.expires_at <= ?",
+  codeNextEnd: "SELECT MIN(expires_at) AS at FROM code WHERE scope = 'notebook' AND state = 'active' AND expires_at > ?",
+  codeSetEnds: 'UPDATE code SET expires_at = ? WHERE id = ?',
+  codeSetPasscode: 'UPDATE code SET passcode = ? WHERE id = ?',
   codeSetState: 'UPDATE code SET state = ? WHERE id = ?',
   codesEndByPerson: "UPDATE code SET state = 'replaced' WHERE created_by = ? AND discover = 0 AND state IN ('active','paused')",
   codeActiveStaff: "SELECT * FROM code WHERE scope = 'staff' AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
@@ -100,7 +123,6 @@ export const Q = {
   codeBoundTo: "SELECT * FROM code WHERE bound_device = ? AND state = 'active' ORDER BY created_at DESC",
   codesEndBoundTo: "UPDATE code SET state = 'replaced' WHERE bound_device = ? AND created_by = ? AND state = 'active'",
   codePrune: "UPDATE code SET state = 'used' WHERE scope IN ('device','admin') AND state = 'active' AND expires_at <= ?",
-  codesOfSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at",
 
   // Join requests
   joinInsert: 'INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, created_at, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -182,7 +204,42 @@ export const Q = {
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL',
+  // What a notebook is told about: never a browser that manages the server, which may open no notebook (docs/server/31).
+  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL AND id NOT IN (SELECT device_id FROM panel)',
+
+  // Roles (docs/server/30-roles.md). A row counts only while `base` is still what the person's `role` says: a build from
+  // before roles may have changed that, and then its word stands.
+  roleGet: 'SELECT * FROM role WHERE id = ?',
+  rolesAll: 'SELECT * FROM role ORDER BY created_at, rowid',
+  roleInsert: 'INSERT INTO role (id, name, can, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+  roleUpdate: 'UPDATE role SET name = ?, can = ?, updated_at = ? WHERE id = ?',
+  roleDelete: 'DELETE FROM role WHERE id = ?',
+  roleCans: 'SELECT r.id, r.can FROM role_person x JOIN role r ON r.id = x.role_id WHERE x.person_id = ? AND x.base = ? ORDER BY r.created_at, r.rowid',
+  rolePersonPut: 'INSERT INTO role_person (person_id, role_id, base, given_by, given_at) VALUES (?, ?, ?, ?, ?)',
+  rolePersonClear: 'DELETE FROM role_person WHERE person_id = ?',
+  rolePersonsOf: 'SELECT person_id FROM role_person WHERE role_id = ?',
+  // Who holds a role: given it, or (for the two everyday ones) given nothing else. Never whoever opened a share link.
+  roleHolders: "SELECT p.id FROM role_person x JOIN person p ON p.id = x.person_id WHERE x.role_id = ? AND x.base = p.role AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%')",
+  roleHoldersByDefault: "SELECT p.id FROM person p WHERE p.role = ? AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%') AND NOT EXISTS (SELECT 1 FROM role_person x WHERE x.person_id = p.id AND x.base = p.role)",
+  roleOpens: 'SELECT x.collection_id, x.level FROM role_collection x JOIN collection c ON c.id = x.collection_id WHERE x.role_id = ? ORDER BY c.name COLLATE NOCASE',
+  roleOpensPut: 'INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES (?, ?, ?, ?, ?)',
+  roleOpensAny: 'SELECT 1 AS n FROM role_collection LIMIT 1',
+  roleOpensClear: 'DELETE FROM role_collection WHERE role_id = ?',
+  collectionRolesClear: 'DELETE FROM role_collection WHERE collection_id = ?',
+  // Every role that opens a collection, by itself or through the one it sits in.
+  collectionRoles: 'SELECT role_id, level, collection_id FROM role_collection WHERE collection_id = ? OR collection_id = (SELECT parent_id FROM collection WHERE id = ?)',
+  collectionOwn: "SELECT id FROM notebook WHERE space_id IS NULL AND state != 'deleted' AND collection_id IN (SELECT id FROM collection WHERE id = ? OR parent_id = ?)",
+  collectionTeams: "SELECT n.id FROM notebook n JOIN space s ON s.id = n.space_id WHERE n.state != 'deleted' AND n.kind IN ('material','shared') AND s.collection_id IN (SELECT id FROM collection WHERE id = ? OR parent_id = ?)",
+  agreedOf: 'SELECT role_id, level FROM role_agreed WHERE notebook_id = ?',
+  agreedPut: 'INSERT INTO role_agreed (notebook_id, role_id, level, agreed_by, agreed_at) VALUES (?, ?, ?, ?, ?)',
+  agreedClear: 'DELETE FROM role_agreed WHERE notebook_id = ?',
+  agreedClearRole: 'DELETE FROM role_agreed WHERE role_id = ?',
+  grantNotebooksOf: 'SELECT notebook_id AS id FROM access_grant WHERE subject = ?',
+  grantsClearSubject: 'DELETE FROM access_grant WHERE subject = ?',
+  domainsAll: 'SELECT domain, role_id FROM role_domain ORDER BY domain',
+  domainGet: 'SELECT role_id FROM role_domain WHERE domain = ?',
+  domainPut: 'INSERT INTO role_domain (domain, role_id, added_by, added_at) VALUES (?, ?, ?, ?)',
+  domainsClear: 'DELETE FROM role_domain',
 
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",

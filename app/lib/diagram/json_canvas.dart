@@ -13,7 +13,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import '../model/diagram_plan.dart';
-import '../model/drawing.dart' show Dash;
+import '../model/drawing.dart' show Dash, Tint;
 import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
@@ -394,7 +394,7 @@ Map<String, Object?> canvasNodeOf(Block b, {bool own = false, Uint8List? picture
 Map<String, Object?>? canvasEdgeOf(Block c, FlowScene scene, {bool own = false}) {
   final from = flowFrom(c), to = flowTo(c);
   if (!scene.has(from.id) || !scene.has(to.id)) return null;
-  final path = scene.pathOf(c), look = ArrowLook.of(c);
+  final path = scene.pathOf(c), look = scene.lookOf(c);
   final text = plainWordsOf(c).replaceAll('\n', ' ');
   final tips = look.tips;
   final edge = <String, Object?>{
@@ -406,7 +406,7 @@ Map<String, Object?>? canvasEdgeOf(Block c, FlowScene scene, {bool own = false})
     'toSide': path.toSide!.name,
     'toEnd': tips.end == FlowTip.none ? 'none' : 'arrow',
     if (text.isNotEmpty) 'label': text,
-    if ('${c.content['color'] ?? ''}'.isNotEmpty) 'color': paperHex(look.line),
+    if (look.line != Tint.soft) 'color': paperHex(look.line),
   };
   if (!own) return edge;
   final tip = tips.end == FlowTip.none ? tips.start : tips.end;

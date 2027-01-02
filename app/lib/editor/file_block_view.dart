@@ -72,6 +72,47 @@ class FileBlockView extends StatelessWidget {
     }
     final name = block.content['name'] as String? ?? 'file';
     final size = (block.content['size'] as num?)?.toInt() ?? 0;
+    // A file the import could not bring across: the card keeps its name and
+    // says why, and has nothing to open or save.
+    final notImported = block.content['notImported'] as String?;
+    if (notImported != null) {
+      final l = L.of(context);
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+                notImported == 'noPicture'
+                    ? Icons.image_not_supported_outlined
+                    : Icons.attach_file,
+                size: OnoteIcon.lg,
+                color: context.surfaces.textDisabled),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(notImported == 'noPicture' ? l.pictureMissing : name,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          OnoteType.ui.copyWith(fontWeight: FontWeight.w500)),
+                  Text(
+                      switch (notImported) {
+                        'tooBig' => l.fileTooBigToImport,
+                        'noPicture' => l.pictureMissingWhy,
+                        _ => l.fileNotReadableToImport,
+                      },
+                      style: OnoteType.caption
+                          .copyWith(color: context.surfaces.textDisabled)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(

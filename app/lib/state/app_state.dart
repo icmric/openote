@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 import '../ui/dock_layout.dart';
+import 'diagram_blocks.dart' show widenGateLetter;
 import 'viewer_session.dart';
 import 'diagram_follow.dart';
 import 'flow_magnet.dart';
@@ -33,6 +34,7 @@ import 'package:super_clipboard/super_clipboard.dart'
 import '../canvas/align_guides.dart';
 import '../canvas/canvas_controller.dart';
 import '../canvas/ink_shapes.dart';
+import '../core/startup_trace.dart';
 import '../core/startup_args.dart' show joinLinkParts;
 import '../core/engine.dart';
 import '../core/ids.dart';
@@ -45,7 +47,7 @@ import '../editor/live_markdown_controller.dart' show LiveMarkdownController;
 import '../editor/onote_text_editor.dart';
 import '../export/block_clipboard.dart' show writeBlocksToSystemClipboard;
 import '../export/md_common.dart' show plainLine;
-import '../export/onenote_import.dart' show oneNoteLineHeight;
+import '../export/onenote_import.dart' show kMissingPictureToken, oneNoteLineHeight;
 import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
 import '../model/diagram_walk.dart';
@@ -80,6 +82,9 @@ import '../sync/device_label.dart';
 import '../sync/format_gate.dart';
 import '../store/media_gc.dart';
 import '../store/media_store.dart';
+import '../core/off_thread.dart';
+import '../store/space_scan.dart';
+import '../store/largest_files.dart';
 import '../ink/ink_codec.dart';
 import '../ink/ink_storage.dart';
 import '../sync/materializer.dart';
@@ -140,9 +145,11 @@ import '../sync/pull_pipeline.dart';
 import '../sync/remote_apply.dart';
 import '../sync/undo_rebase.dart';
 import '../sync/cloud_folders.dart';
+import '../sync/cloud_files.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
 import '../sync/version_choices.dart';
+import '../viewer/viewer_mode.dart';
 
 part 'app_state/class_split.dart';
 part 'app_state/drive_folder.dart';
@@ -152,10 +159,11 @@ part 'app_state/handouts.dart';
 part 'app_state/imports.dart';
 part 'app_state/page_tree.dart';
 part 'app_state/servers.dart';
+part 'app_state/stored_files.dart';
 part 'app_state/synced_folder.dart';
 part 'app_state/versions.dart';
 
-enum Tool { select, text, pen, highlighter, eraser, lasso }
+enum Tool { select, text, pen, highlighter, eraser, lasso, space }
 
 /// How the eraser removes ink (INK-6).
 enum EraserMode {
@@ -198,7 +206,12 @@ double kPanelDefaultWidth(SidePanelKind k) => switch (k) {
       SidePanelKind.viewer => 460,
       _ => 320,
     };
-const double kPanelMin = 280;
+
+/// The same starting widths as a share of the window's width, which is what
+/// is kept: on a small screen a panel is small and on a big one it is big.
+/// (The pixel values above are what they come to on a 1440 pixel window.)
+double kPanelDefaultShare(SidePanelKind k) => kPanelDefaultWidth(k) / 1440;
+const double kPanelMin = 96;
 const double kPanelMax = 560;
 
 /// The least width the page keeps beside a panel. Narrower than this and the
@@ -208,13 +221,13 @@ const double kPanelMinCanvas = 460;
 /// Height the window spends above and below the page area (toolbar,
 /// status bar), and the least a panel needs down a side or along the bottom.
 const double kPanelMinCanvasHeight = 180;
-const double kPanelMinStack = 150;
-const double kPanelMinAcross = 260;
+const double kPanelMinStack = 60;
+const double kPanelMinAcross = 120;
 
 /// A panel sheet's height as a share of the window, where it starts and how
 /// far it can be dragged. Never so tall that the page above it goes.
-const double kPanelSheetDefault = 0.5;
-const double kPanelSheetMin = 0.25;
+const double kPanelSheetDefault = 0.3;
+const double kPanelSheetMin = 0.10;
 const double kPanelSheetMax = 0.8;
 
 /// The panels that can occupy the right-hand slot (style guide §7c).
@@ -630,14 +643,47 @@ class AppState extends ChangeNotifier
   PageData readPageShared(String id) => _repo.readPageShared(notebookId!, id);
 
   @override
-  Set<String> pageIdsWithTags() => notebookId == null
+  Set<String> pageIdsWithTags() => notebookId == null || _scanNotReady()
       ? const {}
       : _repo.pageIdsWithTags(notebookId!).toSet();
 
   @override
-  Set<String> pageIdsWithCards() => notebookId == null
+  Set<String> pageIdsWithCards() => notebookId == null || _scanNotReady()
       ? const {}
       : _repo.pageIdsWithCards(notebookId!).toSet();
+
+  /// True while the first look at every page of this notebook is still
+  /// running beside the window. The Study badge and the planner ask about
+  /// every page from inside a frame; on a big notebook the first answer read
+  /// all of them and held the window for over a second, so they now say
+  /// nothing until it lands and then draw again.
+  bool _scanNotReady() {
+    final nb = notebookId;
+    // A test has no thread to wait for and asks in order, so it answers in place.
+    if (nb == null ||
+        Platform.environment.containsKey('FLUTTER_TEST') ||
+        _repo.pageFeaturesReady(nb)) {
+      return false;
+    }
+    unawaited(_warmPageScans(nb));
+    return true;
+  }
+
+  final Set<String> _warmingScans = {};
+
+  Future<void> _warmPageScans(String nb) async {
+    if (!_warmingScans.add(nb)) return;
+    try {
+      await _repo.warmPageFeatures(nb);
+    } finally {
+      _warmingScans.remove(nb);
+    }
+    if (_disposed || notebookId != nb) return;
+    // What was drawn without the answer is drawn again: every cache that is
+    // keyed on the content moves on.
+    contentRevision++;
+    notifyListeners();
+  }
 
   @override
   Set<String> allBlockIds({Set<String>? onPages}) => notebookId == null
@@ -1041,6 +1087,7 @@ class AppState extends ChangeNotifier
   bool githubRejected = false;
 
   bool gitBusy = false;
+  bool _autoTidying = false;
 
   /// Whether git exists on this machine at all. Null until asked.
   bool? gitAvailable;
@@ -2432,6 +2479,13 @@ class AppState extends ChangeNotifier
       return;
     }
 
+    // Git history left behind once Git sync is off clears by itself, when
+    // nothing in it would be lost. Cheap when there is no `.git` folder.
+    await _clearGitLeftover(nb);
+    if (_disposed || notebookId != nb) return;
+    await _autoTidy(nb);
+    if (_disposed || notebookId != nb) return;
+
     try {
       final last = (_repo.getSetting(_housekeepingKey(nb)) as num?)?.toInt();
       final now = nowMs();
@@ -3135,6 +3189,7 @@ class AppState extends ChangeNotifier
     // only after the writes landed: a crash mid-pull must re-apply rather
     // than skip.
     r.commitPulled(_repo.setSetting);
+    _dropForgottenBlobs(nb, r, pending);
 
     // Re-read the tree. The open page was handed over in its own turn of the
     // page phase, with the user's edits recorded first (finding C): reloading
@@ -3223,6 +3278,10 @@ class AppState extends ChangeNotifier
   bool autoSync = true;
 
   OpFolderWatcher? _watcher;
+
+  /// Moves on every stop, so a watcher whose folder check was still waiting
+  /// is not armed after the notebook it was for has gone.
+  int _watchGeneration = 0;
 
   // ── Is sync actually working? ────────────────────────────────────────
   //
@@ -3968,7 +4027,8 @@ class AppState extends ChangeNotifier
   /// `checked: 0` with empty sets when the log will not open, and `ok` on that
   /// is `true` — a notebook whose log is broken would otherwise sail through
   /// the strictest gate in the plan by having nothing to check.
-  Future<BlobReclaim> reclaimContainerBlobs(String nb) async {
+  Future<BlobReclaim> reclaimContainerBlobs(String nb,
+      {bool vacuum = true}) async {
     await flushSave();
     if (notebookIsReadOnly(nb)) {
       return BlobReclaim(refusal: strings.storageNeedsUpdate);
@@ -3992,7 +4052,7 @@ class AppState extends ChangeNotifier
               'missing: ${_someHashes(proof.missing)}\n'
               'unrepairable: ${_someHashes(proof.damaged)}');
     }
-    final out = await _repo.reclaimContainerBlobs(nb);
+    final out = await _repo.reclaimContainerBlobs(nb, vacuum: vacuum);
     if (out.done) notifyListeners();
     return out;
   }
@@ -5453,6 +5513,7 @@ class AppState extends ChangeNotifier
         '$notebookId#$contentRevision#$nodesRevision#$pageId#$_gateRevision';
     final cached = _allTagsCache;
     if (cached != null && cached.key == key) return cached.tags;
+    if (_scanNotReady()) return const [];
     final tagged = _repo.pageIdsWithTags(notebookId!).toSet();
     final out = <TaggedLine>[];
     for (final n in nodes.where((n) => n.kind == NodeKind.page)) {
@@ -5583,6 +5644,11 @@ class AppState extends ChangeNotifier
   /// it has been placed.
   Rect? viewerRect;
 
+  /// The same rectangle while it is being dragged or resized: the floating
+  /// window listens to this alone, so a drag moves one layer and nothing else
+  /// in the app is rebuilt.
+  final ValueNotifier<Rect?> viewerLive = ValueNotifier<Rect?>(null);
+
   /// True when a file is open and the viewer is a window over the page, not
   /// docked.
   bool get viewerFloating =>
@@ -5606,9 +5672,9 @@ class AppState extends ChangeNotifier
 
   /// Takes the viewer off its edge and floats it where it was dropped.
   void floatViewer(Rect rect) {
-    viewer?.beforeMove?.call();
     dock.undock(SidePanelKind.viewer);
     viewerRect = rect;
+    viewerLive.value = rect;
     notifyListeners();
   }
 
@@ -5616,7 +5682,7 @@ class AppState extends ChangeNotifier
   /// for this sitting.
   void setViewerRect(Rect r) {
     viewerRect = r;
-    refresh();
+    viewerLive.value = r;
   }
 
   /// Open [kind] on its edge, beside what is already there. Idempotent.
@@ -5657,7 +5723,6 @@ class AppState extends ChangeNotifier
 
   /// Moves [kind] to [edge] and shows it there, remembering the choice.
   void movePanel(SidePanelKind kind, DockEdge edge, {int? index}) {
-    if (kind == SidePanelKind.viewer) viewer?.beforeMove?.call();
     // The page's three views are one slot; it moves as one.
     if (pageOverviewKinds.contains(kind)) {
       for (final o in pageOverviewKinds) {
@@ -5708,7 +5773,9 @@ class AppState extends ChangeNotifier
 
   void togglePageOverview() {
     if (showPageOverview) {
-      closePanel();
+      for (final k in pageOverviewKinds) {
+        if (isPanelOpen(k)) closePanel(k);
+      }
     } else {
       showPanel(pageOverviewKind);
     }
@@ -5917,20 +5984,33 @@ class AppState extends ChangeNotifier
 
   /// How wide each right-hand panel is, remembered per panel. Each is dragged
   /// by its left edge, like the navigator's columns (see `SidePanel`).
+  /// Kept as a share of the window's width (see [kPanelDefaultShare]).
   final Map<SidePanelKind, double> _panelW = {};
 
-  double panelWidth(SidePanelKind k) => _panelW[k] ?? kPanelDefaultWidth(k);
+  /// The window's width, as the shell last laid it out. Panel widths are
+  /// shares of it, so they follow the screen.
+  double windowWidth = 1440;
+
+  /// The narrowest and widest a side panel can be at this window width: never
+  /// below what its buttons need, and never so wide the page is lost.
+  double get panelMinW => math.max(kPanelMin, windowWidth * .10);
+  double get panelMaxW => math.max(kPanelMax, windowWidth * .45);
+
+  double panelWidth(SidePanelKind k) => ((_panelW[k] ?? kPanelDefaultShare(k)) *
+          windowWidth)
+      .clamp(panelMinW, panelMaxW)
+      .toDouble();
 
   /// While dragging: follows the pointer, nothing written yet.
   void dragPanelWidth(SidePanelKind k, double v) {
-    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
+    _panelW[k] = v.clamp(panelMinW, panelMaxW) / windowWidth;
     refresh();
   }
 
   /// The drag has ended: remember where it stopped.
   void setPanelWidth(SidePanelKind k, double v) {
-    _panelW[k] = v.clamp(kPanelMin, kPanelMax).toDouble();
-    _repo.setSetting('panelW.${k.name}', _panelW[k]);
+    _panelW[k] = v.clamp(panelMinW, panelMaxW) / windowWidth;
+    _repo.setSetting('panelWs.${k.name}', _panelW[k]);
     refresh();
   }
 
@@ -9126,10 +9206,16 @@ class AppState extends ChangeNotifier
     for (final k in SidePanelKind.values) {
       // Review writing was the first panel that could be resized, and kept its
       // width under a name of its own; read that if there is nothing newer.
+      final share = _repo.getSetting('panelWs.${k.name}');
+      if (share is num) {
+        _panelW[k] = share.toDouble().clamp(.1, .6).toDouble();
+        continue;
+      }
+      // Widths were once kept in pixels: read as shares of a 1440 window.
       final w = _repo.getSetting('panelW.${k.name}') ??
           (k == SidePanelKind.review ? _repo.getSetting('reviewPanelW') : null);
       if (w is num) {
-        _panelW[k] = w.toDouble().clamp(kPanelMin, kPanelMax).toDouble();
+        _panelW[k] = (w.toDouble() / 1440).clamp(.1, .6).toDouble();
       }
     }
     for (final k in SidePanelKind.values) {
@@ -9526,7 +9612,13 @@ class AppState extends ChangeNotifier
     _foldWhenWarm(notebookId!);
     _scheduleHousekeeping(notebookId!);
     // The rest of this notebook's old one-line cards, quietly, nearest first.
-    _scheduleCardUpgrade(notebookId!);
+    // The question "does any page still hold an old card line" reads every
+    // page once the first time, so it waits until the page is on screen.
+    final opening = notebookId!;
+    Timer(const Duration(milliseconds: 120), () async {
+      await _repo.warmPageFeatures(opening);
+      if (!_disposed && notebookId == opening) _scheduleCardUpgrade(opening);
+    });
     // Re-point the folder watcher at THIS notebook's ops directory.
     //
     // It was armed once at startup and never moved. The retry that could have
@@ -9572,7 +9664,9 @@ class AppState extends ChangeNotifier
   }
 
   Future<void> selectNotebook(String id) async {
+    StartupTrace.mark('notebook: switch asked');
     if (!await _leaveOpenPage()) return;
+    StartupTrace.mark('notebook: page left');
     // The one being left is drawn from its own file now; read it afresh.
     forgetTrees();
     notebookId = id;
@@ -9581,11 +9675,13 @@ class AppState extends ChangeNotifier
     // finds a ready recorder instead of paying the replay synchronously.
     unawaited(warmRecorder(id));
     await _loadNotebook();
+    StartupTrace.mark('notebook: loaded');
     // **A backup missed while Openote was closed is taken now**, if one is
     // due and the notebook changed since (restore plan, step C). Backups are
     // otherwise taken on a save, which a notebook only read never has.
     unawaited(runMirrors(id));
     notifyListeners();
+    StartupTrace.markNextFrame('notebook: first frame');
   }
 
   Future<void> createNotebook(String title,
@@ -12996,6 +13092,7 @@ class AppState extends ChangeNotifier
   /// What is round stays as round as it was, and grows every way from its
   /// middle, as does one with an arrow into its side: those stay straight.
   void fitShape(Block b, double height) {
+    if (widenGateLetter(b, blocks)) return notifyListeners();
     final had = b.h, more = had == null || b.locked ? 0.0 : height - had;
     if (more > 0) {
       if (const {FlowShape.jump, FlowShape.ellipse, FlowShape.decision}
@@ -14379,6 +14476,8 @@ class NotebookStorage {
     required this.logPath,
     required this.logBytes,
     this.filesBytes = 0,
+    this.drawingBytes = 0,
+    this.gitBytes = 0,
     required this.mediaBytes,
     required this.logExists,
     required this.containerCloud,
@@ -14398,10 +14497,24 @@ class NotebookStorage {
   /// The part of [logBytes] that is pictures, PDFs and attached files.
   final int filesBytes;
 
+  /// The part of [filesBytes] that is pen strokes (`OIS1`, every save of every
+  /// drawing). It was counted as "pictures and files" until 30 December 2026,
+  /// when a notebook's 100 MB turned out to be two PDFs and nobody could tell.
+  final int drawingBytes;
+
+  /// The part of [filesBytes] the person added: pictures, PDFs, other files.
+  int get addedBytes => (filesBytes - drawingBytes).clamp(0, filesBytes);
+
+  /// A `.git` folder inside the notebook folder. Its own line in the bar: it is
+  /// not a change the notebook keeps, and a notebook that once had Git on
+  /// carries it into every cloud folder (30 December 2026: 29.8 MB, one commit,
+  /// no remote, read as "changes").
+  final int gitBytes;
+
   /// The part of [logBytes] that is the record of every change, which is
   /// what history and sync are read from.
   int get changesBytes =>
-      (logBytes - filesBytes - mediaBytes).clamp(0, logBytes);
+      (logBytes - filesBytes - mediaBytes - gitBytes).clamp(0, logBytes);
 
   /// The part of [logBytes] that is video and recordings. Broken out because
   /// it is the part that can be gigabytes, and a line labelled "sync log"

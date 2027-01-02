@@ -13,12 +13,14 @@ import 'package:path/path.dart' as p;
 import 'package:web/web.dart' as web;
 
 import 'core/secret_store.dart';
+import 'viewer/passkeys_web.dart';
 import 'viewer/viewer_mode.dart';
 import 'l10n/l10n.dart';
 import 'main.dart' show OpenoteApp;
 import 'state/app_state.dart';
 import 'sync/server_account.dart';
 import 'store/fs.dart';
+import 'viewer/panel_gate.dart';
 import 'viewer/remembered.dart';
 import 'viewer/signin_trip.dart';
 import 'store/repository.dart';
@@ -28,7 +30,12 @@ import 'viewer/viewer_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final managing = web.window.location.pathname == '/manage';
+  final given = managing ? _decoded(Uri.base.fragment) : '';
+  // The one-time secret leaves the address bar before anything else happens.
+  if (managing) web.window.history.replaceState(null, '', '/manage');
   await initSqlite();
+  if (managing) return _manage(given);
   // The key this page makes to prove who it is lives in memory and goes with
   // the tab. Remembering it across visits is a later, separate choice.
   // A link in the address means a new visit and a new request; without one,
@@ -52,6 +59,32 @@ Future<void> main() async {
   await app.init();
   final returning = signinSecret.isEmpty ? null : takeTrip(signinSecret);
   runApp(_Viewer(app: app, resume: remembered != null, returning: returning));
+}
+
+/// The page that manages the server this was loaded from (docs/server/31). What
+/// a remembered browser kept for reading a notebook is not looked at.
+Future<void> _manage(String secret) async {
+  SecretStore.keepInMemory();
+  inWebViewer = true;
+  inServerPanel = true;
+  final repo = await Repository.open(seedDemo: false);
+  final app = AppState(repo);
+  await app.init();
+  runApp(MaterialApp(
+    title: 'Openote',
+    localizationsDelegates: kOnoteLocalizations,
+    supportedLocales: kOnoteLocales,
+    localeListResolutionCallback: onoteResolveLocale,
+    debugShowCheckedModeBanner: false,
+    theme: defaultThemes().light,
+    darkTheme: defaultThemes().dark,
+    home: PanelGate(
+        app: app,
+        address: Uri.base.origin,
+        passkeys: WebPasskeys.here(),
+        token: RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(secret) ? secret : null,
+        browser: app.thisComputerName),
+  ));
 }
 
 /// The fragment as typed: `662%205193` is `662 5193`, which the code reader

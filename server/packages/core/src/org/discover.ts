@@ -9,10 +9,11 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { isAdmin, type Call, type Who } from './gate.js';
+import { can } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
-import { resolve, type Level, type NotebookRow } from './access.js';
+import { atLeast, resolve, type Level, type NotebookRow } from './access.js';
 import { approve, makeCode } from './identity.js';
 import { managesNotebook } from './manage.js';
 
@@ -22,8 +23,6 @@ export interface Discover {
   /** The team whose members may find it; absent means everyone the server lets see it (see [mayFind]). */
   audience?: string;
 }
-
-const isAdmin = (w: Who) => w.person.role === 'admin';
 
 /** How notebook [id] can be found: null when it is private. */
 export function discoverOf(a: OrgActor, id: string): Discover | null {
@@ -42,7 +41,7 @@ export function mayFind(a: OrgActor, w: Who, nb: NotebookRow, c: CodeRow): boole
     const space = a.env.sql.one<SpaceRow>(Q.spaceGet, c.space_id);
     return Boolean(space && space.state === 'active' && a.env.sql.one(Q.spaceMembership, c.space_id, w.person.id));
   }
-  return w.person.role === 'lead' || a.setting<boolean>('spaces.membersSeeEachOther');
+  return w.person.role === 'lead' || can(a, w.person, 'people.see');
 }
 
 /** Whether [w] may name team [spaceId] as who finds a notebook: an admin any team, a lead their own. */
@@ -55,7 +54,7 @@ function mayAimAt(a: OrgActor, w: Who, spaceId: string): boolean {
 /** Whether [w] may make their own notebook findable: anyone on a personal server, and on an organisation
  * server a team lead or admin, or anyone where members may share. */
 function mayList(a: OrgActor, w: Who): boolean {
-  return a.org().kind === 'personal' || w.person.role !== 'member' || a.setting<boolean>('personal.membersMayShare');
+  return a.org().kind === 'personal' || can(a, w.person, 'notebooks.share');
 }
 
 /** Private or discoverable, for the notebook's manager. Only a notebook someone owns (a class's
@@ -90,18 +89,17 @@ export async function discoverPut(a: OrgActor, call: Call, id: string): Promise<
   return json({ discover: discoverOf(a, id) });
 }
 
-const covers = (have: Level | undefined, want: 'read' | 'write') => have === 'manage' || have === want || (have === 'write' && want === 'read');
 
 /** Every notebook on the server anyone here can find, with what the caller has of it. */
 export function discoverList(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const sql = a.env.sql;
   const rows = sql.all<{ code_id: string; level: 'read' | 'write'; mode: 'approve' | 'open'; id: string; title: string; owner_id: string | null }>(Q.discoverList);
-  const sees = a.org().kind === 'personal' || w.person.role !== 'member' || a.setting<boolean>('spaces.membersSeeEachOther');
+  const sees = a.org().kind === 'personal' || w.person.role !== 'member' || can(a, w.person, 'people.see');
   const items = rows.flatMap((r) => {
     const nb = sql.one<NotebookRow>(Q.notebookGet, r.id)!;
     if (!mayFind(a, w, nb, sql.one<CodeRow>(Q.codeDiscoverOf, r.id)!)) return [];
-    const have = resolve(a, nb).get(w.person.id) ?? null;
+    const have = resolve(a, nb, w.person.id).get(w.person.id) ?? null;
     const owner = r.owner_id ? sql.one<PersonRow>(Q.personGet, r.owner_id) : null;
     return [{
       id: r.id,
@@ -111,7 +109,7 @@ export function discoverList(a: OrgActor, call: Call): Response {
       level: r.level,
       mode: r.mode,
       have,
-      waiting: !covers(have ?? undefined, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id)),
+      waiting: !atLeast(have ?? undefined, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id)),
     }];
   });
   return json({ items });
@@ -128,7 +126,7 @@ export function discoverJoin(a: OrgActor, call: Call, id: string): Response {
   if (!code) fail('not_found');
   const nb = sql.one<NotebookRow>(Q.notebookGet, id);
   if (!nb || nb.state !== 'active' || !mayFind(a, w, nb, code!)) fail('not_found');
-  if (covers(resolve(a, nb!).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
+  if (atLeast(resolve(a, nb!, w.person.id).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
   const again = sql.one<JoinRow>(Q.joinPendingForPersonAndCode, w.person.id, code!.id);
   if (again) return json({ request: again.id, state: 'pending' });
 

@@ -79,6 +79,13 @@ jobs:
       - run: flutter pub get
         working-directory: app
       - run: server/tools/live-server-tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-walk-pictures
+          path: app/test/goldens/walk_*.png
+          if-no-files-found: ignore
+          retention-days: 14
 
   upgrade:
     # An update keeps everything: the 1.0.0 launch build is filled in, then this source starts on the

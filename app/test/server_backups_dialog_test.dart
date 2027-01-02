@@ -65,7 +65,7 @@ void main() {
   testWidgets('shows the backups only where the host keeps them, and backs up on request', (tester) async {
     await open(tester);
     var l = L.of(tester.element(find.byType(ServerBackupsDialog)));
-    expect(find.text(l.serverBackupsHeading), findsNothing);
+    expect(find.textContaining(l.serverBackupKept(14)), findsNothing);
     await tester.pumpWidget(const SizedBox());
 
     backups = {
@@ -76,7 +76,6 @@ void main() {
     };
     await open(tester);
     l = L.of(tester.element(find.byType(ServerBackupsDialog)));
-    expect(find.text(l.serverBackupsHeading), findsOneWidget);
     expect(find.textContaining(l.serverBackupKept(14)), findsOneWidget);
     expect(find.text(l.serverBackupChecked), findsOneWidget);
     backups = {

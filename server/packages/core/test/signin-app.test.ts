@@ -272,5 +272,50 @@ describe('sign in with an account Openote is registered with', () => {
       s.clock.advance(1000);
       expect((await j(await s.fetch('/api/v1/signin/app/options'))).body.providers.some((p: { provider: string }) => p.provider === 'oidc')).toBe(false);
     });
+
+    it('turned off: whoever is signed in stays, an admin who only ever had it still gets in, and a new admin has to ask', async () => {
+      const { s, idp, admin } = await world();
+      await put(admin);
+      const join = async (who: Consent) => {
+        const d = await s.device();
+        const r = await asks(idp, d, who);
+        await d.join(r.code, who.name!);
+        await d.signIn();
+        return d;
+      };
+      const kim = await join(kid({ sub: 'okta-kim', email: 'kim@riverside.test', name: 'Kim Head' }));
+      const sam = await join(kid());
+      s.clock.advance(1000);
+      expect((await admin.req('PATCH', `/api/v1/org/people/${kim.person!.id}`, { role: 'admin', confirm: 'Kim Head' })).status).toBe(200);
+      await kim.signIn();
+
+      // Newly an admin, so it goes to the other one and nothing changes yet.
+      s.clock.advance(1000);
+      expect((await kim.req('DELETE', '/api/v1/org/sign-in/custom')).status).toBe(202);
+      expect((await j(await admin.req('GET', '/api/v1/org/sign-in/custom'))).body.issuer).toBe(ISSUER);
+
+      // A week on, Kim does it. Kim never had any other way in.
+      s.clock.advance(8 * 86_400_000);
+      for (const d of [admin, kim, sam]) await d.signIn();
+      expect((await j(await kim.req('DELETE', '/api/v1/org/sign-in/custom'))).body.issuer).toBe('');
+      expect((await asks(idp, await s.device(), kid())).reason).toBe('provider');
+
+      // Everyone's devices still sign in by their own key, and Kim can still manage and let others back in.
+      for (const d of [kim, sam]) expect((await d.signIn()).status).toBe(200);
+      s.clock.advance(1000);
+      const back = await j(await kim.req('POST', `/api/v1/org/people/${sam.person!.id}/sign-in-code`, { confirm: 'Kid One' }));
+      const second = await s.device();
+      await second.join(back.body.code, 'Kid One');
+      await second.signIn();
+      expect(second.person?.id).toBe(sam.person!.id);
+      // And themselves, on another device, with a code from the one they have.
+      const own = await j(await kim.req('POST', '/api/v1/me/devices', {}));
+      const other = await s.device();
+      await other.join(own.body.code, 'Kim Head');
+      await other.signIn();
+      expect(other.person?.role).toBe('admin');
+      const log = JSON.stringify((await j(await kim.req('GET', '/api/v1/org/audit'))).body);
+      expect(log).toContain('signin.custom.off');
+    });
   });
 });

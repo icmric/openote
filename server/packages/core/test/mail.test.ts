@@ -222,3 +222,21 @@ describe('what is emailed, and when', () => {
     for (const l of LANGS) for (const [k, v] of Object.entries(MAIL_WORDS.en)) expect([l, k, holes(MAIL_WORDS[l][k as keyof typeof MAIL_WORDS.en])]).toEqual([l, k, holes(v)]);
   });
 });
+
+describe('a browser that manages the server (docs/server/31)', () => {
+  it('every sign-in is emailed at once, with who it was', async () => {
+    const { s, mail, admin, later } = await server();
+    s.viewer = true;
+    await later();
+    mail.sent.length = 0;
+    const ask = async (method: string, path: string, body: unknown) => (s.clock.advance(1), j(await admin.req(method, path, body)));
+    await ask('PATCH', '/api/v1/org/settings', { 'panel.allowed': true });
+    const { body } = await ask('POST', '/api/v1/me/panel', {});
+    const d = await s.device();
+    s.clock.advance(1);
+    expect((await d.req('POST', '/api/v1/join', { token: body.link.split('#')[1], device: d.id, publicKey: d.publicKey, name: 'x', platform: 'web', appVersion: '1.1.0', panel: true })).status).toBe(200);
+    await later();
+    expect(mail.sent).toHaveLength(1);
+    expect(mail.sent[0]!.body).toContain('signed in to manage the server in a browser.');
+  });
+});

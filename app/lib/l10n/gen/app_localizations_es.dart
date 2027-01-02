@@ -9,6 +9,13 @@ class LEs extends L {
   LEs([String locale = 'es']) : super(locale);
 
   @override
+  String get drawSpace => 'Espacio';
+
+  @override
+  String get barToolSpace =>
+      'Arrastra hacia abajo o hacia un lado para hacer sitio. Arrastra hacia atrás para quitarlo.';
+
+  @override
   String atomNewerVersion(String version) {
     return 'Creado en Openote $version';
   }
@@ -787,7 +794,7 @@ class LEs extends L {
   String get navMenuRename => 'Renombrar';
 
   @override
-  String get navMenuSetDeadline => 'Poner la fecha límite';
+  String get navMenuSetDeadline => 'Fijar la fecha límite';
 
   @override
   String get navMenuSortAZ => 'Ordenar por nombre';
@@ -1324,6 +1331,13 @@ class LEs extends L {
   @override
   String get settingsReportProblemHint =>
       'Abre GitHub. Hace falta una cuenta gratuita de GitHub.';
+
+  @override
+  String get settingsContact => 'Contacto';
+
+  @override
+  String get settingsContactHint =>
+      'Escribe a info@openote.org. Abre tu aplicación de correo.';
 
   @override
   String get settingsSpellCheck => 'Corrector ortográfico';
@@ -2499,7 +2513,7 @@ class LEs extends L {
 
   @override
   String studyNextCardIn(String delay) {
-    return 'Próxima tarjeta en $delay.';
+    return 'La próxima ficha, en $delay.';
   }
 
   @override
@@ -3884,9 +3898,6 @@ class LEs extends L {
   }
 
   @override
-  String get nbdPartFiles => 'Archivos';
-
-  @override
   String get nbdPartVideos => 'Vídeos';
 
   @override
@@ -4096,10 +4107,6 @@ class LEs extends L {
   @override
   String get expMdFolder =>
       'Guardar como carpeta de archivos en lugar de un zip';
-
-  @override
-  String get nbdPartFilesTip =>
-      'Imágenes, PDF y otros archivos que has añadido';
 
   @override
   String get nbdPartVideosTip => 'Vídeos y grabaciones';
@@ -5380,13 +5387,81 @@ class LEs extends L {
   String get graphPageBack => 'Puedes cerrar esta pestaña y volver a Openote.';
 
   @override
-  String graphMicrosoftSaid(String reason) {
-    return 'Microsoft dijo: $reason';
+  String get graphLinkNotUnderstood =>
+      'Eso no es un enlace de OneNote. Pega el enlace completo.';
+
+  @override
+  String get graphLinkNotOpenable =>
+      'Microsoft no pudo abrir ese enlace. Puede haber caducado o puede que no tengas acceso.';
+
+  @override
+  String get graphWrongAccountKind =>
+      'Ese enlace necesita otro tipo de cuenta. Usa otra cuenta.';
+
+  @override
+  String get graphLinkPersonalSoon =>
+      'Los enlaces a cuadernos personales aún no están listos. Usa un archivo.';
+
+  @override
+  String get graphLinkNotPublic =>
+      'Ese enlace pide iniciar sesión. Pide a quien lo creó que lo comparta con cualquiera que tenga el enlace y vuelve a pegarlo.';
+
+  @override
+  String get graphNoBrowserComponent =>
+      'A este dispositivo le falta la parte del navegador que Openote necesita para los enlaces. Usa un archivo.';
+
+  @override
+  String get oneNoteLinkPartHidden =>
+      'Una parte de este cuaderno no está compartida mediante el enlace. Pide a quien lo creó que lo comparta todo.';
+
+  @override
+  String get linkStageOpening => 'Abriendo el enlace…';
+
+  @override
+  String get linkStageWaiting =>
+      'Esperando a que Microsoft muestre el cuaderno…';
+
+  @override
+  String get linkStageListing => 'Listando los archivos del cuaderno…';
+
+  @override
+  String linkStageDownloading(int done, int total) {
+    return 'Descargando la sección $done de $total…';
   }
 
   @override
-  String pdfViewerKeys(String keys) {
-    return 'Re Pág y Av Pág pasan las páginas. Arrastra para seleccionar, $keys para copiar.';
+  String linkStageReading(int done, int total) {
+    return 'Leyendo la sección $done de $total…';
+  }
+
+  @override
+  String linkAmountOf(int done, int total) {
+    return '$done de $total MB';
+  }
+
+  @override
+  String get linkStageSlow => 'Sigue en marcha. Microsoft tarda en responder.';
+
+  @override
+  String get graphLinkStalled =>
+      'Microsoft dejó de responder. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get linkTryAgain => 'Reintentar';
+
+  @override
+  String get pictureMissingWhy => 'Esta imagen no está en el archivo.';
+
+  @override
+  String get graphNoBrowserLinux =>
+      'Los enlaces necesitan WebKitGTK. Instala «libwebkit2gtk-4.1-0» (Debian, Ubuntu) o «webkit2gtk4.1» (Fedora) y vuelve a intentarlo.';
+
+  @override
+  String get oneNoteLinkHint => 'Pega el enlace aquí';
+
+  @override
+  String graphMicrosoftSaid(String reason) {
+    return 'Microsoft dijo: $reason';
   }
 
   @override
@@ -5864,6 +5939,13 @@ class LEs extends L {
 
   @override
   String get fileMissing => 'Falta el archivo.';
+
+  @override
+  String get fileTooBigToImport =>
+      'Este archivo es demasiado grande para traerlo.';
+
+  @override
+  String get fileNotReadableToImport => 'No se pudo leer este archivo.';
 
   @override
   String get fileNoApp =>
@@ -7040,7 +7122,7 @@ class LEs extends L {
   String get serverHeading => 'Servidor';
 
   @override
-  String get serverJoinTitle => 'Unirse con un código';
+  String get serverJoinTitle => 'Unirse con un código o enlace';
 
   @override
   String get serverAddress => 'Dirección del servidor';
@@ -7057,7 +7139,7 @@ class LEs extends L {
 
   @override
   String serverJoinNamed(String name) {
-    return 'Unirse a “$name”';
+    return 'Unirse a «$name»';
   }
 
   @override
@@ -7104,7 +7186,7 @@ class LEs extends L {
 
   @override
   String serverAskedAt(String what, String time) {
-    return 'Pediste unirte a “$what” a las $time.';
+    return 'Pediste unirte a «$what» a las $time.';
   }
 
   @override
@@ -7116,17 +7198,17 @@ class LEs extends L {
 
   @override
   String serverJoined(String name) {
-    return 'Te uniste a “$name”';
+    return 'Te uniste a «$name»';
   }
 
   @override
   String serverDeclined(String name) {
-    return 'Tu solicitud para unirte a “$name” fue rechazada.';
+    return 'Tu solicitud para unirte a «$name» fue rechazada.';
   }
 
   @override
   String serverExpired(String name) {
-    return 'Tu solicitud para unirte a “$name” caducó. Vuelve a pedirlo con el código.';
+    return 'Tu solicitud para unirte a «$name» caducó. Vuelve a pedirlo con el código.';
   }
 
   @override
@@ -7136,6 +7218,9 @@ class LEs extends L {
   @override
   String get serverErrCode =>
       'Un código tiene 7 dígitos. Revísalo e inténtalo de nuevo.';
+
+  @override
+  String get serverTryAgain => 'Reintentar';
 
   @override
   String get serverErrOffline =>
@@ -7183,7 +7268,7 @@ class LEs extends L {
 
   @override
   String serverOn(String org) {
-    return 'En “$org”';
+    return 'En «$org»';
   }
 
   @override
@@ -7290,9 +7375,6 @@ class LEs extends L {
   String shareTitle(String name) {
     return 'Compartir «$name»';
   }
-
-  @override
-  String get shareWithCode => 'Compartir con un código';
 
   @override
   String get shareAskEach => 'Tú dejas entrar a cada persona';
@@ -7498,7 +7580,7 @@ class LEs extends L {
 
   @override
   String get addDeviceBody =>
-      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador. Los cuadernos que creaste vienen con él.';
+      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código o enlace, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador. Los cuadernos que creaste vienen con él.';
 
   @override
   String get addDeviceExpiry => 'Funciona una vez, durante 15 minutos.';
@@ -7530,8 +7612,7 @@ class LEs extends L {
       'Un servidor mantiene tus cuadernos al día en todos tus dispositivos mientras escribes y te permite compartirlos con otras personas. Lo configuras una sola vez.';
 
   @override
-  String get serverWhereCloudflareHint =>
-      'Lo más fácil. Gratis para uso personal. Necesitas una cuenta de Cloudflare';
+  String get serverWhereCloudflareHint => 'Necesitas una cuenta de Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un servidor que ya tengo';
@@ -7542,23 +7623,10 @@ class LEs extends L {
 
   @override
   String get serverWhereNote =>
-      'Openote no forma parte de Cloudflare. Quien gestiona el servidor puede leer lo que se guarda en él, como en cualquier unidad compartida.';
+      'Quien gestiona el servidor puede leer lo que guarda, como en cualquier unidad compartida.';
 
   @override
   String get cfConnectTitle => 'Conecta tu cuenta de Cloudflare';
-
-  @override
-  String get cfMakeKey => 'Crea un token de API';
-
-  @override
-  String get cfMakeKeyBody =>
-      'Cloudflare se abre con los permisos correctos ya marcados. Crea el token y luego cópialo.';
-
-  @override
-  String get cfOpen => 'Abrir Cloudflare';
-
-  @override
-  String get cfPasteKey => 'Pégala aquí';
 
   @override
   String get cfKey => 'Token de API';
@@ -7572,18 +7640,11 @@ class LEs extends L {
   String get cfAccount => 'Cuenta';
 
   @override
-  String get cfKeyNote =>
-      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. Openote lo guarda en el almacén de contraseñas de este dispositivo, así que no tendrás que pegarlo de nuevo.';
-
-  @override
   String get cfFree =>
-      'Solo usa las funciones gratuitas de Cloudflare. En el plan gratuito, si se supera un límite diario, el servidor se pausa hasta el día siguiente. Nunca cobra.';
+      'A este servidor se aplican el plan y los límites de Cloudflare. En el plan gratuito, superar un límite diario lo pausa hasta el día siguiente.';
 
   @override
   String get cfWorkingTitle => 'Configurando tu servidor';
-
-  @override
-  String get cfStepCheck => 'Token y cuenta comprobados';
 
   @override
   String get cfStepName => 'Comprobado que el nombre está libre';
@@ -7606,16 +7667,8 @@ class LEs extends L {
   String get cfTryAgain => 'Reintentar';
 
   @override
-  String get cfErrBadKey =>
-      'Ese token no funciona. Crea uno nuevo con Abrir Cloudflare y vuelve a pegarlo.';
-
-  @override
-  String get cfErrNoRights =>
-      'A ese token le falta un permiso. Crea uno nuevo con Abrir Cloudflare, que los marca por ti.';
-
-  @override
   String get cfErrNoAccount =>
-      'Ese token no llega a ninguna cuenta de Cloudflare.';
+      'Este inicio de sesión de Cloudflare no llega a ninguna cuenta. Cierra la sesión e inicia con otra.';
 
   @override
   String get cfErrNotReady =>
@@ -7696,14 +7749,14 @@ class LEs extends L {
   String get serverReadyJoined => 'Este dispositivo ya se ha unido.';
 
   @override
-  String get serverReadyMoveTitle => 'Mover un cuaderno a él';
+  String get serverReadyMoveTitle => 'Añadir un cuaderno';
 
   @override
   String get serverReadyMoveBody =>
       'Abre los detalles de un cuaderno y elige Mover a mi servidor.';
 
   @override
-  String get serverReadyDeviceTitle => 'Usarlo en otro dispositivo';
+  String get serverReadyDeviceTitle => 'Añadir otro dispositivo';
 
   @override
   String get serverReadyDeviceBody =>
@@ -7711,10 +7764,6 @@ class LEs extends L {
 
   @override
   String get serverUpdatesButton => 'Actualizaciones';
-
-  @override
-  String get serverUpdatesTip =>
-      'Instalar una versión más reciente del servidor';
 
   @override
   String get serverUpdatesTitle => 'Actualizaciones del servidor';
@@ -7749,9 +7798,6 @@ class LEs extends L {
 
   @override
   String get serverBackupsTitle => 'Copias de seguridad del servidor';
-
-  @override
-  String get serverBackupsTip => 'Guardar copias del servidor o volver a una';
 
   @override
   String serverBackupNightly(String time) {
@@ -7862,6 +7908,10 @@ class LEs extends L {
       'Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo de la copia completa y escribe la clave que se mostró al guardarla.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Las personas y los dispositivos que quitaste después de guardar este archivo pueden tener acceso otra vez. Revisa Personas.';
+
+  @override
   String get serverRestoreChoose => 'Elegir copia';
 
   @override
@@ -7873,7 +7923,7 @@ class LEs extends L {
 
   @override
   String serverRestoreDone(String name) {
-    return '$name ha vuelto. Todos inician sesión de nuevo en los dispositivos que ya usan. Si este servidor tiene otra dirección, primero entra un admin con su código de recuperación y luego todos se unen otra vez con un código nuevo.';
+    return '$name ha vuelto. Todos inician sesión de nuevo en los dispositivos que ya usan. Si este servidor tiene otra dirección, primero entra un administrador con su código de recuperación y luego todos se unen otra vez con un código nuevo.';
   }
 
   @override
@@ -7888,7 +7938,7 @@ class LEs extends L {
       'Esta copia termina demasiado pronto. Elige el archivo completo.';
 
   @override
-  String get serverBackupRestoreTitle => 'Restaurar una copia';
+  String get serverBackupRestoreTitle => 'Restaurar una copia de seguridad';
 
   @override
   String get serverBackupRestoreBody =>
@@ -7935,8 +7985,11 @@ class LEs extends L {
   String get serverBackupLocked => 'bloqueada';
 
   @override
-  String get serverBackupChecked =>
+  String get serverBackupCheckedTip =>
       'Abierta y comprobada tras hacerla. Tu clave de copias no se prueba aquí.';
+
+  @override
+  String get serverBackupChecked => 'Abierta y comprobada';
 
   @override
   String get serverBackupCheckFailed =>
@@ -8174,9 +8227,6 @@ class LEs extends L {
   String get serverOpenTip => 'Ver sus cuadernos y ajustes';
 
   @override
-  String get serverNotebooksHere => 'Tus cuadernos en este servidor';
-
-  @override
   String get serverNotebooksToJoin => 'Cuadernos a los que puedes unirte';
 
   @override
@@ -8184,9 +8234,6 @@ class LEs extends L {
 
   @override
   String get serverRailAdmins => 'Para administradores';
-
-  @override
-  String get serverPageSignIn => 'Inicio de sesión';
 
   @override
   String get serverPageAccount => 'Cuenta';
@@ -8261,7 +8308,7 @@ class LEs extends L {
 
   @override
   String serverAddedToDevice(String title) {
-    return '“$title” ya está en este dispositivo';
+    return '«$title» ya está en este dispositivo';
   }
 
   @override
@@ -8294,12 +8341,12 @@ class LEs extends L {
 
   @override
   String nbdRemoveServerBody(String server) {
-    return 'Sigue en “$server” y en tus otros dispositivos. Vuelve a añadirlo aquí desde Servidores.';
+    return 'Sigue en «$server» y en tus otros dispositivos. Vuelve a añadirlo aquí desde Servidores.';
   }
 
   @override
   String nbdRefuseUnsentServer(String server) {
-    return 'Tus últimos cambios aún no están en “$server”, así que el cuaderno no se quitó. Vuelve a intentarlo cuando tengas conexión.';
+    return 'Tus últimos cambios aún no están en «$server», así que el cuaderno no se quitó. Vuelve a intentarlo cuando tengas conexión.';
   }
 
   @override
@@ -8350,9 +8397,6 @@ class LEs extends L {
       'Cuántos dispositivos puede usar cada persona. Bajarlo no cierra la sesión de nadie.';
 
   @override
-  String get serverPeopleTip => 'Quién está en este servidor y quién espera';
-
-  @override
   String get serverAskedStaff => 'Pidió unirse como personal';
 
   @override
@@ -8363,14 +8407,14 @@ class LEs extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'El personal que se une con él te pregunta primero';
+      'Quien se una con este código espera a que lo dejes entrar';
 
   @override
   String get serverStaffNoCode => 'Aún no hay código';
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir cuaderno, luego Unirse con un código, y escribe $address y $code.';
+    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir cuaderno, luego Unirse con un código o enlace, y escribe $address y $code.';
   }
 
   @override
@@ -8398,7 +8442,7 @@ class LEs extends L {
   String get serverSuspend => 'Suspender';
 
   @override
-  String get serverResume => 'Reanudar';
+  String get serverResume => 'Reactivar';
 
   @override
   String get serverSuspended => 'Suspendido';
@@ -8410,7 +8454,7 @@ class LEs extends L {
 
   @override
   String get serverSuspendBody =>
-      'No podrá iniciar sesión ni sincronizar hasta que la reanudes. No se elimina nada suyo.';
+      'No podrá iniciar sesión ni sincronizar hasta que la reactives. No se elimina nada suyo.';
 
   @override
   String get serverYouOwn => 'Es tuyo';
@@ -8574,6 +8618,10 @@ class LEs extends L {
       'Las personas ya no podrán iniciar sesión en dispositivos nuevos con Google o Microsoft. Las cuentas ya vinculadas siguen vinculadas.';
 
   @override
+  String get serverSignInCustomOffBody =>
+      'Todos siguen con la sesión iniciada en los dispositivos que usan ahora. En un dispositivo nuevo necesitan un código de un administrador.';
+
+  @override
   String get hintCapitalsText =>
       'Openote pone mayúscula al empezar las frases.';
 
@@ -8657,9 +8705,6 @@ class LEs extends L {
 
   @override
   String get serverActivityButton => 'Actividad';
-
-  @override
-  String get serverActivityTip => 'Quién hizo qué en este servidor';
 
   @override
   String get serverActivityTitle => 'Actividad';
@@ -8803,7 +8848,7 @@ class LEs extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'Esta cuenta ya tiene algo llamado «$name» que no es un servidor de Openote. Openote no lo cambiará.';
+    return 'Esta cuenta ya tiene algo llamado «$name» que no es un servidor de Openote. Openote no lo cambiará. Elige otro nombre.';
   }
 
   @override
@@ -8811,40 +8856,9 @@ class LEs extends L {
       'Usa solo letras, números y guiones. No puede empezar ni acabar con guion.';
 
   @override
-  String cfErrNameTaken(String name) {
-    return 'Esta cuenta ya tiene algo llamado «$name».';
-  }
-
-  @override
-  String get cfServerTitle => 'Servidores de esta cuenta';
-
-  @override
-  String get cfServerBody =>
-      'Esta cuenta de Cloudflare ya tiene un servidor de Openote. Crea otro o actualiza uno de ellos.';
-
-  @override
-  String get cfMakeNewServer => 'Crear un servidor nuevo';
-
-  @override
-  String get cfMakeNewHint =>
-      'Con su propia dirección, cuadernos y personas. Los demás no cambian.';
-
-  @override
-  String cfUpdateServer(String name) {
-    return 'Actualizar «$name»';
-  }
-
-  @override
-  String get cfAddressName => 'Nombre de la dirección';
-
-  @override
   String cfAddressIs(String address) {
     return 'Su dirección será $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      'Este token puede cambiar todos los servidores de esta cuenta, así que quien administre uno podría cambiar los demás. Si otras personas administrarán el servidor nuevo, usa otro token.';
 
   @override
   String get cfDifferentToken => 'Usar otro token';
@@ -8853,17 +8867,11 @@ class LEs extends L {
   String get serverMoveChoose => 'Elige en qué servidor ponerlo.';
 
   @override
-  String get cfForgetToken => 'Olvidar el token guardado';
-
-  @override
   String get cfSignIn => 'Iniciar sesión con Cloudflare';
 
   @override
   String get cfSignInBody =>
-      'Inicia sesión en Cloudflare en el navegador. Openote configura el servidor por ti y no guarda nada.';
-
-  @override
-  String get cfSignInOr => 'O usa un token de API';
+      'Inicia sesión en Cloudflare en tu navegador. Openote configura el servidor. Se queda con la sesión iniciada en este dispositivo para actualizar el servidor más tarde. Puedes cerrar sesión cuando quieras.';
 
   @override
   String cfSignInSaid(String said) {
@@ -8888,7 +8896,7 @@ class LEs extends L {
 
   @override
   String get cfErrNoRightsSignIn =>
-      'Tu inicio de sesión en Cloudflare no incluye un permiso que Openote necesita. No se cambió nada.';
+      'Tu inicio de sesión de Cloudflare no incluye un permiso que Openote necesita. Cierra la sesión y vuelve a iniciarla. No se cambió nada.';
 
   @override
   String get cfErrSignInEnded =>
@@ -9000,7 +9008,7 @@ class LEs extends L {
   String get iconStar => 'Estrella';
 
   @override
-  String get serverWhereDockerHint => 'En un dispositivo tuyo. Gratis';
+  String get serverWhereDockerHint => 'En un dispositivo tuyo';
 
   @override
   String get dkTitle => 'Docker';
@@ -9040,9 +9048,6 @@ class LEs extends L {
   @override
   String get dkNoZones =>
       'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare y pega el token de nuevo.';
-
-  @override
-  String get dkKeyNote => 'Se usa una vez. No se guarda en este dispositivo.';
 
   @override
   String get dkStepDocker => 'Docker en marcha';
@@ -9091,7 +9096,7 @@ class LEs extends L {
 
   @override
   String get dkErrNoRights =>
-      'Ese token no puede crear la dirección. Crea uno nuevo con Abrir Cloudflare, que marca lo necesario.';
+      'Tu inicio de sesión de Cloudflare no puede crear la dirección. Cierra la sesión y vuelve a iniciarla.';
 
   @override
   String get insertFlowchart => 'Diagrama de flujo';
@@ -9187,14 +9192,14 @@ class LEs extends L {
   String get flowNo => 'No';
 
   @override
-  String get serverUnblockJoin => 'Desbloquear unirse';
+  String get serverUnblockJoin => 'Desbloquear el acceso';
 
   @override
   String get serverUnblockJoinTip =>
       'Permite que quienes escribieron un código incorrecto demasiadas veces vuelvan a intentarlo';
 
   @override
-  String get serverUnblockedJoin => 'Unirse desbloqueado';
+  String get serverUnblockedJoin => 'Acceso desbloqueado';
 
   @override
   String get serverFinishTitle => 'Terminar un servidor';
@@ -9219,7 +9224,7 @@ class LEs extends L {
 
   @override
   String serverBlockTitle(String server) {
-    return 'Se bloqueó unirse a $server';
+    return 'Se bloqueó el acceso a $server';
   }
 
   @override
@@ -9267,7 +9272,7 @@ class LEs extends L {
 
   @override
   String get serverActBlocked =>
-      'Se bloqueó unirse tras demasiados códigos incorrectos';
+      'Se bloqueó el acceso tras demasiados códigos incorrectos';
 
   @override
   String get serverActBlockedRecovery =>
@@ -9275,7 +9280,7 @@ class LEs extends L {
 
   @override
   String serverActUnblocked(String who) {
-    return '$who desbloqueó unirse';
+    return '$who desbloqueó el acceso';
   }
 
   @override
@@ -9585,10 +9590,10 @@ class LEs extends L {
   String get chartHeatmapWords => 'cuadrícula, matriz, intensidad';
 
   @override
-  String get chartTreemap => 'Rectángulos';
+  String get chartTreemap => 'Treemap';
 
   @override
-  String get chartTreemapWords => 'treemap, bloques, partes, presupuesto';
+  String get chartTreemapWords => 'rectángulos, bloques, partes, presupuesto';
 
   @override
   String get chartSankey => 'Flujos';
@@ -9704,6 +9709,18 @@ class LEs extends L {
   @override
   String get serverActRollbackFailed =>
       'No se pudo volver a un momento anterior';
+
+  @override
+  String get serverActRollbackKept =>
+      'El acceso que se cerró desde entonces sigue cerrado';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Nadie que fuera admin en ese momento puede entrar ahora. Usa el código de recuperación.';
+
+  @override
+  String get serverErrPutAside =>
+      'Ese momento es anterior a la última restauración y no se puede usar ahora. Deshaz primero la última vuelta atrás o usa el comando de restauración en el servidor.';
 
   @override
   String serverActOffsite(String who) {
@@ -10059,13 +10076,8 @@ class LEs extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '$address ya es un servidor de Openote en esta cuenta. Actualízalo o vuelve y elige otra dirección.';
-  }
-
-  @override
   String get addDeviceHow =>
-      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto.';
+      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código o enlace, y escribe esto.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -10427,10 +10439,6 @@ class LEs extends L {
   String get serverSignInOrgsAdd => 'Añadir mi organización';
 
   @override
-  String get serverSignInOrgsAsked =>
-      'Enviado a los demás administradores para que lo aprueben.';
-
-  @override
   String get viewerOpenApp => 'Abrir en Openote';
 
   @override
@@ -10507,15 +10515,15 @@ class LEs extends L {
       'El inicio de sesión de tu organización';
 
   @override
+  String get serverSignInCustomHint =>
+      'Para Okta, Keycloak, una universidad y otros';
+
+  @override
   String get serverSignInCustomHelp =>
       'Para Okta, Keycloak, una universidad o cualquier otro inicio de sesión OpenID Connect. Quien lo gestione registra Openote allí como cliente público con PKCE y la dirección de redirección http://localhost (cualquier puerto). Las personas de los dominios de abajo se unen como miembros en cuanto inician sesión.';
 
   @override
   String get serverSignInIssuer => 'Dirección de inicio de sesión';
-
-  @override
-  String get serverSignInCustomSave =>
-      'Guardar el inicio de sesión de la organización';
 
   @override
   String get serverSignInCustomClient =>
@@ -10533,9 +10541,6 @@ class LEs extends L {
 
   @override
   String get shareCopyInvite => 'Copiar invitación';
-
-  @override
-  String get shareMoreTip => 'Más formas de compartir';
 
   @override
   String get shareCodeCopied => 'Código copiado';
@@ -10776,7 +10781,7 @@ class LEs extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.';
+      'Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste. Si la configuración nunca llegó tan lejos, el servidor está vacío. Lo que ya se creó en tu cuenta de alojamiento sigue allí.';
 
   @override
   String get markingTitle => 'Calificar';
@@ -10801,10 +10806,6 @@ class LEs extends L {
 
   @override
   String get markingDraft => 'Borrador';
-
-  @override
-  String get markingEmpty =>
-      'Ningún cuadro de esta página tiene valor todavía.';
 
   @override
   String get markingQuestion => 'Pregunta';
@@ -10919,7 +10920,7 @@ class LEs extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'El servidor no pudo buscar una versión más reciente.';
+      'El servidor no pudo buscar una versión más reciente. Inténtalo más tarde.';
 
   @override
   String get shareWebNoViewer =>
@@ -11195,4 +11196,1112 @@ class LEs extends L {
 
   @override
   String get viewerPrevious => 'Anterior';
+
+  @override
+  String get partGateIn => 'Entrada';
+
+  @override
+  String get partGateOut => 'Salida';
+
+  @override
+  String get nbNameLabel => 'Nombre';
+
+  @override
+  String get importNotebookTitle => 'Importar un cuaderno';
+
+  @override
+  String get importWhere => '¿Dónde está ahora?';
+
+  @override
+  String get importFromApp => 'De otra aplicación';
+
+  @override
+  String get importFromOpenote => 'De Openote';
+
+  @override
+  String get importOneNoteLine =>
+      'Pega un enlace, usa un archivo exportado o inicia sesión.';
+
+  @override
+  String get importMarkdownLine => 'Notas que guardas como archivos .md.';
+
+  @override
+  String get importFolderLine =>
+      'Una carpeta de cuaderno en este dispositivo o en tu nube.';
+
+  @override
+  String get importCopyLine => 'Un archivo de Openote que alguien te envió.';
+
+  @override
+  String get importBackupLine =>
+      'Recupera un cuaderno desde una copia de seguridad.';
+
+  @override
+  String get importGitLine => 'Descarga un cuaderno guardado en git.';
+
+  @override
+  String get oneNoteLinkIntro =>
+      'Pega el enlace de un cuaderno de OneNote. Nadie tiene que iniciar sesión.';
+
+  @override
+  String get oneNoteLinkLabel => 'Enlace de OneNote';
+
+  @override
+  String get oneNoteStepsTitle => 'Obtén el enlace en OneNote';
+
+  @override
+  String get oneNoteStepShare => 'Abre el cuaderno y elige Compartir.';
+
+  @override
+  String get oneNoteStepAnyone =>
+      'Elige «Cualquiera con el vínculo puede ver».';
+
+  @override
+  String get oneNoteStepCopy => 'Copia el enlace y pégalo aquí.';
+
+  @override
+  String get oneNoteImportThis => 'Importar este cuaderno';
+
+  @override
+  String get oneNoteOtherWays => 'Otras formas';
+
+  @override
+  String get oneNoteImportingTitle => 'Importando desde OneNote';
+
+  @override
+  String get linkNothingAdded => 'No se añadió nada a tus cuadernos.';
+
+  @override
+  String linkPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get shareEndsNever => 'No termina nunca';
+
+  @override
+  String shareEndsMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Termina en $count minutos',
+      one: 'Termina en 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Termina en $count horas',
+      one: 'Termina en 1 hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shareEndsOn(String when) {
+    return 'Termina $when';
+  }
+
+  @override
+  String get shareEnded => 'Terminado';
+
+  @override
+  String get shareEndsNeverItem => 'Nunca';
+
+  @override
+  String get shareEnds30m => '30 minutos';
+
+  @override
+  String get shareEnds6h => '6 horas';
+
+  @override
+  String get shareEnds1d => '1 día';
+
+  @override
+  String get shareEnds1w => '1 semana';
+
+  @override
+  String get shareEnds1mo => '1 mes';
+
+  @override
+  String get shareEndsPick => 'Elegir una fecha';
+
+  @override
+  String get shareNoPasscode => 'Sin código de acceso';
+
+  @override
+  String get sharePasscodeOn => 'Código de acceso activado';
+
+  @override
+  String get sharePasscodeTitle => 'Código de acceso';
+
+  @override
+  String get sharePasscodeHint =>
+      'Quien tenga el enlace y el código de acceso entra sin pedir permiso.';
+
+  @override
+  String get sharePasscodeNew => 'Nuevo código de acceso';
+
+  @override
+  String get sharePasscodeNewTip =>
+      'El código de acceso anterior deja de funcionar, y los navegadores que lo usaron también.';
+
+  @override
+  String get sharePasscodeCopied => 'Código de acceso copiado';
+
+  @override
+  String sharePasscodeLine(String code) {
+    return 'Código de acceso: $code';
+  }
+
+  @override
+  String get passcodeLabel => 'Código de acceso';
+
+  @override
+  String get passcodeWrong => 'Ese código de acceso no es correcto.';
+
+  @override
+  String get passcodeLocked =>
+      'Demasiados intentos. Prueba de nuevo dentro de una hora.';
+
+  @override
+  String get viewerEnded =>
+      'Este enlace ha terminado. Pide uno nuevo a quien lo compartió.';
+
+  @override
+  String get nbdPartPictures => 'Imágenes y archivos';
+
+  @override
+  String get nbdPartPicturesTip =>
+      'Imágenes, PDF y otros archivos que ha añadido';
+
+  @override
+  String get nbdPartDrawings => 'Dibujos';
+
+  @override
+  String get nbdPartDrawingsTip => 'Cada guardado de sus dibujos con lápiz';
+
+  @override
+  String get nbdPartGit => 'Historial de Git';
+
+  @override
+  String get nbdPartGitTip =>
+      'Una carpeta de Git dentro de la carpeta del cuaderno';
+
+  @override
+  String get nbdLargestFiles => 'Archivos más grandes';
+
+  @override
+  String get lfTitle => 'Archivos más grandes';
+
+  @override
+  String get lfAll => 'Todos';
+
+  @override
+  String get lfDrawings => 'Dibujos';
+
+  @override
+  String get lfPictures => 'Imágenes';
+
+  @override
+  String get lfFiles => 'Archivos';
+
+  @override
+  String lfTotal(String size) {
+    return '$size en archivos';
+  }
+
+  @override
+  String get lfEmpty => 'No hay nada aquí.';
+
+  @override
+  String get lfBin => 'En la papelera de reciclaje';
+
+  @override
+  String lfBinPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas',
+      one: '1 página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfEarlier => 'Guardados anteriores de dibujos';
+
+  @override
+  String get lfEarlierNote =>
+      'Ninguna página los muestra ahora. Se conservan para versiones anteriores y la sincronización.';
+
+  @override
+  String get lfUnused => 'En ninguna página';
+
+  @override
+  String get lfUnusedNote =>
+      'Ninguna página los muestra. Los archivos de menos de 14 días se conservan, por si una página aún está llegando.';
+
+  @override
+  String lfSaves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guardados',
+      one: '1 guardado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfDrawingSaves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count guardados de dibujos',
+      one: '1 guardado de dibujos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfPictureCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imágenes',
+      one: '1 imagen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfPdfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDF',
+      one: '1 PDF',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lfFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archivos',
+      one: '1 archivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDelete => 'Eliminar';
+
+  @override
+  String get lfShowFiles => 'Mostrar archivos';
+
+  @override
+  String get lfHideFiles => 'Ocultar archivos';
+
+  @override
+  String get lfOnePdf => 'PDF';
+
+  @override
+  String get lfOnePicture => 'Imagen';
+
+  @override
+  String get lfOneFile => 'Archivo';
+
+  @override
+  String get lfDeleteTitle => '¿Eliminar este archivo?';
+
+  @override
+  String lfDeleteWhat(String size) {
+    return 'Esto elimina $size para siempre.';
+  }
+
+  @override
+  String lfDeleteFromPages(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se quita de las $count páginas que lo muestran ($names).',
+      one: 'Se quita de la página que lo muestra ($names).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lfDeleteHistory =>
+      'Las versiones anteriores de esas páginas ya no podrán mostrarlo.';
+
+  @override
+  String get lfDeleteShared =>
+      'Este cuaderno está compartido, así que se elimina para todos los que lo comparten.';
+
+  @override
+  String get lfDeleteServer =>
+      'El servidor deja de contarlo de inmediato y borra su copia en 30 días.';
+
+  @override
+  String get lfDeleteNoUndo => 'Esto no se puede deshacer.';
+
+  @override
+  String get lfDeleteRefused =>
+      'No se eliminó. El texto de una página nombra este archivo, así que se queda.';
+
+  @override
+  String get lfEarlierTitle => '¿Eliminar guardados anteriores?';
+
+  @override
+  String lfEarlierBody(String size) {
+    return 'Esto elimina $size de guardados anteriores de dibujos que ninguna página muestra. Sus dibujos se quedan como están. Se conservan los guardados de los últimos 14 días. Las versiones anteriores de una página ya no podrán mostrar sus dibujos más antiguos.';
+  }
+
+  @override
+  String get lfEarlierNone =>
+      'Todavía no hay guardados anteriores lo bastante antiguos para eliminar.';
+
+  @override
+  String get lfDeleteNothing => 'No se eliminó nada.';
+
+  @override
+  String lfDeleted(String size) {
+    return 'Eliminado. Se liberaron $size en este dispositivo.';
+  }
+
+  @override
+  String lfDeletedStuck(String size) {
+    return 'Eliminado. Se liberaron $size, pero otro programa usa algunos archivos, así que se quedan por ahora.';
+  }
+
+  @override
+  String get lfGoTo => 'Ir allí';
+
+  @override
+  String get lfOneDrawing => 'Dibujo';
+
+  @override
+  String get lfEarlierThis => 'Guardados anteriores de esta página';
+
+  @override
+  String get lfOpenBin => 'Abrir papelera';
+
+  @override
+  String lfEarlierPageBody(String size) {
+    return 'Esto elimina $size de guardados anteriores de esta página para siempre. El dibujo de la página queda como está.';
+  }
+
+  @override
+  String nbdFreeUpGain(String size) {
+    return 'Debería liberar unos $size.';
+  }
+
+  @override
+  String get serversAddButton => 'Añadir un servidor';
+
+  @override
+  String get serversMakeOwn => 'Crear el mío';
+
+  @override
+  String get serversMakeOwnHint => 'Configurar un servidor nuevo';
+
+  @override
+  String get serversJoinHint => 'Alguien te envió uno';
+
+  @override
+  String get serversRecover => 'Recuperar un servidor';
+
+  @override
+  String get serversRecoverHint =>
+      'Volver a entrar o terminar una configuración';
+
+  @override
+  String get serversRecoverCodeTitle => 'Un código de recuperación';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Vuelve a entrar cuando ninguno de tus dispositivos puede';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Un servidor esperando su configuración';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Tienes su dirección y un código de configuración. Úsalos para terminar la configuración o restaurar un archivo.';
+
+  @override
+  String get serverSignInHeading => 'Cómo inician sesión las personas';
+
+  @override
+  String get serverSafetyHeading => 'Seguridad';
+
+  @override
+  String get serversMore => 'Más';
+
+  @override
+  String get serverPageOverview => 'Resumen';
+
+  @override
+  String get serverOverviewUpdateReady => 'Actualización lista';
+
+  @override
+  String serverOverviewNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas te necesitan',
+      one: '1 cosa te necesita',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverOverviewAllWell => 'Todo en orden';
+
+  @override
+  String get serverOverviewWell => 'Bien';
+
+  @override
+  String get serverPeopleSearchHint => 'Buscar por nombre o correo';
+
+  @override
+  String get serverPeopleNone => 'Nadie coincide.';
+
+  @override
+  String get serverPeopleAllRoles => 'Todos';
+
+  @override
+  String get serverErrNotAllowed =>
+      'Esta cuenta no puede hacer eso en este servidor.';
+
+  @override
+  String get serverErrLimit =>
+      'Has llegado al máximo que este servidor permite a una persona. Pregunta a un admin.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote no pudo iniciar sesión en el servidor. Cierra esta ventana y ábrela de nuevo.';
+
+  @override
+  String get serverErrPaused =>
+      'Tu acceso a este servidor está en pausa. Pregunta a un administrador.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'Este dispositivo se desconectó del servidor. Únete de nuevo para usarlo.';
+
+  @override
+  String get serverErrUpdating =>
+      'El servidor se está actualizando. Inténtalo de nuevo en un minuto.';
+
+  @override
+  String get serverErrTooBig => 'Eso supera lo que permite este servidor.';
+
+  @override
+  String get serverRunsOn => 'Funciona en';
+
+  @override
+  String get serverWebTitle => 'Administrar en un navegador';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Inicia sesión en $address';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Abre tu navegador con la sesión iniciada';
+
+  @override
+  String get serverWebSignedIn => 'Navegadores con sesión iniciada';
+
+  @override
+  String get serverWebThis => 'Este navegador';
+
+  @override
+  String get panelTitle => 'Administrar este servidor';
+
+  @override
+  String get panelCode => 'Código de «Añadir dispositivo»';
+
+  @override
+  String get panelCodeWrong =>
+      'Este código no funciona. Crea uno nuevo en Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'Este enlace ya se usó o es demasiado antiguo. Pulsa «Abrir» otra vez en Openote.';
+
+  @override
+  String get panelOff =>
+      'La administración en un navegador está desactivada. Un administrador puede activarla en Openote.';
+
+  @override
+  String get panelNotAdmin => 'No puedes administrar este servidor.';
+
+  @override
+  String get panelEnded => 'Has cerrado la sesión.';
+
+  @override
+  String get serverErrAppOnly => 'Haz esto en la aplicación Openote.';
+
+  @override
+  String get serverActInBrowser => 'En un navegador';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who inició sesión para administrar el servidor';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who cerró la sesión';
+  }
+
+  @override
+  String get serverRoles => 'Roles';
+
+  @override
+  String get roleNew => 'Nuevo rol';
+
+  @override
+  String get roleManager => 'Gestor';
+
+  @override
+  String get roleGuest => 'Invitado';
+
+  @override
+  String get roleCan => 'Puede';
+
+  @override
+  String get roleOpens => 'Abre';
+
+  @override
+  String get roleAddCollection => 'Añadir colección';
+
+  @override
+  String get roleNoCollections => 'Las colecciones se crean en Cuadernos.';
+
+  @override
+  String get roleOwnNote =>
+      'El cuaderno propio de alguien solo se abre cuando esa persona acepta.';
+
+  @override
+  String get roleEverything => 'Puede hacer todo';
+
+  @override
+  String get roleNewGet => 'Rol de las personas nuevas';
+
+  @override
+  String get roleAnyoneElse => 'Cualquier otra persona';
+
+  @override
+  String get roleAddAddress => 'Añadir dominio de correo';
+
+  @override
+  String get roleAfterAt => 'Lo que va después de la @';
+
+  @override
+  String get roleAddressNote =>
+      'El correo cuenta cuando alguien se une por primera vez iniciando sesión.';
+
+  @override
+  String get roleCopy => 'Copiar rol';
+
+  @override
+  String get roleDelete => 'Eliminar rol';
+
+  @override
+  String get roleNameHint => 'Nombre del rol';
+
+  @override
+  String get roleMakeNotebooks => 'Crear cuadernos';
+
+  @override
+  String get roleShareNotebooks => 'Compartir cuadernos';
+
+  @override
+  String get roleMakeTeams => 'Crear equipos';
+
+  @override
+  String get roleRunTeams => 'Gestionar todos los equipos';
+
+  @override
+  String get roleRunTeamsTip =>
+      'Cambiar el nombre de los equipos y quién está en ellos. Sus cuadernos siguen cerrados';
+
+  @override
+  String get roleArrange => 'Organizar colecciones';
+
+  @override
+  String get roleLayouts => 'Crear diseños para todos';
+
+  @override
+  String get roleSeePeople => 'Buscar a cualquiera por su nombre';
+
+  @override
+  String get roleLetIn => 'Dejar entrar en los equipos';
+
+  @override
+  String get roleManagePeople => 'Ocuparse de las personas';
+
+  @override
+  String get roleManagePeopleTip =>
+      'Ver correos y suspender a personas. Crear códigos para entrar como ellas, lo que abre sus cuadernos';
+
+  @override
+  String get roleActivity => 'Ver la actividad';
+
+  @override
+  String get roleMemberPages => 'Escribir en páginas de miembros';
+
+  @override
+  String get roleErrTaken => 'Otro rol tiene este nombre.';
+
+  @override
+  String get roleErrInUse =>
+      'Las personas nuevas reciben este rol. Elige antes otro para ellas.';
+
+  @override
+  String get roleErrAddress =>
+      'Eso no es el final de un correo. Escríbelo como school.edu.';
+
+  @override
+  String get roleErrOutranked =>
+      'Esa persona puede hacer más que tú aquí. Debe hacerlo un administrador.';
+
+  @override
+  String get roleErrOpens =>
+      'Un rol abre esa colección. Solo un administrador puede poner algo en ella.';
+
+  @override
+  String get serverApprovalRoles => 'Cambiar roles';
+
+  @override
+  String get shareAddPeopleRoles => 'Añadir personas o roles';
+
+  @override
+  String get shareRoleTag => 'Rol';
+
+  @override
+  String get shareByCollection => 'Por su colección';
+
+  @override
+  String rolePeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas',
+      one: '1 persona',
+      zero: 'Nadie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roleDeleteTitle(String name) {
+    return '¿Eliminar «$name»?';
+  }
+
+  @override
+  String get roleDeleteBody =>
+      'Todos siguen en este servidor. Lo que solo abría este rol se cierra para ellos.';
+
+  @override
+  String roleFrom(String role) {
+    return 'Por $role';
+  }
+
+  @override
+  String serverActRoles(String who) {
+    return '$who cambió los roles';
+  }
+
+  @override
+  String serverActAgree(String who) {
+    return '$who cambió qué roles abren su cuaderno';
+  }
+
+  @override
+  String get serverNoOneWaiting => 'Nadie está esperando.';
+
+  @override
+  String get passkeysTitle => 'Llaves de acceso';
+
+  @override
+  String get passkeyAdd => 'Añadir llave de acceso';
+
+  @override
+  String get passkeyAddTip =>
+      'Inicia tu sesión y aprueba los cambios importantes';
+
+  @override
+  String get passkeyUse => 'Usar una llave de acceso';
+
+  @override
+  String get passkeyNeeded =>
+      'Para hacer esto, añade una llave de acceso en Cuenta.';
+
+  @override
+  String get passkeyNeedsCode =>
+      'Inicia sesión con un código nuevo para añadir una llave de acceso.';
+
+  @override
+  String get passkeyNotUsed =>
+      'No cambió nada. Inténtalo de nuevo o hazlo en la aplicación Openote.';
+
+  @override
+  String get passkeySignInNot =>
+      'No se usó la llave de acceso. Inténtalo de nuevo o usa un código.';
+
+  @override
+  String get passkeyPress => 'Confirma que eres tú.';
+
+  @override
+  String get passkeyOffer =>
+      'Los cambios importantes necesitan una llave de acceso. Usa tu huella, tu cara o tu PIN.';
+
+  @override
+  String get passkeyKnown => 'Este dispositivo ya tiene una llave de acceso.';
+
+  @override
+  String get passkeysNotHere =>
+      'Las llaves de acceso no funcionan aquí. Haz los cambios importantes en la aplicación Openote.';
+
+  @override
+  String get passkeyUnknown => 'Esta llave de acceso no funciona aquí.';
+
+  @override
+  String serverActPasskeyAdd(String who) {
+    return '$who añadió una llave de acceso';
+  }
+
+  @override
+  String serverActPasskeyRemove(String who) {
+    return '$who quitó una llave de acceso';
+  }
+
+  @override
+  String get serverApprovalSigninCustom =>
+      'Cambiar el inicio de sesión de tu organización';
+
+  @override
+  String get serverApprovalSigninCustomOff =>
+      'Desactivar el inicio de sesión de tu organización';
+
+  @override
+  String get serverApprovalSigninOrgs =>
+      'Cambiar qué organizaciones se unen al iniciar sesión';
+
+  @override
+  String get serverActSomeone => 'Alguien';
+
+  @override
+  String serverActAbout(String about, String when) {
+    return '$about · $when';
+  }
+
+  @override
+  String serverActShare(String who) {
+    return '$who compartió un cuaderno';
+  }
+
+  @override
+  String serverActShareChange(String who) {
+    return '$who cambió lo que alguien puede hacer en un cuaderno';
+  }
+
+  @override
+  String serverActShareRemove(String who) {
+    return '$who le quitó un cuaderno a alguien';
+  }
+
+  @override
+  String serverActShareStop(String who) {
+    return '$who dejó de compartir un cuaderno';
+  }
+
+  @override
+  String serverActAccess(String who) {
+    return '$who cambió quién puede abrir un cuaderno';
+  }
+
+  @override
+  String serverActDiscover(String who) {
+    return '$who cambió quién puede encontrar un cuaderno';
+  }
+
+  @override
+  String serverActWebOn(String who) {
+    return '$who permitió abrir un cuaderno en el navegador';
+  }
+
+  @override
+  String serverActWebOff(String who) {
+    return '$who impidió abrir un cuaderno en el navegador';
+  }
+
+  @override
+  String serverActLinkEnds(String who) {
+    return '$who cambió cuándo caduca un enlace';
+  }
+
+  @override
+  String serverActLinkPasscode(String who) {
+    return '$who cambió el código de acceso de un enlace';
+  }
+
+  @override
+  String get serverActLinkBlocked =>
+      'Se bloqueó un enlace tras demasiados códigos de acceso incorrectos';
+
+  @override
+  String get serverActLinkViewed =>
+      'El enlace de un cuaderno se abrió por primera vez en un navegador';
+
+  @override
+  String serverActNotebookRename(String who) {
+    return '$who cambió el nombre de un cuaderno';
+  }
+
+  @override
+  String serverActNotebookArchive(String who) {
+    return '$who archivó un cuaderno';
+  }
+
+  @override
+  String serverActNotebookBack(String who) {
+    return '$who recuperó un cuaderno';
+  }
+
+  @override
+  String serverActNotebookMove(String who) {
+    return '$who movió un cuaderno a otra colección';
+  }
+
+  @override
+  String serverActTeamMove(String who) {
+    return '$who movió un equipo a otra colección';
+  }
+
+  @override
+  String serverActTeamCreate(String who) {
+    return '$who creó un equipo';
+  }
+
+  @override
+  String serverActTeamChange(String who) {
+    return '$who cambió los datos de un equipo';
+  }
+
+  @override
+  String serverActTeamArchive(String who) {
+    return '$who archivó un equipo';
+  }
+
+  @override
+  String serverActTeamBack(String who) {
+    return '$who recuperó un equipo';
+  }
+
+  @override
+  String serverActTeamDelete(String who) {
+    return '$who eliminó un equipo';
+  }
+
+  @override
+  String serverActTeamHandover(String who) {
+    return '$who entregó un equipo a otra persona';
+  }
+
+  @override
+  String serverActTeamAdd(String who) {
+    return '$who añadió a alguien a un equipo';
+  }
+
+  @override
+  String serverActTeamRole(String who) {
+    return '$who cambió el rol de alguien en un equipo';
+  }
+
+  @override
+  String serverActTeamRemove(String who) {
+    return '$who quitó a alguien de un equipo';
+  }
+
+  @override
+  String serverActTeamLeave(String who) {
+    return '$who dejó un equipo';
+  }
+
+  @override
+  String serverActCollectionCreate(String who) {
+    return '$who creó una colección';
+  }
+
+  @override
+  String serverActCollectionChange(String who) {
+    return '$who cambió una colección';
+  }
+
+  @override
+  String serverActCollectionDelete(String who) {
+    return '$who eliminó una colección';
+  }
+
+  @override
+  String serverActRename(String who) {
+    return '$who cambió su nombre';
+  }
+
+  @override
+  String serverActJoinAsk(String who) {
+    return '$who pidió unirse';
+  }
+
+  @override
+  String serverActJoinDecline(String who) {
+    return '$who rechazó a alguien que pidió unirse';
+  }
+
+  @override
+  String serverActCodePause(String who) {
+    return '$who pausó un código';
+  }
+
+  @override
+  String serverActCodeResume(String who) {
+    return '$who volvió a activar un código';
+  }
+
+  @override
+  String serverActCodePerson(String who) {
+    return '$who creó un código de inicio de sesión para alguien';
+  }
+
+  @override
+  String serverActCodeDevice(String who) {
+    return '$who creó un código para añadir un dispositivo';
+  }
+
+  @override
+  String serverActPropose(String who) {
+    return '$who pidió a otro administrador que aceptara un cambio';
+  }
+
+  @override
+  String serverActWithdraw(String who) {
+    return '$who retiró una solicitud';
+  }
+
+  @override
+  String serverActRequestFailed(String who) {
+    return '$who aceptó una solicitud pero no funcionó';
+  }
+
+  @override
+  String serverActSetup(String who) {
+    return '$who configuró el servidor';
+  }
+
+  @override
+  String get serverActRecovery => 'Se usó el código de recuperación';
+
+  @override
+  String get serverActFromArchive =>
+      'El servidor se restauró desde una copia completa';
+
+  @override
+  String get serverActLogKept =>
+      'Este registro se conservó cuando el servidor volvió atrás';
+
+  @override
+  String get serverActLogNotKept =>
+      'Parte de este registro se perdió cuando el servidor volvió atrás';
+
+  @override
+  String serverActUpdateStart(String who) {
+    return '$who inició una actualización del servidor';
+  }
+
+  @override
+  String serverActUpdateAuto(String who) {
+    return '$who cambió las actualizaciones automáticas';
+  }
+
+  @override
+  String serverActUpdated(String version) {
+    return 'El servidor se actualizó a la versión $version';
+  }
+
+  @override
+  String get serverActUpdateFailed =>
+      'Una actualización del servidor no funcionó';
+
+  @override
+  String serverActRestoreFailed(String who) {
+    return '$who intentó restaurar una copia de seguridad pero no funcionó';
+  }
+
+  @override
+  String serverActSignedIn(String who) {
+    return '$who inició sesión';
+  }
+
+  @override
+  String serverActSignedInNew(String who) {
+    return '$who se unió al iniciar sesión';
+  }
+
+  @override
+  String serverActSigninLink(String who) {
+    return '$who añadió una forma de iniciar sesión';
+  }
+
+  @override
+  String serverActSigninUnlink(String who) {
+    return '$who quitó una forma de iniciar sesión';
+  }
+
+  @override
+  String serverActSigninCustom(String who) {
+    return '$who cambió el inicio de sesión de la organización';
+  }
+
+  @override
+  String serverActSigninCustomOff(String who) {
+    return '$who desactivó el inicio de sesión de la organización';
+  }
+
+  @override
+  String serverActSigninOrgs(String who) {
+    return '$who cambió qué organizaciones se unen al iniciar sesión';
+  }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'La primera copia se hará a las $time.';
+  }
+
+  @override
+  String get serverInviteHeading => 'Invitar personas';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Personas',
+      one: 'Persona',
+    );
+    return '$_temp0';
+  }
 }

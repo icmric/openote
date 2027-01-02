@@ -6,3 +6,4 @@ export { TestDevice, type Fetch, type SavedKeys } from './client.js';
 export * from './live.js';
 export { StandInProvider, type Consent } from './oidc.js';
 export * from './mail.js';
+export * from './passkey.js';

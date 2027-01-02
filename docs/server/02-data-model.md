@@ -70,9 +70,15 @@ later release for everyone who never touched it.
 | `join.memberIdPattern` | regex text | `""` | `""` |
 | `join.requireEmail` | bool | false | false |
 | `devices.max` | int | 2 | 2 |
+| `devices.selfAdd` | bool, whether people may add their own devices | true | true |
+| `permissions.lead.editMemberPages` | bool, whether a team lead may edit a member's own pages | false | false |
 | `personal.allowed` | bool, an admin can switch personal notebooks off entirely | true | true |
 | `storage.limit.personal` | bytes \| null, a cap on personal notebooks within the person's limit | null | null |
+| `personal.othersMayAdd` | bool, whether people other than the owner may add notebooks (off on a personal server) | true | true |
 | `personal.membersMayShare` | bool | false | true |
+| `web.allowed` | bool, whether a notebook may be opened in a browser (on for a personal server) | false | false |
+| `panel.allowed` | bool, whether the server can be managed in a browser ([31](31-managing-in-a-browser.md)) | false | false |
+| `roles.default` | a role's id, what new people get ([30](30-roles.md)) | `member` | `member` |
 | `links.allowed` (reserved) | bool | false | true |
 | `ai.allowedByDefault` | bool | true | true |
 | `storage.limit.member` | bytes \| null | 1 GB | 5 GB |
