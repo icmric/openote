@@ -21,6 +21,7 @@ import '../theme/tokens.dart';
 import 'export_dialog.dart' show openOpenoteCopyWithFeedback;
 import 'join_git_dialog.dart';
 import 'join_server_dialog.dart';
+import 'server_add_menu.dart' show showRecoverChoiceDialog;
 import 'setup_server_dialog.dart';
 import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
@@ -753,6 +754,8 @@ class _AddNotebookButton extends StatelessWidget {
             () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
         item(Icons.dns_outlined, l.serverSetupTitle,
             () => closeThen((m, c) => showSetupServerDialog(c, app, messenger: m))),
+        item(Icons.restore, l.serversRecover,
+            () => closeThen((m, c) => showRecoverChoiceDialog(c, app))),
       ],
     );
   }

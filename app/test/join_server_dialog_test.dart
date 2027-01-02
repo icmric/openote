@@ -28,6 +28,13 @@ void main() {
       'wrong_server',
       'rate_limited',
       'busy',
+      'forbidden',
+      'unauthorised',
+      'bad_signature',
+      'person_suspended',
+      'device_revoked',
+      'maintenance',
+      'over_limit',
       'something_new',
     ];
     for (final locale in kOnoteLocales) {

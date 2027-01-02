@@ -9256,7 +9256,7 @@
   "@serverHeading": {
     "description": "Small heading in the Add notebook menu above Join with a code."
   },
-  "serverJoinTitle": "Join with a code",
+  "serverJoinTitle": "Join with a code or link",
   "@serverJoinTitle": {
     "description": "Menu item and dialog title: join an Openote Server with a code."
   },
@@ -9900,7 +9900,7 @@
   "@serversForgetOld": {
     "description": "Button beside the error that an address now belongs to another organisation."
   },
-  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
+  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code or link, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
   "@addDeviceBody": {
     "description": "Add device: how to use the code on the other device."
   },
@@ -9947,7 +9947,7 @@
   "@serverWhereBody": {
     "description": "First step of Set up a server: choosing where the server runs."
   },
-  "serverWhereCloudflareHint": "Easiest. Free for personal use. You need a Cloudflare account",
+  "serverWhereCloudflareHint": "You need a Cloudflare account",
   "@serverWhereCloudflareHint": {
     "description": "Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is."
   },
@@ -9959,7 +9959,7 @@
   "@serverWhereOwnHint": {
     "description": "Caption under the choice of a server that is already running."
   },
-  "serverWhereNote": "Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.",
+  "serverWhereNote": "Whoever runs the server can read what is stored on it, as with any shared drive.",
   "@serverWhereNote": {
     "description": "Small print under the choices in Set up a server."
   },
@@ -10004,7 +10004,7 @@
   "@cfKeyNote": {
     "description": "Small print about what happens to the token."
   },
-  "cfFree": "Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.",
+  "cfFree": "Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.",
   "@cfFree": {
     "description": "Small print about cost before setting up on Cloudflare."
   },
@@ -10162,7 +10162,7 @@
   "@serverReadyJoined": {
     "description": "Set up a server, last step: this device has joined the new server."
   },
-  "serverReadyMoveTitle": "Move a notebook to it",
+  "serverReadyMoveTitle": "Add a notebook",
   "@serverReadyMoveTitle": {
     "description": "Set up a server, last step: first next step, moving a notebook to the new server."
   },
@@ -10170,7 +10170,7 @@
   "@serverReadyMoveBody": {
     "description": "Under serverReadyMoveTitle: how to move a notebook."
   },
-  "serverReadyDeviceTitle": "Use it on another device",
+  "serverReadyDeviceTitle": "Add another device",
   "@serverReadyDeviceTitle": {
     "description": "Set up a server, last step: second next step, using the server on another device."
   },
@@ -11084,7 +11084,7 @@
   "@serverStaffNoCode": {
     "description": "People: there is no staff join code yet."
   },
-  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.",
+  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code or link, and type {address} and {code}.",
   "@serverStaffCopyText": {
     "description": "What Copy puts on the clipboard for the staff join code.",
     "placeholders": {
@@ -11780,7 +11780,7 @@
   "@cfSignIn": {
     "description": "Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token."
   },
-  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.",
+  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.",
   "@cfSignInBody": {
     "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
   },
@@ -11954,7 +11954,7 @@
   "@iconStar": {
     "description": "Read aloud for an icon in the icon panel."
   },
-  "serverWhereDockerHint": "On a device you own. Free",
+  "serverWhereDockerHint": "On a device you own",
   "@serverWhereDockerHint": {
     "description": "Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is."
   },
@@ -13381,7 +13381,7 @@
       }
     }
   },
-  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
+  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code or link, and type this.",
   "@addDeviceHow": {
     "description": "Add device: what to do on the other device with the code below it."
   },
@@ -14270,7 +14270,7 @@
   "@serverNotFinishedRemoveBody": {
     "description": "Body of that question."
   },
-  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved. If setup never got that far the server is empty. Anything already made in your hosting account stays there.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
   },
@@ -15223,5 +15223,122 @@
         "type": "String"
       }
     }
+  },
+  "serversAddButton": "Add a server",
+  "@serversAddButton": {
+    "description": "Button on the Servers page: opens the menu with the three ways to get a server."
+  },
+  "serversMakeOwn": "Make my own",
+  "@serversMakeOwn": {
+    "description": "Add a server menu: make a new server of your own."
+  },
+  "serversMakeOwnHint": "Set up a new server",
+  "@serversMakeOwnHint": {
+    "description": "The line under Make my own in the Add a server menu."
+  },
+  "serversJoinHint": "Someone sent you one",
+  "@serversJoinHint": {
+    "description": "The line under Join with a code or link in the Add a server menu."
+  },
+  "serversRecover": "Recover a server",
+  "@serversRecover": {
+    "description": "Add a server menu and the title of its window: get back into a server, or finish one that is waiting."
+  },
+  "serversRecoverHint": "Get back in, or finish a setup",
+  "@serversRecoverHint": {
+    "description": "The line under Recover a server in the Add a server menu."
+  },
+  "serversRecoverCodeTitle": "A recovery code",
+  "@serversRecoverCodeTitle": {
+    "description": "A row in the Recover a server window: use a recovery code."
+  },
+  "serversRecoverCodeHint": "Get back in when none of your devices can",
+  "@serversRecoverCodeHint": {
+    "description": "The line under A recovery code."
+  },
+  "serversRecoverWaitingTitle": "A server waiting for its setup",
+  "@serversRecoverWaitingTitle": {
+    "description": "A row in the Recover a server window: a server that is running but has not been set up yet."
+  },
+  "serversRecoverWaitingHint": "You have its address and a setup code. Use them to finish setup or to restore an archive.",
+  "@serversRecoverWaitingHint": {
+    "description": "The line under that row."
+  },
+  "serverSignInHeading": "How people sign in",
+  "@serverSignInHeading": {
+    "description": "Heading on the People page over how people sign in to the server."
+  },
+  "serverSafetyHeading": "Safety",
+  "@serverSafetyHeading": {
+    "description": "Heading on the Server page over the safety rows (email alerts)."
+  },
+  "serversMore": "More",
+  "@serversMore": {
+    "description": "A button on the Server page that unfolds the settings most servers never change."
+  },
+  "serverPageOverview": "Overview",
+  "@serverPageOverview": {
+    "description": "Name of the first page an admin sees in a server's window."
+  },
+  "serverOverviewUpdateReady": "Update ready",
+  "@serverOverviewUpdateReady": {
+    "description": "Overview: a row saying a newer server version is ready."
+  },
+  "serverOverviewNeeds": "{count, plural, =1{1 thing needs you} other{{count} things need you}}",
+  "@serverOverviewNeeds": {
+    "description": "Overview: the sentence at the top when things need the admin.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverOverviewAllWell": "All well",
+  "@serverOverviewAllWell": {
+    "description": "Overview: the sentence at the top when nothing needs the admin and everything was read."
+  },
+  "serverOverviewWell": "Good",
+  "@serverOverviewWell": {
+    "description": "Overview: heading over the things that are fine."
+  },
+  "serverPeopleSearchHint": "Search by name or email",
+  "@serverPeopleSearchHint": {
+    "description": "Hint in the search box on the People page."
+  },
+  "serverPeopleNone": "No one matches.",
+  "@serverPeopleNone": {
+    "description": "Shown on the People page when the search or the role filter matches no one."
+  },
+  "serverPeopleAllRoles": "Everyone",
+  "@serverPeopleAllRoles": {
+    "description": "The choice on the People page's role filter that shows every role."
+  },
+  "serverErrNotAllowed": "This account can’t do that on this server.",
+  "@serverErrNotAllowed": {
+    "description": "A server refused something this account may not do (no reason given)."
+  },
+  "serverErrSignedOut": "Openote couldn’t sign in to the server. Close this window and open it again.",
+  "@serverErrSignedOut": {
+    "description": "The server did not accept Openote's signed request, or there was none."
+  },
+  "serverErrPaused": "Your access to this server is paused. Ask an admin.",
+  "@serverErrPaused": {
+    "description": "The person's access to the server is suspended."
+  },
+  "serverErrDeviceOut": "This device was signed out of the server. Join it again to use it.",
+  "@serverErrDeviceOut": {
+    "description": "This device was signed out of the server (removed by its owner or an admin)."
+  },
+  "serverErrUpdating": "The server is updating. Try again in a minute.",
+  "@serverErrUpdating": {
+    "description": "The server is being updated or moved and cannot answer yet."
+  },
+  "serverErrTooBig": "That’s more than this server allows.",
+  "@serverErrTooBig": {
+    "description": "What was sent is more than the server's limits allow."
+  },
+  "serverRunsOn": "It runs on",
+  "@serverRunsOn": {
+    "description": "First setup screen: the label over the choice of where the new server runs (Cloudflare or Docker)."
   }
 }

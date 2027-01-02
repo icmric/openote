@@ -108,9 +108,10 @@ import 'package:openote/ui/server_backups_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
-import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
 import 'package:openote/ui/server_collections.dart';
 import 'package:openote/ui/server_window.dart';
+import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
+import 'package:openote/ui/server_overview_page.dart' show OverviewFacts;
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_blocks.dart';
@@ -2189,6 +2190,9 @@ void main() {
     'server-setup-docker-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 12))),
+    'server-setup-first': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 14))),
     'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 2))),
@@ -2205,6 +2209,8 @@ void main() {
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    'servers-recover': (t, app, c) async =>
+        unawaited(showRecoverChoiceDialog(c, app)),
     // A setup that stopped part way, listed beside a finished server.
     'servers-not-finished': (t, app, c) async {
       _twoServers(app);
@@ -2316,17 +2322,34 @@ void main() {
         _serverWindowShot(app, c, ServerWindowPage.account),
     'server-window-people': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.people, school: true),
-    'server-window-signin': (t, app, c) async =>
-        _serverWindowShot(app, c, ServerWindowPage.signIn, school: true),
-    'server-new-team': (t, app, c) async {
-      _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true);
-      final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
-      unawaited(showNewTeamDialog(c, a, teams: 2));
-    },
+    'server-window-overview': (t, app, c) async => _serverWindowShot(
+        app, c, ServerWindowPage.overview,
+        school: true,
+        overview: OverviewFacts(updates: const {
+          'version': '1.1.4',
+          'available': {'version': '1.2.0'}
+        }, backups: {
+          'supported': true,
+          'last': {
+            'ok': true,
+            'at': DateTime(2027, 1, 2, 2, 10).millisecondsSinceEpoch,
+            'bytes': 4200000
+          }
+        }, people: 14)),
+    'server-window-overview-well': (t, app, c) async => _serverWindowShot(
+        app, c, ServerWindowPage.overview,
+        overview: OverviewFacts(updates: const {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'last': {
+            'ok': true,
+            'at': DateTime(2027, 1, 2, 2, 10).millisecondsSinceEpoch,
+            'bytes': 4200000
+          }
+        }, people: 2)),
     'server-window-server': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.server),
-    'server-window-advanced': (t, app, c) async =>
-        _serverWindowShot(app, c, ServerWindowPage.advanced, school: true),
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerPeopleDialog(
@@ -2986,7 +3009,7 @@ ServerLookup _recipesLookup() =>
 /// The server window on [page], for a personal server or, with [school], an
 /// organisation's with two teams.
 void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
-    {bool school = false}) {
+    {bool school = false, OverviewFacts? overview}) {
   File('${app.workspacePath}/servers/org-a/account.json')
     ..createSync(recursive: true)
     ..writeAsStringSync(jsonEncode({
@@ -3011,6 +3034,7 @@ void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
           app: app,
           account: a,
           page: page,
+          debugOverview: overview,
           debugListing: ServerListing(mine: [
             const ServerNotebook(
                 id: 'n1', title: 'Recipes', level: 'manage', here: true),

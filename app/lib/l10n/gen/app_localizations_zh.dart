@@ -6769,7 +6769,7 @@ class LZh extends L {
   String get serverHeading => '服务器';
 
   @override
-  String get serverJoinTitle => '用代码加入';
+  String get serverJoinTitle => '用代码或链接加入';
 
   @override
   String get serverAddress => '服务器地址';
@@ -7194,7 +7194,7 @@ class LZh extends L {
 
   @override
   String get addDeviceBody =>
-      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
+      '在新设备上，选择“添加笔记本”，然后选择“用代码或链接加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
 
   @override
   String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
@@ -7224,7 +7224,7 @@ class LZh extends L {
   String get serverWhereBody => '服务器会在你书写时让所有设备上的笔记本保持同步，还能让你与他人共享笔记本。只需设置一次。';
 
   @override
-  String get serverWhereCloudflareHint => '最简单。个人使用免费。需要一个 Cloudflare 账户';
+  String get serverWhereCloudflareHint => '你需要一个 Cloudflare 账户';
 
   @override
   String get serverWhereOwn => '我已有的服务器';
@@ -7233,8 +7233,7 @@ class LZh extends L {
   String get serverWhereOwnHint => '你有它的地址和设置代码';
 
   @override
-  String get serverWhereNote =>
-      'Openote 不属于 Cloudflare。与任何共享盘一样，运行服务器的人可以读取其中存储的内容。';
+  String get serverWhereNote => '运行服务器的人可以读取其中存储的内容，就像任何共享盘一样。';
 
   @override
   String get cfConnectTitle => '连接你的 Cloudflare 账户';
@@ -7267,7 +7266,7 @@ class LZh extends L {
       'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。Openote 把它保存在此设备的密码存储中，无需再次粘贴。';
 
   @override
-  String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
+  String get cfFree => '此服务器适用 Cloudflare 的套餐和限额。在免费套餐下，超过每日限额会让它暂停到第二天。';
 
   @override
   String get cfWorkingTitle => '正在设置你的服务器';
@@ -7379,13 +7378,13 @@ class LZh extends L {
   String get serverReadyJoined => '此设备已加入。';
 
   @override
-  String get serverReadyMoveTitle => '把笔记本移到这里';
+  String get serverReadyMoveTitle => '添加笔记本';
 
   @override
   String get serverReadyMoveBody => '打开某个笔记本的详细信息，然后选择“移到我的服务器”。';
 
   @override
-  String get serverReadyDeviceTitle => '在另一台设备上使用';
+  String get serverReadyDeviceTitle => '添加另一台设备';
 
   @override
   String get serverReadyDeviceBody => '另一台设备会得到一个只能用一次的代码。无需批准。';
@@ -8013,7 +8012,7 @@ class LZh extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return '以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码加入”，然后输入 $address 和 $code。';
+    return '以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码或链接加入”，然后输入 $address 和 $code。';
   }
 
   @override
@@ -8464,7 +8463,8 @@ class LZh extends L {
   String get cfSignIn => '使用 Cloudflare 登录';
 
   @override
-  String get cfSignInBody => '在浏览器中登录 Cloudflare。Openote 会为你设置服务器，不会保存任何内容。';
+  String get cfSignInBody =>
+      '在浏览器中登录 Cloudflare。Openote 会设置服务器。它会在此设备上保持登录，以便日后更新服务器。你可以随时退出登录。';
 
   @override
   String get cfSignInOr => '或者改用 API 令牌';
@@ -8598,7 +8598,7 @@ class LZh extends L {
   String get iconStar => '星';
 
   @override
-  String get serverWhereDockerHint => '在你自己的设备上。免费';
+  String get serverWhereDockerHint => '在你自己的设备上';
 
   @override
   String get dkTitle => 'Docker';
@@ -9594,7 +9594,7 @@ class LZh extends L {
   }
 
   @override
-  String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。';
+  String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码或链接加入”，并输入以下内容。';
 
   @override
   String get addDeviceOnlyYours => '仅用于你自己的设备。切勿念给或发给任何人。';
@@ -10277,7 +10277,7 @@ class LZh extends L {
 
   @override
   String get serverNotFinishedLost =>
-      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。如果设置从未进行到那一步，服务器就是空的。你的托管账户里已创建的内容会保留在那里。';
 
   @override
   String get markingTitle => '评分';
@@ -11028,4 +11028,96 @@ class LZh extends L {
   String nbdFreeUpGain(String size) {
     return '预计可释放约 $size。';
   }
+
+  @override
+  String get serversAddButton => '添加服务器';
+
+  @override
+  String get serversMakeOwn => '创建我自己的';
+
+  @override
+  String get serversMakeOwnHint => '设置一台新服务器';
+
+  @override
+  String get serversJoinHint => '有人发给了你';
+
+  @override
+  String get serversRecover => '恢复服务器';
+
+  @override
+  String get serversRecoverHint => '重新进入，或完成一次设置';
+
+  @override
+  String get serversRecoverCodeTitle => '恢复码';
+
+  @override
+  String get serversRecoverCodeHint => '当你所有设备都无法进入时使用';
+
+  @override
+  String get serversRecoverWaitingTitle => '等待设置的服务器';
+
+  @override
+  String get serversRecoverWaitingHint => '你有它的地址和设置码。用它们完成设置，或恢复存档。';
+
+  @override
+  String get serverSignInHeading => '人们如何登录';
+
+  @override
+  String get serverSafetyHeading => '安全';
+
+  @override
+  String get serversMore => '更多';
+
+  @override
+  String get serverPageOverview => '概览';
+
+  @override
+  String get serverOverviewUpdateReady => '更新已就绪';
+
+  @override
+  String serverOverviewNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 件事需要你处理',
+      one: '有 1 件事需要你处理',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverOverviewAllWell => '一切正常';
+
+  @override
+  String get serverOverviewWell => '正常';
+
+  @override
+  String get serverPeopleSearchHint => '按姓名或邮箱搜索';
+
+  @override
+  String get serverPeopleNone => '没有匹配的人。';
+
+  @override
+  String get serverPeopleAllRoles => '所有人';
+
+  @override
+  String get serverErrNotAllowed => '此账户无法在这台服务器上执行该操作。';
+
+  @override
+  String get serverErrSignedOut => 'Openote 无法登录服务器。请关闭此窗口再重新打开。';
+
+  @override
+  String get serverErrPaused => '你对此服务器的访问已暂停。请询问管理员。';
+
+  @override
+  String get serverErrDeviceOut => '此设备已从服务器退出登录。请重新加入后再使用。';
+
+  @override
+  String get serverErrUpdating => '服务器正在更新。请一分钟后再试。';
+
+  @override
+  String get serverErrTooBig => '这超出了此服务器允许的范围。';
+
+  @override
+  String get serverRunsOn => '运行于';
 }

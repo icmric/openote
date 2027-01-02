@@ -1060,11 +1060,14 @@ setting off. The icon beside the clock opens the window; its menu is *Open* and
 
 A window that manages something with more than about three jobs (the first is a server's) is **one window with a list of pages down its left**, not a dialog with a row of text buttons that each open another dialog.
 
-- **The list** (168 px, `Icons` + name, the open page in the ink tint like a selected row): the pages everyone needs first (*Notebooks*, *Account*), then a small `caption` heading, *For admins*, over the pages only admins see (*People*, *Sign-in*, *Server*, *Advanced*). Someone who is not an admin never sees that heading. Under about 600 px it is one row of choice chips above the page.
+- **The list** (168 px, `Icons` + name, the open page in the ink tint like a selected row): the pages everyone needs first (*Notebooks*, *Account*), then a small `caption` heading, *For admins*, over the pages only admins see (*Overview*, *People*, *Server*). Someone who is not an admin never sees that heading. Under about 600 px it is one row of choice chips above the page. An admin's window opens on *Overview*, anyone else's on *Notebooks* *(26 Dec, changed 2 January 2027)*.
 - **The bottom bar is *Done*** and nothing else. Nothing opens on top of a page except a confirm or an input; a page that needs more room becomes a page.
-- **A page can also be a dialog's content.** People, Activity, Updates, Backups and Sign-in are built once, with `dialogOrPage`: as a dialog they have a frame and a closing button, inside `InPage` they are the page itself (no frame, no title, no closing button, as wide as the page). Two or three views of one thing share a page as a row of choice chips (*People* and *Activity*; *Updates* and *Backups*).
+- **A page can also be a dialog's content.** People, Activity, Updates, Backups and Sign-in are built once, with `dialogOrPage`: as a dialog they have a frame and a closing button, inside `InPage` they are the page itself (no frame, no title, no closing button, as wide as the page). Inside `InSection` as well, one of them is **a section of a longer page**: it neither scrolls nor fills the height, and the page around it scrolls with the same visible scroll bar (`DialogScrollBody`). *Server* is sections, not tabs: *Updates*, *Backups*, *Safety*, then *More*. *People* is the list with *How people sign in* under it; its only tab is *Activity*, a long list of its own.
+- **Overview** *(2 January 2027; `ui/server_overview_page.dart`)*: one sentence at the top, *All well* or *3 things need you*, then the things that need the admin as rows with one Standard button each (*See who*, *Open*), then *Good* in plain lines, then the number of people. Brass for waiting, never red. **A part that could not be read says nothing: *All well* is said only when both the updates and the backups were read**, and a backup that never ran is a thing that needs the admin.
+- **More** is a Quiet button with a chevron at the foot of *Server* that unfolds what most servers never change (devices each person may use, others adding notebooks, space for each person). It replaces the *Advanced* page.
+- **People: find someone** *(2 January 2027)*: once five or more people are listed there is a search box (name, email or member ID, any part, any case) and a row of choice chips, *Everyone* and one for each role the people here have, so a role made later needs nothing added. Everyone is read a page at a time before the list is drawn. *No one matches.* when nothing does.
 - **A page is rows.** A name in `ui-strong` with one `caption` line under it on the left, what can be done on the right: a switch for on or off, a small picker for a number, a Standard button (`OutlinedButton`, *Open*) for an action, a Secondary (tonal) button for the one thing the page wants done now. Primary is only *Done*. Red only for loss. Groups have a `small` heading.
-- **Rare goes in *Advanced*.** The defaults must be right for the kind of server, so most people never open it. A setting that one number covers has no switch beside it (devices: the number, where 1 means one device); an old on/off setting that is off today keeps showing, so nothing is gained quietly.
+- **Rare goes in *More*** (it was the *Advanced* page until 2 January 2027). The defaults must be right for the kind of server, so most people never open it. A setting that one number covers has no switch beside it (devices: the number, where 1 means one device); an old on/off setting that is off today keeps showing, so nothing is gained quietly.
 - **Waiting people:** for an admin, a brass dot on *People* in the rail (never red: red is only for loss) and, on every other page, a line above the page (*3 people are waiting to join*, with a Quiet *See who* button). It shows only when the server said so; a failed read shows nothing, never "none".
 - **Hand-outs** (team page, for team leads): each hand-out folds open to its members with a state each: *Waiting for their device* (not yet collected, never shown as *Not started*), *Not started*, *Working*, *Handed in*, *Changed since handed in*, *Returned*. *Review* lists what came after hand-in and *Show on the page* marks those blocks on the page: one colour (brass) for anything added or changed, with the words *After hand-in* so colour is never the only cue. Marks are read from the hand-out record, never stored on the page, and run out after ten minutes.
 - **Notebooks page:** a search box and **Add** (*New notebook*, *Join with a code*) on one row, then notebooks outside any team, each team under its name, then *Notebooks you can join*. On a server with collections, each collection is a folding heading (caret and name) holding its own notebooks, teams and one level of collections inside it. Only admins see *New collection*, a menu on each heading (*Rename*, *Delete*, which moves the contents up) and *Move to* on a row. Searching shows one flat list. The server only sends what the person may find; the window never hides what it was sent.
@@ -1171,14 +1174,17 @@ now belongs to another organisation* before setup starts, with **Forget the old
 server** (Quiet) under it.
 
 **Set up on Cloudflare** *(added 5 December, docs/server/16; mockups D1 to
-D3)*. Set up a server opens on a first step, *Set up a server*: one line of
-prose, then two choice cards (§7a), **Cloudflare** (*Easiest. Free for one
-person or a small school. You need a Cloudflare account*) and *A server I
-already have* (*You have its address and setup code*), then small print in
-`textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever
-runs a server can read what is on it; *Cancel*, **Next**. A build without the
-server inside it leaves the Cloudflare card out and opens on the address step.
-*Connect your Cloudflare account* has two numbered steps (a 22 px circle with
+D3)*. Set up a server opens on one first step, *Set up a server*: who it is for (two
+choice cards (§7a), **Personal** and *Organisation*), *Server name*, *Your name*,
+and under them *It runs on*, two choice chips, **Cloudflare** (hint *You need a
+Cloudflare account*) and *Docker* (hint *On a device you own*), then small print in
+`textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever runs a
+server can read what is on it; *Cancel*, **Next**. A build with only one kind of
+server inside it leaves the chips out. A build with neither opens on the address
+step (*Where*, the only place that still has its own step). Every later step
+starts with a thin step bar at the top: five segments for Cloudflare, six for
+Docker, filled up to the current step (`ink`, the rest `border`). Back on a
+later step always goes one step back, and on the first step it is *Cancel*. *Connect your Cloudflare account* has two numbered steps (a 22 px circle with
 the number, a 13 px semibold heading, the body under it): *Make an API token*
 (prose, then *Open Cloudflare* (Standard, with the open-in-new icon), which
 opens Cloudflare's API token page with the permissions ticked) and *Paste it here*
@@ -1204,9 +1210,17 @@ the server's name in `ui-strong` and *address · Personal · Joined as Eric* in
 its notebooks is open* with the hollow dot, since only the open notebook keeps
 a connection), then **Add device** (Standard, §7j-4) and **Forget** (Quiet). With no
 server yet the list is one card, centred: the server icon at 28 px, *No servers
-yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
-(Standard, with the icons the Add notebook menu uses), which close the list
-and open those dialogs. Forget asks
+yet* in `ui-strong`, one line, then *Add a server*. **Add a server**
+*(2 January 2027, `ui/server_add_menu.dart`)* is one Secondary button with a
+menu of three rows, each a name and one `caption` line: *Make my own* (*Set up a
+new server*), *Join with a code or link* (*Someone sent you one*) and *Recover
+a server* (*Get back in, or finish a setup*). It is the only door: a server list
+that has servers shows the same button at the foot, beside *Done*, and the small
+*Use a recovery code* and *Finish a server* links are gone from the list and the
+first setup screen. *Recover a server* asks what you have: *A recovery code* or
+*A server waiting for its setup* (its address and a setup code, to finish it or
+to restore an archive on it). A setup that stopped on this device is a card in
+the list with *Continue*. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
 this device as ordinary notebooks, and nothing is deleted.* The server window's
 *Your devices* opens §7j-4, which has **Add device**.

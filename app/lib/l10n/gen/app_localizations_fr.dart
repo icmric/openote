@@ -7156,7 +7156,7 @@ class LFr extends L {
   String get serverHeading => 'Serveur';
 
   @override
-  String get serverJoinTitle => 'Rejoindre avec un code';
+  String get serverJoinTitle => 'Rejoindre avec un code ou un lien';
 
   @override
   String get serverAddress => 'Adresse du serveur';
@@ -7619,7 +7619,7 @@ class LFr extends L {
 
   @override
   String get addDeviceBody =>
-      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, y compris administrateur. Les carnets que vous avez créés viennent avec.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, y compris administrateur. Les carnets que vous avez créés viennent avec.';
 
   @override
   String get addDeviceExpiry => 'Fonctionne une fois, pendant 15 minutes.';
@@ -7652,7 +7652,7 @@ class LFr extends L {
 
   @override
   String get serverWhereCloudflareHint =>
-      'Le plus simple. Gratuit pour un usage personnel. Vous avez besoin d’un compte Cloudflare';
+      'Vous avez besoin d’un compte Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un serveur que j’ai déjà';
@@ -7663,7 +7663,7 @@ class LFr extends L {
 
   @override
   String get serverWhereNote =>
-      'Openote ne fait pas partie de Cloudflare. Qui gère le serveur peut lire ce qui y est stocké, comme pour tout disque partagé.';
+      'Celui qui gère le serveur peut lire ce qui y est stocké, comme sur n’importe quel disque partagé.';
 
   @override
   String get cfConnectTitle => 'Connecter votre compte Cloudflare';
@@ -7698,7 +7698,7 @@ class LFr extends L {
 
   @override
   String get cfFree =>
-      'N’utilise que les fonctions gratuites de Cloudflare. Avec l’offre gratuite, dépasser une limite quotidienne met le serveur en pause jusqu’au lendemain. Rien n’est jamais facturé.';
+      'Le forfait et les limites de Cloudflare s’appliquent à ce serveur. Avec le forfait gratuit, dépasser une limite quotidienne le met en pause jusqu’au lendemain.';
 
   @override
   String get cfWorkingTitle => 'Configuration de votre serveur';
@@ -7817,14 +7817,14 @@ class LFr extends L {
   String get serverReadyJoined => 'Cet appareil l’a rejoint.';
 
   @override
-  String get serverReadyMoveTitle => 'Y déplacer un carnet';
+  String get serverReadyMoveTitle => 'Ajouter un carnet';
 
   @override
   String get serverReadyMoveBody =>
       'Ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur.';
 
   @override
-  String get serverReadyDeviceTitle => 'L’utiliser sur un autre appareil';
+  String get serverReadyDeviceTitle => 'Ajouter un autre appareil';
 
   @override
   String get serverReadyDeviceBody =>
@@ -8498,7 +8498,7 @@ class LFr extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Rejoignez mon serveur Openote en tant que personnel : ouvrez Openote, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez $address et $code.';
+    return 'Rejoignez mon serveur Openote en tant que personnel : ouvrez Openote, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez $address et $code.';
   }
 
   @override
@@ -8988,7 +8988,7 @@ class LFr extends L {
 
   @override
   String get cfSignInBody =>
-      'Connectez-vous à Cloudflare dans votre navigateur. Openote installe le serveur pour vous et ne garde rien.';
+      'Connectez-vous à Cloudflare dans votre navigateur. Openote configure le serveur. Il reste connecté sur cet appareil pour mettre le serveur à jour plus tard. Vous pouvez vous déconnecter à tout moment.';
 
   @override
   String get cfSignInOr => 'Ou utilisez plutôt un jeton d’API';
@@ -9127,8 +9127,7 @@ class LFr extends L {
   String get iconStar => 'Étoile';
 
   @override
-  String get serverWhereDockerHint =>
-      'Sur un appareil qui vous appartient. Gratuit';
+  String get serverWhereDockerHint => 'Sur un appareil qui vous appartient';
 
   @override
   String get dkTitle => 'Docker';
@@ -10198,7 +10197,7 @@ class LFr extends L {
 
   @override
   String get addDeviceHow =>
-      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez ceci.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -10908,7 +10907,7 @@ class LFr extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+      'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré. Si la configuration n’est jamais allée aussi loin, le serveur est vide. Ce qui est déjà créé dans votre compte d’hébergement y reste.';
 
   @override
   String get markingTitle => 'Notation';
@@ -11733,4 +11732,104 @@ class LFr extends L {
   String nbdFreeUpGain(String size) {
     return 'Cela devrait libérer environ $size.';
   }
+
+  @override
+  String get serversAddButton => 'Ajouter un serveur';
+
+  @override
+  String get serversMakeOwn => 'Créer le mien';
+
+  @override
+  String get serversMakeOwnHint => 'Configurer un nouveau serveur';
+
+  @override
+  String get serversJoinHint => 'Quelqu’un vous en a envoyé un';
+
+  @override
+  String get serversRecover => 'Récupérer un serveur';
+
+  @override
+  String get serversRecoverHint => 'Revenir ou terminer une configuration';
+
+  @override
+  String get serversRecoverCodeTitle => 'Un code de récupération';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Revenez quand aucun de vos appareils ne le peut';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Un serveur en attente de configuration';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Vous avez son adresse et un code de configuration. Servez-vous-en pour terminer la configuration ou restaurer une archive.';
+
+  @override
+  String get serverSignInHeading => 'Comment les gens se connectent';
+
+  @override
+  String get serverSafetyHeading => 'Sécurité';
+
+  @override
+  String get serversMore => 'Plus';
+
+  @override
+  String get serverPageOverview => 'Aperçu';
+
+  @override
+  String get serverOverviewUpdateReady => 'Mise à jour prête';
+
+  @override
+  String serverOverviewNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses ont besoin de vous',
+      one: '1 chose a besoin de vous',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverOverviewAllWell => 'Tout va bien';
+
+  @override
+  String get serverOverviewWell => 'En ordre';
+
+  @override
+  String get serverPeopleSearchHint => 'Rechercher par nom ou e-mail';
+
+  @override
+  String get serverPeopleNone => 'Personne ne correspond.';
+
+  @override
+  String get serverPeopleAllRoles => 'Tous';
+
+  @override
+  String get serverErrNotAllowed =>
+      'Ce compte ne peut pas faire cela sur ce serveur.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote n’a pas pu se connecter au serveur. Fermez cette fenêtre et rouvrez-la.';
+
+  @override
+  String get serverErrPaused =>
+      'Votre accès à ce serveur est suspendu. Demandez à un administrateur.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'Cet appareil a été déconnecté du serveur. Rejoignez-le à nouveau pour l’utiliser.';
+
+  @override
+  String get serverErrUpdating =>
+      'Le serveur se met à jour. Réessayez dans une minute.';
+
+  @override
+  String get serverErrTooBig => 'C’est plus que ce que ce serveur autorise.';
+
+  @override
+  String get serverRunsOn => 'Fonctionne sur';
 }

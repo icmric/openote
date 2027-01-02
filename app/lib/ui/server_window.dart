@@ -25,16 +25,14 @@ import 'server_calls.dart';
 import 'server_collections.dart';
 import 'server_notebooks.dart';
 import 'server_window_pages.dart';
+import 'server_overview_page.dart';
 import 'servers_dialog.dart' show serverRoleName, shownAddress;
 
-export 'server_window_pages.dart' show ServerListing;
-
-/// The pages, in the order they are listed.
-enum ServerWindowPage { notebooks, account, people, signIn, server, advanced }
+export 'server_window_pages.dart' show ServerListing, ServerWindowPage;
 
 Future<void> showServerWindow(
         BuildContext context, AppState app, ServerAccount account,
-        {ServerWindowPage page = ServerWindowPage.notebooks}) =>
+        {ServerWindowPage? page}) =>
     showOnoteDialog<void>(
       context: context,
       builder: (_) => ServerWindow(app: app, account: account, page: page),
@@ -46,15 +44,18 @@ class ServerWindow extends StatefulWidget {
       required this.app,
       required this.account,
       this.debugListing,
-      this.page = ServerWindowPage.notebooks});
+      this.debugOverview,
+      this.page});
   final AppState app;
   final ServerAccount account;
 
   /// For the screenshots: show this instead of asking the server.
   final ServerListing? debugListing;
+  final OverviewFacts? debugOverview;
 
-  /// The page it opens on.
-  final ServerWindowPage page;
+  /// The page it opens on: an admin's first page is Overview, anyone else's
+  /// Notebooks.
+  final ServerWindowPage? page;
 
   @override
   State<ServerWindow> createState() => _ServerWindowState();
@@ -64,7 +65,10 @@ class _ServerWindowState extends State<ServerWindow>
     with ServerCalls
     implements ServerPageHost {
   ServerListing? _list;
-  late ServerWindowPage _page = widget.page;
+  late ServerWindowPage _page = widget.page ??
+      (widget.account.isAdmin
+          ? ServerWindowPage.overview
+          : ServerWindowPage.notebooks);
 
   String? _signIn;
 
@@ -105,6 +109,12 @@ class _ServerWindowState extends State<ServerWindow>
 
   @override
   Future<void> reload() => run(_load);
+
+  @override
+  void openPage(ServerWindowPage page) => setState(() {
+        _page = page;
+        error = null;
+      });
 
   Future<ServerListing> _read() async {
     final notebooks = await readServerNotebooks(widget.app, _a);
@@ -176,38 +186,35 @@ class _ServerWindowState extends State<ServerWindow>
         ServerWindowPage.notebooks,
         ServerWindowPage.account,
         if (_a.isAdmin) ...[
+          ServerWindowPage.overview,
           ServerWindowPage.people,
-          ServerWindowPage.signIn,
           ServerWindowPage.server,
-          ServerWindowPage.advanced,
         ],
       ];
 
   String _name(L l, ServerWindowPage p) => switch (p) {
         ServerWindowPage.notebooks => l.nbTitle,
         ServerWindowPage.account => l.serverPageAccount,
+        ServerWindowPage.overview => l.serverPageOverview,
         ServerWindowPage.people => l.sharePeople,
-        ServerWindowPage.signIn => l.serverPageSignIn,
         ServerWindowPage.server => l.serverHeading,
-        ServerWindowPage.advanced => l.nbdAdvanced,
       };
 
   IconData _icon(ServerWindowPage p) => switch (p) {
         ServerWindowPage.notebooks => Icons.book_outlined,
         ServerWindowPage.account => Icons.person_outline,
+        ServerWindowPage.overview => Icons.space_dashboard_outlined,
         ServerWindowPage.people => Icons.group_outlined,
-        ServerWindowPage.signIn => Icons.vpn_key_outlined,
         ServerWindowPage.server => Icons.dns_outlined,
-        ServerWindowPage.advanced => Icons.tune,
       };
 
   Widget _body() => switch (_page) {
         ServerWindowPage.notebooks => NotebooksPage(host: this, error: error),
         ServerWindowPage.account => AccountPage(host: this, error: error),
+        ServerWindowPage.overview =>
+          ServerOverviewPage(host: this, debugFacts: widget.debugOverview),
         ServerWindowPage.people => PeoplePage(host: this),
-        ServerWindowPage.signIn => SignInPage(host: this),
         ServerWindowPage.server => ServerPage(host: this),
-        ServerWindowPage.advanced => AdvancedPage(host: this),
       };
 
   Widget _tile(L l, ServerWindowPage p) {
@@ -314,7 +321,9 @@ class _ServerWindowState extends State<ServerWindow>
           final body = Padding(
             padding: const EdgeInsets.only(left: 4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (waiting > 0 && _page != ServerWindowPage.people)
+              if (waiting > 0 &&
+                  _page != ServerWindowPage.people &&
+                  _page != ServerWindowPage.overview)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [

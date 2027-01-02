@@ -7141,7 +7141,7 @@ class LIt extends L {
   String get serverHeading => 'Server';
 
   @override
-  String get serverJoinTitle => 'Unisciti con un codice';
+  String get serverJoinTitle => 'Unisciti con un codice o un link';
 
   @override
   String get serverAddress => 'Indirizzo del server';
@@ -7600,7 +7600,7 @@ class LIt extends L {
 
   @override
   String get addDeviceBody =>
-      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso. I quaderni che hai creato arrivano con lui.';
+      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice o un link, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso. I quaderni che hai creato arrivano con lui.';
 
   @override
   String get addDeviceExpiry => 'Funziona una volta, per 15 minuti.';
@@ -7632,8 +7632,7 @@ class LIt extends L {
       'Un server mantiene aggiornati i tuoi quaderni su tutti i tuoi dispositivi mentre scrivi e ti permette di condividerli con altre persone. Lo configuri una sola volta.';
 
   @override
-  String get serverWhereCloudflareHint =>
-      'Il più semplice. Gratuito per uso personale. Serve un account Cloudflare';
+  String get serverWhereCloudflareHint => 'Ti serve un account Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un server che ho già';
@@ -7644,7 +7643,7 @@ class LIt extends L {
 
   @override
   String get serverWhereNote =>
-      'Openote non fa parte di Cloudflare. Chi gestisce il server può leggere ciò che vi è salvato, come per qualsiasi unità condivisa.';
+      'Chi gestisce il server può leggere ciò che contiene, come in qualsiasi unità condivisa.';
 
   @override
   String get cfConnectTitle => 'Collega il tuo account Cloudflare';
@@ -7679,7 +7678,7 @@ class LIt extends L {
 
   @override
   String get cfFree =>
-      'Usa solo le funzioni gratuite di Cloudflare. Con il piano gratuito, superare un limite giornaliero mette in pausa il server fino al giorno dopo. Non addebita mai nulla.';
+      'A questo server si applicano il piano e i limiti di Cloudflare. Con il piano gratuito, superare un limite giornaliero lo mette in pausa fino al giorno dopo.';
 
   @override
   String get cfWorkingTitle => 'Configurazione del server in corso';
@@ -7799,14 +7798,14 @@ class LIt extends L {
   String get serverReadyJoined => 'Questo dispositivo si è unito.';
 
   @override
-  String get serverReadyMoveTitle => 'Spostare un quaderno lì';
+  String get serverReadyMoveTitle => 'Aggiungi un quaderno';
 
   @override
   String get serverReadyMoveBody =>
       'Apri i dettagli di un quaderno e scegli Sposta sul mio server.';
 
   @override
-  String get serverReadyDeviceTitle => 'Usarlo su un altro dispositivo';
+  String get serverReadyDeviceTitle => 'Aggiungi un altro dispositivo';
 
   @override
   String get serverReadyDeviceBody =>
@@ -8475,7 +8474,7 @@ class LIt extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi quaderno, poi Unisciti con un codice, e digita $address e $code.';
+    return 'Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi quaderno, poi Unisciti con un codice o un link, e digita $address e $code.';
   }
 
   @override
@@ -8960,7 +8959,7 @@ class LIt extends L {
 
   @override
   String get cfSignInBody =>
-      'Accedi a Cloudflare nel browser. Openote configura il server per te e non conserva nulla.';
+      'Accedi a Cloudflare nel browser. Openote configura il server. Resta connesso su questo dispositivo per aggiornare il server in seguito. Puoi uscire in qualsiasi momento.';
 
   @override
   String get cfSignInOr => 'Oppure usa un token API';
@@ -9099,7 +9098,7 @@ class LIt extends L {
   String get iconStar => 'Stella';
 
   @override
-  String get serverWhereDockerHint => 'Su un dispositivo tuo. Gratis';
+  String get serverWhereDockerHint => 'Su un dispositivo tuo';
 
   @override
   String get dkTitle => 'Docker';
@@ -10166,7 +10165,7 @@ class LIt extends L {
 
   @override
   String get addDeviceHow =>
-      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo.';
+      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice o un link, e inserisci questo.';
 
   @override
   String get addDeviceOnlyYours =>
@@ -10874,7 +10873,7 @@ class LIt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di recupero del file che hai salvato.';
+      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di recupero del file che hai salvato. Se la configurazione non è mai arrivata fin lì, il server è vuoto. Ciò che è già stato creato nel tuo account di hosting resta lì.';
 
   @override
   String get markingTitle => 'Valutazione';
@@ -11700,4 +11699,104 @@ class LIt extends L {
   String nbdFreeUpGain(String size) {
     return 'Dovrebbe liberare circa $size.';
   }
+
+  @override
+  String get serversAddButton => 'Aggiungi un server';
+
+  @override
+  String get serversMakeOwn => 'Crea il mio';
+
+  @override
+  String get serversMakeOwnHint => 'Configura un nuovo server';
+
+  @override
+  String get serversJoinHint => 'Qualcuno te ne ha mandato uno';
+
+  @override
+  String get serversRecover => 'Recupera un server';
+
+  @override
+  String get serversRecoverHint => 'Rientra o finisci una configurazione';
+
+  @override
+  String get serversRecoverCodeTitle => 'Un codice di recupero';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Rientra quando nessuno dei tuoi dispositivi può';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Un server in attesa di configurazione';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Hai il suo indirizzo e un codice di configurazione. Usali per finire la configurazione o ripristinare un archivio.';
+
+  @override
+  String get serverSignInHeading => 'Come accedono le persone';
+
+  @override
+  String get serverSafetyHeading => 'Sicurezza';
+
+  @override
+  String get serversMore => 'Altro';
+
+  @override
+  String get serverPageOverview => 'Panoramica';
+
+  @override
+  String get serverOverviewUpdateReady => 'Aggiornamento pronto';
+
+  @override
+  String serverOverviewNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cose hanno bisogno di te',
+      one: '1 cosa ha bisogno di te',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverOverviewAllWell => 'Tutto a posto';
+
+  @override
+  String get serverOverviewWell => 'A posto';
+
+  @override
+  String get serverPeopleSearchHint => 'Cerca per nome o email';
+
+  @override
+  String get serverPeopleNone => 'Nessuno corrisponde.';
+
+  @override
+  String get serverPeopleAllRoles => 'Tutti';
+
+  @override
+  String get serverErrNotAllowed =>
+      'Questo account non può farlo su questo server.';
+
+  @override
+  String get serverErrSignedOut =>
+      'Openote non è riuscito ad accedere al server. Chiudi questa finestra e riaprila.';
+
+  @override
+  String get serverErrPaused =>
+      'Il tuo accesso a questo server è sospeso. Chiedi a un amministratore.';
+
+  @override
+  String get serverErrDeviceOut =>
+      'Questo dispositivo è stato disconnesso dal server. Unisciti di nuovo per usarlo.';
+
+  @override
+  String get serverErrUpdating =>
+      'Il server si sta aggiornando. Riprova tra un minuto.';
+
+  @override
+  String get serverErrTooBig => 'È più di quanto questo server consenta.';
+
+  @override
+  String get serverRunsOn => 'Funziona su';
 }

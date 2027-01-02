@@ -10826,7 +10826,7 @@ abstract class L {
   /// Menu item and dialog title: join an Openote Server with a code.
   ///
   /// In en, this message translates to:
-  /// **'Join with a code'**
+  /// **'Join with a code or link'**
   String get serverJoinTitle;
 
   /// Field label: the server address.
@@ -11552,7 +11552,7 @@ abstract class L {
   /// Add device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
+  /// **'On the new device, choose Add notebook, then Join with a code or link, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
   String get addDeviceBody;
 
   /// Add device: how long the code lasts.
@@ -11600,7 +11600,7 @@ abstract class L {
   /// Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'Easiest. Free for personal use. You need a Cloudflare account'**
+  /// **'You need a Cloudflare account'**
   String get serverWhereCloudflareHint;
 
   /// A choice in Set up a server: a server that is already running and waiting to be set up.
@@ -11618,7 +11618,7 @@ abstract class L {
   /// Small print under the choices in Set up a server.
   ///
   /// In en, this message translates to:
-  /// **'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.'**
+  /// **'Whoever runs the server can read what is stored on it, as with any shared drive.'**
   String get serverWhereNote;
 
   /// Title of the step where the person connects their Cloudflare account.
@@ -11678,7 +11678,7 @@ abstract class L {
   /// Small print about cost before setting up on Cloudflare.
   ///
   /// In en, this message translates to:
-  /// **'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.'**
+  /// **'Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.'**
   String get cfFree;
 
   /// Title while the server is being set up on Cloudflare.
@@ -11888,7 +11888,7 @@ abstract class L {
   /// Set up a server, last step: first next step, moving a notebook to the new server.
   ///
   /// In en, this message translates to:
-  /// **'Move a notebook to it'**
+  /// **'Add a notebook'**
   String get serverReadyMoveTitle;
 
   /// Under serverReadyMoveTitle: how to move a notebook.
@@ -11900,7 +11900,7 @@ abstract class L {
   /// Set up a server, last step: second next step, using the server on another device.
   ///
   /// In en, this message translates to:
-  /// **'Use it on another device'**
+  /// **'Add another device'**
   String get serverReadyDeviceTitle;
 
   /// Under serverReadyDeviceTitle, beside the Add device button.
@@ -12992,7 +12992,7 @@ abstract class L {
   /// What Copy puts on the clipboard for the staff join code.
   ///
   /// In en, this message translates to:
-  /// **'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.'**
+  /// **'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code or link, and type {address} and {code}.'**
   String serverStaffCopyText(String address, String code);
 
   /// Confirm: make someone an admin of the server.
@@ -13754,7 +13754,7 @@ abstract class L {
   /// Line above the Cloudflare sign-in button: what it does and that nothing is kept.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.'**
+  /// **'Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.'**
   String get cfSignInBody;
 
   /// Small line between the sign-in button and the API token steps.
@@ -14012,7 +14012,7 @@ abstract class L {
   /// Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'On a device you own. Free'**
+  /// **'On a device you own'**
   String get serverWhereDockerHint;
 
   /// Title of the step that waits for Docker. Docker is a program's name.
@@ -15825,7 +15825,7 @@ abstract class L {
   /// Add device: what to do on the other device with the code below it.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, choose Add notebook, then Join with a code, and type this.'**
+  /// **'On the new device, choose Add notebook, then Join with a code or link, and type this.'**
   String get addDeviceHow;
 
   /// Add device: warning under the code.
@@ -17031,7 +17031,7 @@ abstract class L {
   /// Error when an unfinished server’s codes are missing on this device.
   ///
   /// In en, this message translates to:
-  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
+  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved. If setup never got that far the server is empty. Anything already made in your hosting account stays there.'**
   String get serverNotFinishedLost;
 
   /// Marking panel: markingTitle
@@ -18389,6 +18389,174 @@ abstract class L {
   /// In en, this message translates to:
   /// **'It should free about {size}.'**
   String nbdFreeUpGain(String size);
+
+  /// Button on the Servers page: opens the menu with the three ways to get a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server'**
+  String get serversAddButton;
+
+  /// Add a server menu: make a new server of your own.
+  ///
+  /// In en, this message translates to:
+  /// **'Make my own'**
+  String get serversMakeOwn;
+
+  /// The line under Make my own in the Add a server menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a new server'**
+  String get serversMakeOwnHint;
+
+  /// The line under Join with a code or link in the Add a server menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone sent you one'**
+  String get serversJoinHint;
+
+  /// Add a server menu and the title of its window: get back into a server, or finish one that is waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover a server'**
+  String get serversRecover;
+
+  /// The line under Recover a server in the Add a server menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in, or finish a setup'**
+  String get serversRecoverHint;
+
+  /// A row in the Recover a server window: use a recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'A recovery code'**
+  String get serversRecoverCodeTitle;
+
+  /// The line under A recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in when none of your devices can'**
+  String get serversRecoverCodeHint;
+
+  /// A row in the Recover a server window: a server that is running but has not been set up yet.
+  ///
+  /// In en, this message translates to:
+  /// **'A server waiting for its setup'**
+  String get serversRecoverWaitingTitle;
+
+  /// The line under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'You have its address and a setup code. Use them to finish setup or to restore an archive.'**
+  String get serversRecoverWaitingHint;
+
+  /// Heading on the People page over how people sign in to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'How people sign in'**
+  String get serverSignInHeading;
+
+  /// Heading on the Server page over the safety rows (email alerts).
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get serverSafetyHeading;
+
+  /// A button on the Server page that unfolds the settings most servers never change.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get serversMore;
+
+  /// Name of the first page an admin sees in a server's window.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get serverPageOverview;
+
+  /// Overview: a row saying a newer server version is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ready'**
+  String get serverOverviewUpdateReady;
+
+  /// Overview: the sentence at the top when things need the admin.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing needs you} other{{count} things need you}}'**
+  String serverOverviewNeeds(int count);
+
+  /// Overview: the sentence at the top when nothing needs the admin and everything was read.
+  ///
+  /// In en, this message translates to:
+  /// **'All well'**
+  String get serverOverviewAllWell;
+
+  /// Overview: heading over the things that are fine.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get serverOverviewWell;
+
+  /// Hint in the search box on the People page.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or email'**
+  String get serverPeopleSearchHint;
+
+  /// Shown on the People page when the search or the role filter matches no one.
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches.'**
+  String get serverPeopleNone;
+
+  /// The choice on the People page's role filter that shows every role.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get serverPeopleAllRoles;
+
+  /// A server refused something this account may not do (no reason given).
+  ///
+  /// In en, this message translates to:
+  /// **'This account can’t do that on this server.'**
+  String get serverErrNotAllowed;
+
+  /// The server did not accept Openote's signed request, or there was none.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t sign in to the server. Close this window and open it again.'**
+  String get serverErrSignedOut;
+
+  /// The person's access to the server is suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to this server is paused. Ask an admin.'**
+  String get serverErrPaused;
+
+  /// This device was signed out of the server (removed by its owner or an admin).
+  ///
+  /// In en, this message translates to:
+  /// **'This device was signed out of the server. Join it again to use it.'**
+  String get serverErrDeviceOut;
+
+  /// The server is being updated or moved and cannot answer yet.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is updating. Try again in a minute.'**
+  String get serverErrUpdating;
+
+  /// What was sent is more than the server's limits allow.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s more than this server allows.'**
+  String get serverErrTooBig;
+
+  /// First setup screen: the label over the choice of where the new server runs (Cloudflare or Docker).
+  ///
+  /// In en, this message translates to:
+  /// **'It runs on'**
+  String get serverRunsOn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

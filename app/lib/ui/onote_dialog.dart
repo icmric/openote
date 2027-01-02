@@ -137,6 +137,19 @@ class InPage extends InheritedWidget {
   bool updateShouldNotify(InPage oldWidget) => false;
 }
 
+/// Says that the page below it is one **section** of a longer page: it does
+/// not scroll or fill the height by itself, it is as tall as what it holds and
+/// the page around it scrolls (style guide §7h-3). Always inside [InPage].
+class InSection extends InheritedWidget {
+  const InSection({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<InSection>() != null;
+
+  @override
+  bool updateShouldNotify(InSection oldWidget) => false;
+}
+
 /// An `AlertDialog`, or, inside [InPage], just its content with the actions
 /// that remain (a dialog leaves out its closing buttons there) under it.
 Widget dialogOrPage(BuildContext context,
@@ -155,8 +168,12 @@ Widget dialogOrPage(BuildContext context,
             actions: actions,
             actionsAlignment: actionsAlignment));
   }
-  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Expanded(child: content),
+  final section = InSection.of(context);
+  return Column(
+      mainAxisSize: section ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+    if (section) content else Expanded(child: content),
     if (actions.isNotEmpty)
       Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -199,8 +216,9 @@ class DialogBody extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         // In a page of the server window it is as wide as the page.
         width: InPage.of(context) ? double.infinity : width,
-        child: DialogScrollBody(
-          child: Column(
+        child: _scrolling(
+          context,
+          Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment:
                 stretch ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
@@ -212,6 +230,10 @@ class DialogBody extends StatelessWidget {
           ),
         ),
       );
+
+  /// A section of a longer page leaves the scrolling to that page.
+  static Widget _scrolling(BuildContext context, Widget column) =>
+      InSection.of(context) ? column : DialogScrollBody(child: column);
 }
 
 /// The name of a group of rows in a dialog.

@@ -29,7 +29,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'device_line.dart';
 import 'onote_dialog.dart';
-import 'recover_server_dialog.dart' show showRecoverServerDialog;
+import 'server_add_menu.dart' show showRecoverChoiceDialog;
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
 import 'server_tile.dart';
@@ -248,6 +248,12 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
+      'forbidden' => l.serverErrNotAllowed,
+      'unauthorised' || 'bad_signature' || 'replayed' => l.serverErrSignedOut,
+      'person_suspended' => l.serverErrPaused,
+      'device_revoked' => l.serverErrDeviceOut,
+      'maintenance' => l.serverErrUpdating,
+      'over_limit' || 'file_too_large' || 'too_large' => l.serverErrTooBig,
       _ => l.serverErrGeneric,
     };
 
@@ -984,12 +990,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                     final typed =
                         _showAddress ? _address.text.trim() : (_server ?? '');
                     nav.pop();
-                    showRecoverServerDialog(nav.context, widget.app,
+                    showRecoverChoiceDialog(nav.context, widget.app,
                         address: typed.isEmpty || typed == _another
                             ? null
                             : typed);
                   },
-            child: Text(l.serverRecoverUse)),
+            child: Text(l.serversRecover)),
       TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(_got ? l.commonClose : l.commonCancel)),
