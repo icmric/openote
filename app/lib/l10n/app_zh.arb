@@ -1787,7 +1787,7 @@
   "serverProposalWithdraw": "撤回",
   "serverProposalSent": "正在等待另一位管理员同意。",
   "serverHeading": "服务器",
-  "serverJoinTitle": "用代码加入",
+  "serverJoinTitle": "用代码或链接加入",
   "serverAddress": "服务器地址",
   "serverCode": "加入代码",
   "serverCodeBadLetters": "代码中不会出现 I、L、O、0 或 1。请再检查一下代码。",
@@ -3071,5 +3071,15 @@
   "lfEarlierThis": "此页面的早期保存",
   "lfOpenBin": "打开回收站",
   "lfEarlierPageBody": "这将永久删除此页面 {size} 的早期保存。页面上的绘图保持不变。",
-  "nbdFreeUpGain": "预计可释放约 {size}。"
+  "nbdFreeUpGain": "预计可释放约 {size}。",
+  "serversAddButton": "添加服务器",
+  "serversMakeOwn": "创建我自己的",
+  "serversMakeOwnHint": "设置一台新服务器",
+  "serversJoinHint": "有人发给了你",
+  "serversRecover": "恢复服务器",
+  "serversRecoverHint": "重新进入，或完成一次设置",
+  "serversRecoverCodeTitle": "恢复码",
+  "serversRecoverCodeHint": "当你所有设备都无法进入时使用",
+  "serversRecoverWaitingTitle": "等待设置的服务器",
+  "serversRecoverWaitingHint": "你有它的地址和设置码。用它们完成设置，或恢复存档。"
 }

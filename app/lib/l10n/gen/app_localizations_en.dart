@@ -7067,7 +7067,7 @@ class LEn extends L {
   String get serverHeading => 'Server';
 
   @override
-  String get serverJoinTitle => 'Join with a code';
+  String get serverJoinTitle => 'Join with a code or link';
 
   @override
   String get serverAddress => 'Server address';
@@ -11581,4 +11581,36 @@ class LEn extends L {
   String nbdFreeUpGain(String size) {
     return 'It should free about $size.';
   }
+
+  @override
+  String get serversAddButton => 'Add a server';
+
+  @override
+  String get serversMakeOwn => 'Make my own';
+
+  @override
+  String get serversMakeOwnHint => 'Set up a new server';
+
+  @override
+  String get serversJoinHint => 'Someone sent you one';
+
+  @override
+  String get serversRecover => 'Recover a server';
+
+  @override
+  String get serversRecoverHint => 'Get back in, or finish a setup';
+
+  @override
+  String get serversRecoverCodeTitle => 'A recovery code';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Get back in when none of your devices can';
+
+  @override
+  String get serversRecoverWaitingTitle => 'A server waiting for its setup';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'You have its address and a setup code. Use them to finish setup or to restore an archive.';
 }

@@ -9256,7 +9256,7 @@
   "@serverHeading": {
     "description": "Small heading in the Add notebook menu above Join with a code."
   },
-  "serverJoinTitle": "Join with a code",
+  "serverJoinTitle": "Join with a code or link",
   "@serverJoinTitle": {
     "description": "Menu item and dialog title: join an Openote Server with a code."
   },
@@ -15223,5 +15223,45 @@
         "type": "String"
       }
     }
+  },
+  "serversAddButton": "Add a server",
+  "@serversAddButton": {
+    "description": "Button on the Servers page: opens the menu with the three ways to get a server."
+  },
+  "serversMakeOwn": "Make my own",
+  "@serversMakeOwn": {
+    "description": "Add a server menu: make a new server of your own."
+  },
+  "serversMakeOwnHint": "Set up a new server",
+  "@serversMakeOwnHint": {
+    "description": "The line under Make my own in the Add a server menu."
+  },
+  "serversJoinHint": "Someone sent you one",
+  "@serversJoinHint": {
+    "description": "The line under Join with a code or link in the Add a server menu."
+  },
+  "serversRecover": "Recover a server",
+  "@serversRecover": {
+    "description": "Add a server menu and the title of its window: get back into a server, or finish one that is waiting."
+  },
+  "serversRecoverHint": "Get back in, or finish a setup",
+  "@serversRecoverHint": {
+    "description": "The line under Recover a server in the Add a server menu."
+  },
+  "serversRecoverCodeTitle": "A recovery code",
+  "@serversRecoverCodeTitle": {
+    "description": "A row in the Recover a server window: use a recovery code."
+  },
+  "serversRecoverCodeHint": "Get back in when none of your devices can",
+  "@serversRecoverCodeHint": {
+    "description": "The line under A recovery code."
+  },
+  "serversRecoverWaitingTitle": "A server waiting for its setup",
+  "@serversRecoverWaitingTitle": {
+    "description": "A row in the Recover a server window: a server that is running but has not been set up yet."
+  },
+  "serversRecoverWaitingHint": "You have its address and a setup code. Use them to finish setup or to restore an archive.",
+  "@serversRecoverWaitingHint": {
+    "description": "The line under that row."
   }
 }

@@ -7127,7 +7127,7 @@ class LEs extends L {
   String get serverHeading => 'Servidor';
 
   @override
-  String get serverJoinTitle => 'Unirse con un código';
+  String get serverJoinTitle => 'Unirse con un código o enlace';
 
   @override
   String get serverAddress => 'Dirección del servidor';
@@ -11692,4 +11692,38 @@ class LEs extends L {
   String nbdFreeUpGain(String size) {
     return 'Debería liberar unos $size.';
   }
+
+  @override
+  String get serversAddButton => 'Añadir un servidor';
+
+  @override
+  String get serversMakeOwn => 'Crear el mío';
+
+  @override
+  String get serversMakeOwnHint => 'Configurar un servidor nuevo';
+
+  @override
+  String get serversJoinHint => 'Alguien te envió uno';
+
+  @override
+  String get serversRecover => 'Recuperar un servidor';
+
+  @override
+  String get serversRecoverHint =>
+      'Volver a entrar o terminar una configuración';
+
+  @override
+  String get serversRecoverCodeTitle => 'Un código de recuperación';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Vuelve a entrar cuando ninguno de tus dispositivos puede';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Un servidor esperando su configuración';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Tienes su dirección y un código de configuración. Úsalos para terminar la configuración o restaurar un archivo.';
 }

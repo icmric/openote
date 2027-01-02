@@ -7156,7 +7156,7 @@ class LFr extends L {
   String get serverHeading => 'Serveur';
 
   @override
-  String get serverJoinTitle => 'Rejoindre avec un code';
+  String get serverJoinTitle => 'Rejoindre avec un code ou un lien';
 
   @override
   String get serverAddress => 'Adresse du serveur';
@@ -11733,4 +11733,37 @@ class LFr extends L {
   String nbdFreeUpGain(String size) {
     return 'Cela devrait libérer environ $size.';
   }
+
+  @override
+  String get serversAddButton => 'Ajouter un serveur';
+
+  @override
+  String get serversMakeOwn => 'Créer le mien';
+
+  @override
+  String get serversMakeOwnHint => 'Configurer un nouveau serveur';
+
+  @override
+  String get serversJoinHint => 'Quelqu’un vous en a envoyé un';
+
+  @override
+  String get serversRecover => 'Récupérer un serveur';
+
+  @override
+  String get serversRecoverHint => 'Revenir ou terminer une configuration';
+
+  @override
+  String get serversRecoverCodeTitle => 'Un code de récupération';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Revenez quand aucun de vos appareils ne le peut';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Un serveur en attente de configuration';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Vous avez son adresse et un code de configuration. Servez-vous-en pour terminer la configuration ou restaurer une archive.';
 }

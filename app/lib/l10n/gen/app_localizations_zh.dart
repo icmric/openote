@@ -6769,7 +6769,7 @@ class LZh extends L {
   String get serverHeading => '服务器';
 
   @override
-  String get serverJoinTitle => '用代码加入';
+  String get serverJoinTitle => '用代码或链接加入';
 
   @override
   String get serverAddress => '服务器地址';
@@ -11028,4 +11028,34 @@ class LZh extends L {
   String nbdFreeUpGain(String size) {
     return '预计可释放约 $size。';
   }
+
+  @override
+  String get serversAddButton => '添加服务器';
+
+  @override
+  String get serversMakeOwn => '创建我自己的';
+
+  @override
+  String get serversMakeOwnHint => '设置一台新服务器';
+
+  @override
+  String get serversJoinHint => '有人发给了你';
+
+  @override
+  String get serversRecover => '恢复服务器';
+
+  @override
+  String get serversRecoverHint => '重新进入，或完成一次设置';
+
+  @override
+  String get serversRecoverCodeTitle => '恢复码';
+
+  @override
+  String get serversRecoverCodeHint => '当你所有设备都无法进入时使用';
+
+  @override
+  String get serversRecoverWaitingTitle => '等待设置的服务器';
+
+  @override
+  String get serversRecoverWaitingHint => '你有它的地址和设置码。用它们完成设置，或恢复存档。';
 }

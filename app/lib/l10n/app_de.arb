@@ -1787,7 +1787,7 @@
   "serverProposalWithdraw": "Zurückziehen",
   "serverProposalSent": "Wartet darauf, dass ein anderer Admin zustimmt.",
   "serverHeading": "Server",
-  "serverJoinTitle": "Mit Code beitreten",
+  "serverJoinTitle": "Mit Code oder Link beitreten",
   "serverAddress": "Serveradresse",
   "serverCode": "Beitrittscode",
   "serverCodeBadLetters": "Codes enthalten nie I, L, O, 0 oder 1. Prüf den Code noch einmal.",
@@ -3071,5 +3071,15 @@
   "lfEarlierThis": "Frühere Speicherungen dieser Seite",
   "lfOpenBin": "Papierkorb öffnen",
   "lfEarlierPageBody": "Damit werden {size} früherer Speicherungen dieser Seite endgültig gelöscht. Die Zeichnung auf der Seite bleibt, wie sie ist.",
-  "nbdFreeUpGain": "Dabei sollten etwa {size} frei werden."
+  "nbdFreeUpGain": "Dabei sollten etwa {size} frei werden.",
+  "serversAddButton": "Server hinzufügen",
+  "serversMakeOwn": "Eigenen einrichten",
+  "serversMakeOwnHint": "Einen neuen Server einrichten",
+  "serversJoinHint": "Jemand hat dir einen geschickt",
+  "serversRecover": "Server wiederherstellen",
+  "serversRecoverHint": "Wieder hineinkommen oder eine Einrichtung beenden",
+  "serversRecoverCodeTitle": "Ein Wiederherstellungscode",
+  "serversRecoverCodeHint": "Komm wieder hinein, wenn keines deiner Geräte es kann",
+  "serversRecoverWaitingTitle": "Ein Server wartet auf seine Einrichtung",
+  "serversRecoverWaitingHint": "Du hast seine Adresse und einen Einrichtungscode. Damit beendest du die Einrichtung oder stellst ein Archiv wieder her."
 }

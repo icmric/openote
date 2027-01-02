@@ -7153,7 +7153,7 @@ class LDe extends L {
   String get serverHeading => 'Server';
 
   @override
-  String get serverJoinTitle => 'Mit Code beitreten';
+  String get serverJoinTitle => 'Mit Code oder Link beitreten';
 
   @override
   String get serverAddress => 'Serveradresse';
@@ -11724,4 +11724,38 @@ class LDe extends L {
   String nbdFreeUpGain(String size) {
     return 'Dabei sollten etwa $size frei werden.';
   }
+
+  @override
+  String get serversAddButton => 'Server hinzufügen';
+
+  @override
+  String get serversMakeOwn => 'Eigenen einrichten';
+
+  @override
+  String get serversMakeOwnHint => 'Einen neuen Server einrichten';
+
+  @override
+  String get serversJoinHint => 'Jemand hat dir einen geschickt';
+
+  @override
+  String get serversRecover => 'Server wiederherstellen';
+
+  @override
+  String get serversRecoverHint =>
+      'Wieder hineinkommen oder eine Einrichtung beenden';
+
+  @override
+  String get serversRecoverCodeTitle => 'Ein Wiederherstellungscode';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Komm wieder hinein, wenn keines deiner Geräte es kann';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Ein Server wartet auf seine Einrichtung';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Du hast seine Adresse und einen Einrichtungscode. Damit beendest du die Einrichtung oder stellst ein Archiv wieder her.';
 }

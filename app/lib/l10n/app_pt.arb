@@ -1787,7 +1787,7 @@
   "serverProposalWithdraw": "Retirar",
   "serverProposalSent": "Aguardando a aprovação de outro administrador.",
   "serverHeading": "Servidor",
-  "serverJoinTitle": "Entrar com um código",
+  "serverJoinTitle": "Entrar com um código ou link",
   "serverAddress": "Endereço do servidor",
   "serverCode": "Código de entrada",
   "serverCodeBadLetters": "Os códigos nunca usam I, L, O, 0 ou 1. Verifique o código.",
@@ -3071,5 +3071,15 @@
   "lfEarlierThis": "Salvamentos anteriores desta página",
   "lfOpenBin": "Abrir lixeira",
   "lfEarlierPageBody": "Isto exclui para sempre {size} de salvamentos anteriores desta página. O desenho na página continua como está.",
-  "nbdFreeUpGain": "Deve liberar cerca de {size}."
+  "nbdFreeUpGain": "Deve liberar cerca de {size}.",
+  "serversAddButton": "Adicionar um servidor",
+  "serversMakeOwn": "Criar o meu",
+  "serversMakeOwnHint": "Configurar um novo servidor",
+  "serversJoinHint": "Alguém enviou um para você",
+  "serversRecover": "Recuperar um servidor",
+  "serversRecoverHint": "Voltar a entrar ou terminar uma configuração",
+  "serversRecoverCodeTitle": "Um código de recuperação",
+  "serversRecoverCodeHint": "Volte a entrar quando nenhum dos seus dispositivos conseguir",
+  "serversRecoverWaitingTitle": "Um servidor esperando a configuração",
+  "serversRecoverWaitingHint": "Você tem o endereço e um código de configuração. Use-os para terminar a configuração ou restaurar um arquivo."
 }

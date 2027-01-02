@@ -14,11 +14,10 @@ import '../sync/pending_server.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'change_address_dialog.dart';
 import 'server_window.dart' show showServerWindow;
-import 'recover_server_dialog.dart' show showRecoverServerDialog;
+import 'server_add_menu.dart';
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -335,12 +334,6 @@ class _ServersDialogState extends State<ServersDialog> {
   Widget _empty(L l) {
     final s = context.surfaces;
     final app = widget.app;
-    void then(Future<void> Function(BuildContext) open) {
-      final nav = Navigator.of(context);
-      nav.pop();
-      open(nav.context);
-    }
-
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
       decoration: BoxDecoration(
@@ -358,33 +351,7 @@ class _ServersDialogState extends State<ServersDialog> {
             textAlign: TextAlign.center,
             style: OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
         const SizedBox(height: 16),
-        Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                  onPressed: () => then((c) => showJoinServerDialog(c, app)),
-                  icon: const Icon(Icons.vpn_key_outlined, size: OnoteIcon.sm),
-                  label: Text(l.serverJoinTitle)),
-              OutlinedButton.icon(
-                  onPressed: () => then((c) => showSetupServerDialog(c, app)),
-                  icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
-                  label: Text(l.serverSetupTitle)),
-            ]),
-        const SizedBox(height: 8),
-        const SizedBox(height: 8),
-        Wrap(spacing: 4, alignment: WrapAlignment.center, children: [
-          TextButton.icon(
-              onPressed: () =>
-                  then((c) => showSetupServerDialog(c, app, finish: true)),
-              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
-              label: Text(l.serverFinishTitle)),
-          TextButton.icon(
-              onPressed: () => then((c) => showRecoverServerDialog(c, app)),
-              icon: const Icon(Icons.restore, size: OnoteIcon.sm),
-              label: Text(l.serverRecoverUse)),
-        ]),
+        ServersAddMenu(app: app),
       ]),
     );
   }
@@ -410,23 +377,7 @@ class _ServersDialogState extends State<ServersDialog> {
       ),
       actions: [
         if (servers.isNotEmpty || pending.isNotEmpty)
-          TextButton.icon(
-              onPressed: () {
-                final nav = Navigator.of(context);
-                nav.pop();
-                showRecoverServerDialog(nav.context, widget.app);
-              },
-              icon: const Icon(Icons.restore, size: OnoteIcon.sm),
-              label: Text(l.serverRecoverUse)),
-        if (servers.isNotEmpty)
-          TextButton.icon(
-              onPressed: () {
-                final nav = Navigator.of(context);
-                nav.pop();
-                showSetupServerDialog(nav.context, widget.app, finish: true);
-              },
-              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
-              label: Text(l.serverFinishTitle)),
+          ServersAddMenu(app: widget.app),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],

@@ -7121,7 +7121,7 @@ class LPt extends L {
   String get serverHeading => 'Servidor';
 
   @override
-  String get serverJoinTitle => 'Entrar com um código';
+  String get serverJoinTitle => 'Entrar com um código ou link';
 
   @override
   String get serverAddress => 'Endereço do servidor';
@@ -11672,4 +11672,38 @@ class LPt extends L {
   String nbdFreeUpGain(String size) {
     return 'Deve liberar cerca de $size.';
   }
+
+  @override
+  String get serversAddButton => 'Adicionar um servidor';
+
+  @override
+  String get serversMakeOwn => 'Criar o meu';
+
+  @override
+  String get serversMakeOwnHint => 'Configurar um novo servidor';
+
+  @override
+  String get serversJoinHint => 'Alguém enviou um para você';
+
+  @override
+  String get serversRecover => 'Recuperar um servidor';
+
+  @override
+  String get serversRecoverHint =>
+      'Voltar a entrar ou terminar uma configuração';
+
+  @override
+  String get serversRecoverCodeTitle => 'Um código de recuperação';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Volte a entrar quando nenhum dos seus dispositivos conseguir';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Um servidor esperando a configuração';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Você tem o endereço e um código de configuração. Use-os para terminar a configuração ou restaurar um arquivo.';
 }

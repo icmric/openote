@@ -29,7 +29,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'device_line.dart';
 import 'onote_dialog.dart';
-import 'recover_server_dialog.dart' show showRecoverServerDialog;
+import 'server_add_menu.dart' show showRecoverChoiceDialog;
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
 import 'server_tile.dart';
@@ -984,12 +984,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                     final typed =
                         _showAddress ? _address.text.trim() : (_server ?? '');
                     nav.pop();
-                    showRecoverServerDialog(nav.context, widget.app,
+                    showRecoverChoiceDialog(nav.context, widget.app,
                         address: typed.isEmpty || typed == _another
                             ? null
                             : typed);
                   },
-            child: Text(l.serverRecoverUse)),
+            child: Text(l.serversRecover)),
       TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(_got ? l.commonClose : l.commonCancel)),

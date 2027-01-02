@@ -10826,7 +10826,7 @@ abstract class L {
   /// Menu item and dialog title: join an Openote Server with a code.
   ///
   /// In en, this message translates to:
-  /// **'Join with a code'**
+  /// **'Join with a code or link'**
   String get serverJoinTitle;
 
   /// Field label: the server address.
@@ -18389,6 +18389,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'It should free about {size}.'**
   String nbdFreeUpGain(String size);
+
+  /// Button on the Servers page: opens the menu with the three ways to get a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server'**
+  String get serversAddButton;
+
+  /// Add a server menu: make a new server of your own.
+  ///
+  /// In en, this message translates to:
+  /// **'Make my own'**
+  String get serversMakeOwn;
+
+  /// The line under Make my own in the Add a server menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a new server'**
+  String get serversMakeOwnHint;
+
+  /// The line under Join with a code or link in the Add a server menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone sent you one'**
+  String get serversJoinHint;
+
+  /// Add a server menu and the title of its window: get back into a server, or finish one that is waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover a server'**
+  String get serversRecover;
+
+  /// The line under Recover a server in the Add a server menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in, or finish a setup'**
+  String get serversRecoverHint;
+
+  /// A row in the Recover a server window: use a recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'A recovery code'**
+  String get serversRecoverCodeTitle;
+
+  /// The line under A recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in when none of your devices can'**
+  String get serversRecoverCodeHint;
+
+  /// A row in the Recover a server window: a server that is running but has not been set up yet.
+  ///
+  /// In en, this message translates to:
+  /// **'A server waiting for its setup'**
+  String get serversRecoverWaitingTitle;
+
+  /// The line under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'You have its address and a setup code. Use them to finish setup or to restore an archive.'**
+  String get serversRecoverWaitingHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

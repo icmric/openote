@@ -7141,7 +7141,7 @@ class LIt extends L {
   String get serverHeading => 'Server';
 
   @override
-  String get serverJoinTitle => 'Unisciti con un codice';
+  String get serverJoinTitle => 'Unisciti con un codice o un link';
 
   @override
   String get serverAddress => 'Indirizzo del server';
@@ -11700,4 +11700,37 @@ class LIt extends L {
   String nbdFreeUpGain(String size) {
     return 'Dovrebbe liberare circa $size.';
   }
+
+  @override
+  String get serversAddButton => 'Aggiungi un server';
+
+  @override
+  String get serversMakeOwn => 'Crea il mio';
+
+  @override
+  String get serversMakeOwnHint => 'Configura un nuovo server';
+
+  @override
+  String get serversJoinHint => 'Qualcuno te ne ha mandato uno';
+
+  @override
+  String get serversRecover => 'Recupera un server';
+
+  @override
+  String get serversRecoverHint => 'Rientra o finisci una configurazione';
+
+  @override
+  String get serversRecoverCodeTitle => 'Un codice di recupero';
+
+  @override
+  String get serversRecoverCodeHint =>
+      'Rientra quando nessuno dei tuoi dispositivi può';
+
+  @override
+  String get serversRecoverWaitingTitle =>
+      'Un server in attesa di configurazione';
+
+  @override
+  String get serversRecoverWaitingHint =>
+      'Hai il suo indirizzo e un codice di configurazione. Usali per finire la configurazione o ripristinare un archivio.';
 }
