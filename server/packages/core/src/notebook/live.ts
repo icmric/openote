@@ -28,6 +28,9 @@ export interface Attachment {
 }
 
 const CATCH_UP_BYTES = 32 * 1024 * 1024;
+/** What may wait for one connection that has stopped reading (a laptop that fell asleep) before it is let go: a whole
+ *  catch-up and some. It comes back with `have` and is sent the rest, so nothing is missed. */
+export const WAITING_BYTES = CATCH_UP_BYTES + 8 * 1024 * 1024;
 /** The pace a server asks for (spec 15 §6.4): half a second, so words appear while they are typed. */
 export const SEND_EVERY = 500;
 /** What it holds a device to: five pushes in any two seconds, room for the pace and a little burst. */
@@ -296,7 +299,8 @@ export function relay(a: NotebookActor, item: Item, fromDevice: string): void {
     const at = att(s);
     if (!at?.ready || at.d === fromDevice) continue;
     try {
-      sendItem(s, item);
+      if (s.buffered() > WAITING_BYTES) drop(a, s, 1000, { t: 'bye', reason: 'busy', retryAfter: 0 });
+      else sendItem(s, item);
     } catch {
       /* closing; it catches up with `have` when it comes back */
     }

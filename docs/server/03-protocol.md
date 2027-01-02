@@ -344,7 +344,7 @@ follow-up). Presence never decides anything; the sync rules keep content safe wi
 | `maintenance` | 503 | Updating; carries `retryAfter` | Waits |
 
 **Rate limits** (per address unless said): code lookup 10 a minute and 100 an hour; join 5 a minute;
-challenge 30 a minute per device; a session 30 an hour per device; pushes paced by `sendEvery`; file
+challenge 120 an hour per device that belongs here, and 6,000 an hour per address for all others; a session 30 an hour per device; pushes paced by `sendEvery`; file
 uploads 4 at once per device.
 
 ## 10. Reconnecting

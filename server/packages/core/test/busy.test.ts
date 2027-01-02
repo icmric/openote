@@ -139,3 +139,44 @@ describe('who sees whom present', () => {
     expect(reads).toBeLessThan(10);
   });
 });
+
+describe('a whole school behind one address', () => {
+  it('signs in however much that address has asked for, while made-up devices are still held back', async () => {
+    const c = await aClass();
+    const sam = await c.student('Sam Lee');
+    const org = c.s.actorOf('org', 'org') as OrgActor;
+    await sam.signIn();
+    const ask = (device: string) => sam.fetchFn('/api/v1/session/challenge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device }) });
+    expect((await ask(crypto.randomUUID())).status).toBe(200);
+    org.env.sql.run("UPDATE rate_limit SET count = 1000000 WHERE key LIKE 'challenge:%'");
+    expect((await sam.signIn()).status).toBe(200);
+    expect((await ask(crypto.randomUUID())).status).toBe(429);
+    // One device's own ceiling: a script with a real device id cannot fill the database either.
+    let last = 200;
+    for (let i = 0; i < 200 && last === 200; i++) last = (await ask(sam.id)).status;
+    expect(last).toBe(429);
+  });
+});
+
+describe('a device that has stopped reading', () => {
+  it('is let go instead of filling the memory, and misses nothing when it comes back', async () => {
+    const c = await aClass();
+    const shared = (await notebooks(c.teacher)).find((n) => n.kind === 'shared')!.id;
+    const nb = c.s.actorOf('notebook', shared) as NotebookActor;
+    const join = async (have: number) => {
+      const l = await sam.live(shared);
+      l.json({ t: 'hello', have, epoch: null, live: true });
+      await l.until('caughtUp');
+      return l;
+    };
+    const sam = await c.student('Sam Lee');
+    await join(0);
+    const asleep = nb.env.live!.sockets()[0]!;
+    asleep.buffered = () => 41 * 1024 * 1024;
+    expect((await c.teacher.push(shared, line(1), { firstSeq: 1 })).status).toBe(200);
+    expect(asleep.attachment<{ ready: boolean }>()!.ready).toBe(false);
+    const back = await sam.since(shared, 0);
+    expect(back.frames.filter((f) => f.header.t === 'batch')).toHaveLength(1);
+    await join(0);
+  });
+});

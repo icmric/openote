@@ -185,13 +185,22 @@ const scenarios: Record<string, () => Promise<void>> = {
     for (let k = 0; k < n(1, 4); k++) for (const d of all) await timed('who is waiting', () => d.req('GET', '/api/v1/org/requests'));
     report();
   },
+  /** `people` sign in at the same moment, all from one address, as a school's first bell does. */
+  async bell() {
+    const all = await Promise.all(Array.from({ length: n(0, 1700) }, (_, i) => device(i)));
+    await Promise.all(all.map(async (d) => {
+      const r = await timed('sign in', () => d.signIn());
+      if (!r.ok) bad.set(`sign in ${r.status} ${(await r.text()).slice(0, 80)}`, (bad.get(`sign in ${r.status}`) ?? 0) + 1);
+    }));
+    report();
+  },
   /** Many classes of 30 at once, each in its own notebook. Only some listen for how soon others see an edit. */
   async classes() {
     const many = n(0, 10), seconds = n(1, 20), carets = n(2, 2), skip = n(3, 0);
     const teams = seed.notebooks.filter((x) => x.what === 'team' && x.kind === 'shared').slice(10 + skip, 10 + skip + many);
     const all = (await Promise.all(teams.map((t) => Promise.all(t.people.slice(1).map(async (p) => {
       const d = await device(p);
-      await d.signIn();
+      if (!(await d.signIn()).ok) throw new Error('not signed in');
       const c = await timed('connect', () => Conn.open(d, t.id, have(t.id)));
       return { d, c, seq: seqOf(c.welcome, d.id) };
     }))))).flat();

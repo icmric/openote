@@ -150,7 +150,10 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
 
 // ---------------------------------------------------------------- sessions
 
+/** For devices this server does not know: anyone can make those up. */
 const CHALLENGES_PER_NETWORK_HOUR = 6000;
+/** For each device that belongs here, so a school of any size can sit behind one address and nobody in it can use up everyone's. */
+const CHALLENGES_PER_DEVICE_HOUR = 120;
 const CHALLENGES_OPEN_MAX = 20_000;
 
 /** `POST /session/challenge`: something new for a device to sign. */
@@ -160,7 +163,9 @@ export function challenge(a: OrgActor, call: Call): Response {
   const now = a.env.clock.now();
   // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
   // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
-  a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
+  const known = passkey ? undefined : a.env.sql.one<DeviceRow>(Q.deviceGet, device);
+  if (known && known.revoked_at === null) a.rate(`challenge-${device}`, call.ip, 'hit', CHALLENGES_PER_DEVICE_HOUR);
+  else a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
   if (passkey) return passkeys.askToSignIn(a, call, device);
   a.env.sql.run(Q.challengePrune, now);
   if (a.env.sql.one<{ n: number }>(Q.challengeCount)!.n >= CHALLENGES_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });

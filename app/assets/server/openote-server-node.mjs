@@ -28851,12 +28851,15 @@ async function findCode(a, call, req) {
   return code;
 }
 var CHALLENGES_PER_NETWORK_HOUR = 6e3;
+var CHALLENGES_PER_DEVICE_HOUR = 120;
 var CHALLENGES_OPEN_MAX = 2e4;
 function challenge(a, call) {
   a.requireActive();
   const { device, passkey } = bodyOf(call, "http", "challengeRequest");
   const now6 = a.env.clock.now();
-  a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
+  const known = passkey ? void 0 : a.env.sql.one(Q.deviceGet, device);
+  if (known && known.revoked_at === null) a.rate(`challenge-${device}`, call.ip, "hit", CHALLENGES_PER_DEVICE_HOUR);
+  else a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
   if (passkey) return askToSignIn(a, call, device);
   a.env.sql.run(Q.challengePrune, now6);
   if (a.env.sql.one(Q.challengeCount).n >= CHALLENGES_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
@@ -33688,6 +33691,7 @@ function segmentMessage(notebook, s) {
 
 // packages/core/src/notebook/live.ts
 var CATCH_UP_BYTES = 32 * 1024 * 1024;
+var WAITING_BYTES = CATCH_UP_BYTES + 8 * 1024 * 1024;
 var SEND_EVERY = 500;
 var PUSH_WINDOW = 2e3;
 var PUSH_BURST = 5;
@@ -33908,7 +33912,8 @@ function relay(a, item, fromDevice) {
     const at = att(s);
     if (!at?.ready || at.d === fromDevice) continue;
     try {
-      sendItem(s, item);
+      if (s.buffered() > WAITING_BYTES) drop2(a, s, 1e3, { t: "bye", reason: "busy", retryAfter: 0 });
+      else sendItem(s, item);
     } catch {
     }
   }
