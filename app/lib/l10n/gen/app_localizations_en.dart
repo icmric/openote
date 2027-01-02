@@ -7552,8 +7552,7 @@ class LEn extends L {
       'A server keeps your notebooks up to date on all your devices as you write, and lets you share them with other people. You set it up once.';
 
   @override
-  String get serverWhereCloudflareHint =>
-      'Easiest. Free for personal use. You need a Cloudflare account';
+  String get serverWhereCloudflareHint => 'You need a Cloudflare account';
 
   @override
   String get serverWhereOwn => 'A server I already have';
@@ -7563,7 +7562,7 @@ class LEn extends L {
 
   @override
   String get serverWhereNote =>
-      'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.';
+      'Whoever runs the server can read what is stored on it, as with any shared drive.';
 
   @override
   String get cfConnectTitle => 'Connect your Cloudflare account';
@@ -7598,7 +7597,7 @@ class LEn extends L {
 
   @override
   String get cfFree =>
-      'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.';
+      'Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.';
 
   @override
   String get cfWorkingTitle => 'Setting up your server';
@@ -7716,14 +7715,14 @@ class LEn extends L {
   String get serverReadyJoined => 'This device has joined it.';
 
   @override
-  String get serverReadyMoveTitle => 'Move a notebook to it';
+  String get serverReadyMoveTitle => 'Add a notebook';
 
   @override
   String get serverReadyMoveBody =>
       'Open a notebook’s details and choose Move to my server.';
 
   @override
-  String get serverReadyDeviceTitle => 'Use it on another device';
+  String get serverReadyDeviceTitle => 'Add another device';
 
   @override
   String get serverReadyDeviceBody =>
@@ -8865,7 +8864,7 @@ class LEn extends L {
 
   @override
   String get cfSignInBody =>
-      'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.';
+      'Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.';
 
   @override
   String get cfSignInOr => 'Or use an API token';
@@ -9004,7 +9003,7 @@ class LEn extends L {
   String get iconStar => 'Star';
 
   @override
-  String get serverWhereDockerHint => 'On a device you own. Free';
+  String get serverWhereDockerHint => 'On a device you own';
 
   @override
   String get dkTitle => 'Docker';
@@ -11613,4 +11612,45 @@ class LEn extends L {
   @override
   String get serversRecoverWaitingHint =>
       'You have its address and a setup code. Use them to finish setup or to restore an archive.';
+
+  @override
+  String get serverSignInHeading => 'How people sign in';
+
+  @override
+  String get serverSafetyHeading => 'Safety';
+
+  @override
+  String get serversMore => 'More';
+
+  @override
+  String get serverPageOverview => 'Overview';
+
+  @override
+  String get serverOverviewUpdateReady => 'Update ready';
+
+  @override
+  String serverOverviewNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things need you',
+      one: '1 thing needs you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverOverviewAllWell => 'All well';
+
+  @override
+  String get serverOverviewWell => 'Good';
+
+  @override
+  String get serverPeopleSearchHint => 'Search by name or email';
+
+  @override
+  String get serverPeopleNone => 'No one matches.';
+
+  @override
+  String get serverPeopleAllRoles => 'Everyone';
 }

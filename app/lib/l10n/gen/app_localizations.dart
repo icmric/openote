@@ -11600,7 +11600,7 @@ abstract class L {
   /// Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'Easiest. Free for personal use. You need a Cloudflare account'**
+  /// **'You need a Cloudflare account'**
   String get serverWhereCloudflareHint;
 
   /// A choice in Set up a server: a server that is already running and waiting to be set up.
@@ -11618,7 +11618,7 @@ abstract class L {
   /// Small print under the choices in Set up a server.
   ///
   /// In en, this message translates to:
-  /// **'Openote isn’t part of Cloudflare. Whoever runs the server can read what is stored on it, as with any shared drive.'**
+  /// **'Whoever runs the server can read what is stored on it, as with any shared drive.'**
   String get serverWhereNote;
 
   /// Title of the step where the person connects their Cloudflare account.
@@ -11678,7 +11678,7 @@ abstract class L {
   /// Small print about cost before setting up on Cloudflare.
   ///
   /// In en, this message translates to:
-  /// **'Uses only Cloudflare’s free features. On the free plan, going over a daily limit pauses the server until the next day. It never bills.'**
+  /// **'Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.'**
   String get cfFree;
 
   /// Title while the server is being set up on Cloudflare.
@@ -11888,7 +11888,7 @@ abstract class L {
   /// Set up a server, last step: first next step, moving a notebook to the new server.
   ///
   /// In en, this message translates to:
-  /// **'Move a notebook to it'**
+  /// **'Add a notebook'**
   String get serverReadyMoveTitle;
 
   /// Under serverReadyMoveTitle: how to move a notebook.
@@ -11900,7 +11900,7 @@ abstract class L {
   /// Set up a server, last step: second next step, using the server on another device.
   ///
   /// In en, this message translates to:
-  /// **'Use it on another device'**
+  /// **'Add another device'**
   String get serverReadyDeviceTitle;
 
   /// Under serverReadyDeviceTitle, beside the Add device button.
@@ -13754,7 +13754,7 @@ abstract class L {
   /// Line above the Cloudflare sign-in button: what it does and that nothing is kept.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.'**
+  /// **'Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.'**
   String get cfSignInBody;
 
   /// Small line between the sign-in button and the API token steps.
@@ -14012,7 +14012,7 @@ abstract class L {
   /// Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'On a device you own. Free'**
+  /// **'On a device you own'**
   String get serverWhereDockerHint;
 
   /// Title of the step that waits for Docker. Docker is a program's name.
@@ -18449,6 +18449,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'You have its address and a setup code. Use them to finish setup or to restore an archive.'**
   String get serversRecoverWaitingHint;
+
+  /// Heading on the People page over how people sign in to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'How people sign in'**
+  String get serverSignInHeading;
+
+  /// Heading on the Server page over the safety rows (email alerts).
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get serverSafetyHeading;
+
+  /// A button on the Server page that unfolds the settings most servers never change.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get serversMore;
+
+  /// Name of the first page an admin sees in a server's window.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get serverPageOverview;
+
+  /// Overview: a row saying a newer server version is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ready'**
+  String get serverOverviewUpdateReady;
+
+  /// Overview: the sentence at the top when things need the admin.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing needs you} other{{count} things need you}}'**
+  String serverOverviewNeeds(int count);
+
+  /// Overview: the sentence at the top when nothing needs the admin and everything was read.
+  ///
+  /// In en, this message translates to:
+  /// **'All well'**
+  String get serverOverviewAllWell;
+
+  /// Overview: heading over the things that are fine.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get serverOverviewWell;
+
+  /// Hint in the search box on the People page.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or email'**
+  String get serverPeopleSearchHint;
+
+  /// Shown on the People page when the search or the role filter matches no one.
+  ///
+  /// In en, this message translates to:
+  /// **'No one matches.'**
+  String get serverPeopleNone;
+
+  /// The choice on the People page's role filter that shows every role.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get serverPeopleAllRoles;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

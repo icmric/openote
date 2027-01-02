@@ -71,8 +71,14 @@ class ServerListing {
   final int? shareGb;
 }
 
+/// The pages, in the order they are listed.
+enum ServerWindowPage { notebooks, account, overview, people, server }
+
 /// What a page may ask of the window that holds it.
 abstract interface class ServerPageHost {
+  /// Shows another page of the window.
+  void openPage(ServerWindowPage page);
+
   AppState get app;
   ServerAccount get account;
   ServerListing? get listing;
@@ -523,8 +529,23 @@ class AccountPage extends StatelessWidget {
 
 // ------------------------------------------------------------- Admin pages
 
-/// A page of two or three views of one thing, chosen with a row of choices
-/// (the dialogs they hold are shown as pages, without a frame or Done).
+/// One section of a longer page: a heading, then a page-sized view that is as
+/// tall as what it holds (the page around it scrolls).
+class _Section extends StatelessWidget {
+  const _Section(this.heading, this.child);
+  final String? heading;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (heading != null) DialogHeading(heading!),
+        InPage(child: InSection(child: child)),
+      ]);
+}
+
+/// A page of two views of one thing, chosen with a row of choices (the
+/// dialogs they hold are shown as pages, without a frame or Done).
 class _Tabbed extends StatefulWidget {
   const _Tabbed({required this.title, required this.tabs});
   final String title;
@@ -560,8 +581,9 @@ class _TabbedState extends State<_Tabbed> {
       ]);
 }
 
-/// **People**, then **Activity**: who is waiting and who is here, and what
-/// happened.
+/// **People**: who is waiting and who is here (search by name, email or
+/// member ID, filter by role), then how people sign in. **Activity** is the
+/// other view.
 class PeoplePage extends StatelessWidget {
   const PeoplePage({super.key, required this.host});
   final ServerPageHost host;
@@ -573,143 +595,149 @@ class PeoplePage extends StatelessWidget {
     return _Tabbed(title: l.sharePeople, tabs: [
       (
         l.sharePeople,
-        () => ServerPeopleDialog(
-            kind: a.kind, origin: a.origin, me: a.person, call: a.manage)
+        () => DialogScrollBody(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Section(
+                        null,
+                        ServerPeopleDialog(
+                            kind: a.kind,
+                            origin: a.origin,
+                            me: a.person,
+                            call: a.manage)),
+                    _Section(
+                        l.serverSignInHeading,
+                        ServerSignInDialog(
+                            origin: a.origin,
+                            isAdmin: a.isAdmin,
+                            call: a.manage)),
+                  ]),
+            )
       ),
       (l.serverActivityButton, () => ServerActivityDialog(a)),
     ]);
   }
 }
 
-/// **Sign-in**: the ways people prove who they are on this server.
-class SignInPage extends StatelessWidget {
-  const SignInPage({super.key, required this.host});
-  final ServerPageHost host;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final a = host.account;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(l.serverPageSignIn, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
-      const SizedBox(height: 8),
-      Expanded(
-          child: InPage(
-              child: ServerSignInDialog(
-                  origin: a.origin, isAdmin: a.isAdmin, call: a.manage))),
-    ]);
-  }
-}
-
-/// **Server**: updates, then backups.
-class ServerPage extends StatelessWidget {
+/// **Server**: updates, backups and safety, in reading order. What most
+/// servers never change is folded under **More**.
+class ServerPage extends StatefulWidget {
   const ServerPage({super.key, required this.host});
   final ServerPageHost host;
 
   @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final a = host.account;
-    final app = host.app;
-    return _Tabbed(title: l.serverHeading, tabs: [
-      (
-        l.serverUpdatesButton,
-        () => ServerUpdatesDialog(
-            orgName: a.orgName,
-            origin: a.origin,
-            call: a.manage,
-            onSetUpAgain: () => showSetupServerDialog(context, app,
-                updateName: workerNameOfAddress(a.origin),
-                updateHost: workerNameOfAddress(a.origin) == null
-                    ? Uri.tryParse(a.origin)?.host
-                    : null))
-      ),
-      (
-        l.serverBackupsHeading,
-        () => ServerBackupsDialog(
-            orgName: a.orgName,
-            call: a.manage,
-            copies: ArchiveCopies(
-                current: () => app.archiveAuto(a.org),
-                start: (folder) => app.startArchiveCopies(a, folder),
-                stop: () => app.stopArchiveCopies(a.org)))
-      ),
-    ]);
-  }
+  State<ServerPage> createState() => _ServerPageState();
 }
 
-/// **Advanced**: settings most servers never change.
-class AdvancedPage extends StatelessWidget {
-  const AdvancedPage({super.key, required this.host});
-  final ServerPageHost host;
+class _ServerPageState extends State<ServerPage> {
+  bool _more = false;
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final list = host.listing;
-    return PageFrame(title: l.nbdAdvanced, children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Text(l.serverAdvancedLead,
-            style: OnoteType.small.quiet(context)),
-      ),
-      if (list != null) ...[
-        if (list.maxDevices != null && list.maxEditable)
-          DialogSplit(
-            wide: true,
-            words: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.serverDevicesMaxTitle, style: OnoteType.uiStrong),
-              Text(l.serverDevicesMaxTip, style: OnoteType.caption.quiet(context)),
-            ]),
-            actions: [
-              compactChoice<int>(
-                  context,
-                  {1, 2, 3, 5, 10, 15, 20, list.maxDevices!}.toList()..sort(),
-                  list.maxDevices!,
-                  (v) => host.setting('devices.max', v),
-                  (v) => l.serverDevicesEach(v)),
-            ],
-          ),
-        // The number above is the whole control. This switch shows only where
-        // it is off today, so its admin can still see it and turn it on.
-        if (list.selfAddSetting == false)
-          DialogSwitch(
-            title: l.serverDevicesSelfAdd,
-            hint: l.serverDevicesSelfAddHint,
-            value: false,
-            onChanged: host.isBusy('settings')
-                ? null
-                : (v) => host.setting('devices.selfAdd', v),
-          ),
-        if (list.othersMayAdd != null)
-          DialogSwitch(
-            title: l.serverOthersMayAdd,
-            hint: l.serverOthersMayAddHint,
-            value: list.othersMayAdd!,
-            onChanged: host.isBusy('settings')
-                ? null
-                : (v) => host.setting('personal.othersMayAdd', v),
-          ),
-        if (list.shareGb != null)
-          DialogSplit(
-            words: Text(l.serverShareSpace, style: OnoteType.ui),
-            actions: [
-              Tooltip(
-                message: l.serverShareSpaceTip,
-                child: compactChoice<int>(
-                    context,
-                    {1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()..sort(),
-                    list.shareGb!,
-                    (v) => host.setting('storage.limit.member', v * 1000000000),
-                    (v) => l.serverSpaceEach(v)),
-              ),
-            ],
-          ),
-      ],
-      PageRow(l.serverMailButton,
-          hint: l.serverMailTip,
-          action: rowButton(l.commonOpen,
-              () => showServerMailDialog(context, host.account))),
-    ]);
+    final host = widget.host;
+    final a = host.account;
+    final app = host.app;
+    return DialogScrollBody(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(l.serverHeading, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        _Section(
+            l.serverUpdatesButton,
+            ServerUpdatesDialog(
+                orgName: a.orgName,
+                origin: a.origin,
+                call: a.manage,
+                onSetUpAgain: () => showSetupServerDialog(context, app,
+                    updateName: workerNameOfAddress(a.origin),
+                    updateHost: workerNameOfAddress(a.origin) == null
+                        ? Uri.tryParse(a.origin)?.host
+                        : null))),
+        _Section(
+            l.serverBackupsHeading,
+            ServerBackupsDialog(
+                orgName: a.orgName,
+                call: a.manage,
+                copies: ArchiveCopies(
+                    current: () => app.archiveAuto(a.org),
+                    start: (folder) => app.startArchiveCopies(a, folder),
+                    stop: () => app.stopArchiveCopies(a.org)))),
+        DialogHeading(l.serverSafetyHeading),
+        PageRow(l.serverMailButton,
+            hint: l.serverMailTip,
+            action: rowButton(
+                l.commonOpen, () => showServerMailDialog(context, a))),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              onPressed: () => setState(() => _more = !_more),
+              icon: Icon(_more ? Icons.expand_less : Icons.expand_more,
+                  size: OnoteIcon.sm),
+              label: Text(l.serversMore)),
+        ),
+        if (_more) ...advancedRows(context, host),
+      ]),
+    );
   }
+}
+
+/// What most servers never change (the rows under **More** on the Server page).
+List<Widget> advancedRows(BuildContext context, ServerPageHost host) {
+  final l = L.of(context);
+  final list = host.listing;
+  if (list == null) return const [];
+  return [
+    Text(l.serverAdvancedLead, style: OnoteType.small.quiet(context)),
+    if (list.maxDevices != null && list.maxEditable)
+      DialogSplit(
+        wide: true,
+        words: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l.serverDevicesMaxTitle, style: OnoteType.uiStrong),
+          Text(l.serverDevicesMaxTip, style: OnoteType.caption.quiet(context)),
+        ]),
+        actions: [
+          compactChoice<int>(
+              context,
+              {1, 2, 3, 5, 10, 15, 20, list.maxDevices!}.toList()..sort(),
+              list.maxDevices!,
+              (v) => host.setting('devices.max', v),
+              (v) => l.serverDevicesEach(v)),
+        ],
+      ),
+    // The number above is the whole control. This switch shows only where
+    // it is off today, so its admin can still see it and turn it on.
+    if (list.selfAddSetting == false)
+      DialogSwitch(
+        title: l.serverDevicesSelfAdd,
+        hint: l.serverDevicesSelfAddHint,
+        value: false,
+        onChanged:
+            host.isBusy('settings') ? null : (v) => host.setting('devices.selfAdd', v),
+      ),
+    if (list.othersMayAdd != null)
+      DialogSwitch(
+        title: l.serverOthersMayAdd,
+        hint: l.serverOthersMayAddHint,
+        value: list.othersMayAdd!,
+        onChanged: host.isBusy('settings')
+            ? null
+            : (v) => host.setting('personal.othersMayAdd', v),
+      ),
+    if (list.shareGb != null)
+      DialogSplit(
+        words: Text(l.serverShareSpace, style: OnoteType.ui),
+        actions: [
+          Tooltip(
+            message: l.serverShareSpaceTip,
+            child: compactChoice<int>(
+                context,
+                {1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()..sort(),
+                list.shareGb!,
+                (v) => host.setting('storage.limit.member', v * 1000000000),
+                (v) => l.serverSpaceEach(v)),
+          ),
+        ],
+      ),
+  ];
 }

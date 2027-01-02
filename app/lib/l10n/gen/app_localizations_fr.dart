@@ -7652,7 +7652,7 @@ class LFr extends L {
 
   @override
   String get serverWhereCloudflareHint =>
-      'Le plus simple. Gratuit pour un usage personnel. Vous avez besoin d’un compte Cloudflare';
+      'Vous avez besoin d’un compte Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un serveur que j’ai déjà';
@@ -7663,7 +7663,7 @@ class LFr extends L {
 
   @override
   String get serverWhereNote =>
-      'Openote ne fait pas partie de Cloudflare. Qui gère le serveur peut lire ce qui y est stocké, comme pour tout disque partagé.';
+      'Celui qui gère le serveur peut lire ce qui y est stocké, comme sur n’importe quel disque partagé.';
 
   @override
   String get cfConnectTitle => 'Connecter votre compte Cloudflare';
@@ -7698,7 +7698,7 @@ class LFr extends L {
 
   @override
   String get cfFree =>
-      'N’utilise que les fonctions gratuites de Cloudflare. Avec l’offre gratuite, dépasser une limite quotidienne met le serveur en pause jusqu’au lendemain. Rien n’est jamais facturé.';
+      'Le forfait et les limites de Cloudflare s’appliquent à ce serveur. Avec le forfait gratuit, dépasser une limite quotidienne le met en pause jusqu’au lendemain.';
 
   @override
   String get cfWorkingTitle => 'Configuration de votre serveur';
@@ -7817,14 +7817,14 @@ class LFr extends L {
   String get serverReadyJoined => 'Cet appareil l’a rejoint.';
 
   @override
-  String get serverReadyMoveTitle => 'Y déplacer un carnet';
+  String get serverReadyMoveTitle => 'Ajouter un carnet';
 
   @override
   String get serverReadyMoveBody =>
       'Ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur.';
 
   @override
-  String get serverReadyDeviceTitle => 'L’utiliser sur un autre appareil';
+  String get serverReadyDeviceTitle => 'Ajouter un autre appareil';
 
   @override
   String get serverReadyDeviceBody =>
@@ -8988,7 +8988,7 @@ class LFr extends L {
 
   @override
   String get cfSignInBody =>
-      'Connectez-vous à Cloudflare dans votre navigateur. Openote installe le serveur pour vous et ne garde rien.';
+      'Connectez-vous à Cloudflare dans votre navigateur. Openote configure le serveur. Il reste connecté sur cet appareil pour mettre le serveur à jour plus tard. Vous pouvez vous déconnecter à tout moment.';
 
   @override
   String get cfSignInOr => 'Ou utilisez plutôt un jeton d’API';
@@ -9127,8 +9127,7 @@ class LFr extends L {
   String get iconStar => 'Étoile';
 
   @override
-  String get serverWhereDockerHint =>
-      'Sur un appareil qui vous appartient. Gratuit';
+  String get serverWhereDockerHint => 'Sur un appareil qui vous appartient';
 
   @override
   String get dkTitle => 'Docker';
@@ -11766,4 +11765,45 @@ class LFr extends L {
   @override
   String get serversRecoverWaitingHint =>
       'Vous avez son adresse et un code de configuration. Servez-vous-en pour terminer la configuration ou restaurer une archive.';
+
+  @override
+  String get serverSignInHeading => 'Comment les gens se connectent';
+
+  @override
+  String get serverSafetyHeading => 'Sécurité';
+
+  @override
+  String get serversMore => 'Plus';
+
+  @override
+  String get serverPageOverview => 'Aperçu';
+
+  @override
+  String get serverOverviewUpdateReady => 'Mise à jour prête';
+
+  @override
+  String serverOverviewNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses ont besoin de vous',
+      one: '1 chose a besoin de vous',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverOverviewAllWell => 'Tout va bien';
+
+  @override
+  String get serverOverviewWell => 'En ordre';
+
+  @override
+  String get serverPeopleSearchHint => 'Rechercher par nom ou e-mail';
+
+  @override
+  String get serverPeopleNone => 'Personne ne correspond.';
+
+  @override
+  String get serverPeopleAllRoles => 'Tous';
 }

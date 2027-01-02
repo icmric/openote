@@ -95,6 +95,11 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     with ServerCalls {
   PeopleListing? _list;
 
+  /// What the person typed in the search box, and the role chosen to show
+  /// (null is everyone).
+  String _search = '';
+  String? _role;
+
   bool get _personal => widget.kind == 'personal';
 
   @override
@@ -105,7 +110,18 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
   }
 
   Future<void> _load() async {
-    final people = await widget.call('GET', '/api/v1/org/people');
+    // Everyone, a page at a time: a search that only saw the first hundred
+    // would say "no one" about the rest.
+    final everyone = <Object?>[];
+    String? after;
+    for (var page = 0; page < 200; page++) {
+      final got = await widget.call('GET',
+          after == null ? '/api/v1/org/people' : '/api/v1/org/people?after=$after');
+      everyone.addAll(got['items'] as List? ?? const []);
+      after = got['next'] as String?;
+      if (after == null) break;
+    }
+    final people = <String, dynamic>{'items': everyone};
     final reqs = await widget.call('GET', '/api/v1/org/requests');
     // Only admins see this dialog, and only admins may ask for these.
     var proposals = const <Map<String, dynamic>>[];
@@ -396,6 +412,55 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         ]);
   }
 
+  /// Who the search and the role choice leave: a name, an email or a member
+  /// ID that contains what was typed, and the chosen role. The roles are the
+  /// ones the people here have, so a role made later needs nothing added.
+  List<Map<String, dynamic>> _matching(PeopleListing list) {
+    final q = _search.trim().toLowerCase();
+    return [
+      for (final p in list.people)
+        if ((_role == null || p['role'] == _role) &&
+            (q.isEmpty ||
+                [p['name'], p['email'], p['memberId']].any(
+                    (v) => v is String && v.toLowerCase().contains(q))))
+          p
+    ];
+  }
+
+  /// The search box and the role choices, once there are enough people for
+  /// them to help.
+  List<Widget> _filters(L l, PeopleListing list) {
+    if (list.people.length < 5) return const [];
+    final roles = <String>{
+      for (final p in list.people) p['role'] as String? ?? 'member'
+    }.toList()
+      ..sort();
+    return [
+      TextField(
+        decoration: InputDecoration(
+            hintText: l.serverPeopleSearchHint,
+            prefixIcon: const Icon(Icons.search, size: OnoteIcon.md),
+            isDense: true),
+        onChanged: (v) => setState(() => _search = v),
+      ),
+      if (roles.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Wrap(spacing: 6, runSpacing: 4, children: [
+            ChoiceChip(
+                label: Text(l.serverPeopleAllRoles),
+                selected: _role == null,
+                onSelected: (_) => setState(() => _role = null)),
+            for (final r in roles)
+              ChoiceChip(
+                  label: Text(_roleName(l, r)),
+                  selected: _role == r,
+                  onSelected: (_) => setState(() => _role = r)),
+          ]),
+        ),
+    ];
+  }
+
   Widget _person(L l, Map<String, dynamic> p) {
     final id = p['id'] as String;
     final role = p['role'] as String? ?? 'member';
@@ -405,6 +470,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final ask = _askLine(l, p);
     final canTrust = ask != null && !mine && (_list?.canApprove ?? false);
     return DialogRow(p['name'] as String? ?? '', lines: [[
+          p['email'],
           suspended ? l.serverSuspended : ask,
           if (p['web'] == true) l.deviceBrowser,
         ].whereType<String>().where((x) => x.isNotEmpty).join(' · ')], actions: [
@@ -437,6 +503,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final l = L.of(context);
     final list = _list;
     final code = list?.staffCode;
+    final shown = list == null ? const <Map<String, dynamic>>[] : _matching(list);
     return dialogOrPage(context,
       title: Text(l.sharePeople),
       content: DialogBody(
@@ -486,7 +553,13 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
                           : () => _unblock(b)),
               ]),
             DialogHeading(l.sharePeople),
-            ...list.people.map((p) => _person(l, p)),
+            ..._filters(l, list),
+            ...shown.map((p) => _person(l, p)),
+            if (shown.isEmpty && list.people.isNotEmpty)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(l.serverPeopleNone,
+                      style: OnoteType.ui.quiet(context))),
           ],
         ],
       ),
