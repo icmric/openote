@@ -21,7 +21,7 @@ const EACH = 10;
 const SAVE = 'save';
 const SIGN_IN = 'sign-in';
 /** Anyone may ask to sign in, so the open questions have a ceiling of their own. */
-const SIGN_INS_OPEN_MAX = 2000;
+const SIGN_INS_OPEN_MAX = 20_000;
 const SIGN_INS_PER_NETWORK_HOUR = 300;
 /** Kept apart from what a signed-in browser of that id is being asked, which asking here must never push out. */
 const joining = (device: string): string => `join:${device}`;

@@ -30,6 +30,8 @@ function builder() {
   const e = quiet(new edge.Options());
   if (process.env.CHROME_BINARY) c.setChromeBinaryPath(process.env.CHROME_BINARY);
   const f = new firefox.Options().addArguments('-headless', '--width=1180', '--height=860');
+  // Without this Firefox on Windows asks Windows Hello, which no test can answer.
+  f.setPreference('security.webauth.webauthn_enable_softtoken', true);
   const b = new Builder().forBrowser({ edge: 'MicrosoftEdge' }[name] ?? name).setChromeOptions(c).setEdgeOptions(e).setFirefoxOptions(f);
   if (process.env.CHROMEDRIVER) b.setChromeService(new chrome.ServiceBuilder(process.env.CHROMEDRIVER));
   return b;
@@ -158,7 +160,7 @@ function builder() {
         await press('Use a passkey');
         await sleep(1500);
       }
-      check((await isOn()) !== was, 'the passkey is added and the change goes through');
+      if (!check((await isOn()) !== was, 'the passkey is added and the change goes through')) console.log(await words());
       await shot('changed');
       await press('Account');
       check(await until('Remove'), 'Account lists the passkey');
@@ -170,6 +172,7 @@ function builder() {
     check((await broke()).length === 0, `nothing breaks ${await broke()}`);
   } catch (e) {
     check(false, String(e.stack ?? e));
+    console.log(await words().catch(() => ''));
     await shot('failed').catch(() => {});
   }
   await d.quit();

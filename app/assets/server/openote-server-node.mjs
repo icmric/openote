@@ -25616,7 +25616,7 @@ var FRESH_MS = 10 * 6e4;
 var EACH = 10;
 var SAVE = "save";
 var SIGN_IN = "sign-in";
-var SIGN_INS_OPEN_MAX = 2e3;
+var SIGN_INS_OPEN_MAX = 2e4;
 var SIGN_INS_PER_NETWORK_HOUR = 300;
 var joining = (device) => `join:${device}`;
 var now3 = (a) => a.env.clock.now();
