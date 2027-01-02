@@ -24,6 +24,7 @@ import 'package:openote/core/secret_store.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/server_account.dart' show JoinState;
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
 import 'package:openote/ui/server_window.dart';
@@ -302,6 +303,92 @@ void main() {
     expect(find.text('How people sign in'), findsNothing);
     expect(find.textContaining('rganisation'), findsNothing);
     await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_p2_personal_people.png'));
+    await tester.pumpWidget(const SizedBox());
+    // sleep-ok: the real server answers in real time
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(seconds: 16));
+  }, skip: skip != null);
+
+  testWidgets('a member who was let in sees their own pages and nothing of the admin\'s',
+      (tester) async {
+    await loadTestFonts();
+    HttpOverrides.global = null;
+    tester.view.physicalSize = const Size(1280, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final root = Directory.systemTemp.createTempSync('onote_walk_m_');
+    addTearDown(() {
+      try {
+        root.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    late AppState app;
+    late dynamic account;
+    await tester.runAsync(() async {
+      final setup = await _post('/setup', {
+        'code': _setup,
+        'kind': 'school',
+        'name': 'Riverside',
+        'timeZone': 'Australia/Sydney',
+        'updatesTime': '00:00',
+        'adminName': 'Alex',
+        'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+        'saved': true,
+      });
+      final a = AppState(await Repository.openAt(Directory('${root.path}/A')..createSync()))
+        ..spellCheckEnabled = false;
+      addTearDown(() {
+        a.cancelPendingSave();
+        a.dispose();
+      });
+      final admin = await a.joinServer(
+          address: _server!, code: setup['code'] as String, name: 'Alex');
+      final codes = await admin.manage('POST', '/api/v1/org/codes', body: {'scope': 'staff'});
+      app = AppState(await Repository.openAt(Directory('${root.path}/B')..createSync()))
+        ..spellCheckEnabled = false;
+      account = await app.joinServer(
+          address: _server!, code: codes['short'] as String, name: 'Sam');
+      expect(account.state, JoinState.pending, reason: 'a new person waits to be let in');
+      final asked = await admin.manage('GET', '/api/v1/org/requests');
+      final req = (asked['items'] as List).single as Map;
+      await admin.manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+      expect(await account.waitForAnswer(), JoinState.approved);
+      await account.manage('GET', '/api/v1/spaces'); // signs in
+    });
+    addTearDown(() {
+      app.cancelPendingSave();
+      app.dispose();
+    });
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(Brightness.light),
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(body: ServerWindow(app: app, account: account)),
+      ),
+    ));
+    for (var i = 0; i < 20; i++) {
+      // sleep-ok: the real server answers in real time
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    for (final word in ['Notebooks', 'Account']) {
+      expect(find.text(word), findsWidgets, reason: word);
+    }
+    for (final word in ['For admins', 'Overview', 'People', 'Server', 'Roles']) {
+      expect(find.text(word), findsNothing, reason: 'a member was shown "$word"');
+    }
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_m1_member_notebooks.png'));
+    await tester.tap(find.text('Account').first);
+    for (var i = 0; i < 10; i++) {
+      // sleep-ok: the real server answers in real time
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_m2_member_account.png'));
     await tester.pumpWidget(const SizedBox());
     // sleep-ok: the real server answers in real time
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
