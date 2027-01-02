@@ -38,6 +38,7 @@ import * as auditLog from './audit.js';
 import * as approvals from './approvals.js';
 import { gated } from './approvals.js';
 import * as panel from './panel.js';
+import * as passkeys from './passkeys.js';
 import { DEVICE_BLOCK_MS, guesserKey } from './guessers.js';
 import { append as appendAudit } from './audit.js';
 
@@ -226,6 +227,9 @@ export const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/me', auth: 'session+signed', handle: (a, r, _p, c) => manage.renameMe(a, c) },
   { method: 'POST', path: '/api/v1/me/panel', auth: 'session+signed', handle: (a, _r, _p, c) => panel.openLink(a, c) },
   { method: 'DELETE', path: '/api/v1/me/panel', auth: 'session+signed', handle: (a, _r, _p, c) => panel.signOut(a, c) },
+  { method: 'POST', path: '/api/v1/me/passkeys/start', auth: 'session+signed', handle: (a, _r, _p, c) => passkeys.start(a, c) },
+  { method: 'POST', path: '/api/v1/me/passkeys', auth: 'session+signed', handle: (a, _r, _p, c) => passkeys.save(a, c) },
+  { method: 'DELETE', path: '/api/v1/org/people/:id/passkeys/:key', auth: 'session+signed', handle: (a, _r, p, c) => passkeys.remove(a, c, p.id!, p.key!) },
   { method: 'GET', path: '/api/v1/org/panels', auth: 'session+signed', handle: (a, _r, _p, c) => panel.list(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },

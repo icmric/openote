@@ -51,10 +51,22 @@ export const Q = {
   devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' AND id NOT IN (SELECT device_id FROM panel) ORDER BY COALESCE(last_seen_at, created_at), created_at",
   // Browsers that manage the server (docs/server/31)
   panelGet: 'SELECT * FROM panel WHERE device_id = ?',
-  panelInsert: 'INSERT INTO panel (device_id, person_id, created_at, seen_at, expires_at) VALUES (?, ?, ?, ?, ?)',
+  panelInsert: 'INSERT INTO panel (device_id, person_id, created_at, seen_at, expires_at, by) VALUES (?, ?, ?, ?, ?, ?)',
   panelSeen: 'UPDATE panel SET seen_at = ? WHERE device_id = ?',
   panelEnd: 'UPDATE panel SET ended_at = ? WHERE device_id = ? AND ended_at IS NULL',
   panelsOpen: 'SELECT p.*, d.label, n.name FROM panel p JOIN device d ON d.id = p.device_id JOIN person n ON n.id = p.person_id WHERE p.ended_at IS NULL AND d.revoked_at IS NULL ORDER BY p.created_at',
+  panelFreshUsed: "UPDATE panel SET by = NULL WHERE device_id = ? AND by = 'code'",
+  passkeyGet: 'SELECT * FROM passkey WHERE id = ?',
+  passkeysOfPerson: 'SELECT * FROM passkey WHERE person_id = ? ORDER BY created_at, id',
+  passkeysAll: "SELECT k.*, p.name FROM passkey k JOIN person p ON p.id = k.person_id WHERE p.status != 'erased' ORDER BY k.created_at, k.id",
+  passkeyInsert: 'INSERT INTO passkey (id, person_id, public_key, rp_id, count, label, created_at, used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  passkeyUsed: 'UPDATE passkey SET count = ?, used_at = ? WHERE id = ? AND count = ? RETURNING id',
+  passkeyDelete: 'DELETE FROM passkey WHERE id = ?',
+  passkeyAskInsert: 'INSERT INTO passkey_ask (nonce, device_id, purpose, expires_at) VALUES (?, ?, ?, ?)',
+  passkeyAskTake: 'DELETE FROM passkey_ask WHERE nonce = ? AND device_id = ? AND purpose = ? AND expires_at > ? RETURNING nonce',
+  passkeyAskPrune: 'DELETE FROM passkey_ask WHERE expires_at <= ?',
+  // A browser keeps the newest few, so asking over and over fills nothing.
+  passkeyAskTrim: 'DELETE FROM passkey_ask WHERE device_id = ? AND nonce NOT IN (SELECT nonce FROM passkey_ask WHERE device_id = ? ORDER BY expires_at DESC LIMIT 7)',
   codeForPanel: 'UPDATE code SET panel = 1 WHERE id = ?',
   devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',
 

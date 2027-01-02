@@ -8,6 +8,7 @@ import { fromUtf8 } from '../auth/bytes.js';
 import type { Route } from '../http/router.js';
 import type { OrgActor } from './actor.js';
 import { requireAdmin, type Call, type Who } from './gate.js';
+import { endedByItself } from './panel.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -154,7 +155,7 @@ async function decide(a: OrgActor, call: Call, r: RequestRow, req: Request): Pro
   const handle = registry.get(r.route);
   const now = a.env.clock.now();
   const trust = (call.body.length ? call.json<{ trust?: unknown }>().trust : undefined) === true;
-  if (!asker || asker.status !== 'active' || asker.role !== 'admin' || !device || device.revoked_at !== null || !handle) {
+  if (!asker || asker.status !== 'active' || asker.role !== 'admin' || !device || (device.revoked_at !== null && !endedByItself(a, device.id)) || !handle) {
     a.env.sql.run(Q.requestSet, 'failed', w.person.id, now, 0, r.id);
     a.audit(w.person, w.device.id, 'admin.request.void', `request:${r.id}`, { what: r.label });
     fail('not_found', 'the person who asked can no longer do this');

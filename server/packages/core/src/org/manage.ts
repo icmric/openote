@@ -19,7 +19,7 @@ import { leadsMayEdit } from './roles.js';
 const now = (a: OrgActor) => a.env.clock.now();
 
 /** Confirmed actions (spec §12) carry the target's name exactly as shown. */
-function confirmed(call: Call, name: string): void {
+export function confirmed(call: Call, name: string): void {
   const c = call.body.length ? call.json<{ confirm?: unknown }>().confirm : undefined;
   if (c !== name) fail('confirm_required', 'confirm with the name');
 }

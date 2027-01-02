@@ -51,6 +51,8 @@ export declare const http_session: import('./types.js').CompiledValidator;
 export declare const http_tokenPayload: import('./types.js').CompiledValidator;
 export declare const http_lookupRequest: import('./types.js').CompiledValidator;
 export declare const http_lookup: import('./types.js').CompiledValidator;
+export declare const http_passkeyAnswer: import('./types.js').CompiledValidator;
+export declare const http_passkeyRequest: import('./types.js').CompiledValidator;
 export declare const http_joinRequest: import('./types.js').CompiledValidator;
 export declare const http_join: import('./types.js').CompiledValidator;
 export declare const http_joinState: import('./types.js').CompiledValidator;

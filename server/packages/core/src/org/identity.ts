@@ -16,6 +16,7 @@ import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import * as panel from './panel.js';
+import type { Assertion } from '../auth/passkey.js';
 import { can, rolesOf, ticksOf } from './permissions.js';
 import { addLead, firstRole } from './roles.js';
 import { Q } from './queries.js';
@@ -286,6 +287,8 @@ interface JoinBody {
   label?: string;
   /** A browser that wants to manage the server, not read a notebook (docs/server/31). */
   panel?: true;
+  /** Instead of a code, for a browser that manages the server. */
+  passkey?: Assertion;
 }
 
 /** `POST /join`: joins with a code, or asks to. */
@@ -298,12 +301,16 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const who = await optionalSession(a, req);
   if (who && who.device.id !== b.device) fail('bad_request', 'session is for another device', { field: 'device' });
   // No code to guess: the request is signed with the very key that was let in.
+  if (b.passkey) {
+    if (!b.panel || who) fail('bad_request', 'a passkey signs in a browser that manages the server', { field: 'passkey' });
+    return panel.signInWithPasskey(a, call, { ...b, passkey: b.passkey }, publicKey);
+  }
   const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
   if (b.panel) {
     if (who) fail('bad_request', 'already signed in', { field: 'panel' });
-    return panel.signIn(a, call, b, code, publicKey);
+    return panel.signIn(a, b, code, publicKey);
   }
   // The app's Open button makes a code for a browser that manages the server, and for nothing else.
   if (code.panel === 1 || panel.of(a, b.device)) fail('forbidden', 'only for managing in a browser', { reason: 'panel_only' });

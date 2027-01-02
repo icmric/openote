@@ -74,6 +74,20 @@ export interface PanelRow extends R {
   expires_at: number;
   /** When it ended by itself or signed out; null while open, and when someone removed it. */
   ended_at: number | null;
+  /** What signed it in: `code` (one from the app, until it has saved a passkey), a passkey's id, else null. */
+  by: string | null;
+}
+
+/** A passkey for managing the server in a browser. It works only at the host name it was made for. */
+export interface PasskeyRow extends R {
+  id: string;
+  person_id: string;
+  public_key: Uint8Array;
+  rp_id: string;
+  count: number;
+  label: string;
+  created_at: number;
+  used_at: number;
 }
 
 /** A device waiting for its person's next one (docs/server/28). */

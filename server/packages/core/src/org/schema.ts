@@ -617,9 +617,27 @@ CREATE TABLE panel (
   created_at INTEGER NOT NULL,
   seen_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  ended_at INTEGER
+  ended_at INTEGER,
+  by TEXT
 );
 CREATE INDEX panel_person ON panel(person_id);
 ALTER TABLE code ADD COLUMN panel INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE passkey (
+  id TEXT PRIMARY KEY,
+  person_id TEXT NOT NULL REFERENCES person(id),
+  public_key BLOB NOT NULL,
+  rp_id TEXT NOT NULL,
+  count INTEGER NOT NULL,
+  label TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  used_at INTEGER NOT NULL
+);
+CREATE INDEX passkey_person ON passkey(person_id);
+CREATE TABLE passkey_ask (
+  nonce TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
 `,
 ];

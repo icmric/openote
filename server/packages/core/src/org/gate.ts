@@ -11,6 +11,7 @@ import { INTERNAL_PREFIX } from '../internal.js';
 import type { OrgActor } from './actor.js';
 import { linkEnded } from './identity.js';
 import * as panel from './panel.js';
+import * as passkeys from './passkeys.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -91,9 +92,13 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''
     case 'internal':
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail('forbidden', 'internal only');
       return call;
-    case 'session':
-      call.who = await session(actor, req, route);
+    case 'session': {
+      const s = await session(actor, req, route);
+      // Only a signed request can carry a passkey's word for what it changes.
+      if (s.confirm) fail('forbidden', 'needs the passkey', { reason: 'passkey_required', passkeys: [] });
+      call.who = s.who;
       return call;
+    }
     case 'open+signed':
       // Open to anyone; a request that is signed must be signed properly, and then says which device it is.
       if (req.headers.has('Openote-Signature')) call.signer = await signed(actor, req, call, null);
@@ -101,14 +106,18 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''
     case 'signed':
       call.signer = await signed(actor, req, call, null);
       return call;
-    case 'session+signed':
-      call.who = await session(actor, req, route);
+    case 'session+signed': {
+      const s = await session(actor, req, route);
+      call.who = s.who;
       call.signer = await signed(actor, req, call, call.who.device);
+      if (s.confirm) await passkeys.confirm(actor, req, call, call.who);
       return call;
+    }
   }
 }
 
-async function session(actor: OrgActor, req: Request, route: string): Promise<Who> {
+/** Who is asking; `confirm` when it is a browser that manages the server and this is a change its passkey must agree to. */
+async function session(actor: OrgActor, req: Request, route: string): Promise<{ who: Who; confirm: boolean }> {
   const h = req.headers.get('Authorization');
   if (!h || !h.startsWith('Bearer ')) fail('unauthorised', 'no token');
   const keys = parseSessionKeys(await actor.env.secrets.get('SESSION_KEY'));
@@ -133,9 +142,9 @@ async function session(actor: OrgActor, req: Request, route: string): Promise<Wh
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
   // A browser signed in to manage the server is the other kind, with its own list (docs/server/31).
   const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
-  if (managing) panel.check(actor, managing, person, route);
-  else if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
-  return { person, device: device!, token: token! };
+  const confirm = managing !== undefined && panel.check(actor, managing, person, route);
+  if (!managing && device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
+  return { who: { person, device: device!, token: token! }, confirm };
 }
 
 /**

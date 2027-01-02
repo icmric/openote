@@ -590,6 +590,18 @@
         "open"
       ]
     },
+    "passkeyAnswer": {
+      "description": "What a browser answers a passkey challenge with (docs/server/31)",
+      "type": "object",
+      "properties": { "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 1364}, "authData": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 4096}, "clientData": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 4096}, "signature": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 2048} },
+      "required": ["id", "authData", "clientData", "signature"]
+    },
+    "passkeyRequest": {
+      "description": "A new passkey; publicKey is SPKI",
+      "type": "object",
+      "properties": { "authData": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 8192}, "clientData": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 4096}, "publicKey": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 2048}, "label": { "$ref": "common.schema.json#/$defs/name" } },
+      "required": ["authData", "clientData", "publicKey"]
+    },
     "joinRequest": {
       "allOf": [
         {
@@ -600,6 +612,7 @@
             },
             "grant": { "const": true },
             "panel": { "description": "A browser signing in to manage the server, not to read a notebook (docs/server/31)", "const": true },
+            "passkey": { "$ref": "#/$defs/passkeyAnswer" },
             "passcode": { "type": "string", "maxLength": 32 },
             "token": {
               "$ref": "common.schema.json#/$defs/linkToken"
@@ -676,7 +689,7 @@
                 "token"
               ]
             },
-            { "required": ["grant"] }
+            { "required": ["grant"] }, { "required": ["passkey"] }
           ]
         }
       ]
