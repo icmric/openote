@@ -69,7 +69,7 @@ export function abandoned(a: OrgActor, t: number): boolean {
   let spans: Span[] = [];
   let pending: { from: number; backup: unknown } | null = null;
   for (const r of a.env.sql.all<{ at: number; action: string; detail: string }>("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed', 'audit.carried') ORDER BY id")) {
-    let d: { to?: number; at?: number; undo?: boolean; backupAt?: number; backup?: unknown };
+    let d: { to?: number; at?: number; undo?: boolean; backupAt?: number; backup?: unknown; from?: number };
     try {
       d = JSON.parse(r.detail) as typeof d;
     } catch {
@@ -81,7 +81,8 @@ export function abandoned(a: OrgActor, t: number): boolean {
     } else if (r.action === 'server.restore-failed') {
       if (pending && pending.backup === d.backup) pending = null;
     } else if (r.action === 'audit.carried') {
-      if (pending) spans.push({ from: pending.from, end: r.at, key: r.at });
+      // A start that carried nothing across (the restore was stopped while opening) is not a restore that took place.
+      if (pending && typeof d.from === 'number' && typeof d.to === 'number' && d.from < d.to) spans.push({ from: pending.from, end: r.at, key: r.at });
       pending = null;
     } else if (typeof d.to === 'number' && typeof d.at === 'number') {
       // The history of a host is a little late, so a time just after a going back can still land before it: the stretch runs on by as long as that.

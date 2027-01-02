@@ -418,7 +418,6 @@ export async function afterStart(a: OrgActor): Promise<void> {
       if (!(e instanceof NobodyStands)) throw e;
       // What is kept off would leave nobody who can sign in: forward again, and the going back is given up (the log says it did not work).
       a.env.log.event('rollback.nobody-stands', { to: rec.to });
-      rec.kept = undefined;
       rec.orgMark = rec.undo.org;
       rec.tries = 4;
       await writeRecord(a, PENDING, rec);

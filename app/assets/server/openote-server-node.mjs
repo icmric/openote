@@ -29863,7 +29863,7 @@ function abandoned(a, t) {
     } else if (r.action === "server.restore-failed") {
       if (pending && pending.backup === d.backup) pending = null;
     } else if (r.action === "audit.carried") {
-      if (pending) spans.push({ from: pending.from, end: r.at, key: r.at });
+      if (pending && typeof d.from === "number" && typeof d.to === "number" && d.from < d.to) spans.push({ from: pending.from, end: r.at, key: r.at });
       pending = null;
     } else if (typeof d.to === "number" && typeof d.at === "number") {
       const span = { from: d.to, end: r.at + SETTLE_MS, key: d.at };
@@ -30935,7 +30935,6 @@ async function afterStart(a) {
     } catch (e) {
       if (!(e instanceof NobodyStands)) throw e;
       a.env.log.event("rollback.nobody-stands", { to: rec.to });
-      rec.kept = void 0;
       rec.orgMark = rec.undo.org;
       rec.tries = 4;
       await writeRecord(a, PENDING, rec);
