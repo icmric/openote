@@ -25,6 +25,40 @@ Screens: `docker-setup/` in the project files (v3). Code: `app/lib/sync/docker_s
    remembered as missing by the person's DNS for up to 30 minutes, which failed the first real run (24 Dec).
 4. The usual name, kind and recovery code steps, then this device joins as first admin.
 
+## Reached through Tailscale
+
+On the first screen, *Docker* shows a second choice: *Reached through* Cloudflare or Tailscale. Tailscale needs no
+web address of one's own, and the people who use the server install nothing. Code: `app/lib/sync/docker_tailscale.dart`.
+
+1. Tailscale's own program runs in a container beside the server (`openote-tailscale-tunnel`), as a device of its own
+   called `openote`. A Tailscale already on this device is neither needed nor touched.
+2. **No key.** The person signs in at Tailscale in their browser; the program is given its sign-in there. Openote
+   never sees a key or a password and has none to keep. The device's sign-in is kept in a Docker volume only that
+   container reads.
+3. **Nothing is public until *Make public*.** That screen shows the address and says what becomes public. Where the
+   network has not allowed Funnel yet, Tailscale's own page to allow it opens. Going back, or closing the window,
+   signs the new device out of Tailscale again.
+4. The server starts, Funnel is turned on for it, and what Tailscale says is public is read back. If that is anything
+   but the one server on port 443, it is closed again and setup stops.
+
+What is turned off: remote sign-in (`--ssh=false`), file sharing (Taildrop), routes and DNS, sending logs to Tailscale.
+The container has no network card of Tailscale's own (userspace), no port opened on the device, and no extra rights.
+A link the program prints is opened only when it leads to `https://login.tailscale.com`. Tailscale's proxy replaces any
+client address a visitor makes up, so `OPENOTE_TRUST_PROXY` is right here as well.
+
+Limits, said on screen: Funnel is a beta with limited speed, the Personal plan is for non-commercial use, and the
+address appears in public certificate lists. Tailscale signs a device out after 180 days unless *Disable key expiry* is
+chosen; the last screen gives the date and the page, and the reminder goes once it is done. After it has run out,
+setting up again signs the same device in and keeps its address and data.
+
+**Another way to reach a Docker server** is another `DockerWayIn` (`docker_setup.dart`): the images it needs, the
+address before the server starts, and opening it after. Add its chip in `_whereChoice`, its step, and its name in
+`PendingServer.through`.
+
+**Testing it with no account.** `app/test/docker_tailscale_live_test.dart` runs the real program in a real container
+against a stand-in for Tailscale's service, and is skipped without one. `tools/tailscale-stand-in/run.sh` builds
+the stand-in and runs it.
+
 ## Safety rules
 
 - Never deletes: a container, network, tunnel or web address that is not this setup's own (labelled
@@ -39,8 +73,8 @@ Screens: `docker-setup/` in the project files (v3). Code: `app/lib/sync/docker_s
 ## Not built yet (written down so it is not forgotten)
 
 - **Only on this network** (invite carries the server's key; screens L1 to L3): later, after an independent check.
-- **Tailscale and own address** as other ways to be reached from outside (T1 to T3), and **another device** (one
-  pasted line): the screens are drawn; only Cloudflare is built.
+- **An own address** with no Cloudflare or Tailscale, and **another device** (one pasted line): drawn, not built.
 - The website's Docker guide still says to choose *A server I already have* (a rewrite is under way). Finishing a
   server someone else started is now **Finish a server**, in the Servers list and the notebook manager.
-- More than one Docker server on a device (the name is fixed `openote`).
+- More than one Docker server of a kind on a device (the names are fixed: `openote` through Cloudflare,
+  `openote-tailscale` through Tailscale, so the two never touch each other).

@@ -19331,6 +19331,132 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{time} {place} time'**
   String serverTimeIn(String time, String place);
+
+  /// Heading over the two ways a Docker server can be reached from outside: Cloudflare or Tailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached through'**
+  String get dkThrough;
+
+  /// Under the Cloudflare choice of how a Docker server is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'At a web address you own on Cloudflare'**
+  String get dkThroughCloudflareHint;
+
+  /// Under the Tailscale choice of how a Docker server is reached.
+  ///
+  /// In en, this message translates to:
+  /// **'At an address from Tailscale. You need a Tailscale account.'**
+  String get dkThroughTailscaleHint;
+
+  /// Title of the setup step that signs in to Tailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Tailscale account'**
+  String get tsTitle;
+
+  /// On the Tailscale step, before signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Tailscale in your browser. Use your own account and not one from work or a university.'**
+  String get tsBody;
+
+  /// Button that opens Tailscale's sign-in page in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Tailscale'**
+  String get tsSignIn;
+
+  /// Progress line while the server and Tailscale's program are downloaded and started.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the server and Tailscale'**
+  String get tsGetting;
+
+  /// Progress line after the sign-in page was opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your browser'**
+  String get tsWaiting;
+
+  /// Shown when the Tailscale network's admin has to approve new devices. {device} is the device's name there.
+  ///
+  /// In en, this message translates to:
+  /// **'This Tailscale network approves each new device. Approve {device} there. This screen carries on by itself.'**
+  String tsApproval(String device);
+
+  /// Button that opens the Tailscale website.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Tailscale'**
+  String get tsOpen;
+
+  /// Said once signed in to Tailscale. {network} is the network's name, usually an email address.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to {network}'**
+  String tsSignedIn(String network);
+
+  /// Heading over what becomes reachable from the internet.
+  ///
+  /// In en, this message translates to:
+  /// **'What becomes public'**
+  String get tsPublicTitle;
+
+  /// Under the server's new public address, before it is made public.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can open this address but only people you invite get in. Nothing else on this device can be reached. The address also appears in public lists of secure sites.'**
+  String get tsPublicBody;
+
+  /// Small print on the Tailscale step: its limits. Funnel is the name of the Tailscale feature used.
+  ///
+  /// In en, this message translates to:
+  /// **'This uses Tailscale Funnel. Tailscale still calls it a beta and limits its speed. Their Personal plan is for non-commercial use only.'**
+  String get tsPlan;
+
+  /// Button that makes the server's address reachable from the internet.
+  ///
+  /// In en, this message translates to:
+  /// **'Make public'**
+  String get tsMakePublic;
+
+  /// Shown after Tailscale's page to allow Funnel was opened in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Funnel on the page in your browser. Only an owner or admin of the network can. This screen carries on by itself.'**
+  String get tsAllow;
+
+  /// Error: Tailscale gave no page where public access can be allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This Tailscale network doesn’t allow public addresses. Ask its admin to turn on Funnel, or use another account.'**
+  String get tsErrNoPage;
+
+  /// Error: the address could not be made public.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale couldn’t make the address public. Nothing else was opened.'**
+  String get tsErrOpen;
+
+  /// Under the progress lines while the server is set up with Tailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'A new address can take up to 10 minutes to work.'**
+  String get tsWorkingNote;
+
+  /// On the finished screen: a step that stops Tailscale from signing the server out.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it reachable'**
+  String get tsEndsTitle;
+
+  /// Why and how to turn off key expiry at Tailscale. {device} is the server's name there; Disable key expiry is the English name of Tailscale's menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale signs the server out on {date}. In the menu beside {device} choose “Disable key expiry”.'**
+  String tsEndsBody(String device, String date);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

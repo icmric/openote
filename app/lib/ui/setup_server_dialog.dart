@@ -22,11 +22,13 @@ import 'package:path_provider/path_provider.dart';
 import '../core/bytes.dart' show b64url;
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart' show dateIn;
 import '../state/app_state.dart';
 import '../sync/viewer_bundle.dart';
 import '../sync/cloudflare_oauth.dart';
 import '../sync/cloudflare_setup.dart';
 import '../sync/docker_setup.dart';
+import '../sync/docker_tailscale.dart';
 import '../sync/pending_server.dart';
 import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import '../sync/server_account.dart' show JoinState, ServerAccount;
@@ -82,10 +84,14 @@ enum _Step {
   updated,
   dkCheck,
   dkKey,
+  dkTailscale,
   dkWorking
 }
 
 enum _Where { cloudflare, docker, own }
+
+/// How a server on Docker is reached from outside.
+enum _Through { cloudflare, tailscale }
 
 /// What one step of the window shows.
 typedef _StepParts = ({String title, List<Widget> body, List<Widget> actions});
@@ -99,7 +105,8 @@ class SetupServerDialog extends StatefulWidget {
       this.finish = false,
       this.resume,
       this.debugStep,
-      this.debugRecovery});
+      this.debugRecovery,
+      this.debugRunner = const SystemRunner()});
   final AppState app;
 
   /// The Worker to update (Set up again on one server); null for a setup that
@@ -118,6 +125,9 @@ class SetupServerDialog extends StatefulWidget {
   /// checked, 7 setting up), with this code.
   final int? debugStep;
   final String? debugRecovery;
+
+  /// Runs Docker's command. Replaced in tests.
+  final CommandRunner debugRunner;
 
   @override
   State<SetupServerDialog> createState() => _SetupServerDialogState();
@@ -192,6 +202,22 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   bool _dkOpened = false;
   DockerStep? _dkFailed;
   String _dkFailCode = '';
+
+  // Tailscale, the other way to a Docker server. Nothing is public until the
+  // person asks for it, with the address in front of them.
+  var _through = _Through.cloudflare;
+  TailscaleFunnel? _ts;
+  TailscaleStatus? _tsNow;
+  Timer? _tsPoll;
+
+  /// The sign-in page was opened; public access was asked for.
+  bool _tsOpened = false, _tsAsked = false;
+
+  /// A setup carried on: the person already said yes to this address.
+  bool _tsGoOn = false;
+
+  /// The page where public access is allowed.
+  String? _tsAllowPage;
   List<({String id, String name})> _zones = const [];
   ({String id, String name})? _zone;
   final _prefix = TextEditingController(text: 'notes');
@@ -214,6 +240,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       10 || 13 => _Step.dkCheck,
       11 => _Step.dkKey,
       12 => _Step.dkWorking,
+      15 || 16 || 17 => _Step.dkTailscale,
+      18 => _Step.about,
+      19 => _Step.ready,
       14 => _Step.about,
       // A new server opens on its questions: who it is for, its name, yours,
       // and where it runs (style guide §7h, 2 January 2027).
@@ -227,12 +256,15 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
     // The name given on another server here, so it is typed once.
     _you.text = widget.app.serverPersonName;
-    if (widget.debugStep == 4) {
+    if (widget.debugStep == 4 || widget.debugStep == 19) {
       // stays-english: a made-up name for the screenshots
       _name.text = 'Eric’s notebooks';
       _joined = (
-        // stays-english: a made-up address for the screenshots
-        origin: 'https://notes.example.workers.dev',
+        origin: widget.debugStep == 19
+            // stays-english: a made-up address for the screenshots
+            ? 'https://openote.tail4f2a.ts.net'
+            // stays-english: a made-up address for the screenshots
+            : 'https://notes.example.workers.dev',
         account: null,
       );
     }
@@ -247,6 +279,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _recovery = back.recoveryCode ?? '';
       _saved = back.recoverySaved;
       _step = _Step.cfWorking;
+      if (back.via == 'docker') _where = _Where.docker;
+      if (back.through == 'tailscale') _through = _Through.tailscale;
     }
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
@@ -288,6 +322,31 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   void _debugDocker() {
     final step = widget.debugStep!;
+    _where = _Where.docker;
+    if (step >= 15) {
+      _through = _Through.tailscale;
+      if (step == 18) return;
+      _dk = DockerSetup(
+          runner: widget.debugRunner,
+          module: Uint8List(0),
+          directory: Directory.systemTemp)
+        ..done.addAll([DockerStep.docker, DockerStep.download]);
+      _tsNow = step == 15
+          // stays-english: a made-up page for the screenshots
+          ? const TailscaleStatus(TailscaleState.signIn, link: 'https://x')
+          : TailscaleStatus(TailscaleState.ready,
+              // stays-english: a made-up address for the screenshots
+              host: 'openote.tail4f2a.ts.net',
+              // stays-english: a made-up account for the screenshots
+              network: 'alex@example.org',
+              ends: DateTime(2027, 7, 1));
+      if (step == 17) {
+        _tsAsked = true;
+        // stays-english: a made-up page for the screenshots
+        _tsAllowPage = 'https://x';
+      }
+      return;
+    }
     _dkState = step == 13 ? DockerState.missing : DockerState.off;
     if (step < 11) return;
     // stays-english: a made-up account for the screenshots
@@ -304,7 +363,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     _zone = _zones.first;
     if (step == 12) {
       _dk = DockerSetup(
-          runner: const SystemRunner(),
+          runner: widget.debugRunner,
           module: Uint8List(0),
           directory: Directory.systemTemp)
         ..done.addAll([DockerStep.docker, DockerStep.download])
@@ -333,6 +392,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   void dispose() {
     _oauth?.cancel();
     _dkPoll?.cancel();
+    _tsPoll?.cancel();
+    // Closed before anything was public: the new device is signed out again.
+    if (_step == _Step.dkTailscale) unawaited(_leaveTailscale());
     for (final c in [_address, _code, _name, _you, _prefix]) {
       c.dispose();
     }
@@ -421,6 +483,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   Future<void> _makePending(
       {required String via,
+      String through = 'cloudflare',
       required String worker,
       String? accountId,
       String? hostname,
@@ -431,6 +494,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         id: b64url(
             List<int>.generate(9, (_) => math.Random.secure().nextInt(256))),
         via: via,
+        through: through,
         worker: worker,
         accountId: accountId,
         serverName: _name.text.trim(),
@@ -514,6 +578,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _joined = (origin: _account!.origin, account: _account);
       _step = _Step.ready;
     });
+    if (_ts != null && _dk != null) unawaited(_followTailscale());
   }
 
   /// Carries on a setup that stopped: if the server already answers it needs
@@ -896,7 +961,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// but not running.
   Future<void> _dockerCheck() async {
     final probe = DockerSetup(
-        runner: const SystemRunner(),
+        runner: widget.debugRunner,
         module: _dkBuilt!.module,
         directory: await _dkFolder());
     _dkOpened = false;
@@ -909,7 +974,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (!mounted || _step != _Step.dkCheck) return;
       setState(() => _dkState = state);
       if (state == DockerState.ready) {
-        setState(() => _step = _Step.dkKey);
+        if (_through == _Through.tailscale) {
+          unawaited(_startTailscale());
+        } else {
+          setState(() => _step = _Step.dkKey);
+        }
         return;
       }
       if (state == DockerState.off && !_dkOpened) {
@@ -931,9 +1000,257 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       'taken' => l.dkErrTaken(e.detail),
       'not_ready' => l.dkErrNotReady,
       'files' => l.dkErrFiles,
+      'not_open' => l.tsErrOpen,
       'no_docker' || 'docker_off' => l.dkErrOff,
       _ => l.dkErrRun,
     };
+  }
+
+  // ---- Tailscale (docs/server/24)
+
+  /// Whether a server answers at [o], asked with no key.
+  static Future<Map?> _answers(String o) async {
+    final probe = CloudflareApi('');
+    try {
+      return await probe.discover(o);
+    } finally {
+      probe.close();
+    }
+  }
+
+  /// Whether [host] can be looked up yet, asked of public DNS with no key.
+  static Future<bool> _lookedUp(String host) async {
+    final probe = CloudflareApi('');
+    try {
+      return await probe.addressKnown(host);
+    } finally {
+      probe.close();
+    }
+  }
+
+  /// Gets Tailscale's program running beside where the server will be, then
+  /// follows what it says. Nothing is public by this.
+  Future<void> _startTailscale({PendingServer? resume}) async {
+    _tsPoll?.cancel();
+    setState(() {
+      _step = _Step.dkTailscale;
+      _tsNow = null;
+      _tsOpened = false;
+      _tsAsked = false;
+      _tsGoOn = resume != null;
+      _tsAllowPage = null;
+      _dkFailed = null;
+      _error = null;
+    });
+    final way = _ts ??= TailscaleFunnel();
+    try {
+      final dk = _dk ??= DockerSetup(
+          runner: widget.debugRunner,
+          module: _dkBuilt!.module,
+          version: _dkBuilt!.version,
+          directory: await _dkFolder(),
+          // Its own name: a server reached through Cloudflare on this device
+          // is another server, and is never touched.
+          name: resume?.worker ?? 'openote-tailscale',
+          wayIn: way,
+          // Tailscale says a new name can take ten minutes.
+          knownWait: const Duration(minutes: 2),
+          readyWait: const Duration(minutes: 10),
+          known: _lookedUp,
+          discover: _answers);
+      await dk.run(
+          until: DockerStep.download,
+          onStep: (_) {
+            if (mounted) setState(() {});
+          });
+      if (!_onTailscale) return;
+      await way.start(dk);
+      if (!_onTailscale) {
+        await _leaveTailscale();
+        return;
+      }
+      await _followTailscale();
+    } on DockerProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _dkFailed = DockerStep.download;
+          _error = _dkText(L.of(context), e);
+        });
+      }
+    }
+  }
+
+  bool get _onTailscale => mounted && _step == _Step.dkTailscale;
+
+  Future<void> _followTailscale() async {
+    final dk = _dk;
+    if (dk == null) return;
+    final now = await _ts!.status(dk);
+    if (!mounted || !identical(dk, _dk)) return;
+    if (_step == _Step.ready) {
+      // The reminder goes once the sign-in no longer runs out.
+      if (now.state == TailscaleState.ready) setState(() => _tsNow = now);
+    } else if (_step == _Step.dkTailscale) {
+      setState(() => _tsNow = now);
+      if ((_tsAsked || _tsGoOn) && now.mayOpen) {
+        await _openTailscale();
+        return;
+      }
+    } else {
+      return;
+    }
+    _tsPoll = Timer(const Duration(seconds: 2), _followTailscale);
+  }
+
+  /// The person asked for the address to be public. Where their network has
+  /// not allowed that yet, Tailscale's own page to allow it is opened.
+  Future<void> _makePublic() async {
+    setState(() {
+      _tsAsked = true;
+      _error = null;
+    });
+    if (_tsNow?.mayOpen ?? false) {
+      _tsPoll?.cancel();
+      await _openTailscale();
+      return;
+    }
+    final page = await _ts!.permissionPage(_dk!);
+    if (!_onTailscale || (_tsNow?.mayOpen ?? false)) return;
+    if (page == null) {
+      setState(() {
+        _tsAsked = false;
+        _error = L.of(context).tsErrNoPage;
+      });
+      return;
+    }
+    setState(() => _tsAllowPage = page);
+    await PlatformOpen.url(page);
+  }
+
+  Future<void> _openTailscale() async {
+    final host = _tsNow!.host;
+    _dk!.hostname = host;
+    final p = _pendingRec;
+    if (p != null) {
+      p.origin = 'https://$host';
+      await _keepPending();
+      if (!_onTailscale) return;
+    }
+    await _runDocker();
+  }
+
+  /// Signs the new device out of Tailscale again, unless a server made
+  /// earlier is being reached through it.
+  Future<void> _leaveTailscale() async {
+    final dk = _dk, way = _ts;
+    _dk = null;
+    if (dk == null || way == null) return;
+    if (_pendingRec != null || await dk.labelOf(dk.serverName) != null) return;
+    await way.leave(dk);
+  }
+
+  Future<void> _backFromTailscale({bool again = false}) async {
+    _tsPoll?.cancel();
+    setState(() {
+      _error = null;
+      _tsNow = null;
+      if (!again) _step = _Step.about;
+    });
+    await _leaveTailscale();
+    if (!mounted) return;
+    if (again) await _startTailscale();
+  }
+
+  /// Tailscale: signing in, then what becomes public and the button for it.
+  _StepParts _dkTailscaleStep(L l) {
+    final prose = _prose(context);
+    final small = _small(context);
+    final s = context.surfaces;
+    final now = _tsNow;
+    final host = now?.host;
+    final signedIn = now?.state == TailscaleState.ready && host != null;
+    final device = host?.split('.').first ?? _ts?.device ?? 'openote';
+    final body = <Widget>[
+      if (now == null || now.state == TailscaleState.starting) ...[
+        if (!signedIn) Text(l.tsBody, style: prose),
+        const SizedBox(height: 8),
+        _progressLine(false, _dkFailed != null, _dkFailed == null, l.tsGetting),
+      ] else if (now.state == TailscaleState.signIn) ...[
+        Text(l.tsBody, style: prose),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton(
+              onPressed: now.link == null
+                  ? null
+                  : () {
+                      setState(() => _tsOpened = true);
+                      PlatformOpen.url(now.link!);
+                    },
+              child: Text(l.tsSignIn)),
+        ),
+        if (_tsOpened || now.link == null) ...[
+          const SizedBox(height: 8),
+          _progressLine(false, false, true, l.tsWaiting),
+        ],
+      ] else if (now.state == TailscaleState.approval) ...[
+        Text(l.tsApproval(device), style: prose),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+              onPressed: () => PlatformOpen.url(tailscaleDevicesPage),
+              child: Text(l.tsOpen)),
+        ),
+      ] else if (signedIn) ...[
+        Row(children: [
+          Icon(Icons.check_circle, size: OnoteIcon.sm, color: s.success),
+          const SizedBox(width: 6),
+          Expanded(
+            // stays-english: a company's name
+            child: Text(l.tsSignedIn(now.network ?? 'Tailscale'),
+                style: OnoteType.small.copyWith(color: s.success)),
+          ),
+          TextButton(
+              onPressed:
+                  _tsAsked ? null : () => _backFromTailscale(again: true),
+              child: Text(l.cfSignOut)),
+        ]),
+        const SizedBox(height: 12),
+        Text(l.tsPublicTitle, style: OnoteType.uiStrong),
+        const SizedBox(height: 6),
+        // stays-english: an address
+        SelectableText('https://$host',
+            style: OnoteType.mono.copyWith(fontSize: 13)),
+        const SizedBox(height: 6),
+        Text(l.tsPublicBody, style: prose),
+        if (_tsAsked && _error == null) ...[
+          const SizedBox(height: 12),
+          if (_tsAllowPage != null) Text(l.tsAllow, style: prose),
+          _progressLine(false, false, true, l.tsWaiting),
+          if (_tsAllowPage case final page?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                  onPressed: () => PlatformOpen.url(page),
+                  child: Text(l.tsOpen)),
+            ),
+        ],
+      ],
+      _errorNote(),
+      const SizedBox(height: 12),
+      Text(l.tsPlan, style: small),
+    ];
+    final actions = <Widget>[
+      TextButton(onPressed: _backFromTailscale, child: Text(l.commonBack)),
+      if (_dkFailed != null)
+        FilledButton(onPressed: _startTailscale, child: Text(l.cfTryAgain))
+      else if (signedIn)
+        FilledButton(
+            onPressed: _tsAsked ? null : _makePublic,
+            child: Text(l.tsMakePublic)),
+    ];
+    return (title: l.tsTitle, body: body, actions: actions);
   }
 
   Future<void> _dkCheckKey(String key) async {
@@ -1017,7 +1334,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   Future<DockerSetup> _newDocker() async {
     final cf = _cf!;
     return DockerSetup(
-        runner: const SystemRunner(),
+        runner: widget.debugRunner,
         module: _dkBuilt!.module,
         version: _dkBuilt!.version,
         directory: await _dkFolder(),
@@ -1031,29 +1348,22 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// the key if this device still has it (without one, only what is already
   /// made is used again).
   Future<void> _resumeDocker(PendingServer p) async {
+    if (p.through == 'tailscale') {
+      await _startTailscale(resume: p);
+      return;
+    }
     if (mounted) setState(() => _step = _Step.dkWorking);
     // Nothing is kept to sign in with: only what is already made is used.
-    const CloudflareApi? api = null;
     _dk = DockerSetup(
-        runner: const SystemRunner(),
+        runner: widget.debugRunner,
         module: _dkBuilt!.module,
         version: _dkBuilt!.version,
         directory: await _dkFolder(),
         name: p.worker,
-        api: api,
         account: p.accountId,
         zoneId: p.zoneId,
         hostname: p.hostname,
-        discover: api != null
-            ? null
-            : (o) async {
-                final probe = CloudflareApi('');
-                try {
-                  return await probe.discover(o);
-                } finally {
-                  probe.close();
-                }
-              });
+        discover: _answers);
     await _runDocker();
   }
 
@@ -1073,6 +1383,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (_pendingRec == null && !_updating && _aboutFirst) {
         await _makePending(
             via: 'docker',
+            through: _through.name,
             worker: dk.name,
             accountId: dk.account,
             hostname: dk.hostname,
@@ -1230,6 +1541,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _cf = null;
       _zones = const [];
       _zone = null;
+      _dk = null;
       _dockerCheck();
     } else {
       setState(
@@ -1660,6 +1972,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   _StepParts _dkWorkingStep(L l) {
     final prose = _prose(context);
     final failed = _dkFailed != null;
+    final cloudflare = _through == _Through.cloudflare;
     final title = l.cfWorkingTitle;
     final body = <Widget>[
       _dkLine(DockerStep.docker, l.dkStepDocker),
@@ -1668,7 +1981,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _dkLine(DockerStep.tunnel, l.dkStepTunnel),
       _dkLine(DockerStep.ready, l.dkStepReady),
       const SizedBox(height: 10),
-      if (!failed) Text(l.cfWorkingNote, style: prose),
+      if (!failed)
+        Text(
+            cloudflare ? l.cfWorkingNote : l.tsWorkingNote,
+            style: prose),
       _errorNote(),
     ];
     final actions = <Widget>[
@@ -1677,7 +1993,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             onPressed: () => Navigator.pop(context),
             child: Text(l.commonCancel)),
         FilledButton(
-            onPressed: _dkFailCode == 'taken' || _dkFailCode == 'no_rights'
+            onPressed: cloudflare &&
+                    (_dkFailCode == 'taken' || _dkFailCode == 'no_rights')
                 ? () => setState(() {
                       _dk = null;
                       _dkFailed = null;
@@ -1688,7 +2005,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                       _step = _Step.dkKey;
                     })
                 : _runDocker,
-            child: Text(_dkFailCode == 'taken'
+            child: Text(cloudflare && _dkFailCode == 'taken'
                 ? l.dkChangeAddress
                 : _dkFailCode == 'no_rights'
                     ? l.cfDifferentToken
@@ -1754,33 +2071,55 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// Who the server is for, its name and the person's.
   /// Where it runs, a quiet choice on the first screen: Cloudflare unless
   /// the person says their own device. Only when this build can make both.
-  List<Widget> _whereChoice(L l) {
-    final small = _small(context);
-    return [
-      const SizedBox(height: 16),
-      Text(l.serverRunsOn, style: OnoteType.uiStrong),
-      const SizedBox(height: 6),
-      Wrap(spacing: 6, children: [
-        for (final (w, name) in [
-          // stays-english: a company's name
-          (_Where.cloudflare, 'Cloudflare'),
-          // stays-english: a program's name
-          (_Where.docker, 'Docker'),
-        ])
-          ChoiceChip(
-            label: Text(name),
-            selected: _where == w,
-            onSelected: _busy ? null : (_) => setState(() => _where = w),
-          ),
-      ]),
-      const SizedBox(height: 4),
-      Text(
-          _where == _Where.docker
-              ? l.serverWhereDockerHint
-              : l.serverWhereCloudflareHint,
-          style: small),
-    ];
-  }
+  List<Widget> _whereChoice(L l) => [
+        if (_built != null)
+          ..._chips<_Where>(
+              l.serverRunsOn,
+              const [
+                // stays-english: a company's name
+                (_Where.cloudflare, 'Cloudflare'),
+                // stays-english: a program's name
+                (_Where.docker, 'Docker'),
+              ],
+              _where,
+              (w) => _where = w,
+              _where == _Where.docker
+                  ? l.serverWhereDockerHint
+                  : l.serverWhereCloudflareHint),
+        if (_where == _Where.docker)
+          ..._chips<_Through>(
+              l.dkThrough,
+              const [
+                // stays-english: a company's name
+                (_Through.cloudflare, 'Cloudflare'),
+                // stays-english: a company's name
+                (_Through.tailscale, 'Tailscale'),
+              ],
+              _through,
+              (t) => _through = t,
+              _through == _Through.tailscale
+                  ? l.dkThroughTailscaleHint
+                  : l.dkThroughCloudflareHint),
+      ];
+
+  /// A heading, its choices as chips, and a line about the one chosen.
+  List<Widget> _chips<T>(String heading, List<(T, String)> options, T chosen,
+          void Function(T) choose, String hint) =>
+      [
+        const SizedBox(height: 16),
+        Text(heading, style: OnoteType.uiStrong),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, children: [
+          for (final (v, name) in options)
+            ChoiceChip(
+              label: Text(name),
+              selected: chosen == v,
+              onSelected: _busy ? null : (_) => setState(() => choose(v)),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Text(hint, style: _small(context)),
+      ];
 
   /// How far along a new server is: a thin bar of steps over the window's
   /// words, five on Cloudflare and six on Docker. Left out of what is not a
@@ -1793,6 +2132,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _Step.cfKey => 2,
       _Step.dkCheck => 2,
       _Step.dkKey => 3,
+      _Step.dkTailscale => 3,
       _Step.cfWorking => 3,
       _Step.dkWorking => 4,
       _Step.recovery => docker ? 5 : 4,
@@ -1889,7 +2229,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           ]),
         ),
       ],
-      if (_aboutFirst && _built != null && _dkBuilt != null) ..._whereChoice(l),
+      if (_aboutFirst && _dkBuilt != null) ..._whereChoice(l),
       if (_aboutFirst) ...[
         const SizedBox(height: 8),
         Text(l.serverWhereNote, style: _small(context)),
@@ -2058,6 +2398,14 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       ],
       const SizedBox(height: 16),
       // What to do next, each with the button that does it (B4).
+      if (_tsNow case TailscaleStatus(:final ends?, :final host?)
+          when _through == _Through.tailscale)
+        _next(
+            Icons.schedule,
+            l.tsEndsTitle,
+            l.tsEndsBody(host.split('.').first, dateIn(l, ends.toLocal())),
+            l.tsOpen,
+            () => PlatformOpen.url(tailscaleDevicesPage)),
       if (_kind == ServerKind.personal)
         _next(Icons.drive_file_move_outline, l.serverReadyMoveTitle,
             l.serverReadyMoveBody, l.serverReadyOpen, () {
@@ -2130,6 +2478,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _Step.cfWorking => _cfWorkingStep(l),
       _Step.dkCheck => _dkCheckStep(l),
       _Step.dkKey => _dkKeyStep(l),
+      _Step.dkTailscale => _dkTailscaleStep(l),
       _Step.dkWorking => _dkWorkingStep(l),
       _Step.code => _codeStep(l),
       _Step.about => _aboutStep(l),

@@ -1,0 +1,31 @@
+--- a/tstest/integration/testcontrol/testcontrol.go
++++ b/tstest/integration/testcontrol/testcontrol.go
+@@ -63,6 +63,7 @@
+ 	DNSConfig          *tailcfg.DNSConfig // nil means no DNS config
+ 	MagicDNSDomain     string
+ 	C2NResponses       syncs.Map[string, func(*http.Response)] // token => onResponse func
++	OnFeatureQuery     func(http.ResponseWriter, *http.Request)
+ 	OnSetDNS           func(*tailcfg.SetDNSRequest) error
+ 
+ 	// PeerRelayGrants, if true, inserts relay capabilities into the wildcard
+@@ -565,6 +566,12 @@
+ 		s.serveRegister(w, r, mkey)
+ 	case "/machine/set-dns":
+ 		s.serveSetDNS(w, r, mkey)
++	case "/machine/feature/query":
++		if s.OnFeatureQuery != nil {
++			s.OnFeatureQuery(w, r)
++			return
++		}
++		s.serveUnhandled(w, r)
+ 	case "/machine/update-health":
+ 		io.Copy(io.Discard, r.Body)
+ 		w.WriteHeader(http.StatusNoContent)
+@@ -1028,6 +1035,7 @@
+ 		if _, newNodeKeyOk := s.nodes[req.NodeKey]; !newNodeKeyOk {
+ 			cloned := s.nodes[req.OldNodeKey].Clone()
+ 			cloned.Key = req.NodeKey
++			cloned.KeyExpiry = time.Time{} // a fresh sign-in has its full time
+ 			s.nodes[req.NodeKey] = cloned
+ 			s.users[req.NodeKey] = s.users[req.OldNodeKey]
+ 			s.logins[req.NodeKey] = s.logins[req.OldNodeKey]

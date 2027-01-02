@@ -1,0 +1,11 @@
+--- a/wfe/wfe.go
++++ b/wfe/wfe.go
+@@ -2292,6 +2292,8 @@
+ 	// Set the existingOrder to processing before displaying to the user
+ 	existingOrder.Status = acme.StatusProcessing
+ 
++	// As Let's Encrypt does: the client polls the order from here.
++	response.Header().Set("Location", wfe.relativeEndpoint(request, orderPath+existingOrder.ID))
+ 	addRetryAfterHeader(response, wfe.retryAfterOrder)
+ 
+ 	// Prepare the order for display as JSON

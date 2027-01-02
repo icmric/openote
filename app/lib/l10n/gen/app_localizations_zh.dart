@@ -11650,4 +11650,75 @@ class LZh extends L {
   String serverTimeIn(String time, String place) {
     return '$place时间 $time';
   }
+
+  @override
+  String get dkThrough => '访问方式';
+
+  @override
+  String get dkThroughCloudflareHint => '使用您在 Cloudflare 上拥有的网址';
+
+  @override
+  String get dkThroughTailscaleHint => '使用 Tailscale 提供的地址。您需要一个 Tailscale 账户。';
+
+  @override
+  String get tsTitle => '连接您的 Tailscale 账户';
+
+  @override
+  String get tsBody => '在浏览器中登录 Tailscale。请使用您自己的账户，不要使用单位或大学的账户。';
+
+  @override
+  String get tsSignIn => '使用 Tailscale 登录';
+
+  @override
+  String get tsGetting => '正在下载服务器和 Tailscale';
+
+  @override
+  String get tsWaiting => '正在等待浏览器';
+
+  @override
+  String tsApproval(String device) {
+    return '此 Tailscale 网络需要批准每台新设备。请在那里批准 $device，此页面会自动继续。';
+  }
+
+  @override
+  String get tsOpen => '打开 Tailscale';
+
+  @override
+  String tsSignedIn(String network) {
+    return '已登录 $network';
+  }
+
+  @override
+  String get tsPublicTitle => '哪些内容会公开';
+
+  @override
+  String get tsPublicBody =>
+      '任何人都可以打开此地址，但只有您邀请的人才能进入。此设备上的其他内容都无法访问。该地址也会出现在公开的安全网站列表中。';
+
+  @override
+  String get tsPlan =>
+      '此方式使用 Tailscale Funnel。Tailscale 仍将其视为测试版并限制速度。其 Personal 套餐仅限非商业用途。';
+
+  @override
+  String get tsMakePublic => '公开';
+
+  @override
+  String get tsAllow => '请在浏览器页面中允许 Funnel。只有网络的所有者或管理员可以操作。此页面会自动继续。';
+
+  @override
+  String get tsErrNoPage => '此 Tailscale 网络不允许公开地址。请让管理员开启 Funnel，或使用其他账户。';
+
+  @override
+  String get tsErrOpen => 'Tailscale 无法公开该地址。没有打开其他任何内容。';
+
+  @override
+  String get tsWorkingNote => '新地址最多可能需要 10 分钟才能使用。';
+
+  @override
+  String get tsEndsTitle => '保持可访问';
+
+  @override
+  String tsEndsBody(String device, String date) {
+    return 'Tailscale 将于 $date 让服务器退出登录。请在 $device 旁边的菜单中选择“Disable key expiry”。';
+  }
 }

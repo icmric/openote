@@ -1193,7 +1193,8 @@ server** (Quiet) under it.
 D3)*. Set up a server opens on one first step, *Set up a server*: who it is for (two
 choice cards (§7a), **Personal** and *Organisation*), *Server name*, *Your name*,
 and under them *It runs on*, two choice chips, **Cloudflare** (hint *You need a
-Cloudflare account*) and *Docker* (hint *On a device you own*), then small print in
+Cloudflare account*) and *Docker* (hint *On a device you own*; with it *Reached through*, two more
+chips, **Cloudflare** and *Tailscale*), then small print in
 `textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever runs a
 server can read what is on it; *Cancel*, **Next**. A build with only one kind of
 server inside it leaves the chips out. A build with neither opens on the address

@@ -12239,4 +12239,82 @@ class LEn extends L {
   String serverTimeIn(String time, String place) {
     return '$time $place time';
   }
+
+  @override
+  String get dkThrough => 'Reached through';
+
+  @override
+  String get dkThroughCloudflareHint =>
+      'At a web address you own on Cloudflare';
+
+  @override
+  String get dkThroughTailscaleHint =>
+      'At an address from Tailscale. You need a Tailscale account.';
+
+  @override
+  String get tsTitle => 'Connect your Tailscale account';
+
+  @override
+  String get tsBody =>
+      'Sign in to Tailscale in your browser. Use your own account and not one from work or a university.';
+
+  @override
+  String get tsSignIn => 'Sign in with Tailscale';
+
+  @override
+  String get tsGetting => 'Downloading the server and Tailscale';
+
+  @override
+  String get tsWaiting => 'Waiting for your browser';
+
+  @override
+  String tsApproval(String device) {
+    return 'This Tailscale network approves each new device. Approve $device there. This screen carries on by itself.';
+  }
+
+  @override
+  String get tsOpen => 'Open Tailscale';
+
+  @override
+  String tsSignedIn(String network) {
+    return 'Signed in to $network';
+  }
+
+  @override
+  String get tsPublicTitle => 'What becomes public';
+
+  @override
+  String get tsPublicBody =>
+      'Anyone can open this address but only people you invite get in. Nothing else on this device can be reached. The address also appears in public lists of secure sites.';
+
+  @override
+  String get tsPlan =>
+      'This uses Tailscale Funnel. Tailscale still calls it a beta and limits its speed. Their Personal plan is for non-commercial use only.';
+
+  @override
+  String get tsMakePublic => 'Make public';
+
+  @override
+  String get tsAllow =>
+      'Allow Funnel on the page in your browser. Only an owner or admin of the network can. This screen carries on by itself.';
+
+  @override
+  String get tsErrNoPage =>
+      'This Tailscale network doesn’t allow public addresses. Ask its admin to turn on Funnel, or use another account.';
+
+  @override
+  String get tsErrOpen =>
+      'Tailscale couldn’t make the address public. Nothing else was opened.';
+
+  @override
+  String get tsWorkingNote =>
+      'A new address can take up to 10 minutes to work.';
+
+  @override
+  String get tsEndsTitle => 'Keep it reachable';
+
+  @override
+  String tsEndsBody(String device, String date) {
+    return 'Tailscale signs the server out on $date. In the menu beside $device choose “Disable key expiry”.';
+  }
 }

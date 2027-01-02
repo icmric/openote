@@ -12332,4 +12332,81 @@ class LPt extends L {
   String serverTimeIn(String time, String place) {
     return '$time, horário de $place';
   }
+
+  @override
+  String get dkThrough => 'Acessível por';
+
+  @override
+  String get dkThroughCloudflareHint => 'Em um endereço web seu na Cloudflare';
+
+  @override
+  String get dkThroughTailscaleHint =>
+      'Em um endereço do Tailscale. Você precisa de uma conta do Tailscale.';
+
+  @override
+  String get tsTitle => 'Conecte sua conta do Tailscale';
+
+  @override
+  String get tsBody =>
+      'Entre no Tailscale pelo navegador. Use a sua própria conta e não uma do trabalho ou de uma universidade.';
+
+  @override
+  String get tsSignIn => 'Entrar com o Tailscale';
+
+  @override
+  String get tsGetting => 'Baixando o servidor e o Tailscale';
+
+  @override
+  String get tsWaiting => 'Aguardando o navegador';
+
+  @override
+  String tsApproval(String device) {
+    return 'Esta rede do Tailscale aprova cada novo dispositivo. Aprove $device lá. Esta tela continua sozinha.';
+  }
+
+  @override
+  String get tsOpen => 'Abrir o Tailscale';
+
+  @override
+  String tsSignedIn(String network) {
+    return 'Conectado a $network';
+  }
+
+  @override
+  String get tsPublicTitle => 'O que se torna público';
+
+  @override
+  String get tsPublicBody =>
+      'Qualquer pessoa pode abrir este endereço, mas só entra quem você convidar. Nada mais neste dispositivo fica acessível. O endereço também aparece em listas públicas de sites seguros.';
+
+  @override
+  String get tsPlan =>
+      'Isto usa o Tailscale Funnel. O Tailscale ainda o considera beta e limita a velocidade. O plano Personal é só para uso não comercial.';
+
+  @override
+  String get tsMakePublic => 'Tornar público';
+
+  @override
+  String get tsAllow =>
+      'Permita o Funnel na página do navegador. Só um proprietário ou administrador da rede pode. Esta tela continua sozinha.';
+
+  @override
+  String get tsErrNoPage =>
+      'Esta rede do Tailscale não permite endereços públicos. Peça ao administrador para ativar o Funnel ou use outra conta.';
+
+  @override
+  String get tsErrOpen =>
+      'O Tailscale não conseguiu tornar o endereço público. Nada mais foi aberto.';
+
+  @override
+  String get tsWorkingNote =>
+      'Um endereço novo pode levar até 10 minutos para funcionar.';
+
+  @override
+  String get tsEndsTitle => 'Mantenha-o acessível';
+
+  @override
+  String tsEndsBody(String device, String date) {
+    return 'O Tailscale vai desconectar o servidor em $date. No menu ao lado de $device, escolha “Disable key expiry”.';
+  }
 }

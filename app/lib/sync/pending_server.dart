@@ -25,6 +25,7 @@ class PendingServer {
       required this.personal,
       required this.together,
       this.via = 'cloudflare',
+      this.through = 'cloudflare',
       this.origin,
       this.accountId,
       this.hostname,
@@ -37,8 +38,12 @@ class PendingServer {
   final String id;
 
   /// How it is being made: `cloudflare` (a Worker) or `docker` (a container
-  /// on this device, reached through a Cloudflare tunnel).
+  /// on this device).
   final String via;
+
+  /// How a Docker server is reached from outside: `cloudflare` (a tunnel) or
+  /// `tailscale` (Funnel).
+  final String through;
 
   /// The Worker's name in the hosting account, or the Docker server's name.
   final String worker;
@@ -67,6 +72,7 @@ class PendingServer {
   Map<String, Object?> _plain() => {
         'id': id,
         'via': via,
+        if (through != 'cloudflare') 'through': through,
         'worker': worker,
         'serverName': serverName,
         'adminName': adminName,
@@ -116,6 +122,7 @@ class PendingServers {
       final p = PendingServer(
           id: e['id'] as String,
           via: e['via'] == 'docker' ? 'docker' : 'cloudflare',
+          through: e['through'] == 'tailscale' ? 'tailscale' : 'cloudflare',
           worker: e['worker'] as String,
           serverName: e['serverName'] as String,
           adminName: e['adminName'] as String,

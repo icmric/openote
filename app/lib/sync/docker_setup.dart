@@ -6,10 +6,10 @@
 /// published for this to work. The container is hardened as the compose file
 /// is (non-root, read-only, no extra rights), keeps its data in a Docker
 /// volume, and starts again when Docker does. For an address that works from
-/// anywhere, a Cloudflare tunnel program runs beside it: nothing on the
-/// router is touched, and the web address is made in the person's own
-/// Cloudflare account. Never deletes anything: a container, volume, tunnel
-/// or address that is not this setup's own is `taken` and left alone.
+/// anywhere, one other program runs beside it, a [DockerWayIn]: Cloudflare's
+/// tunnel here, or Tailscale's (docker_tailscale.dart). Nothing on the router
+/// is touched. Never deletes anything: a container, volume, tunnel or
+/// address that is not this setup's own is `taken` and left alone.
 ///
 /// Every step can be run again: a run carries on from the first step not
 /// done, and a server already running keeps its data and its sign-ins.
@@ -144,6 +144,23 @@ bool validDockerName(String name) => validWorkerName(name) && name.length <= 40;
 /// Whether [label] can be the first part of the server's web address.
 bool validAddressLabel(String label) => validWorkerName(label);
 
+/// How a server on Docker is reached from outside. The server's own port is
+/// never opened on the device: the only way to it is the one container a way
+/// in runs beside it, always named [DockerSetup.tunnelName], so a server has
+/// one way in and never two. Another way to reach a server is another of
+/// these.
+abstract class DockerWayIn {
+  /// The images it needs, downloaded with the server's.
+  List<String> get images;
+
+  /// The server's full address name, known before the server starts (it is
+  /// told its own address). Null when there is none.
+  Future<String?> address(DockerSetup setup);
+
+  /// Lets people in from outside. The server is running by now.
+  Future<void> open(DockerSetup setup);
+}
+
 class DockerSetup {
   DockerSetup({
     required this.runner,
@@ -156,6 +173,7 @@ class DockerSetup {
     this.account,
     this.zoneId,
     this.hostname,
+    DockerWayIn? wayIn,
     Random? random,
     this.readyWait = const Duration(minutes: 3),
     this.readyEvery = const Duration(seconds: 3),
@@ -164,7 +182,8 @@ class DockerSetup {
     Future<bool> Function(String host)? known,
     String? dockerExe,
     String? os,
-  })  : _random = random ?? Random.secure(),
+  })  : wayIn = wayIn ?? CloudflareTunnel(api, account, zoneId, hostname),
+        _random = random ?? Random.secure(),
         _discover = discover ?? ((o) => api!.discover(o)),
         _known =
             known ?? ((h) async => api == null || await api.addressKnown(h)),
@@ -193,8 +212,12 @@ class DockerSetup {
   final String? account;
   final String? zoneId;
 
-  /// The server's full web address name (`notes.example.org`).
-  final String? hostname;
+  /// The server's full web address name (`notes.example.org`). Known from the
+  /// start on Cloudflare; on Tailscale, once the person has signed in.
+  String? hostname;
+
+  /// How it is reached from outside: Cloudflare's tunnel unless told.
+  final DockerWayIn wayIn;
   final Random _random;
   final Duration readyWait, readyEvery, knownWait;
   final Future<Map?> Function(String origin) _discover;
@@ -223,7 +246,8 @@ class DockerSetup {
   File get _file => File('${directory.path}${Platform.pathSeparator}$name'
       '${Platform.pathSeparator}openote-server.mjs');
 
-  Future<RunResult> _run(List<String> args,
+  /// Runs one Docker command.
+  Future<RunResult> docker(List<String> args,
       {Map<String, String> env = const {},
       Duration timeout = const Duration(minutes: 5)}) async {
     final r =
@@ -275,9 +299,12 @@ class DockerSetup {
     return false;
   }
 
-  /// Run every step not done yet, telling [onStep] as each starts.
-  Future<void> run({void Function(DockerStep step)? onStep}) async {
+  /// Run every step not done yet, telling [onStep] as each starts. With
+  /// [until], only as far as that step.
+  Future<void> run(
+      {void Function(DockerStep step)? onStep, DockerStep? until}) async {
     for (final step in DockerStep.values) {
+      if (until != null && step.index > until.index) break;
       if (done.contains(step)) continue;
       running = step;
       onStep?.call(step);
@@ -293,18 +320,15 @@ class DockerSetup {
           }
         case DockerStep.download:
           await _writeProgram();
-          for (final image in [
-            dockerNodeImage,
-            if (api != null) dockerTunnelImage
-          ]) {
-            final r = await _run(['pull', image],
+          for (final image in [dockerNodeImage, ...wayIn.images]) {
+            final r = await docker(['pull', image],
                 timeout: const Duration(minutes: 15));
             if (r.exit != 0) throw DockerProblem('pull', lastDetail);
           }
         case DockerStep.server:
           await _server();
         case DockerStep.tunnel:
-          if (api != null) await _tunnel();
+          await wayIn.open(this);
         case DockerStep.ready:
           // A name looked up before it exists is remembered as missing by
           // the person's own DNS, for up to half an hour, so this device
@@ -346,8 +370,8 @@ class DockerSetup {
   static const _labelKey = 'org.openote.setup';
 
   /// The label of a container, or null when there is no such container.
-  Future<String?> _labelOf(String container) async {
-    final r = await _run([
+  Future<String?> labelOf(String container) async {
+    final r = await docker([
       'inspect',
       '--format',
       '{{index .Config.Labels "$_labelKey"}}',
@@ -357,23 +381,19 @@ class DockerSetup {
     return r.out.trim();
   }
 
-  Future<void> _server() async {
-    final existing = await _labelOf(serverName);
-    var ours = false;
-    if (existing != null) {
-      if (existing != name) throw DockerProblem('taken', serverName);
-      if (mustBeNew && !_started) throw DockerProblem('taken', serverName);
-      ours = true;
-    }
-    final n = await _run(['network', 'inspect', networkName]);
-    if (n.exit != 0) {
-      final c = await _run(['network', 'create', networkName]);
-      if (c.exit != 0) throw DockerProblem('run', lastDetail);
-    }
-    // A new volume belongs to root, and the server runs as the user `node`:
-    // the folder is handed over first (the one thing run with that right, for
-    // one command, with every other right dropped). Safe to repeat.
-    final own = await _run([
+  /// The network this setup's own containers share with nothing else.
+  Future<void> ensureNetwork() async {
+    final n = await docker(['network', 'inspect', networkName]);
+    if (n.exit == 0) return;
+    final c = await docker(['network', 'create', networkName]);
+    if (c.exit != 0) throw DockerProblem('run', lastDetail);
+  }
+
+  /// A new volume belongs to root, and nothing here runs as root: [volume] is
+  /// handed over first (the one thing run with that right, for one command,
+  /// with every other right dropped). Safe to repeat.
+  Future<void> handOver(String volume) async {
+    final own = await docker([
       'run',
       '--rm',
       '--user',
@@ -386,41 +406,69 @@ class DockerSetup {
       '--network',
       'none',
       '-v',
-      '$volumeName:/data',
+      '$volume:/data',
       dockerNodeImage,
       'chown',
       '1000:1000',
       '/data',
     ]);
     if (own.exit != 0) throw DockerProblem('run', lastDetail);
+  }
+
+  /// How every container of a setup is started: named and labelled as its
+  /// own, on its own network, started again with Docker, its files read-only
+  /// and every extra right dropped.
+  List<String> hardened(String container) => [
+        'run',
+        '-d',
+        '--name',
+        container,
+        '--label',
+        '$_labelKey=$name',
+        '--restart',
+        'unless-stopped',
+        '--network',
+        networkName,
+        '--read-only',
+        '--cap-drop',
+        'ALL',
+        '--security-opt',
+        'no-new-privileges:true',
+      ];
+
+  /// Stops here unless [container] is free or this setup's own.
+  Future<void> ownOrFree(String container) async {
+    final label = await labelOf(container);
+    if (label != null && label != name) {
+      throw DockerProblem('taken', container);
+    }
+  }
+
+  Future<void> _server() async {
+    final existing = await labelOf(serverName);
+    var ours = false;
+    if (existing != null) {
+      if (existing != name) throw DockerProblem('taken', serverName);
+      if (mustBeNew && !_started) throw DockerProblem('taken', serverName);
+      ours = true;
+    }
+    await ensureNetwork();
+    await handOver(volumeName);
     // A server of ours is replaced and restarted on the same volume, so its
     // data and sign-ins are kept. A new setup code goes in either way: it
     // matters only while the server waits to be set up, and a run again of
     // one that never finished has lost the old one.
-    if (ours) await _run(['rm', '-f', serverName]);
-    setupCode = b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
+    hostname = await wayIn.address(this);
     final address = hostname == null ? null : 'https://$hostname';
     // stays-english: a note for the log, not a message
     if (address == null) throw DockerProblem('run', 'no address');
+    if (ours) await docker(['rm', '-f', serverName]);
+    setupCode = b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
     origin = address;
-    final r = await _run([
-      'run',
-      '-d',
-      '--name',
-      serverName,
-      '--label',
-      '$_labelKey=$name',
-      '--restart',
-      'unless-stopped',
-      '--network',
-      networkName,
-      '--read-only',
+    final r = await docker([
+      ...hardened(serverName),
       '--tmpfs',
       '/tmp',
-      '--cap-drop',
-      'ALL',
-      '--security-opt',
-      'no-new-privileges:true',
       '--user',
       'node',
       '-v',
@@ -455,49 +503,57 @@ class DockerSetup {
 
   bool _started = false;
 
-  Future<void> _tunnel() async {
-    final a = api!;
+  /// The last lines the server said, for the log of a failure.
+  Future<String> _logs() async {
+    final r = await docker(['logs', '--tail', '20', serverName],
+        timeout: const Duration(seconds: 20));
+    return '${r.out}${r.err}'.trim();
+  }
+}
+
+/// Reached through Cloudflare: a tunnel and a web address in the person's own
+/// account. [api] is null when a setup is carried on without signing in.
+class CloudflareTunnel implements DockerWayIn {
+  CloudflareTunnel(this.api, this.account, this.zoneId, this.hostname);
+  final CloudflareApi? api;
+  final String? account, zoneId, hostname;
+
+  @override
+  List<String> get images => [if (api != null) dockerTunnelImage];
+
+  @override
+  Future<String?> address(DockerSetup setup) async => hostname;
+
+  @override
+  Future<void> open(DockerSetup setup) async {
+    final a = api;
+    // Carried on with no sign-in: what was made before is used as it is.
+    if (a == null) return;
     final acct = account;
     final zone = zoneId;
     final host = hostname;
+    final tunnelName = setup.tunnelName;
     if (acct == null || zone == null || host == null) {
       // stays-english: a note for the log, not a message
       throw DockerProblem('run', 'no address');
     }
-    final existing = await _labelOf(tunnelName);
-    if (existing != null && existing != name) {
-      throw DockerProblem('taken', tunnelName);
-    }
+    await setup.ownOrFree(tunnelName);
     final String id;
     try {
       id = await a.tunnelId(acct, tunnelName) ??
           await a.makeTunnel(acct, tunnelName);
-      await a.tunnelRoute(acct, id, host, 'http://$serverName:8080');
+      await a.tunnelRoute(acct, id, host, 'http://${setup.serverName}:8080');
       await a.tunnelAddress(zone, host, id);
     } on CloudflareProblem catch (e) {
       if (e.code == 'taken') throw DockerProblem('taken', host);
       rethrow;
     }
     final token = await a.tunnelToken(acct, id);
-    await _run(['rm', '-f', tunnelName]);
+    await setup.docker(['rm', '-f', tunnelName]);
     // The token reaches the program through the environment, not a command
     // line other programs on this device can list.
-    final r = await _run([
-      'run',
-      '-d',
-      '--name',
-      tunnelName,
-      '--label',
-      '$_labelKey=$name',
-      '--restart',
-      'unless-stopped',
-      '--network',
-      networkName,
-      '--read-only',
-      '--cap-drop',
-      'ALL',
-      '--security-opt',
-      'no-new-privileges:true',
+    final r = await setup.docker([
+      ...setup.hardened(tunnelName),
       '-e',
       'TUNNEL_TOKEN',
       dockerTunnelImage,
@@ -507,13 +563,6 @@ class DockerSetup {
     ], env: {
       'TUNNEL_TOKEN': token
     });
-    if (r.exit != 0) throw DockerProblem('run', lastDetail);
-  }
-
-  /// The last lines the server said, for the log of a failure.
-  Future<String> _logs() async {
-    final r = await _run(['logs', '--tail', '20', serverName],
-        timeout: const Duration(seconds: 20));
-    return '${r.out}${r.err}'.trim();
+    if (r.exit != 0) throw DockerProblem('run', setup.lastDetail);
   }
 }
