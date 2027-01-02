@@ -1,9 +1,22 @@
-<p class="lede">Turn on Manage in a browser, then sign in at your server’s address with /manage on the end.</p>
+<p class="lede">Turn on Manage in a browser in the app, choose Open, and do the everyday jobs in your browser. Big changes need a passkey.</p>
 <p>You need to be an admin. The Openote app stays the main way to run a server. A browser is for everyday jobs when you don’t have the app.</p>
 <ol class="steps">
-<li><b>Turn it on</b><p>Open [[Settings]], then [[Servers]], your server, then [[Server]]. Turn on [[Manage in a browser]]. The page shows the address to use.</p>{{img server-browser "Manage in a browser turned on, with a list of browsers signed in"}}</li>
-<li><b>Open it</b><p>On the device you’re using, choose [[Open]]. Your browser opens, already signed in. On another device, go to the server’s address with <code>/manage</code> on the end, and type a code from [[Add device]].</p></li>
-<li><b>Add a passkey</b><p>Big changes need a passkey. It uses your fingerprint, face or PIN. Choose [[Add passkey]] in [[Account]], and next time choose [[Use a passkey]].</p></li>
+<li><b>Turn it on in the app</b><p>Open [[Settings]], then [[Servers]], your server, then [[Server]]. Turn on [[Manage in a browser]]. The page shows the address to use. This switch is only in the app.</p>{{img server-browser "Manage in a browser turned on, with a list of browsers signed in"}}</li>
+<li><b>Open it</b><p>On the device you’re using, choose [[Open]]. Your browser opens, already signed in. On another device, go to the server’s address with <code>/manage</code> on the end, and type a sign-in code from the app. It works once.</p></li>
+<li><b>Do the everyday jobs</b><p>In a browser you can let people in, search for them, suspend them, sign a browser out, arrange notebooks, stop sharing, make a backup and read the activity.</p></li>
 </ol>
-<p>Without a passkey, a browser can do everyday work only. To stop a browser, choose [[Sign out]] beside it under [[Signed-in browsers]].</p>
-<div class="note">Managing in a browser is a preview.</div>
+<h2>Big changes need a passkey</h2>
+<p>Making someone an admin, deleting a notebook, changing how people sign in or the server’s settings ask for a passkey. A passkey uses your fingerprint, face or device PIN.</p>
+<ol class="steps">
+<li><b>Add it when it asks</b><p>The first big change offers [[Add passkey]] there and then. It asks for a new code first: use [[Open]] or [[Add device]] in the app, and it works once.</p></li>
+<li><b>Use it next time</b><p>The browser asks for it again on each big change. You can also choose [[Use a passkey]] to sign in.</p></li>
+</ol>
+<h2>If this device has no passkey</h2>
+<dl class="fixes">
+<dt>Nothing changed. Try again or do it in the Openote app.</dt><dd>You cancelled, or this device has none. Try again, or make the change in the app. The app never needs a passkey.</dd>
+<dt>Passkeys don’t work here.</dt><dd>The address is only numbers, the page isn’t https, or the browser is too old. Make big changes in the app. Everyday jobs still work in the browser with a code.</dd>
+<dt>Firefox on Linux.</dt><dd>It needs a security key with a PIN, or a password manager that keeps passkeys. Chrome and Edge can use a phone by QR code.</dd>
+<dt>I changed the server’s address.</dt><dd>A passkey belongs to one address. After [[Change address]], each admin adds a new one.</dd>
+</dl>
+<h2>App only</h2>
+<p>Setting up, moving or changing the address of a server, going back in time, downloading or restoring a backup, updating a Cloudflare server, adding a device, and turning this switch on or off are done in the app. To stop a browser, choose [[Sign out]] beside it under [[Signed-in browsers]] in the app.</p>

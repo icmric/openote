@@ -74,7 +74,8 @@ def link(slug, text=None):
 def menu(current):
     out = []
     for sec in SECTIONS:
-        out.append(f'<p class="side-h">{esc(sec["title"])}</p><ul>')
+        tag = ' <span class="tag">Preview</span>' if sec.get('preview') else ''
+        out.append(f'<p class="side-h">{esc(sec["title"])}{tag}</p><ul>')
         for s in sec['pages']:
             p = PAGES[s]
             label = esc(p.get('label') or p['title'])
@@ -198,7 +199,8 @@ def page(slug):
 def index():
     out = ['<article>\n<h1>Openote guides</h1>\n<p class="lede">Short steps for the things people get stuck on.</p>\n']
     for sec in SECTIONS:
-        out.append(f'<h2>{esc(sec["title"])}</h2>\n')
+        tag = ' <span class="tag">Preview</span>' if sec.get('preview') else ''
+        out.append(f'<h2>{esc(sec["title"])}{tag}</h2>\n')
         if sec.get('blurb'):
             out.append(f'<p class="sec-blurb">{esc(sec["blurb"])}</p>\n')
         out.append('<ul class="toc">\n')

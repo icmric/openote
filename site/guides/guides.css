@@ -156,3 +156,5 @@ footer { border-top:1px solid var(--border); padding:26px 0 56px; color:var(--te
 footer .in { display:flex; flex-wrap:wrap; gap:6px 22px; }
 footer a { color:var(--text-2); }
 @media print { .bar, .side, .mobile-menu, .find, .pn, footer { display:none; } .layout { display:block; } }
+
+.tag { display:inline-block; margin-left:6px; padding:0 7px; border:1px solid var(--border); border-radius:6px; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text-2); vertical-align:middle; }

@@ -53,18 +53,18 @@
 <li><a href="/guides/forget-or-remove">Stop using a server</a></li>
 <li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
 </ul>
-<p class="side-h">Run a server</p><ul>
+<p class="side-h">Run a server <span class="tag">Preview</span></p><ul>
 <li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
 <li><a href="/guides/docker">Set up with Docker, in the app</a></li>
 <li><a href="/guides/docker-server">Docker on a Linux server</a></li>
 <li><a href="/guides/update">Update a server</a></li>
 <li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
-<li><a href="/guides/go-back-in-time">Go back in time (preview)</a></li>
+<li><a href="/guides/go-back-in-time">Go back in time</a></li>
 <li><a href="/guides/recovery-code">Lost every device</a></li>
 <li><a href="/guides/people">People and invites</a></li>
-<li><a href="/guides/roles">Roles (preview)</a></li>
+<li><a href="/guides/roles">Roles</a></li>
 <li><a href="/guides/admins">Run it with other admins</a></li>
-<li><a href="/guides/manage-in-a-browser" aria-current="page">Manage in a browser (preview)</a></li>
+<li><a href="/guides/manage-in-a-browser" aria-current="page">Manage in a browser</a></li>
 <li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
 </ul>
 </nav>
@@ -90,34 +90,47 @@
 <li><a href="/guides/forget-or-remove">Stop using a server</a></li>
 <li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
 </ul>
-<p class="side-h">Run a server</p><ul>
+<p class="side-h">Run a server <span class="tag">Preview</span></p><ul>
 <li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
 <li><a href="/guides/docker">Set up with Docker, in the app</a></li>
 <li><a href="/guides/docker-server">Docker on a Linux server</a></li>
 <li><a href="/guides/update">Update a server</a></li>
 <li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
-<li><a href="/guides/go-back-in-time">Go back in time (preview)</a></li>
+<li><a href="/guides/go-back-in-time">Go back in time</a></li>
 <li><a href="/guides/recovery-code">Lost every device</a></li>
 <li><a href="/guides/people">People and invites</a></li>
-<li><a href="/guides/roles">Roles (preview)</a></li>
+<li><a href="/guides/roles">Roles</a></li>
 <li><a href="/guides/admins">Run it with other admins</a></li>
-<li><a href="/guides/manage-in-a-browser" aria-current="page">Manage in a browser (preview)</a></li>
+<li><a href="/guides/manage-in-a-browser" aria-current="page">Manage in a browser</a></li>
 <li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
 </ul>
 </details>
 <article>
 <p class="crumbs"><a href="/guides/">Guides</a> › Run a server</p>
 <h1>Manage your server in a browser</h1>
-<p class="lede">Turn on Manage in a browser, then sign in at your server’s address with /manage on the end.</p>
-<p class="meta">A few minutes. Preview.</p>
+<p class="lede">Turn on Manage in a browser in the app, choose Open, and do the everyday jobs in your browser. Big changes need a passkey.</p>
+<p class="meta">A few minutes.</p>
 <p>You need to be an admin. The Openote app stays the main way to run a server. A browser is for everyday jobs when you don’t have the app.</p>
 <ol class="steps">
-<li><b>Turn it on</b><p>Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Server</span>. Turn on <span class="ui">Manage in a browser</span>. The page shows the address to use.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-browser-dark.webp"><img class="shot" src="/guides/img/server-browser-light.webp" width="606" height="718" loading="lazy" decoding="async" alt="Manage in a browser turned on, with a list of browsers signed in"></picture></figure></li>
-<li><b>Open it</b><p>On the device you’re using, choose <span class="ui">Open</span>. Your browser opens, already signed in. On another device, go to the server’s address with <code>/manage</code> on the end, and type a code from <span class="ui">Add device</span>.</p></li>
-<li><b>Add a passkey</b><p>Big changes need a passkey. It uses your fingerprint, face or PIN. Choose <span class="ui">Add passkey</span> in <span class="ui">Account</span>, and next time choose <span class="ui">Use a passkey</span>.</p></li>
+<li><b>Turn it on in the app</b><p>Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Server</span>. Turn on <span class="ui">Manage in a browser</span>. The page shows the address to use. This switch is only in the app.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-browser-dark.webp"><img class="shot" src="/guides/img/server-browser-light.webp" width="606" height="718" loading="lazy" decoding="async" alt="Manage in a browser turned on, with a list of browsers signed in"></picture></figure></li>
+<li><b>Open it</b><p>On the device you’re using, choose <span class="ui">Open</span>. Your browser opens, already signed in. On another device, go to the server’s address with <code>/manage</code> on the end, and type a sign-in code from the app. It works once.</p></li>
+<li><b>Do the everyday jobs</b><p>In a browser you can let people in, search for them, suspend them, sign a browser out, arrange notebooks, stop sharing, make a backup and read the activity.</p></li>
 </ol>
-<p>Without a passkey, a browser can do everyday work only. To stop a browser, choose <span class="ui">Sign out</span> beside it under <span class="ui">Signed-in browsers</span>.</p>
-<div class="note">Managing in a browser is a preview.</div>
+<h2>Big changes need a passkey</h2>
+<p>Making someone an admin, deleting a notebook, changing how people sign in or the server’s settings ask for a passkey. A passkey uses your fingerprint, face or device PIN.</p>
+<ol class="steps">
+<li><b>Add it when it asks</b><p>The first big change offers <span class="ui">Add passkey</span> there and then. It asks for a new code first: use <span class="ui">Open</span> or <span class="ui">Add device</span> in the app, and it works once.</p></li>
+<li><b>Use it next time</b><p>The browser asks for it again on each big change. You can also choose <span class="ui">Use a passkey</span> to sign in.</p></li>
+</ol>
+<h2>If this device has no passkey</h2>
+<dl class="fixes">
+<dt>Nothing changed. Try again or do it in the Openote app.</dt><dd>You cancelled, or this device has none. Try again, or make the change in the app. The app never needs a passkey.</dd>
+<dt>Passkeys don’t work here.</dt><dd>The address is only numbers, the page isn’t https, or the browser is too old. Make big changes in the app. Everyday jobs still work in the browser with a code.</dd>
+<dt>Firefox on Linux.</dt><dd>It needs a security key with a PIN, or a password manager that keeps passkeys. Chrome and Edge can use a phone by QR code.</dd>
+<dt>I changed the server’s address.</dt><dd>A passkey belongs to one address. After <span class="ui">Change address</span>, each admin adds a new one.</dd>
+</dl>
+<h2>App only</h2>
+<p>Setting up, moving or changing the address of a server, going back in time, downloading or restoring a backup, updating a Cloudflare server, adding a device, and turning this switch on or off are done in the app. To stop a browser, choose <span class="ui">Sign out</span> beside it under <span class="ui">Signed-in browsers</span> in the app.</p>
 <aside class="related"><h2>Next</h2><ul><li><a href="/guides/people">See who needs you, and invite people</a></li><li><a href="/guides/update">Update your Openote server</a></li></ul></aside>
 <p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
 </article>

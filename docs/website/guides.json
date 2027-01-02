@@ -49,7 +49,8 @@
     "manage-in-a-browser",
     "sign-in-with-google-or-microsoft"
    ],
-   "blurb": "For people who run the server: yourself, or for a school or team."
+   "blurb": "Openote Server is a preview. Things here may change.",
+   "preview": true
   }
  ],
  "pages": {
@@ -342,9 +343,9 @@
    "seo_title": "How to make roles on an Openote server",
    "desc": "Make a role on your Openote organisation server, tick what it can do, open collections for it, and give it to people. Set roles for new people too.",
    "summary": "Choose what each person can do.",
-   "label": "Roles (preview)",
+   "label": "Roles",
    "keywords": "roles permissions manager team lead member guest ticks collections",
-   "meta": "A few minutes. Preview.",
+   "meta": "A few minutes.",
    "next": [
     "people",
     "admins"
@@ -355,9 +356,9 @@
    "seo_title": "How to manage an Openote server in a browser",
    "desc": "Turn on Manage in a browser for your Openote server, sign in at its address, and add a passkey for big changes. The app stays the main way.",
    "summary": "Everyday jobs without the app.",
-   "label": "Manage in a browser (preview)",
+   "label": "Manage in a browser",
    "keywords": "browser manage passkey web admin sign in",
-   "meta": "A few minutes. Preview.",
+   "meta": "A few minutes.",
    "next": [
     "people",
     "update"
@@ -368,9 +369,9 @@
    "seo_title": "How to go back to an earlier time on an Openote server",
    "desc": "Put your Openote server on Cloudflare back as it was at an earlier time in the last 30 days. Pick a day and time, confirm, and the server restores itself.",
    "summary": "Put the server back as it was, up to 30 days.",
-   "label": "Go back in time (preview)",
+   "label": "Go back in time",
    "keywords": "rollback restore earlier time cloudflare undo history",
-   "meta": "A few minutes. Preview.",
+   "meta": "A few minutes.",
    "next": [
     "back-up-restore-move",
     "recovery-code"
