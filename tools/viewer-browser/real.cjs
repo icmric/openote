@@ -82,6 +82,24 @@ function builder() {
         await sleep(300);
       }
   };
+  /** Whether the stand-in answers a request with nothing of Openote's in it: a button of its own and a real press. */
+  const answers = async () => {
+    await d.executeScript(`const b = document.body.appendChild(document.createElement('button'));
+      b.id = 'probe'; b.style.cssText = 'position:fixed;left:0;top:0;width:80px;height:80px;z-index:99999';
+      b.onclick = () => {
+        const stop = new AbortController();
+        setTimeout(() => stop.abort(), 8000);
+        navigator.credentials.create({ signal: stop.signal, publicKey: {
+          challenge: new Uint8Array(32), rp: { name: 'Probe' }, user: { id: new Uint8Array(16), name: 'probe', displayName: 'probe' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        } }).then(() => (window.probed = 'made'), (e) => (window.probed = e.name + ': ' + e.message));
+      }`);
+    await (await d.findElement(By.id('probe'))).click();
+    let said = null;
+    for (let i = 0; i < 50 && !said; i++, await sleep(200)) said = await d.executeScript('return window.probed');
+    await d.executeScript(`document.getElementById('probe').remove()`);
+    return said ?? 'nothing';
+  };
   const broke = () => d.executeScript('return window.broke');
   /** Turns automatic updates over, which is a big change. */
   const flip = async () => {
@@ -129,6 +147,10 @@ function builder() {
       o.setHasUserVerification(true);
       o.setIsUserVerified(true);
       await d.addVirtualAuthenticator(o);
+      const said = process.env.PASSKEYS === 'maybe' ? await answers() : 'made';
+      if (said !== 'made') throw new Error(`the driver takes one, but the browser's own request says ${said}`);
+      // A new one, so the probe's own passkey is never the one that signs in.
+      if (process.env.PASSKEYS === 'maybe') await d.removeVirtualAuthenticator().then(() => d.addVirtualAuthenticator(o));
       reader = true;
     } catch (e) {
       console.log(`     no stand-in for a fingerprint reader here: ${String(e.message).split('\n')[0]}`);
