@@ -44,6 +44,8 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   'web.allowed': { school: false, business: false, personal: true },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
+  // The role someone gets when they join (docs/server/30-roles.md); it has a route of its own. An id, never `admin`.
+  'roles.default': { school: 'member', business: 'member', personal: 'member' },
   'ai.allowedByDefault': { school: true, business: true, personal: true },
   // Personal: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
   'storage.limit.member': { school: 1 * GB, business: 5 * GB, personal: 5 * GB, organisation: 5 * GB },

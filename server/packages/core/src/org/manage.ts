@@ -4,7 +4,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
-import { can, mayActOn, requireCan } from './permissions.js';
+import { can, mayActOn, requireCan, rolesOf } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -13,6 +13,7 @@ import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
 import { isNew, newUntil } from './approvals.js';
+import { leadsMayEdit } from './roles.js';
 
 const now = (a: OrgActor) => a.env.clock.now();
 
@@ -38,7 +39,7 @@ const letsInto = (a: OrgActor, w: Who, spaceId: string | null): boolean => leads
 export const managesNotebook = (a: OrgActor, w: Who, id: string | null): boolean => {
   if (id === null) return false;
   const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
-  return !!nb && resolve(a, nb).get(w.person.id) === 'manage';
+  return !!nb && resolve(a, nb, w.person.id).get(w.person.id) === 'manage';
 };
 
 const leadsMember = (a: OrgActor, w: Who, personId: string) => a.env.sql.one(Q.isLeadOfMember, w.person.id, personId) !== undefined;
@@ -191,6 +192,7 @@ function personOut(a: OrgActor, p: PersonRow, full: boolean, at?: number) {
     id: p.id,
     name: p.name,
     role: p.role,
+    ...(full ? { roles: rolesOf(a, p) } : {}),
     status: p.status,
     memberId: full ? p.member_id : null,
     email: full ? p.email : null,
@@ -241,7 +243,11 @@ const mayActAlone = (a: OrgActor, w: Who, p: PersonRow): boolean => p.role === '
 
 function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: PersonRow, role: PersonRow['role'], via: string | null): void {
   if (p.role === 'admin') lastAdminGuard(a, p);
+  // The roles they were given go with the old one: this route sets one of the three, whole.
+  const before = notebooksOfPerson(a, p.id);
+  a.env.sql.run(Q.rolePersonClear, p.id);
   a.env.sql.run(Q.personSetRole, role, now(a), p.id);
+  touch(a, new Set([...before, ...notebooksOfPerson(a, p.id)]));
   if (role === 'admin') a.env.sql.run(Q.personNewAdmin, now(a), 0, p.id);
   else if (p.role === 'admin') a.env.sql.run(Q.personFormerAdmin, p.id);
   a.audit(by.person, by.deviceId, 'person.role', `person:${p.id}`, { from: p.role, to: role, ...(via ? { agreedProposal: via } : {}) });
@@ -526,6 +532,8 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
   const t = now(a);
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
+    const edits = b['permissions.lead.editMemberPages'];
+    if (typeof edits === 'boolean') leadsMayEdit(a, edits);
   });
   // Browsers are let in or out of every notebook at once (docs/server/27); whether leads may write to members' pages
   // changes every member's own notebook.

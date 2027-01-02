@@ -6,7 +6,8 @@
 import { fail } from '../http/errors.js';
 import type { OrgActor } from './actor.js';
 import type { Who } from './gate.js';
-import type { PersonRow } from './rows.js';
+import { Q } from './queries.js';
+import type { PersonRow, RoleRow } from './rows.js';
 
 export const PERMISSIONS = [
   /** Make a notebook of their own here. */
@@ -49,10 +50,52 @@ export function presetTicks(a: OrgActor, role: 'lead' | 'member'): Set<Permissio
   return on;
 }
 
-/** Everything [p] may do. An admin may do all of it. */
+// ---------------------------------------------------------------- whose roles
+
+/** Roles are an organisation's. On a personal server there are only its owner and the people they share with. */
+export const hasRoles = (a: OrgActor): boolean => a.org().kind !== 'personal';
+/** Whoever opened a share link in a browser: a row in `person`, but nobody on this server. They hold no role. */
+const isLinkViewer = (p: PersonRow): boolean => p.member_id?.startsWith('link:') === true;
+
+/** What is ticked on a stored role. A tick this build does not know gives nothing. */
+export function ticksIn(a: OrgActor, role: { id: string; can: string | null }): Set<Permission> {
+  if (role.can === null) return role.id === 'lead' || role.id === 'member' ? presetTicks(a, role.id) : new Set();
+  const v = JSON.parse(role.can) as unknown;
+  return new Set(Array.isArray(v) ? v.filter(isPermission) : []);
+}
+
+const given = (a: OrgActor, p: PersonRow) => a.env.sql.all<{ id: string; can: string | null }>(Q.roleCans, p.id, p.role);
+
+/** The roles somebody gave [p]; none when they have just the everyday one. */
+export const givenRoles = (a: OrgActor, p: PersonRow): string[] => (hasRoles(a) ? given(a, p).map((r) => r.id) : []);
+
+/** Every role [p] holds, as ids. Someone given none has the one `person.role` names. An admin's `admin` comes first. */
+export function rolesOf(a: OrgActor, p: PersonRow): string[] {
+  if (isLinkViewer(p)) return [];
+  const ids = givenRoles(a, p);
+  return p.role === 'admin' ? ['admin', ...ids] : ids.length ? ids : [p.role];
+}
+
+/** The active people who hold role [id]; with [only], just whether that one person does. */
+export function holdersOf(a: OrgActor, id: string, only?: string): string[] {
+  if (!hasRoles(a)) return [];
+  if (only !== undefined) {
+    const p = a.env.sql.one<PersonRow>(Q.personGet, only);
+    return p && p.status === 'active' && rolesOf(a, p).includes(id) ? [only] : [];
+  }
+  const ids = a.env.sql.all<{ id: string }>(Q.roleHolders, id).map((r) => r.id);
+  if (id === 'lead' || id === 'member') ids.push(...a.env.sql.all<{ id: string }>(Q.roleHoldersByDefault, id).map((r) => r.id));
+  return ids;
+}
+
+/** Everything [p] may do: what any one of their roles allows. An admin may do all of it. */
 export function ticksOf(a: OrgActor, p: PersonRow): ReadonlySet<Permission> {
   if (p.role === 'admin') return new Set(PERMISSIONS);
-  return presetTicks(a, p.role === 'lead' ? 'lead' : 'member');
+  if (isLinkViewer(p)) return new Set();
+  const roles = hasRoles(a) ? given(a, p) : [];
+  if (roles.length) return new Set(roles.flatMap((r) => [...ticksIn(a, r)]));
+  const everyday = p.role === 'lead' ? 'lead' : 'member';
+  return ticksIn(a, (hasRoles(a) && a.env.sql.one<RoleRow>(Q.roleGet, everyday)) || { id: everyday, can: null });
 }
 
 export const can = (a: OrgActor, p: PersonRow, what: Permission): boolean => p.role === 'admin' || ticksOf(a, p).has(what);
@@ -84,5 +127,19 @@ export function mayActOn(a: OrgActor, w: Who, p: PersonRow): boolean {
   if (w.person.role === 'admin') return true; // admins acting on admins have rules of their own (manage.ts)
   if (p.role === 'admin') return false;
   const mine = ticksOf(a, w.person);
-  return [...ticksOf(a, p)].every((t) => mine.has(t));
+  return [...ticksOf(a, p)].every((t) => mine.has(t)) && opensNoMore(a, w.person, p);
+}
+
+const opened = (a: OrgActor, p: PersonRow) =>
+  hasRoles(a) ? rolesOf(a, p).flatMap((id) => a.env.sql.all<{ collection_id: string; level: string }>(Q.roleOpens, id)) : [];
+
+/** Whether everything [p]'s roles open, [me] could open too, at least as far. */
+function opensNoMore(a: OrgActor, me: PersonRow, p: PersonRow): boolean {
+  const theirs = opened(a, p);
+  if (!theirs.length) return true;
+  const mine = opened(a, me);
+  return theirs.every((t) => {
+    const parent = a.env.sql.one<{ parent_id: string | null }>(Q.collectionGet, t.collection_id)?.parent_id;
+    return mine.some((m) => (m.collection_id === t.collection_id || m.collection_id === parent) && (m.level === 'write' || t.level === 'read'));
+  });
 }

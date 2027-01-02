@@ -561,4 +561,51 @@ CREATE TABLE handout_submission (
 -- additive
 ALTER TABLE code ADD COLUMN passcode INTEGER;
 `,
+  /* 3: roles an organisation makes itself (docs/server/30-roles.md). `person.role` stays: it says who is an admin, and
+     what an older build or app takes everyone else for. No foreign key to `collection`, so a build from before this
+     step can still delete one. */ `
+-- additive
+CREATE TABLE role (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  can TEXT,
+  created_by TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE role_person (
+  person_id TEXT NOT NULL REFERENCES person(id),
+  role_id TEXT NOT NULL REFERENCES role(id),
+  base TEXT NOT NULL,
+  given_by TEXT,
+  given_at INTEGER NOT NULL,
+  PRIMARY KEY (person_id, role_id)
+);
+CREATE INDEX role_person_role ON role_person(role_id);
+CREATE TABLE role_collection (
+  collection_id TEXT NOT NULL,
+  role_id TEXT NOT NULL REFERENCES role(id),
+  level TEXT NOT NULL CHECK (level IN ('read','write')),
+  given_by TEXT NOT NULL,
+  given_at INTEGER NOT NULL,
+  PRIMARY KEY (collection_id, role_id)
+);
+CREATE INDEX role_collection_role ON role_collection(role_id);
+CREATE TABLE role_agreed (
+  notebook_id TEXT NOT NULL REFERENCES notebook(id),
+  role_id TEXT NOT NULL REFERENCES role(id),
+  level TEXT NOT NULL CHECK (level IN ('read','write')),
+  agreed_by TEXT NOT NULL,
+  agreed_at INTEGER NOT NULL,
+  PRIMARY KEY (notebook_id, role_id)
+);
+CREATE TABLE role_domain (
+  domain TEXT PRIMARY KEY,
+  role_id TEXT NOT NULL REFERENCES role(id),
+  added_by TEXT NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX notebook_collection ON notebook(collection_id);
+CREATE INDEX space_collection ON space(collection_id);
+`,
 ];

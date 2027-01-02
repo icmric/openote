@@ -15,6 +15,7 @@ import { linkPasscode } from './orgkey.js';
 import * as linkends from './linkends.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
+import { rolesWith } from './roles.js';
 
 const PENDING_WINDOW_MS = 14 * 86_400_000;
 
@@ -50,6 +51,8 @@ export async function sharing(a: OrgActor, call: Call, id: string): Promise<Resp
   return json({
     codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin), c.passcode ? await linkPasscode(a, nb.id, c.passcode) : null))),
     people: peopleOf(a, nb),
+    // The roles that have it, shared with or through its collection (30).
+    roles: rolesWith(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),

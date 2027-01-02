@@ -10,6 +10,7 @@ import { Q } from './queries.js';
 import type { PersonRow, SpaceRow } from './rows.js';
 import { defaultGrants, kindRuleBroken, notebooksOfPerson, notebooksOfSpace, resolve, touch, type Level, type NotebookRow } from './access.js';
 import { makeCode } from './identity.js';
+import { roleGrantBroken } from './roles.js';
 
 const now = (a: OrgActor) => a.env.clock.now();
 
@@ -54,7 +55,7 @@ export function memberAdded(a: OrgActor, space: SpaceRow, person: PersonRow, rol
 }
 
 function levelOf(a: OrgActor, nb: NotebookRow, personId: string): Level | null {
-  return resolve(a, nb).get(personId) ?? null;
+  return resolve(a, nb, personId).get(personId) ?? null;
 }
 
 function notebookOr404(a: OrgActor, id: string): NotebookRow {
@@ -139,7 +140,7 @@ export function grantsPut(a: OrgActor, call: Call, id: string): Response {
   requireManage(a, w, nb);
   const b = bodyOf<{ grants: { subject: string; level: Level }[] }>(call, 'management', 'grants');
   const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
-  const broken = kindRuleBroken(nb, b.grants, !owner || can(a, owner, 'notebooks.share'));
+  const broken = kindRuleBroken(nb, b.grants, !owner || can(a, owner, 'notebooks.share')) ?? roleGrantBroken(a, b.grants);
   if (broken) fail('forbidden', broken);
   // Who may share, rename and delete is the owner's to say: another manager can use the notebook
   // but cannot add or remove a manager (the app shows the same).

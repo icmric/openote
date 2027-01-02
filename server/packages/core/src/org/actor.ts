@@ -23,6 +23,7 @@ import * as manage from './manage.js';
 import * as devices from './devices.js';
 import * as pages from './pages.js';
 import * as spaces from './spaces.js';
+import * as roles from './roles.js';
 import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
@@ -121,6 +122,15 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/people', auth: 'session+signed', handle: (a, _r, _p, c) => manage.people(a, c) },
   { method: 'GET', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.person(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.patchPerson(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/org/roles', auth: 'session+signed', handle: (a, _r, _p, c) => roles.rolesList(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/roles', auth: 'session+signed', handle: (a, _r, _p, c) => roles.roleCreate(a, c) }, 'roles'),
+  gated({ method: 'PUT', path: '/api/v1/org/roles/default', auth: 'session+signed', handle: (a, _r, _p, c) => roles.defaultPut(a, c) }, 'roles'),
+  gated({ method: 'PATCH', path: '/api/v1/org/roles/:id', auth: 'session+signed', handle: (a, _r, p, c) => roles.rolePatch(a, c, p.id!) }, 'roles'),
+  gated({ method: 'DELETE', path: '/api/v1/org/roles/:id', auth: 'session+signed', handle: (a, _r, p, c) => roles.roleDelete(a, c, p.id!) }, 'roles'),
+  gated({ method: 'PUT', path: '/api/v1/org/people/:id/roles', auth: 'session+signed', handle: (a, _r, p, c) => roles.personRolesPut(a, c, p.id!) }, 'roles'),
+  { method: 'GET', path: '/api/v1/org/sign-in/rules', auth: 'session+signed', handle: (a, _r, _p, c) => roles.rulesGet(a, c) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in/rules', auth: 'session+signed', handle: (a, _r, _p, c) => roles.rulesPut(a, c) }, 'roles'),
+  { method: 'PUT', path: '/api/v1/notebooks/:id/collection/agree', auth: 'session+signed', handle: (a, _r, p, c) => roles.agreePut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/org/proposals', auth: 'session+signed', handle: (a, _r, _p, c) => manage.proposals(a, c) },
   { method: 'POST', path: '/api/v1/org/proposals/:id/agree', auth: 'session+signed', handle: (a, _r, p, c) => manage.agreeProposal(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/org/proposals/:id/decline', auth: 'session+signed', handle: (a, _r, p, c) => manage.declineProposal(a, c, p.id!) },

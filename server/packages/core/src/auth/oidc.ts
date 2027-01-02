@@ -124,6 +124,8 @@ export interface Claims {
   email: string;
   name: string;
   tid?: string;
+  /** The address whose ending the provider itself vouches for, which may differ from `email`; null when there is none. */
+  vouched: string | null;
 }
 
 const part = (s: string): Record<string, unknown> | null => {
@@ -208,6 +210,10 @@ export async function verifyIdToken(
   // An organisation's own provider is trusted for its people, but one that says the address is not verified is not.
   if (expect.provider === 'oidc' && claims.email_verified === false) throw new OidcError('not_verified', 'email not verified');
   if (expect.provider === 'microsoft' && !tid) throw new OidcError('not_verified', 'no tenant');
+  // Microsoft's `email` is an attribute an administrator of that directory may set to anything. The name people sign
+  // in with ends in a domain the directory has proved is its own; a guest's (`#EXT#`) says nothing about theirs.
+  const upn = typeof claims.preferred_username === 'string' ? claims.preferred_username.trim().toLowerCase() : '';
+  const vouched = expect.provider === 'microsoft' ? (upn.includes('@') && !upn.includes('#ext#') ? upn : null) : email;
   const name = (typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim() : email.split('@')[0]!).slice(0, 120);
-  return { sub: expect.provider === 'microsoft' ? `${tid}:${claims.sub}` : claims.sub, email, name, tid };
+  return { sub: expect.provider === 'microsoft' ? `${tid}:${claims.sub}` : claims.sub, email, name, tid, vouched };
 }

@@ -3867,11 +3867,11 @@ import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
-var SERVER_VERSION = "1.1.4";
+var SERVER_VERSION = "1.1.5";
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
 var MIN_APP = "1.1.0";
-var FEATURES = ["spaces", "personal", "deviceCodes", "updates", "discover", "ownDevices"];
+var FEATURES = ["spaces", "personal", "deviceCodes", "updates", "discover", "ownDevices", "roles"];
 
 // packages/core/src/http/errors.ts
 var ERROR_STATUS = {
@@ -4712,6 +4712,54 @@ CREATE TABLE handout_submission (
   `
 -- additive
 ALTER TABLE code ADD COLUMN passcode INTEGER;
+`,
+  /* 3: roles an organisation makes itself (docs/server/30-roles.md). `person.role` stays: it says who is an admin, and
+     what an older build or app takes everyone else for. No foreign key to `collection`, so a build from before this
+     step can still delete one. */
+  `
+-- additive
+CREATE TABLE role (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  can TEXT,
+  created_by TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE role_person (
+  person_id TEXT NOT NULL REFERENCES person(id),
+  role_id TEXT NOT NULL REFERENCES role(id),
+  base TEXT NOT NULL,
+  given_by TEXT,
+  given_at INTEGER NOT NULL,
+  PRIMARY KEY (person_id, role_id)
+);
+CREATE INDEX role_person_role ON role_person(role_id);
+CREATE TABLE role_collection (
+  collection_id TEXT NOT NULL,
+  role_id TEXT NOT NULL REFERENCES role(id),
+  level TEXT NOT NULL CHECK (level IN ('read','write')),
+  given_by TEXT NOT NULL,
+  given_at INTEGER NOT NULL,
+  PRIMARY KEY (collection_id, role_id)
+);
+CREATE INDEX role_collection_role ON role_collection(role_id);
+CREATE TABLE role_agreed (
+  notebook_id TEXT NOT NULL REFERENCES notebook(id),
+  role_id TEXT NOT NULL REFERENCES role(id),
+  level TEXT NOT NULL CHECK (level IN ('read','write')),
+  agreed_by TEXT NOT NULL,
+  agreed_at INTEGER NOT NULL,
+  PRIMARY KEY (notebook_id, role_id)
+);
+CREATE TABLE role_domain (
+  domain TEXT PRIMARY KEY,
+  role_id TEXT NOT NULL REFERENCES role(id),
+  added_by TEXT NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX notebook_collection ON notebook(collection_id);
+CREATE INDEX space_collection ON space(collection_id);
 `
 ];
 
@@ -4894,6 +4942,38 @@ var Q = {
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
   devicesOfPersonIds: "SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL",
+  // Roles (docs/server/30-roles.md). A row counts only while `base` is still what the person's `role` says: a build from
+  // before roles may have changed that, and then its word stands.
+  roleGet: "SELECT * FROM role WHERE id = ?",
+  rolesAll: "SELECT * FROM role ORDER BY created_at, rowid",
+  roleInsert: "INSERT INTO role (id, name, can, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+  roleUpdate: "UPDATE role SET name = ?, can = ?, updated_at = ? WHERE id = ?",
+  roleDelete: "DELETE FROM role WHERE id = ?",
+  roleCans: "SELECT r.id, r.can FROM role_person x JOIN role r ON r.id = x.role_id WHERE x.person_id = ? AND x.base = ? ORDER BY r.created_at, r.rowid",
+  rolePersonPut: "INSERT INTO role_person (person_id, role_id, base, given_by, given_at) VALUES (?, ?, ?, ?, ?)",
+  rolePersonClear: "DELETE FROM role_person WHERE person_id = ?",
+  rolePersonsOf: "SELECT person_id FROM role_person WHERE role_id = ?",
+  // Who holds a role: given it, or (for the two everyday ones) given nothing else. Never whoever opened a share link.
+  roleHolders: "SELECT p.id FROM role_person x JOIN person p ON p.id = x.person_id WHERE x.role_id = ? AND x.base = p.role AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%')",
+  roleHoldersByDefault: "SELECT p.id FROM person p WHERE p.role = ? AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%') AND NOT EXISTS (SELECT 1 FROM role_person x WHERE x.person_id = p.id AND x.base = p.role)",
+  roleOpens: "SELECT x.collection_id, x.level FROM role_collection x JOIN collection c ON c.id = x.collection_id WHERE x.role_id = ? ORDER BY c.name COLLATE NOCASE",
+  roleOpensPut: "INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES (?, ?, ?, ?, ?)",
+  roleOpensClear: "DELETE FROM role_collection WHERE role_id = ?",
+  collectionRolesClear: "DELETE FROM role_collection WHERE collection_id = ?",
+  // Every role that opens a collection, by itself or through the one it sits in.
+  collectionRoles: "SELECT role_id, level, collection_id FROM role_collection WHERE collection_id = ? OR collection_id = (SELECT parent_id FROM collection WHERE id = ?)",
+  collectionOwn: "SELECT id FROM notebook WHERE space_id IS NULL AND state != 'deleted' AND collection_id IN (SELECT id FROM collection WHERE id = ? OR parent_id = ?)",
+  collectionTeams: "SELECT n.id FROM notebook n JOIN space s ON s.id = n.space_id WHERE n.state != 'deleted' AND n.kind IN ('material','shared') AND s.collection_id IN (SELECT id FROM collection WHERE id = ? OR parent_id = ?)",
+  agreedOf: "SELECT role_id, level FROM role_agreed WHERE notebook_id = ?",
+  agreedPut: "INSERT INTO role_agreed (notebook_id, role_id, level, agreed_by, agreed_at) VALUES (?, ?, ?, ?, ?)",
+  agreedClear: "DELETE FROM role_agreed WHERE notebook_id = ?",
+  agreedClearRole: "DELETE FROM role_agreed WHERE role_id = ?",
+  grantNotebooksOf: "SELECT notebook_id AS id FROM access_grant WHERE subject = ?",
+  grantsClearSubject: "DELETE FROM access_grant WHERE subject = ?",
+  domainsAll: "SELECT domain, role_id FROM role_domain ORDER BY domain",
+  domainGet: "SELECT role_id FROM role_domain WHERE domain = ?",
+  domainPut: "INSERT INTO role_domain (domain, role_id, added_by, added_at) VALUES (?, ?, ?, ?)",
+  domainsClear: "DELETE FROM role_domain",
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
   spaceUpdate: "UPDATE space SET name = ?, color = ?, join_mode = ?, join_closes_at = ?, join_limit = ?, options = ?, updated_at = ? WHERE id = ?",
@@ -5082,13 +5162,18 @@ __export(validators_generated_exports, {
   management_handover: () => management_handover,
   management_member: () => management_member,
   management_memberAdd: () => management_memberAdd,
+  management_notebookAgree: () => management_notebookAgree,
   management_org: () => management_org,
   management_orgPatch: () => management_orgPatch,
   management_pendingAction: () => management_pendingAction,
   management_people: () => management_people,
   management_person: () => management_person,
   management_personPatch: () => management_personPatch,
+  management_personRolesPut: () => management_personRolesPut,
   management_request: () => management_request,
+  management_role: () => management_role,
+  management_roleId: () => management_roleId,
+  management_rolePut: () => management_rolePut,
   management_settings: () => management_settings,
   management_settingsPatch: () => management_settingsPatch,
   management_shareCodeCreate: () => management_shareCodeCreate,
@@ -5103,6 +5188,7 @@ __export(validators_generated_exports, {
   management_signinOrgVerifyRequest: () => management_signinOrgVerifyRequest,
   management_signinOrgs: () => management_signinOrgs,
   management_signinOrgsPut: () => management_signinOrgsPut,
+  management_signinRulesPut: () => management_signinRulesPut,
   management_space: () => management_space,
   management_spaceCreate: () => management_spaceCreate,
   management_updates: () => management_updates,
@@ -21205,8 +21291,8 @@ function validate160(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate160.evaluated = { "props": { "to": true, "confirm": true }, "dynamicProps": false, "dynamicItems": false };
-var management_grant = validate161;
-var pattern168 = new RegExp("^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36})$", "u");
+var management_roleId = validate161;
+var pattern168 = new RegExp("^(admin|manager|lead|member|guest|[0-9a-f-]{36})$", "u");
 function validate161(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -21218,54 +21304,22 @@ function validate161(data, { instancePath = "", parentData, parentDataProperty, 
     evaluated0.items = void 0;
   }
   if (errors === 0) {
-    if (data && typeof data == "object" && !Array.isArray(data)) {
-      let missing0;
-      if (data.subject === void 0 && (missing0 = "subject") || data.level === void 0 && (missing0 = "level")) {
-        validate161.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+    if (typeof data === "string") {
+      if (!pattern168.test(data)) {
+        validate161.errors = [{ instancePath, schemaPath: "#/pattern", keyword: "pattern", params: { pattern: "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$" }, message: 'must match pattern "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$"' }];
         return false;
-      } else {
-        if (data.subject !== void 0) {
-          let data0 = data.subject;
-          const _errs1 = errors;
-          if (errors === _errs1) {
-            if (typeof data0 === "string") {
-              if (!pattern168.test(data0)) {
-                validate161.errors = [{ instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/pattern", keyword: "pattern", params: { pattern: "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36})$" }, message: 'must match pattern "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36})$"' }];
-                return false;
-              }
-            } else {
-              validate161.errors = [{ instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-              return false;
-            }
-          }
-          var valid0 = _errs1 === errors;
-        } else {
-          var valid0 = true;
-        }
-        if (valid0) {
-          if (data.level !== void 0) {
-            let data1 = data.level;
-            const _errs3 = errors;
-            if (!(data1 === "read" || data1 === "write" || data1 === "manage")) {
-              validate161.errors = [{ instancePath: instancePath + "/level", schemaPath: "common.schema.json#/$defs/level/enum", keyword: "enum", params: { allowedValues: schema82.enum }, message: "must be equal to one of the allowed values" }];
-              return false;
-            }
-            var valid0 = _errs3 === errors;
-          } else {
-            var valid0 = true;
-          }
-        }
       }
     } else {
-      validate161.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate161.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
       return false;
     }
   }
   validate161.errors = vErrors;
   return errors === 0;
 }
-validate161.evaluated = { "props": { "subject": true, "level": true }, "dynamicProps": false, "dynamicItems": false };
-var management_grants = validate162;
+validate161.evaluated = { "dynamicProps": false, "dynamicItems": false };
+var management_rolePut = validate162;
+var schema404 = { "type": "object", "properties": { "name": { "anyOf": [{ "type": "string", "maxLength": 60 }, { "type": "null" }] }, "can": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 64 } }, "opens": { "type": "array", "maxItems": 200, "items": { "type": "object", "properties": { "collection": { "$ref": "common.schema.json#/$defs/uuid" }, "level": { "enum": ["read", "write"] } }, "required": ["collection", "level"] } } }, "required": [] };
 function validate162(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -21278,38 +21332,186 @@ function validate162(data, { instancePath = "", parentData, parentDataProperty, 
   }
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
-      let missing0;
-      if (data.grants === void 0 && (missing0 = "grants")) {
-        validate162.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
-        return false;
+      if (data.name !== void 0) {
+        let data0 = data.name;
+        const _errs1 = errors;
+        const _errs2 = errors;
+        let valid1 = false;
+        const _errs3 = errors;
+        if (errors === _errs3) {
+          if (typeof data0 === "string") {
+            if (func1(data0) > 60) {
+              const err0 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 60 }, message: "must NOT have more than 60 characters" };
+              if (vErrors === null) {
+                vErrors = [err0];
+              } else {
+                vErrors.push(err0);
+              }
+              errors++;
+            }
+          } else {
+            const err1 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err1];
+            } else {
+              vErrors.push(err1);
+            }
+            errors++;
+          }
+        }
+        var _valid0 = _errs3 === errors;
+        valid1 = valid1 || _valid0;
+        const _errs5 = errors;
+        if (data0 !== null) {
+          const err2 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+          if (vErrors === null) {
+            vErrors = [err2];
+          } else {
+            vErrors.push(err2);
+          }
+          errors++;
+        }
+        var _valid0 = _errs5 === errors;
+        valid1 = valid1 || _valid0;
+        if (!valid1) {
+          const err3 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+          if (vErrors === null) {
+            vErrors = [err3];
+          } else {
+            vErrors.push(err3);
+          }
+          errors++;
+          validate162.errors = vErrors;
+          return false;
+        } else {
+          errors = _errs2;
+          if (vErrors !== null) {
+            if (_errs2) {
+              vErrors.length = _errs2;
+            } else {
+              vErrors = null;
+            }
+          }
+        }
+        var valid0 = _errs1 === errors;
       } else {
-        if (data.grants !== void 0) {
-          let data0 = data.grants;
-          const _errs1 = errors;
-          if (errors === _errs1) {
-            if (Array.isArray(data0)) {
-              if (data0.length > 1e3) {
-                validate162.errors = [{ instancePath: instancePath + "/grants", schemaPath: "#/properties/grants/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" }];
+        var valid0 = true;
+      }
+      if (valid0) {
+        if (data.can !== void 0) {
+          let data1 = data.can;
+          const _errs7 = errors;
+          if (errors === _errs7) {
+            if (Array.isArray(data1)) {
+              if (data1.length > 64) {
+                validate162.errors = [{ instancePath: instancePath + "/can", schemaPath: "#/properties/can/maxItems", keyword: "maxItems", params: { limit: 64 }, message: "must NOT have more than 64 items" }];
                 return false;
               } else {
-                var valid1 = true;
-                const len0 = data0.length;
+                var valid2 = true;
+                const len0 = data1.length;
                 for (let i0 = 0; i0 < len0; i0++) {
-                  const _errs3 = errors;
-                  if (!validate161(data0[i0], { instancePath: instancePath + "/grants/" + i0, parentData: data0, parentDataProperty: i0, rootData, dynamicAnchors })) {
-                    vErrors = vErrors === null ? validate161.errors : vErrors.concat(validate161.errors);
-                    errors = vErrors.length;
+                  let data2 = data1[i0];
+                  const _errs9 = errors;
+                  if (errors === _errs9) {
+                    if (typeof data2 === "string") {
+                      if (func1(data2) > 64) {
+                        validate162.errors = [{ instancePath: instancePath + "/can/" + i0, schemaPath: "#/properties/can/items/maxLength", keyword: "maxLength", params: { limit: 64 }, message: "must NOT have more than 64 characters" }];
+                        return false;
+                      }
+                    } else {
+                      validate162.errors = [{ instancePath: instancePath + "/can/" + i0, schemaPath: "#/properties/can/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      return false;
+                    }
                   }
-                  var valid1 = _errs3 === errors;
-                  if (!valid1) {
+                  var valid2 = _errs9 === errors;
+                  if (!valid2) {
                     break;
                   }
                 }
               }
             } else {
-              validate162.errors = [{ instancePath: instancePath + "/grants", schemaPath: "#/properties/grants/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              validate162.errors = [{ instancePath: instancePath + "/can", schemaPath: "#/properties/can/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
               return false;
             }
+          }
+          var valid0 = _errs7 === errors;
+        } else {
+          var valid0 = true;
+        }
+        if (valid0) {
+          if (data.opens !== void 0) {
+            let data3 = data.opens;
+            const _errs11 = errors;
+            if (errors === _errs11) {
+              if (Array.isArray(data3)) {
+                if (data3.length > 200) {
+                  validate162.errors = [{ instancePath: instancePath + "/opens", schemaPath: "#/properties/opens/maxItems", keyword: "maxItems", params: { limit: 200 }, message: "must NOT have more than 200 items" }];
+                  return false;
+                } else {
+                  var valid3 = true;
+                  const len1 = data3.length;
+                  for (let i1 = 0; i1 < len1; i1++) {
+                    let data4 = data3[i1];
+                    const _errs13 = errors;
+                    if (errors === _errs13) {
+                      if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
+                        let missing0;
+                        if (data4.collection === void 0 && (missing0 = "collection") || data4.level === void 0 && (missing0 = "level")) {
+                          validate162.errors = [{ instancePath: instancePath + "/opens/" + i1, schemaPath: "#/properties/opens/items/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+                          return false;
+                        } else {
+                          if (data4.collection !== void 0) {
+                            let data5 = data4.collection;
+                            const _errs15 = errors;
+                            const _errs16 = errors;
+                            if (errors === _errs16) {
+                              if (typeof data5 === "string") {
+                                if (!pattern4.test(data5)) {
+                                  validate162.errors = [{ instancePath: instancePath + "/opens/" + i1 + "/collection", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                                  return false;
+                                }
+                              } else {
+                                validate162.errors = [{ instancePath: instancePath + "/opens/" + i1 + "/collection", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                return false;
+                              }
+                            }
+                            var valid4 = _errs15 === errors;
+                          } else {
+                            var valid4 = true;
+                          }
+                          if (valid4) {
+                            if (data4.level !== void 0) {
+                              let data6 = data4.level;
+                              const _errs18 = errors;
+                              if (!(data6 === "read" || data6 === "write")) {
+                                validate162.errors = [{ instancePath: instancePath + "/opens/" + i1 + "/level", schemaPath: "#/properties/opens/items/properties/level/enum", keyword: "enum", params: { allowedValues: schema404.properties.opens.items.properties.level.enum }, message: "must be equal to one of the allowed values" }];
+                                return false;
+                              }
+                              var valid4 = _errs18 === errors;
+                            } else {
+                              var valid4 = true;
+                            }
+                          }
+                        }
+                      } else {
+                        validate162.errors = [{ instancePath: instancePath + "/opens/" + i1, schemaPath: "#/properties/opens/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                        return false;
+                      }
+                    }
+                    var valid3 = _errs13 === errors;
+                    if (!valid3) {
+                      break;
+                    }
+                  }
+                }
+              } else {
+                validate162.errors = [{ instancePath: instancePath + "/opens", schemaPath: "#/properties/opens/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                return false;
+              }
+            }
+            var valid0 = _errs11 === errors;
+          } else {
+            var valid0 = true;
           }
         }
       }
@@ -21321,8 +21523,280 @@ function validate162(data, { instancePath = "", parentData, parentDataProperty, 
   validate162.errors = vErrors;
   return errors === 0;
 }
-validate162.evaluated = { "props": { "grants": true }, "dynamicProps": false, "dynamicItems": false };
-var management_usage = validate164;
+validate162.evaluated = { "props": { "name": true, "can": true, "opens": true }, "dynamicProps": false, "dynamicItems": false };
+var management_role = validate163;
+var schema406 = { "type": "object", "properties": { "id": { "$ref": "#/$defs/roleId" }, "name": { "description": "Null for a built-in role nobody renamed: the app has its own word for it", "anyOf": [{ "type": "string", "maxLength": 60 }, { "type": "null" }] }, "can": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 64 } }, "people": { "$ref": "common.schema.json#/$defs/count" }, "opens": { "type": "array", "maxItems": 200, "items": { "type": "object", "properties": { "collection": { "$ref": "common.schema.json#/$defs/uuid" }, "level": { "enum": ["read", "write"] } }, "required": ["collection", "level"] } }, "removable": { "type": "boolean" } }, "required": ["id", "name", "people"] };
+function validate163(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate163.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (errors === 0) {
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      let missing0;
+      if (data.id === void 0 && (missing0 = "id") || data.name === void 0 && (missing0 = "name") || data.people === void 0 && (missing0 = "people")) {
+        validate163.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        return false;
+      } else {
+        if (data.id !== void 0) {
+          let data0 = data.id;
+          const _errs1 = errors;
+          const _errs2 = errors;
+          if (errors === _errs2) {
+            if (typeof data0 === "string") {
+              if (!pattern168.test(data0)) {
+                validate163.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/$defs/roleId/pattern", keyword: "pattern", params: { pattern: "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$" }, message: 'must match pattern "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$"' }];
+                return false;
+              }
+            } else {
+              validate163.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/$defs/roleId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              return false;
+            }
+          }
+          var valid0 = _errs1 === errors;
+        } else {
+          var valid0 = true;
+        }
+        if (valid0) {
+          if (data.name !== void 0) {
+            let data1 = data.name;
+            const _errs4 = errors;
+            const _errs5 = errors;
+            let valid2 = false;
+            const _errs6 = errors;
+            if (errors === _errs6) {
+              if (typeof data1 === "string") {
+                if (func1(data1) > 60) {
+                  const err0 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 60 }, message: "must NOT have more than 60 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err0];
+                  } else {
+                    vErrors.push(err0);
+                  }
+                  errors++;
+                }
+              } else {
+                const err1 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err1];
+                } else {
+                  vErrors.push(err1);
+                }
+                errors++;
+              }
+            }
+            var _valid0 = _errs6 === errors;
+            valid2 = valid2 || _valid0;
+            const _errs8 = errors;
+            if (data1 !== null) {
+              const err2 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+              if (vErrors === null) {
+                vErrors = [err2];
+              } else {
+                vErrors.push(err2);
+              }
+              errors++;
+            }
+            var _valid0 = _errs8 === errors;
+            valid2 = valid2 || _valid0;
+            if (!valid2) {
+              const err3 = { instancePath: instancePath + "/name", schemaPath: "#/properties/name/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+              if (vErrors === null) {
+                vErrors = [err3];
+              } else {
+                vErrors.push(err3);
+              }
+              errors++;
+              validate163.errors = vErrors;
+              return false;
+            } else {
+              errors = _errs5;
+              if (vErrors !== null) {
+                if (_errs5) {
+                  vErrors.length = _errs5;
+                } else {
+                  vErrors = null;
+                }
+              }
+            }
+            var valid0 = _errs4 === errors;
+          } else {
+            var valid0 = true;
+          }
+          if (valid0) {
+            if (data.can !== void 0) {
+              let data2 = data.can;
+              const _errs10 = errors;
+              if (errors === _errs10) {
+                if (Array.isArray(data2)) {
+                  if (data2.length > 64) {
+                    validate163.errors = [{ instancePath: instancePath + "/can", schemaPath: "#/properties/can/maxItems", keyword: "maxItems", params: { limit: 64 }, message: "must NOT have more than 64 items" }];
+                    return false;
+                  } else {
+                    var valid3 = true;
+                    const len0 = data2.length;
+                    for (let i0 = 0; i0 < len0; i0++) {
+                      let data3 = data2[i0];
+                      const _errs12 = errors;
+                      if (errors === _errs12) {
+                        if (typeof data3 === "string") {
+                          if (func1(data3) > 64) {
+                            validate163.errors = [{ instancePath: instancePath + "/can/" + i0, schemaPath: "#/properties/can/items/maxLength", keyword: "maxLength", params: { limit: 64 }, message: "must NOT have more than 64 characters" }];
+                            return false;
+                          }
+                        } else {
+                          validate163.errors = [{ instancePath: instancePath + "/can/" + i0, schemaPath: "#/properties/can/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          return false;
+                        }
+                      }
+                      var valid3 = _errs12 === errors;
+                      if (!valid3) {
+                        break;
+                      }
+                    }
+                  }
+                } else {
+                  validate163.errors = [{ instancePath: instancePath + "/can", schemaPath: "#/properties/can/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  return false;
+                }
+              }
+              var valid0 = _errs10 === errors;
+            } else {
+              var valid0 = true;
+            }
+            if (valid0) {
+              if (data.people !== void 0) {
+                let data4 = data.people;
+                const _errs14 = errors;
+                const _errs15 = errors;
+                if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)) && isFinite(data4))) {
+                  validate163.errors = [{ instancePath: instancePath + "/people", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                  return false;
+                }
+                if (errors === _errs15) {
+                  if (typeof data4 == "number" && isFinite(data4)) {
+                    if (data4 > 9007199254740991 || isNaN(data4)) {
+                      validate163.errors = [{ instancePath: instancePath + "/people", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                      return false;
+                    } else {
+                      if (data4 < 0 || isNaN(data4)) {
+                        validate163.errors = [{ instancePath: instancePath + "/people", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                        return false;
+                      }
+                    }
+                  }
+                }
+                var valid0 = _errs14 === errors;
+              } else {
+                var valid0 = true;
+              }
+              if (valid0) {
+                if (data.opens !== void 0) {
+                  let data5 = data.opens;
+                  const _errs17 = errors;
+                  if (errors === _errs17) {
+                    if (Array.isArray(data5)) {
+                      if (data5.length > 200) {
+                        validate163.errors = [{ instancePath: instancePath + "/opens", schemaPath: "#/properties/opens/maxItems", keyword: "maxItems", params: { limit: 200 }, message: "must NOT have more than 200 items" }];
+                        return false;
+                      } else {
+                        var valid5 = true;
+                        const len1 = data5.length;
+                        for (let i1 = 0; i1 < len1; i1++) {
+                          let data6 = data5[i1];
+                          const _errs19 = errors;
+                          if (errors === _errs19) {
+                            if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
+                              let missing1;
+                              if (data6.collection === void 0 && (missing1 = "collection") || data6.level === void 0 && (missing1 = "level")) {
+                                validate163.errors = [{ instancePath: instancePath + "/opens/" + i1, schemaPath: "#/properties/opens/items/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                                return false;
+                              } else {
+                                if (data6.collection !== void 0) {
+                                  let data7 = data6.collection;
+                                  const _errs21 = errors;
+                                  const _errs22 = errors;
+                                  if (errors === _errs22) {
+                                    if (typeof data7 === "string") {
+                                      if (!pattern4.test(data7)) {
+                                        validate163.errors = [{ instancePath: instancePath + "/opens/" + i1 + "/collection", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                                        return false;
+                                      }
+                                    } else {
+                                      validate163.errors = [{ instancePath: instancePath + "/opens/" + i1 + "/collection", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      return false;
+                                    }
+                                  }
+                                  var valid6 = _errs21 === errors;
+                                } else {
+                                  var valid6 = true;
+                                }
+                                if (valid6) {
+                                  if (data6.level !== void 0) {
+                                    let data8 = data6.level;
+                                    const _errs24 = errors;
+                                    if (!(data8 === "read" || data8 === "write")) {
+                                      validate163.errors = [{ instancePath: instancePath + "/opens/" + i1 + "/level", schemaPath: "#/properties/opens/items/properties/level/enum", keyword: "enum", params: { allowedValues: schema406.properties.opens.items.properties.level.enum }, message: "must be equal to one of the allowed values" }];
+                                      return false;
+                                    }
+                                    var valid6 = _errs24 === errors;
+                                  } else {
+                                    var valid6 = true;
+                                  }
+                                }
+                              }
+                            } else {
+                              validate163.errors = [{ instancePath: instancePath + "/opens/" + i1, schemaPath: "#/properties/opens/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                              return false;
+                            }
+                          }
+                          var valid5 = _errs19 === errors;
+                          if (!valid5) {
+                            break;
+                          }
+                        }
+                      }
+                    } else {
+                      validate163.errors = [{ instancePath: instancePath + "/opens", schemaPath: "#/properties/opens/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                      return false;
+                    }
+                  }
+                  var valid0 = _errs17 === errors;
+                } else {
+                  var valid0 = true;
+                }
+                if (valid0) {
+                  if (data.removable !== void 0) {
+                    const _errs25 = errors;
+                    if (typeof data.removable !== "boolean") {
+                      validate163.errors = [{ instancePath: instancePath + "/removable", schemaPath: "#/properties/removable/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                      return false;
+                    }
+                    var valid0 = _errs25 === errors;
+                  } else {
+                    var valid0 = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } else {
+      validate163.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      return false;
+    }
+  }
+  validate163.errors = vErrors;
+  return errors === 0;
+}
+validate163.evaluated = { "props": { "id": true, "name": true, "can": true, "people": true, "opens": true, "removable": true }, "dynamicProps": false, "dynamicItems": false };
+var management_personRolesPut = validate164;
 function validate164(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -21336,8 +21810,397 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.total === void 0 && (missing0 = "total") || data.byPerson === void 0 && (missing0 = "byPerson") || data.byNotebook === void 0 && (missing0 = "byNotebook")) {
+      if (data.roles === void 0 && (missing0 = "roles")) {
         validate164.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        return false;
+      } else {
+        if (data.roles !== void 0) {
+          let data0 = data.roles;
+          const _errs1 = errors;
+          if (errors === _errs1) {
+            if (Array.isArray(data0)) {
+              if (data0.length > 32) {
+                validate164.errors = [{ instancePath: instancePath + "/roles", schemaPath: "#/properties/roles/maxItems", keyword: "maxItems", params: { limit: 32 }, message: "must NOT have more than 32 items" }];
+                return false;
+              } else {
+                var valid1 = true;
+                const len0 = data0.length;
+                for (let i0 = 0; i0 < len0; i0++) {
+                  let data1 = data0[i0];
+                  const _errs3 = errors;
+                  const _errs4 = errors;
+                  if (errors === _errs4) {
+                    if (typeof data1 === "string") {
+                      if (!pattern168.test(data1)) {
+                        validate164.errors = [{ instancePath: instancePath + "/roles/" + i0, schemaPath: "#/$defs/roleId/pattern", keyword: "pattern", params: { pattern: "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$" }, message: 'must match pattern "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$"' }];
+                        return false;
+                      }
+                    } else {
+                      validate164.errors = [{ instancePath: instancePath + "/roles/" + i0, schemaPath: "#/$defs/roleId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      return false;
+                    }
+                  }
+                  var valid1 = _errs3 === errors;
+                  if (!valid1) {
+                    break;
+                  }
+                }
+              }
+            } else {
+              validate164.errors = [{ instancePath: instancePath + "/roles", schemaPath: "#/properties/roles/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              return false;
+            }
+          }
+        }
+      }
+    } else {
+      validate164.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      return false;
+    }
+  }
+  validate164.errors = vErrors;
+  return errors === 0;
+}
+validate164.evaluated = { "props": { "roles": true }, "dynamicProps": false, "dynamicItems": false };
+var management_signinRulesPut = validate165;
+function validate165(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate165.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (errors === 0) {
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      let missing0;
+      if (data.items === void 0 && (missing0 = "items")) {
+        validate165.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        return false;
+      } else {
+        if (data.items !== void 0) {
+          let data0 = data.items;
+          const _errs1 = errors;
+          if (errors === _errs1) {
+            if (Array.isArray(data0)) {
+              if (data0.length > 200) {
+                validate165.errors = [{ instancePath: instancePath + "/items", schemaPath: "#/properties/items/maxItems", keyword: "maxItems", params: { limit: 200 }, message: "must NOT have more than 200 items" }];
+                return false;
+              } else {
+                var valid1 = true;
+                const len0 = data0.length;
+                for (let i0 = 0; i0 < len0; i0++) {
+                  let data1 = data0[i0];
+                  const _errs3 = errors;
+                  if (errors === _errs3) {
+                    if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
+                      let missing1;
+                      if (data1.domain === void 0 && (missing1 = "domain") || data1.role === void 0 && (missing1 = "role")) {
+                        validate165.errors = [{ instancePath: instancePath + "/items/" + i0, schemaPath: "#/properties/items/items/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                        return false;
+                      } else {
+                        if (data1.domain !== void 0) {
+                          let data2 = data1.domain;
+                          const _errs5 = errors;
+                          if (errors === _errs5) {
+                            if (typeof data2 === "string") {
+                              if (func1(data2) > 254) {
+                                validate165.errors = [{ instancePath: instancePath + "/items/" + i0 + "/domain", schemaPath: "#/properties/items/items/properties/domain/maxLength", keyword: "maxLength", params: { limit: 254 }, message: "must NOT have more than 254 characters" }];
+                                return false;
+                              }
+                            } else {
+                              validate165.errors = [{ instancePath: instancePath + "/items/" + i0 + "/domain", schemaPath: "#/properties/items/items/properties/domain/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                              return false;
+                            }
+                          }
+                          var valid2 = _errs5 === errors;
+                        } else {
+                          var valid2 = true;
+                        }
+                        if (valid2) {
+                          if (data1.role !== void 0) {
+                            let data3 = data1.role;
+                            const _errs7 = errors;
+                            const _errs8 = errors;
+                            if (errors === _errs8) {
+                              if (typeof data3 === "string") {
+                                if (!pattern168.test(data3)) {
+                                  validate165.errors = [{ instancePath: instancePath + "/items/" + i0 + "/role", schemaPath: "#/$defs/roleId/pattern", keyword: "pattern", params: { pattern: "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$" }, message: 'must match pattern "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$"' }];
+                                  return false;
+                                }
+                              } else {
+                                validate165.errors = [{ instancePath: instancePath + "/items/" + i0 + "/role", schemaPath: "#/$defs/roleId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                return false;
+                              }
+                            }
+                            var valid2 = _errs7 === errors;
+                          } else {
+                            var valid2 = true;
+                          }
+                        }
+                      }
+                    } else {
+                      validate165.errors = [{ instancePath: instancePath + "/items/" + i0, schemaPath: "#/properties/items/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      return false;
+                    }
+                  }
+                  var valid1 = _errs3 === errors;
+                  if (!valid1) {
+                    break;
+                  }
+                }
+              }
+            } else {
+              validate165.errors = [{ instancePath: instancePath + "/items", schemaPath: "#/properties/items/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              return false;
+            }
+          }
+        }
+      }
+    } else {
+      validate165.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      return false;
+    }
+  }
+  validate165.errors = vErrors;
+  return errors === 0;
+}
+validate165.evaluated = { "props": { "items": true }, "dynamicProps": false, "dynamicItems": false };
+var management_notebookAgree = validate166;
+var schema414 = { "type": "object", "properties": { "roles": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "role": { "$ref": "#/$defs/roleId" }, "level": { "enum": ["read", "write"] } }, "required": ["role", "level"] } } }, "required": ["roles"] };
+function validate166(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate166.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (errors === 0) {
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      let missing0;
+      if (data.roles === void 0 && (missing0 = "roles")) {
+        validate166.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        return false;
+      } else {
+        if (data.roles !== void 0) {
+          let data0 = data.roles;
+          const _errs1 = errors;
+          if (errors === _errs1) {
+            if (Array.isArray(data0)) {
+              if (data0.length > 100) {
+                validate166.errors = [{ instancePath: instancePath + "/roles", schemaPath: "#/properties/roles/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
+                return false;
+              } else {
+                var valid1 = true;
+                const len0 = data0.length;
+                for (let i0 = 0; i0 < len0; i0++) {
+                  let data1 = data0[i0];
+                  const _errs3 = errors;
+                  if (errors === _errs3) {
+                    if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
+                      let missing1;
+                      if (data1.role === void 0 && (missing1 = "role") || data1.level === void 0 && (missing1 = "level")) {
+                        validate166.errors = [{ instancePath: instancePath + "/roles/" + i0, schemaPath: "#/properties/roles/items/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                        return false;
+                      } else {
+                        if (data1.role !== void 0) {
+                          let data2 = data1.role;
+                          const _errs5 = errors;
+                          const _errs6 = errors;
+                          if (errors === _errs6) {
+                            if (typeof data2 === "string") {
+                              if (!pattern168.test(data2)) {
+                                validate166.errors = [{ instancePath: instancePath + "/roles/" + i0 + "/role", schemaPath: "#/$defs/roleId/pattern", keyword: "pattern", params: { pattern: "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$" }, message: 'must match pattern "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$"' }];
+                                return false;
+                              }
+                            } else {
+                              validate166.errors = [{ instancePath: instancePath + "/roles/" + i0 + "/role", schemaPath: "#/$defs/roleId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                              return false;
+                            }
+                          }
+                          var valid2 = _errs5 === errors;
+                        } else {
+                          var valid2 = true;
+                        }
+                        if (valid2) {
+                          if (data1.level !== void 0) {
+                            let data3 = data1.level;
+                            const _errs8 = errors;
+                            if (!(data3 === "read" || data3 === "write")) {
+                              validate166.errors = [{ instancePath: instancePath + "/roles/" + i0 + "/level", schemaPath: "#/properties/roles/items/properties/level/enum", keyword: "enum", params: { allowedValues: schema414.properties.roles.items.properties.level.enum }, message: "must be equal to one of the allowed values" }];
+                              return false;
+                            }
+                            var valid2 = _errs8 === errors;
+                          } else {
+                            var valid2 = true;
+                          }
+                        }
+                      }
+                    } else {
+                      validate166.errors = [{ instancePath: instancePath + "/roles/" + i0, schemaPath: "#/properties/roles/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      return false;
+                    }
+                  }
+                  var valid1 = _errs3 === errors;
+                  if (!valid1) {
+                    break;
+                  }
+                }
+              }
+            } else {
+              validate166.errors = [{ instancePath: instancePath + "/roles", schemaPath: "#/properties/roles/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              return false;
+            }
+          }
+        }
+      }
+    } else {
+      validate166.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      return false;
+    }
+  }
+  validate166.errors = vErrors;
+  return errors === 0;
+}
+validate166.evaluated = { "props": { "roles": true }, "dynamicProps": false, "dynamicItems": false };
+var management_grant = validate167;
+var pattern175 = new RegExp("^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36}|role:(manager|lead|member|guest|[0-9a-f-]{36}))$", "u");
+function validate167(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate167.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (errors === 0) {
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      let missing0;
+      if (data.subject === void 0 && (missing0 = "subject") || data.level === void 0 && (missing0 = "level")) {
+        validate167.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        return false;
+      } else {
+        if (data.subject !== void 0) {
+          let data0 = data.subject;
+          const _errs1 = errors;
+          if (errors === _errs1) {
+            if (typeof data0 === "string") {
+              if (!pattern175.test(data0)) {
+                validate167.errors = [{ instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/pattern", keyword: "pattern", params: { pattern: "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36}|role:(manager|lead|member|guest|[0-9a-f-]{36}))$" }, message: 'must match pattern "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36}|role:(manager|lead|member|guest|[0-9a-f-]{36}))$"' }];
+                return false;
+              }
+            } else {
+              validate167.errors = [{ instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              return false;
+            }
+          }
+          var valid0 = _errs1 === errors;
+        } else {
+          var valid0 = true;
+        }
+        if (valid0) {
+          if (data.level !== void 0) {
+            let data1 = data.level;
+            const _errs3 = errors;
+            if (!(data1 === "read" || data1 === "write" || data1 === "manage")) {
+              validate167.errors = [{ instancePath: instancePath + "/level", schemaPath: "common.schema.json#/$defs/level/enum", keyword: "enum", params: { allowedValues: schema82.enum }, message: "must be equal to one of the allowed values" }];
+              return false;
+            }
+            var valid0 = _errs3 === errors;
+          } else {
+            var valid0 = true;
+          }
+        }
+      }
+    } else {
+      validate167.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      return false;
+    }
+  }
+  validate167.errors = vErrors;
+  return errors === 0;
+}
+validate167.evaluated = { "props": { "subject": true, "level": true }, "dynamicProps": false, "dynamicItems": false };
+var management_grants = validate168;
+function validate168(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate168.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (errors === 0) {
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      let missing0;
+      if (data.grants === void 0 && (missing0 = "grants")) {
+        validate168.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        return false;
+      } else {
+        if (data.grants !== void 0) {
+          let data0 = data.grants;
+          const _errs1 = errors;
+          if (errors === _errs1) {
+            if (Array.isArray(data0)) {
+              if (data0.length > 1e3) {
+                validate168.errors = [{ instancePath: instancePath + "/grants", schemaPath: "#/properties/grants/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" }];
+                return false;
+              } else {
+                var valid1 = true;
+                const len0 = data0.length;
+                for (let i0 = 0; i0 < len0; i0++) {
+                  const _errs3 = errors;
+                  if (!validate167(data0[i0], { instancePath: instancePath + "/grants/" + i0, parentData: data0, parentDataProperty: i0, rootData, dynamicAnchors })) {
+                    vErrors = vErrors === null ? validate167.errors : vErrors.concat(validate167.errors);
+                    errors = vErrors.length;
+                  }
+                  var valid1 = _errs3 === errors;
+                  if (!valid1) {
+                    break;
+                  }
+                }
+              }
+            } else {
+              validate168.errors = [{ instancePath: instancePath + "/grants", schemaPath: "#/properties/grants/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              return false;
+            }
+          }
+        }
+      }
+    } else {
+      validate168.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      return false;
+    }
+  }
+  validate168.errors = vErrors;
+  return errors === 0;
+}
+validate168.evaluated = { "props": { "grants": true }, "dynamicProps": false, "dynamicItems": false };
+var management_usage = validate170;
+function validate170(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate170.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (errors === 0) {
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      let missing0;
+      if (data.total === void 0 && (missing0 = "total") || data.byPerson === void 0 && (missing0 = "byPerson") || data.byNotebook === void 0 && (missing0 = "byNotebook")) {
+        validate170.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.total !== void 0) {
@@ -21345,17 +22208,17 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
           const _errs1 = errors;
           const _errs2 = errors;
           if (!(typeof data0 == "number" && (!(data0 % 1) && !isNaN(data0)) && isFinite(data0))) {
-            validate164.errors = [{ instancePath: instancePath + "/total", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+            validate170.errors = [{ instancePath: instancePath + "/total", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
             return false;
           }
           if (errors === _errs2) {
             if (typeof data0 == "number" && isFinite(data0)) {
               if (data0 > 9007199254740991 || isNaN(data0)) {
-                validate164.errors = [{ instancePath: instancePath + "/total", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                validate170.errors = [{ instancePath: instancePath + "/total", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                 return false;
               } else {
                 if (data0 < 0 || isNaN(data0)) {
-                  validate164.errors = [{ instancePath: instancePath + "/total", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                  validate170.errors = [{ instancePath: instancePath + "/total", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                   return false;
                 }
               }
@@ -21372,7 +22235,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
             if (errors === _errs4) {
               if (Array.isArray(data1)) {
                 if (data1.length > 100) {
-                  validate164.errors = [{ instancePath: instancePath + "/byPerson", schemaPath: "#/properties/byPerson/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
+                  validate170.errors = [{ instancePath: instancePath + "/byPerson", schemaPath: "#/properties/byPerson/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
                   return false;
                 } else {
                   var valid2 = true;
@@ -21384,7 +22247,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
                         let missing1;
                         if (data2.person === void 0 && (missing1 = "person") || data2.bytes === void 0 && (missing1 = "bytes")) {
-                          validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0, schemaPath: "#/properties/byPerson/items/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                          validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0, schemaPath: "#/properties/byPerson/items/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                           return false;
                         } else {
                           if (data2.person !== void 0) {
@@ -21394,11 +22257,11 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                             if (errors === _errs9) {
                               if (typeof data3 === "string") {
                                 if (!pattern4.test(data3)) {
-                                  validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/person", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                                  validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/person", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
                                   return false;
                                 }
                               } else {
-                                validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/person", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/person", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                 return false;
                               }
                             }
@@ -21412,17 +22275,17 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                               const _errs11 = errors;
                               const _errs12 = errors;
                               if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)) && isFinite(data4))) {
-                                validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/bytes", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/bytes", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                 return false;
                               }
                               if (errors === _errs12) {
                                 if (typeof data4 == "number" && isFinite(data4)) {
                                   if (data4 > 9007199254740991 || isNaN(data4)) {
-                                    validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/bytes", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                                    validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/bytes", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                                     return false;
                                   } else {
                                     if (data4 < 0 || isNaN(data4)) {
-                                      validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/bytes", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                      validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0 + "/bytes", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                       return false;
                                     }
                                   }
@@ -21435,7 +22298,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                           }
                         }
                       } else {
-                        validate164.errors = [{ instancePath: instancePath + "/byPerson/" + i0, schemaPath: "#/properties/byPerson/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                        validate170.errors = [{ instancePath: instancePath + "/byPerson/" + i0, schemaPath: "#/properties/byPerson/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                         return false;
                       }
                     }
@@ -21446,7 +22309,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                   }
                 }
               } else {
-                validate164.errors = [{ instancePath: instancePath + "/byPerson", schemaPath: "#/properties/byPerson/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate170.errors = [{ instancePath: instancePath + "/byPerson", schemaPath: "#/properties/byPerson/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
@@ -21461,7 +22324,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
               if (errors === _errs14) {
                 if (Array.isArray(data5)) {
                   if (data5.length > 100) {
-                    validate164.errors = [{ instancePath: instancePath + "/byNotebook", schemaPath: "#/properties/byNotebook/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
+                    validate170.errors = [{ instancePath: instancePath + "/byNotebook", schemaPath: "#/properties/byNotebook/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
                     return false;
                   } else {
                     var valid6 = true;
@@ -21473,7 +22336,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                         if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
                           let missing2;
                           if (data6.notebook === void 0 && (missing2 = "notebook") || data6.bytes === void 0 && (missing2 = "bytes")) {
-                            validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1, schemaPath: "#/properties/byNotebook/items/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                            validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1, schemaPath: "#/properties/byNotebook/items/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                             return false;
                           } else {
                             if (data6.notebook !== void 0) {
@@ -21483,11 +22346,11 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                               if (errors === _errs19) {
                                 if (typeof data7 === "string") {
                                   if (!pattern4.test(data7)) {
-                                    validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/notebook", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                                    validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/notebook", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
                                     return false;
                                   }
                                 } else {
-                                  validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/notebook", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/notebook", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                   return false;
                                 }
                               }
@@ -21501,17 +22364,17 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                                 const _errs21 = errors;
                                 const _errs22 = errors;
                                 if (!(typeof data8 == "number" && (!(data8 % 1) && !isNaN(data8)) && isFinite(data8))) {
-                                  validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/bytes", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                  validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/bytes", schemaPath: "common.schema.json#/$defs/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                   return false;
                                 }
                                 if (errors === _errs22) {
                                   if (typeof data8 == "number" && isFinite(data8)) {
                                     if (data8 > 9007199254740991 || isNaN(data8)) {
-                                      validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/bytes", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                                      validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/bytes", schemaPath: "common.schema.json#/$defs/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                                       return false;
                                     } else {
                                       if (data8 < 0 || isNaN(data8)) {
-                                        validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/bytes", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                        validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1 + "/bytes", schemaPath: "common.schema.json#/$defs/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                         return false;
                                       }
                                     }
@@ -21524,7 +22387,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                             }
                           }
                         } else {
-                          validate164.errors = [{ instancePath: instancePath + "/byNotebook/" + i1, schemaPath: "#/properties/byNotebook/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                          validate170.errors = [{ instancePath: instancePath + "/byNotebook/" + i1, schemaPath: "#/properties/byNotebook/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                           return false;
                         }
                       }
@@ -21535,7 +22398,7 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
                     }
                   }
                 } else {
-                  validate164.errors = [{ instancePath: instancePath + "/byNotebook", schemaPath: "#/properties/byNotebook/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate170.errors = [{ instancePath: instancePath + "/byNotebook", schemaPath: "#/properties/byNotebook/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -21547,20 +22410,20 @@ function validate164(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate164.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate170.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate164.errors = vErrors;
+  validate170.errors = vErrors;
   return errors === 0;
 }
-validate164.evaluated = { "props": { "total": true, "byPerson": true, "byNotebook": true }, "dynamicProps": false, "dynamicItems": false };
-var management_auditEntry = validate165;
-var pattern172 = new RegExp("^[a-z]+(\\.[a-z-]+)+$", "u");
-function validate165(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate170.evaluated = { "props": { "total": true, "byPerson": true, "byNotebook": true }, "dynamicProps": false, "dynamicItems": false };
+var management_auditEntry = validate171;
+var pattern179 = new RegExp("^[a-z]+(\\.[a-z-]+)+$", "u");
+function validate171(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate165.evaluated;
+  const evaluated0 = validate171.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -21571,14 +22434,14 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.at === void 0 && (missing0 = "at") || data.actor === void 0 && (missing0 = "actor") || data.action === void 0 && (missing0 = "action") || data.target === void 0 && (missing0 = "target") || data.detail === void 0 && (missing0 = "detail")) {
-        validate165.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate171.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.id !== void 0) {
           let data0 = data.id;
           const _errs1 = errors;
           if (!(typeof data0 == "number" && (!(data0 % 1) && !isNaN(data0)) && isFinite(data0))) {
-            validate165.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+            validate171.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
             return false;
           }
           var valid0 = _errs1 === errors;
@@ -21591,17 +22454,17 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
             const _errs3 = errors;
             const _errs4 = errors;
             if (!(typeof data1 == "number" && (!(data1 % 1) && !isNaN(data1)) && isFinite(data1))) {
-              validate165.errors = [{ instancePath: instancePath + "/at", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+              validate171.errors = [{ instancePath: instancePath + "/at", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
               return false;
             }
             if (errors === _errs4) {
               if (typeof data1 == "number" && isFinite(data1)) {
                 if (data1 > 9007199254740991 || isNaN(data1)) {
-                  validate165.errors = [{ instancePath: instancePath + "/at", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                  validate171.errors = [{ instancePath: instancePath + "/at", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                   return false;
                 } else {
                   if (data1 < 0 || isNaN(data1)) {
-                    validate165.errors = [{ instancePath: instancePath + "/at", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                    validate171.errors = [{ instancePath: instancePath + "/at", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                     return false;
                   }
                 }
@@ -21662,7 +22525,7 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
                   vErrors.push(err3);
                 }
                 errors++;
-                validate165.errors = vErrors;
+                validate171.errors = vErrors;
                 return false;
               } else {
                 errors = _errs7;
@@ -21684,12 +22547,12 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
                 const _errs13 = errors;
                 if (errors === _errs13) {
                   if (typeof data3 === "string") {
-                    if (!pattern172.test(data3)) {
-                      validate165.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/properties/action/pattern", keyword: "pattern", params: { pattern: "^[a-z]+(\\.[a-z-]+)+$" }, message: 'must match pattern "^[a-z]+(\\.[a-z-]+)+$"' }];
+                    if (!pattern179.test(data3)) {
+                      validate171.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/properties/action/pattern", keyword: "pattern", params: { pattern: "^[a-z]+(\\.[a-z-]+)+$" }, message: 'must match pattern "^[a-z]+(\\.[a-z-]+)+$"' }];
                       return false;
                     }
                   } else {
-                    validate165.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/properties/action/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate171.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/properties/action/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                 }
@@ -21705,11 +22568,11 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
                   if (errors === _errs16) {
                     if (typeof data4 === "string") {
                       if (func1(data4) > 1024) {
-                        validate165.errors = [{ instancePath: instancePath + "/target", schemaPath: "common.schema.json#/$defs/text/maxLength", keyword: "maxLength", params: { limit: 1024 }, message: "must NOT have more than 1024 characters" }];
+                        validate171.errors = [{ instancePath: instancePath + "/target", schemaPath: "common.schema.json#/$defs/text/maxLength", keyword: "maxLength", params: { limit: 1024 }, message: "must NOT have more than 1024 characters" }];
                         return false;
                       }
                     } else {
-                      validate165.errors = [{ instancePath: instancePath + "/target", schemaPath: "common.schema.json#/$defs/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate171.errors = [{ instancePath: instancePath + "/target", schemaPath: "common.schema.json#/$defs/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
@@ -21722,7 +22585,7 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
                     let data5 = data.detail;
                     const _errs18 = errors;
                     if (!(data5 && typeof data5 == "object" && !Array.isArray(data5))) {
-                      validate165.errors = [{ instancePath: instancePath + "/detail", schemaPath: "#/properties/detail/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      validate171.errors = [{ instancePath: instancePath + "/detail", schemaPath: "#/properties/detail/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                       return false;
                     }
                     var valid0 = _errs18 === errors;
@@ -21736,22 +22599,22 @@ function validate165(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate165.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate171.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate165.errors = vErrors;
+  validate171.errors = vErrors;
   return errors === 0;
 }
-validate165.evaluated = { "props": { "id": true, "at": true, "actor": true, "action": true, "target": true, "detail": true }, "dynamicProps": false, "dynamicItems": false };
-var management_updates = validate166;
-var schema416 = { "type": "object", "properties": { "auto": { "type": "boolean" }, "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "version": { "$ref": "common.schema.json#/$defs/version" }, "available": { "anyOf": [{ "type": "object", "properties": { "version": { "$ref": "common.schema.json#/$defs/version" }, "urgent": { "type": "boolean" }, "notes": { "$ref": "common.schema.json#/$defs/text" }, "released": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } }, "required": ["version", "urgent", "notes"] }, { "type": "null" }] }, "history": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "at": { "$ref": "common.schema.json#/$defs/time" }, "kind": { "enum": ["checked", "downloaded", "verified", "installed", "rolled-back", "failed", "skipped"] }, "version": { "anyOf": [{ "$ref": "common.schema.json#/$defs/version" }, { "type": "null" }] }, "urgent": { "type": "boolean" }, "detail": { "$ref": "common.schema.json#/$defs/text" } }, "required": ["at", "kind", "version", "urgent", "detail"] } } }, "required": ["auto", "time", "version", "available", "history"] };
-var pattern173 = new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$", "u");
-var pattern176 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "u");
-function validate166(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate171.evaluated = { "props": { "id": true, "at": true, "actor": true, "action": true, "target": true, "detail": true }, "dynamicProps": false, "dynamicItems": false };
+var management_updates = validate172;
+var schema429 = { "type": "object", "properties": { "auto": { "type": "boolean" }, "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "version": { "$ref": "common.schema.json#/$defs/version" }, "available": { "anyOf": [{ "type": "object", "properties": { "version": { "$ref": "common.schema.json#/$defs/version" }, "urgent": { "type": "boolean" }, "notes": { "$ref": "common.schema.json#/$defs/text" }, "released": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } }, "required": ["version", "urgent", "notes"] }, { "type": "null" }] }, "history": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "at": { "$ref": "common.schema.json#/$defs/time" }, "kind": { "enum": ["checked", "downloaded", "verified", "installed", "rolled-back", "failed", "skipped"] }, "version": { "anyOf": [{ "$ref": "common.schema.json#/$defs/version" }, { "type": "null" }] }, "urgent": { "type": "boolean" }, "detail": { "$ref": "common.schema.json#/$defs/text" } }, "required": ["at", "kind", "version", "urgent", "detail"] } } }, "required": ["auto", "time", "version", "available", "history"] };
+var pattern180 = new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$", "u");
+var pattern183 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "u");
+function validate172(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate166.evaluated;
+  const evaluated0 = validate172.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -21762,13 +22625,13 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.auto === void 0 && (missing0 = "auto") || data.time === void 0 && (missing0 = "time") || data.version === void 0 && (missing0 = "version") || data.available === void 0 && (missing0 = "available") || data.history === void 0 && (missing0 = "history")) {
-        validate166.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate172.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.auto !== void 0) {
           const _errs1 = errors;
           if (typeof data.auto !== "boolean") {
-            validate166.errors = [{ instancePath: instancePath + "/auto", schemaPath: "#/properties/auto/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+            validate172.errors = [{ instancePath: instancePath + "/auto", schemaPath: "#/properties/auto/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
             return false;
           }
           var valid0 = _errs1 === errors;
@@ -21781,12 +22644,12 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
             const _errs3 = errors;
             if (errors === _errs3) {
               if (typeof data1 === "string") {
-                if (!pattern173.test(data1)) {
-                  validate166.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/pattern", keyword: "pattern", params: { pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, message: 'must match pattern "^([01][0-9]|2[0-3]):[0-5][0-9]$"' }];
+                if (!pattern180.test(data1)) {
+                  validate172.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/pattern", keyword: "pattern", params: { pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, message: 'must match pattern "^([01][0-9]|2[0-3]):[0-5][0-9]$"' }];
                   return false;
                 }
               } else {
-                validate166.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate172.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
             }
@@ -21802,11 +22665,11 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
               if (errors === _errs6) {
                 if (typeof data2 === "string") {
                   if (!pattern5.test(data2)) {
-                    validate166.errors = [{ instancePath: instancePath + "/version", schemaPath: "common.schema.json#/$defs/version/pattern", keyword: "pattern", params: { pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" }, message: 'must match pattern "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"' }];
+                    validate172.errors = [{ instancePath: instancePath + "/version", schemaPath: "common.schema.json#/$defs/version/pattern", keyword: "pattern", params: { pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" }, message: 'must match pattern "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"' }];
                     return false;
                   }
                 } else {
-                  validate166.errors = [{ instancePath: instancePath + "/version", schemaPath: "common.schema.json#/$defs/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate172.errors = [{ instancePath: instancePath + "/version", schemaPath: "common.schema.json#/$defs/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -21914,7 +22777,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                               const _errs20 = errors;
                               if (errors === _errs20) {
                                 if (typeof data7 === "string") {
-                                  if (!pattern176.test(data7)) {
+                                  if (!pattern183.test(data7)) {
                                     const err6 = { instancePath: instancePath + "/available/released", schemaPath: "#/properties/available/anyOf/0/properties/released/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"' };
                                     if (vErrors === null) {
                                       vErrors = [err6];
@@ -21980,7 +22843,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                     vErrors.push(err10);
                   }
                   errors++;
-                  validate166.errors = vErrors;
+                  validate172.errors = vErrors;
                   return false;
                 } else {
                   errors = _errs9;
@@ -22003,7 +22866,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                   if (errors === _errs24) {
                     if (Array.isArray(data8)) {
                       if (data8.length > 100) {
-                        validate166.errors = [{ instancePath: instancePath + "/history", schemaPath: "#/properties/history/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
+                        validate172.errors = [{ instancePath: instancePath + "/history", schemaPath: "#/properties/history/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
                         return false;
                       } else {
                         var valid6 = true;
@@ -22015,7 +22878,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                             if (data9 && typeof data9 == "object" && !Array.isArray(data9)) {
                               let missing2;
                               if (data9.at === void 0 && (missing2 = "at") || data9.kind === void 0 && (missing2 = "kind") || data9.version === void 0 && (missing2 = "version") || data9.urgent === void 0 && (missing2 = "urgent") || data9.detail === void 0 && (missing2 = "detail")) {
-                                validate166.errors = [{ instancePath: instancePath + "/history/" + i0, schemaPath: "#/properties/history/items/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                                validate172.errors = [{ instancePath: instancePath + "/history/" + i0, schemaPath: "#/properties/history/items/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                                 return false;
                               } else {
                                 if (data9.at !== void 0) {
@@ -22023,17 +22886,17 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                                   const _errs28 = errors;
                                   const _errs29 = errors;
                                   if (!(typeof data10 == "number" && (!(data10 % 1) && !isNaN(data10)) && isFinite(data10))) {
-                                    validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/at", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                    validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/at", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                     return false;
                                   }
                                   if (errors === _errs29) {
                                     if (typeof data10 == "number" && isFinite(data10)) {
                                       if (data10 > 9007199254740991 || isNaN(data10)) {
-                                        validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/at", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                                        validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/at", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                                         return false;
                                       } else {
                                         if (data10 < 0 || isNaN(data10)) {
-                                          validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/at", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                          validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/at", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                           return false;
                                         }
                                       }
@@ -22048,7 +22911,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                                     let data11 = data9.kind;
                                     const _errs31 = errors;
                                     if (!(data11 === "checked" || data11 === "downloaded" || data11 === "verified" || data11 === "installed" || data11 === "rolled-back" || data11 === "failed" || data11 === "skipped")) {
-                                      validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/kind", schemaPath: "#/properties/history/items/properties/kind/enum", keyword: "enum", params: { allowedValues: schema416.properties.history.items.properties.kind.enum }, message: "must be equal to one of the allowed values" }];
+                                      validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/kind", schemaPath: "#/properties/history/items/properties/kind/enum", keyword: "enum", params: { allowedValues: schema429.properties.history.items.properties.kind.enum }, message: "must be equal to one of the allowed values" }];
                                       return false;
                                     }
                                     var valid7 = _errs31 === errors;
@@ -22106,7 +22969,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                                           vErrors.push(err14);
                                         }
                                         errors++;
-                                        validate166.errors = vErrors;
+                                        validate172.errors = vErrors;
                                         return false;
                                       } else {
                                         errors = _errs33;
@@ -22126,7 +22989,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                                       if (data9.urgent !== void 0) {
                                         const _errs39 = errors;
                                         if (typeof data9.urgent !== "boolean") {
-                                          validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/urgent", schemaPath: "#/properties/history/items/properties/urgent/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                          validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/urgent", schemaPath: "#/properties/history/items/properties/urgent/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                           return false;
                                         }
                                         var valid7 = _errs39 === errors;
@@ -22141,11 +23004,11 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                                           if (errors === _errs42) {
                                             if (typeof data14 === "string") {
                                               if (func1(data14) > 1024) {
-                                                validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/detail", schemaPath: "common.schema.json#/$defs/text/maxLength", keyword: "maxLength", params: { limit: 1024 }, message: "must NOT have more than 1024 characters" }];
+                                                validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/detail", schemaPath: "common.schema.json#/$defs/text/maxLength", keyword: "maxLength", params: { limit: 1024 }, message: "must NOT have more than 1024 characters" }];
                                                 return false;
                                               }
                                             } else {
-                                              validate166.errors = [{ instancePath: instancePath + "/history/" + i0 + "/detail", schemaPath: "common.schema.json#/$defs/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate172.errors = [{ instancePath: instancePath + "/history/" + i0 + "/detail", schemaPath: "common.schema.json#/$defs/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                           }
@@ -22159,7 +23022,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                                 }
                               }
                             } else {
-                              validate166.errors = [{ instancePath: instancePath + "/history/" + i0, schemaPath: "#/properties/history/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                              validate172.errors = [{ instancePath: instancePath + "/history/" + i0, schemaPath: "#/properties/history/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                               return false;
                             }
                           }
@@ -22170,7 +23033,7 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
                         }
                       }
                     } else {
-                      validate166.errors = [{ instancePath: instancePath + "/history", schemaPath: "#/properties/history/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                      validate172.errors = [{ instancePath: instancePath + "/history", schemaPath: "#/properties/history/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                       return false;
                     }
                   }
@@ -22184,19 +23047,19 @@ function validate166(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate166.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate172.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate166.errors = vErrors;
+  validate172.errors = vErrors;
   return errors === 0;
 }
-validate166.evaluated = { "props": { "auto": true, "time": true, "version": true, "available": true, "history": true }, "dynamicProps": false, "dynamicItems": false };
-var management_updatesPatch = validate167;
-function validate167(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate172.evaluated = { "props": { "auto": true, "time": true, "version": true, "available": true, "history": true }, "dynamicProps": false, "dynamicItems": false };
+var management_updatesPatch = validate173;
+function validate173(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate167.evaluated;
+  const evaluated0 = validate173.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -22208,7 +23071,7 @@ function validate167(data, { instancePath = "", parentData, parentDataProperty, 
       if (data.auto !== void 0) {
         const _errs1 = errors;
         if (typeof data.auto !== "boolean") {
-          validate167.errors = [{ instancePath: instancePath + "/auto", schemaPath: "#/properties/auto/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+          validate173.errors = [{ instancePath: instancePath + "/auto", schemaPath: "#/properties/auto/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
           return false;
         }
         var valid0 = _errs1 === errors;
@@ -22221,12 +23084,12 @@ function validate167(data, { instancePath = "", parentData, parentDataProperty, 
           const _errs3 = errors;
           if (errors === _errs3) {
             if (typeof data1 === "string") {
-              if (!pattern173.test(data1)) {
-                validate167.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/pattern", keyword: "pattern", params: { pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, message: 'must match pattern "^([01][0-9]|2[0-3]):[0-5][0-9]$"' }];
+              if (!pattern180.test(data1)) {
+                validate173.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/pattern", keyword: "pattern", params: { pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, message: 'must match pattern "^([01][0-9]|2[0-3]):[0-5][0-9]$"' }];
                 return false;
               }
             } else {
-              validate167.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate173.errors = [{ instancePath: instancePath + "/time", schemaPath: "#/properties/time/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
           }
@@ -22242,11 +23105,11 @@ function validate167(data, { instancePath = "", parentData, parentDataProperty, 
             if (errors === _errs6) {
               if (typeof data2 === "string") {
                 if (func1(data2) > 1024) {
-                  validate167.errors = [{ instancePath: instancePath + "/confirm", schemaPath: "common.schema.json#/$defs/text/maxLength", keyword: "maxLength", params: { limit: 1024 }, message: "must NOT have more than 1024 characters" }];
+                  validate173.errors = [{ instancePath: instancePath + "/confirm", schemaPath: "common.schema.json#/$defs/text/maxLength", keyword: "maxLength", params: { limit: 1024 }, message: "must NOT have more than 1024 characters" }];
                   return false;
                 }
               } else {
-                validate167.errors = [{ instancePath: instancePath + "/confirm", schemaPath: "common.schema.json#/$defs/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate173.errors = [{ instancePath: instancePath + "/confirm", schemaPath: "common.schema.json#/$defs/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
             }
@@ -22257,20 +23120,20 @@ function validate167(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate167.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate173.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate167.errors = vErrors;
+  validate173.errors = vErrors;
   return errors === 0;
 }
-validate167.evaluated = { "props": { "auto": true, "time": true, "confirm": true }, "dynamicProps": false, "dynamicItems": false };
-var management_pendingAction = validate168;
-var schema425 = { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "action": { "enum": ["move", "remove"] }, "by": { "$ref": "common.schema.json#/$defs/uuid" }, "created": { "$ref": "common.schema.json#/$defs/time" }, "expires": { "$ref": "common.schema.json#/$defs/time" } }, "required": ["id", "action", "by", "created", "expires"] };
-function validate168(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate173.evaluated = { "props": { "auto": true, "time": true, "confirm": true }, "dynamicProps": false, "dynamicItems": false };
+var management_pendingAction = validate174;
+var schema438 = { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "action": { "enum": ["move", "remove"] }, "by": { "$ref": "common.schema.json#/$defs/uuid" }, "created": { "$ref": "common.schema.json#/$defs/time" }, "expires": { "$ref": "common.schema.json#/$defs/time" } }, "required": ["id", "action", "by", "created", "expires"] };
+function validate174(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate168.evaluated;
+  const evaluated0 = validate174.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -22281,7 +23144,7 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.id === void 0 && (missing0 = "id") || data.action === void 0 && (missing0 = "action") || data.by === void 0 && (missing0 = "by") || data.created === void 0 && (missing0 = "created") || data.expires === void 0 && (missing0 = "expires")) {
-        validate168.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate174.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.id !== void 0) {
@@ -22291,11 +23154,11 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
           if (errors === _errs2) {
             if (typeof data0 === "string") {
               if (!pattern4.test(data0)) {
-                validate168.errors = [{ instancePath: instancePath + "/id", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                validate174.errors = [{ instancePath: instancePath + "/id", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
                 return false;
               }
             } else {
-              validate168.errors = [{ instancePath: instancePath + "/id", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate174.errors = [{ instancePath: instancePath + "/id", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
           }
@@ -22308,7 +23171,7 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
             let data1 = data.action;
             const _errs4 = errors;
             if (!(data1 === "move" || data1 === "remove")) {
-              validate168.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/properties/action/enum", keyword: "enum", params: { allowedValues: schema425.properties.action.enum }, message: "must be equal to one of the allowed values" }];
+              validate174.errors = [{ instancePath: instancePath + "/action", schemaPath: "#/properties/action/enum", keyword: "enum", params: { allowedValues: schema438.properties.action.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs4 === errors;
@@ -22323,11 +23186,11 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
               if (errors === _errs6) {
                 if (typeof data2 === "string") {
                   if (!pattern4.test(data2)) {
-                    validate168.errors = [{ instancePath: instancePath + "/by", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                    validate174.errors = [{ instancePath: instancePath + "/by", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
                     return false;
                   }
                 } else {
-                  validate168.errors = [{ instancePath: instancePath + "/by", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate174.errors = [{ instancePath: instancePath + "/by", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -22341,17 +23204,17 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
                 const _errs8 = errors;
                 const _errs9 = errors;
                 if (!(typeof data3 == "number" && (!(data3 % 1) && !isNaN(data3)) && isFinite(data3))) {
-                  validate168.errors = [{ instancePath: instancePath + "/created", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                  validate174.errors = [{ instancePath: instancePath + "/created", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                   return false;
                 }
                 if (errors === _errs9) {
                   if (typeof data3 == "number" && isFinite(data3)) {
                     if (data3 > 9007199254740991 || isNaN(data3)) {
-                      validate168.errors = [{ instancePath: instancePath + "/created", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                      validate174.errors = [{ instancePath: instancePath + "/created", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                       return false;
                     } else {
                       if (data3 < 0 || isNaN(data3)) {
-                        validate168.errors = [{ instancePath: instancePath + "/created", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                        validate174.errors = [{ instancePath: instancePath + "/created", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                         return false;
                       }
                     }
@@ -22367,17 +23230,17 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
                   const _errs11 = errors;
                   const _errs12 = errors;
                   if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)) && isFinite(data4))) {
-                    validate168.errors = [{ instancePath: instancePath + "/expires", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                    validate174.errors = [{ instancePath: instancePath + "/expires", schemaPath: "common.schema.json#/$defs/time/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                     return false;
                   }
                   if (errors === _errs12) {
                     if (typeof data4 == "number" && isFinite(data4)) {
                       if (data4 > 9007199254740991 || isNaN(data4)) {
-                        validate168.errors = [{ instancePath: instancePath + "/expires", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                        validate174.errors = [{ instancePath: instancePath + "/expires", schemaPath: "common.schema.json#/$defs/time/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                         return false;
                       } else {
                         if (data4 < 0 || isNaN(data4)) {
-                          validate168.errors = [{ instancePath: instancePath + "/expires", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                          validate174.errors = [{ instancePath: instancePath + "/expires", schemaPath: "common.schema.json#/$defs/time/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                           return false;
                         }
                       }
@@ -22393,20 +23256,20 @@ function validate168(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate168.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate174.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate168.errors = vErrors;
+  validate174.errors = vErrors;
   return errors === 0;
 }
-validate168.evaluated = { "props": { "id": true, "action": true, "by": true, "created": true, "expires": true }, "dynamicProps": false, "dynamicItems": false };
-var management_shareCodeCreate = validate169;
-var schema430 = { "type": "object", "properties": { "level": { "enum": ["read", "write", "manage"] }, "mode": { "enum": ["approve", "open"] } }, "required": ["level"] };
-function validate169(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate174.evaluated = { "props": { "id": true, "action": true, "by": true, "created": true, "expires": true }, "dynamicProps": false, "dynamicItems": false };
+var management_shareCodeCreate = validate175;
+var schema443 = { "type": "object", "properties": { "level": { "enum": ["read", "write", "manage"] }, "mode": { "enum": ["approve", "open"] } }, "required": ["level"] };
+function validate175(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate169.evaluated;
+  const evaluated0 = validate175.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -22417,14 +23280,14 @@ function validate169(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.level === void 0 && (missing0 = "level")) {
-        validate169.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate175.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.level !== void 0) {
           let data0 = data.level;
           const _errs1 = errors;
           if (!(data0 === "read" || data0 === "write" || data0 === "manage")) {
-            validate169.errors = [{ instancePath: instancePath + "/level", schemaPath: "#/properties/level/enum", keyword: "enum", params: { allowedValues: schema430.properties.level.enum }, message: "must be equal to one of the allowed values" }];
+            validate175.errors = [{ instancePath: instancePath + "/level", schemaPath: "#/properties/level/enum", keyword: "enum", params: { allowedValues: schema443.properties.level.enum }, message: "must be equal to one of the allowed values" }];
             return false;
           }
           var valid0 = _errs1 === errors;
@@ -22436,7 +23299,7 @@ function validate169(data, { instancePath = "", parentData, parentDataProperty, 
             let data1 = data.mode;
             const _errs2 = errors;
             if (!(data1 === "approve" || data1 === "open")) {
-              validate169.errors = [{ instancePath: instancePath + "/mode", schemaPath: "#/properties/mode/enum", keyword: "enum", params: { allowedValues: schema430.properties.mode.enum }, message: "must be equal to one of the allowed values" }];
+              validate175.errors = [{ instancePath: instancePath + "/mode", schemaPath: "#/properties/mode/enum", keyword: "enum", params: { allowedValues: schema443.properties.mode.enum }, message: "must be equal to one of the allowed values" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -22446,19 +23309,19 @@ function validate169(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate169.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate175.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate169.errors = vErrors;
+  validate175.errors = vErrors;
   return errors === 0;
 }
-validate169.evaluated = { "props": { "level": true, "mode": true }, "dynamicProps": false, "dynamicItems": false };
-var management_sharePerson = validate170;
-function validate170(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate175.evaluated = { "props": { "level": true, "mode": true }, "dynamicProps": false, "dynamicItems": false };
+var management_sharePerson = validate176;
+function validate176(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate170.evaluated;
+  const evaluated0 = validate176.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -22469,7 +23332,7 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.person === void 0 && (missing0 = "person") || data.name === void 0 && (missing0 = "name") || data.level === void 0 && (missing0 = "level") || data.owner === void 0 && (missing0 = "owner")) {
-        validate170.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate176.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.person !== void 0) {
@@ -22479,11 +23342,11 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
           if (errors === _errs2) {
             if (typeof data0 === "string") {
               if (!pattern4.test(data0)) {
-                validate170.errors = [{ instancePath: instancePath + "/person", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                validate176.errors = [{ instancePath: instancePath + "/person", schemaPath: "common.schema.json#/$defs/uuid/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
                 return false;
               }
             } else {
-              validate170.errors = [{ instancePath: instancePath + "/person", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate176.errors = [{ instancePath: instancePath + "/person", schemaPath: "common.schema.json#/$defs/uuid/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
           }
@@ -22499,21 +23362,21 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
             if (errors === _errs5) {
               if (typeof data1 === "string") {
                 if (func1(data1) > 120) {
-                  validate170.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                  validate176.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
                   return false;
                 } else {
                   if (func1(data1) < 1) {
-                    validate170.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                    validate176.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                     return false;
                   } else {
                     if (!pattern7.test(data1)) {
-                      validate170.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
+                      validate176.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
                       return false;
                     }
                   }
                 }
               } else {
-                validate170.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate176.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
             }
@@ -22526,7 +23389,7 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
               let data2 = data.level;
               const _errs7 = errors;
               if (!(data2 === "read" || data2 === "write" || data2 === "manage")) {
-                validate170.errors = [{ instancePath: instancePath + "/level", schemaPath: "common.schema.json#/$defs/level/enum", keyword: "enum", params: { allowedValues: schema82.enum }, message: "must be equal to one of the allowed values" }];
+                validate176.errors = [{ instancePath: instancePath + "/level", schemaPath: "common.schema.json#/$defs/level/enum", keyword: "enum", params: { allowedValues: schema82.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
               var valid0 = _errs7 === errors;
@@ -22537,7 +23400,7 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
               if (data.owner !== void 0) {
                 const _errs9 = errors;
                 if (typeof data.owner !== "boolean") {
-                  validate170.errors = [{ instancePath: instancePath + "/owner", schemaPath: "#/properties/owner/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                  validate176.errors = [{ instancePath: instancePath + "/owner", schemaPath: "#/properties/owner/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                   return false;
                 }
                 var valid0 = _errs9 === errors;
@@ -22606,7 +23469,7 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
                       vErrors.push(err4);
                     }
                     errors++;
-                    validate170.errors = vErrors;
+                    validate176.errors = vErrors;
                     return false;
                   } else {
                     errors = _errs12;
@@ -22628,20 +23491,20 @@ function validate170(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate170.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate176.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate170.errors = vErrors;
+  validate176.errors = vErrors;
   return errors === 0;
 }
-validate170.evaluated = { "props": { "person": true, "name": true, "level": true, "owner": true, "lastSeen": true }, "dynamicProps": false, "dynamicItems": false };
-var management_sharePersonPatch = validate171;
-var schema436 = { "type": "object", "properties": { "level": { "enum": ["read", "write", "manage"] } }, "required": ["level"] };
-function validate171(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate176.evaluated = { "props": { "person": true, "name": true, "level": true, "owner": true, "lastSeen": true }, "dynamicProps": false, "dynamicItems": false };
+var management_sharePersonPatch = validate177;
+var schema449 = { "type": "object", "properties": { "level": { "enum": ["read", "write", "manage"] } }, "required": ["level"] };
+function validate177(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate171.evaluated;
+  const evaluated0 = validate177.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -22652,32 +23515,32 @@ function validate171(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.level === void 0 && (missing0 = "level")) {
-        validate171.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate177.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.level !== void 0) {
           let data0 = data.level;
           if (!(data0 === "read" || data0 === "write" || data0 === "manage")) {
-            validate171.errors = [{ instancePath: instancePath + "/level", schemaPath: "#/properties/level/enum", keyword: "enum", params: { allowedValues: schema436.properties.level.enum }, message: "must be equal to one of the allowed values" }];
+            validate177.errors = [{ instancePath: instancePath + "/level", schemaPath: "#/properties/level/enum", keyword: "enum", params: { allowedValues: schema449.properties.level.enum }, message: "must be equal to one of the allowed values" }];
             return false;
           }
         }
       }
     } else {
-      validate171.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate177.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate171.errors = vErrors;
+  validate177.errors = vErrors;
   return errors === 0;
 }
-validate171.evaluated = { "props": { "level": true }, "dynamicProps": false, "dynamicItems": false };
-var management_sharing = validate172;
-var schema437 = { "type": "object", "properties": { "codes": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/code" } }, "people": { "type": "array", "maxItems": 1e4, "items": { "$ref": "#/$defs/sharePerson" } }, "requests": { "type": "array", "maxItems": 1e3, "items": { "$ref": "#/$defs/request" } }, "discover": { "description": "Null when the notebook is private; otherwise how anyone already on the server can join it (14 \xA73.6)", "anyOf": [{ "type": "null" }, { "type": "object", "properties": { "level": { "enum": ["read", "write"] }, "mode": { "enum": ["approve", "open"] } }, "required": ["level", "mode"] }] } }, "required": ["codes", "people", "requests"] };
-function validate172(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+validate177.evaluated = { "props": { "level": true }, "dynamicProps": false, "dynamicItems": false };
+var management_sharing = validate178;
+var schema450 = { "type": "object", "properties": { "codes": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/code" } }, "people": { "type": "array", "maxItems": 1e4, "items": { "$ref": "#/$defs/sharePerson" } }, "requests": { "type": "array", "maxItems": 1e3, "items": { "$ref": "#/$defs/request" } }, "discover": { "description": "Null when the notebook is private; otherwise how anyone already on the server can join it (14 \xA73.6)", "anyOf": [{ "type": "null" }, { "type": "object", "properties": { "level": { "enum": ["read", "write"] }, "mode": { "enum": ["approve", "open"] } }, "required": ["level", "mode"] }] } }, "required": ["codes", "people", "requests"] };
+function validate178(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate172.evaluated;
+  const evaluated0 = validate178.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -22688,7 +23551,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
       if (data.codes === void 0 && (missing0 = "codes") || data.people === void 0 && (missing0 = "people") || data.requests === void 0 && (missing0 = "requests")) {
-        validate172.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+        validate178.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
         if (data.codes !== void 0) {
@@ -22697,7 +23560,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
           if (errors === _errs1) {
             if (Array.isArray(data0)) {
               if (data0.length > 10) {
-                validate172.errors = [{ instancePath: instancePath + "/codes", schemaPath: "#/properties/codes/maxItems", keyword: "maxItems", params: { limit: 10 }, message: "must NOT have more than 10 items" }];
+                validate178.errors = [{ instancePath: instancePath + "/codes", schemaPath: "#/properties/codes/maxItems", keyword: "maxItems", params: { limit: 10 }, message: "must NOT have more than 10 items" }];
                 return false;
               } else {
                 var valid1 = true;
@@ -22715,7 +23578,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                 }
               }
             } else {
-              validate172.errors = [{ instancePath: instancePath + "/codes", schemaPath: "#/properties/codes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              validate178.errors = [{ instancePath: instancePath + "/codes", schemaPath: "#/properties/codes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
               return false;
             }
           }
@@ -22730,15 +23593,15 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
             if (errors === _errs4) {
               if (Array.isArray(data2)) {
                 if (data2.length > 1e4) {
-                  validate172.errors = [{ instancePath: instancePath + "/people", schemaPath: "#/properties/people/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" }];
+                  validate178.errors = [{ instancePath: instancePath + "/people", schemaPath: "#/properties/people/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" }];
                   return false;
                 } else {
                   var valid2 = true;
                   const len1 = data2.length;
                   for (let i1 = 0; i1 < len1; i1++) {
                     const _errs6 = errors;
-                    if (!validate170(data2[i1], { instancePath: instancePath + "/people/" + i1, parentData: data2, parentDataProperty: i1, rootData, dynamicAnchors })) {
-                      vErrors = vErrors === null ? validate170.errors : vErrors.concat(validate170.errors);
+                    if (!validate176(data2[i1], { instancePath: instancePath + "/people/" + i1, parentData: data2, parentDataProperty: i1, rootData, dynamicAnchors })) {
+                      vErrors = vErrors === null ? validate176.errors : vErrors.concat(validate176.errors);
                       errors = vErrors.length;
                     }
                     var valid2 = _errs6 === errors;
@@ -22748,7 +23611,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                   }
                 }
               } else {
-                validate172.errors = [{ instancePath: instancePath + "/people", schemaPath: "#/properties/people/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate178.errors = [{ instancePath: instancePath + "/people", schemaPath: "#/properties/people/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
@@ -22763,7 +23626,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
               if (errors === _errs7) {
                 if (Array.isArray(data4)) {
                   if (data4.length > 1e3) {
-                    validate172.errors = [{ instancePath: instancePath + "/requests", schemaPath: "#/properties/requests/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" }];
+                    validate178.errors = [{ instancePath: instancePath + "/requests", schemaPath: "#/properties/requests/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" }];
                     return false;
                   } else {
                     var valid3 = true;
@@ -22781,7 +23644,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                     }
                   }
                 } else {
-                  validate172.errors = [{ instancePath: instancePath + "/requests", schemaPath: "#/properties/requests/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate178.errors = [{ instancePath: instancePath + "/requests", schemaPath: "#/properties/requests/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -22824,7 +23687,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                         let data7 = data6.level;
                         const _errs16 = errors;
                         if (!(data7 === "read" || data7 === "write")) {
-                          const err2 = { instancePath: instancePath + "/discover/level", schemaPath: "#/properties/discover/anyOf/1/properties/level/enum", keyword: "enum", params: { allowedValues: schema437.properties.discover.anyOf[1].properties.level.enum }, message: "must be equal to one of the allowed values" };
+                          const err2 = { instancePath: instancePath + "/discover/level", schemaPath: "#/properties/discover/anyOf/1/properties/level/enum", keyword: "enum", params: { allowedValues: schema450.properties.discover.anyOf[1].properties.level.enum }, message: "must be equal to one of the allowed values" };
                           if (vErrors === null) {
                             vErrors = [err2];
                           } else {
@@ -22841,7 +23704,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                           let data8 = data6.mode;
                           const _errs17 = errors;
                           if (!(data8 === "approve" || data8 === "open")) {
-                            const err3 = { instancePath: instancePath + "/discover/mode", schemaPath: "#/properties/discover/anyOf/1/properties/mode/enum", keyword: "enum", params: { allowedValues: schema437.properties.discover.anyOf[1].properties.mode.enum }, message: "must be equal to one of the allowed values" };
+                            const err3 = { instancePath: instancePath + "/discover/mode", schemaPath: "#/properties/discover/anyOf/1/properties/mode/enum", keyword: "enum", params: { allowedValues: schema450.properties.discover.anyOf[1].properties.mode.enum }, message: "must be equal to one of the allowed values" };
                             if (vErrors === null) {
                               vErrors = [err3];
                             } else {
@@ -22880,7 +23743,7 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
                     vErrors.push(err5);
                   }
                   errors++;
-                  validate172.errors = vErrors;
+                  validate178.errors = vErrors;
                   return false;
                 } else {
                   errors = _errs11;
@@ -22901,14 +23764,14 @@ function validate172(data, { instancePath = "", parentData, parentDataProperty, 
         }
       }
     } else {
-      validate172.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+      validate178.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
       return false;
     }
   }
-  validate172.errors = vErrors;
+  validate178.errors = vErrors;
   return errors === 0;
 }
-validate172.evaluated = { "props": { "codes": true, "people": true, "requests": true, "discover": true }, "dynamicProps": false, "dynamicItems": false };
+validate178.evaluated = { "props": { "codes": true, "people": true, "requests": true, "discover": true }, "dynamicProps": false, "dynamicItems": false };
 
 // packages/protocol/src/index.ts
 var table = validators_generated_exports;
@@ -23006,7 +23869,7 @@ function parseSignatureHeader(value) {
   if (!Number.isSafeInteger(time)) return null;
   return { time, device: d, signature: s };
 }
-var clockExtra = (now4) => ({ reason: "clock", serverTime: now4 });
+var clockExtra = (now5) => ({ reason: "clock", serverTime: now5 });
 async function checkSignedRequest(args) {
   if (Math.abs(args.now - args.header.time) > SIGNATURE_WINDOW_MS) return "clock";
   const sig = fromB64url(args.header.signature);
@@ -23039,7 +23902,7 @@ async function makeToken(keys, payload) {
   const p = b64url(utf8(JSON.stringify({ k: keys.current.id, ...payload })));
   return `v1.${p}.${b64url(await hmac(keys.current.key, `v1.${p}`))}`;
 }
-async function readToken(keys, token, now4) {
+async function readToken(keys, token, now5) {
   if (token.length > 2048) return null;
   const parts2 = token.split(".");
   if (parts2.length !== 3 || parts2[0] !== "v1") return null;
@@ -23059,7 +23922,7 @@ async function readToken(keys, token, now4) {
   const { iat, exp, g } = payload;
   if (![iat, exp, g].every(Number.isSafeInteger)) return null;
   if (exp - iat > TOKEN_LIFETIME_MS || exp <= iat) return null;
-  if (now4 >= exp || now4 < iat - 6e4) return null;
+  if (now5 >= exp || now5 < iat - 6e4) return null;
   if (typeof payload.d !== "string" || typeof payload.p !== "string" || !["admin", "lead", "member"].includes(payload.r)) return null;
   return payload;
 }
@@ -23188,6 +24051,8 @@ var SETTINGS = {
   "web.allowed": { school: false, business: false, personal: true },
   "personal.membersMayShare": { school: false, business: true, personal: true },
   "links.allowed": { school: false, business: true, personal: true },
+  // The role someone gets when they join (docs/server/30-roles.md); it has a route of its own. An id, never `admin`.
+  "roles.default": { school: "member", business: "member", personal: "member" },
   "ai.allowedByDefault": { school: true, business: true, personal: true },
   // Personal: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
   "storage.limit.member": { school: 1 * GB, business: 5 * GB, personal: 5 * GB, organisation: 5 * GB },
@@ -23217,9 +24082,9 @@ var TOGETHER = {
   "personal.membersMayShare": true,
   "links.allowed": true
 };
-function putSetting(sql, key, value, by, now4) {
+function putSetting(sql, key, value, by, now5) {
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
-  sql.run(Q.settingPut, key, JSON.stringify(value), by, now4);
+  sql.run(Q.settingPut, key, JSON.stringify(value), by, now5);
 }
 var EDITABLE = {
   // Bytes, at least 1 MB. A person already over a lower limit loses nothing: only new writing is refused.
@@ -23234,6 +24099,97 @@ var EDITABLE = {
   "backup.time": (v) => typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   "backup.keep": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 365
 };
+
+// packages/core/src/org/permissions.ts
+var PERMISSIONS = [
+  /** Make a notebook of their own here. */
+  "notebooks.make",
+  /** Share the notebooks they own, or let others find them. */
+  "notebooks.share",
+  "teams.make",
+  /** Rename any team, change who is in it and how people join. It does not open its notebooks. */
+  "teams.run",
+  /** Write on a member's own pages, in the teams they lead. */
+  "members.edit",
+  "collections.arrange",
+  "layouts.shared",
+  /** Find anyone on the server by name. */
+  "people.see",
+  /** Answer the people waiting to join a team, and make a team's join code. */
+  "people.letIn",
+  /** The list of people with their addresses and devices: suspend, sign a device out, make a sign-in code. */
+  "people.manage",
+  "activity.see"
+];
+var KNOWN = new Set(PERMISSIONS);
+var isPermission = (v) => typeof v === "string" && KNOWN.has(v);
+function presetTicks(a, role) {
+  const personal = a.org().kind === "personal";
+  const lead = role === "lead";
+  const makesTeams = a.setting("spaces.whoCreates");
+  const on = /* @__PURE__ */ new Set();
+  const tick = (p, yes) => void (yes && on.add(p));
+  tick("notebooks.make", !personal || a.setting("personal.othersMayAdd"));
+  tick("notebooks.share", lead || a.setting("personal.membersMayShare"));
+  tick("teams.make", makesTeams === "anyone" || lead && makesTeams === "leads");
+  tick("members.edit", (lead || makesTeams === "anyone") && a.setting("permissions.lead.editMemberPages"));
+  tick("people.see", a.setting("spaces.membersSeeEachOther"));
+  return on;
+}
+var hasRoles = (a) => a.org().kind !== "personal";
+var isLinkViewer = (p) => p.member_id?.startsWith("link:") === true;
+function ticksIn(a, role) {
+  if (role.can === null) return role.id === "lead" || role.id === "member" ? presetTicks(a, role.id) : /* @__PURE__ */ new Set();
+  const v = JSON.parse(role.can);
+  return new Set(Array.isArray(v) ? v.filter(isPermission) : []);
+}
+var given = (a, p) => a.env.sql.all(Q.roleCans, p.id, p.role);
+var givenRoles = (a, p) => hasRoles(a) ? given(a, p).map((r) => r.id) : [];
+function rolesOf(a, p) {
+  if (isLinkViewer(p)) return [];
+  const ids = givenRoles(a, p);
+  return p.role === "admin" ? ["admin", ...ids] : ids.length ? ids : [p.role];
+}
+function holdersOf(a, id, only2) {
+  if (!hasRoles(a)) return [];
+  if (only2 !== void 0) {
+    const p = a.env.sql.one(Q.personGet, only2);
+    return p && p.status === "active" && rolesOf(a, p).includes(id) ? [only2] : [];
+  }
+  const ids = a.env.sql.all(Q.roleHolders, id).map((r) => r.id);
+  if (id === "lead" || id === "member") ids.push(...a.env.sql.all(Q.roleHoldersByDefault, id).map((r) => r.id));
+  return ids;
+}
+function ticksOf(a, p) {
+  if (p.role === "admin") return new Set(PERMISSIONS);
+  if (isLinkViewer(p)) return /* @__PURE__ */ new Set();
+  const roles = hasRoles(a) ? given(a, p) : [];
+  if (roles.length) return new Set(roles.flatMap((r) => [...ticksIn(a, r)]));
+  const everyday = p.role === "lead" ? "lead" : "member";
+  return ticksIn(a, hasRoles(a) && a.env.sql.one(Q.roleGet, everyday) || { id: everyday, can: null });
+}
+var can = (a, p, what) => p.role === "admin" || ticksOf(a, p).has(what);
+var editsMemberPages = (a, p) => (p.role === "admin" ? presetTicks(a, "lead") : ticksOf(a, p)).has("members.edit");
+function requireCan(a, w, what) {
+  if (!can(a, w.person, what)) fail("forbidden", `needs ${what}`, { reason: "role" });
+}
+var mayLead = (a, p) => p.role !== "member" || can(a, p, "teams.make");
+function mayActOn(a, w, p) {
+  if (w.person.role === "admin") return true;
+  if (p.role === "admin") return false;
+  const mine2 = ticksOf(a, w.person);
+  return [...ticksOf(a, p)].every((t) => mine2.has(t)) && opensNoMore(a, w.person, p);
+}
+var opened = (a, p) => hasRoles(a) ? rolesOf(a, p).flatMap((id) => a.env.sql.all(Q.roleOpens, id)) : [];
+function opensNoMore(a, me, p) {
+  const theirs = opened(a, p);
+  if (!theirs.length) return true;
+  const mine2 = opened(a, me);
+  return theirs.every((t) => {
+    const parent = a.env.sql.one(Q.collectionGet, t.collection_id)?.parent_id;
+    return mine2.some((m) => (m.collection_id === t.collection_id || m.collection_id === parent) && (m.level === "write" || t.level === "read"));
+  });
+}
 
 // packages/core/src/org/access.ts
 var RANK = { read: 1, write: 2, manage: 3 };
@@ -23254,10 +24210,11 @@ function defaultGrants(kind, spaceId, ownerId) {
       return [{ subject: `person:${ownerId}`, level: "manage" }];
   }
 }
-function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
+function kindRuleBroken(nb, grants, ownerMayShare) {
   const lead = `space:${nb.space_id}:lead`;
   const member = `space:${nb.space_id}:member`;
   for (const g of grants) {
+    if (g.subject.startsWith("role:") && (g.level === "manage" || nb.kind === "part" || nb.kind === "group")) return "a role can view or edit";
     switch (nb.kind) {
       case "part":
         if (g.subject === `person:${nb.owner_id}`) {
@@ -23278,7 +24235,7 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
         break;
       case "personal":
         if (g.subject !== `person:${nb.owner_id}`) {
-          if (ownerRole === "member" && !membersMayShare) return "members may not share";
+          if (!ownerMayShare) return "the owner may not share";
           if (g.subject.startsWith("space:") || g.subject.startsWith("group:")) return "personal notebooks are shared with people";
         }
         break;
@@ -23289,7 +24246,25 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
   if (nb.kind === "personal" && !grants.some((g) => g.subject === `person:${nb.owner_id}` && g.level === "manage")) return "manage is the owner's alone";
   return null;
 }
-function resolve(a, nb) {
+function openingsOf(a, nb) {
+  if (!hasRoles(a) || nb.state === "deleted") return [];
+  const sql = a.env.sql;
+  let at = null;
+  if (nb.space_id === null) at = nb.kind === "personal" ? nb.collection_id : null;
+  else if (nb.kind === "material" || nb.kind === "shared") at = sql.one(Q.spaceGet, nb.space_id)?.collection_id ?? null;
+  if (at === null) return [];
+  const own = nb.kind === "personal";
+  const agreed = new Map(own ? sql.all(Q.agreedOf, nb.id).map((r) => [r.role_id, r.level]) : []);
+  const out8 = /* @__PURE__ */ new Map();
+  for (const r of sql.all(Q.collectionRoles, at, at)) {
+    const had = out8.get(r.role_id);
+    if (had && RANK[had.level] >= RANK[r.level]) continue;
+    out8.set(r.role_id, { role: r.role_id, level: r.level, collection: r.collection_id, agreed: own ? agreed.get(r.role_id) ?? null : r.level });
+  }
+  return [...out8.values()];
+}
+var openLevel = (o) => o.agreed === null ? null : cap(o.level, o.agreed);
+function resolve(a, nb, only2) {
   const sql = a.env.sql;
   const out8 = /* @__PURE__ */ new Map();
   if (nb.state === "deleted") return out8;
@@ -23298,19 +24273,25 @@ function resolve(a, nb) {
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     const parts2 = g.subject.split(":");
     let people2 = [];
-    if (parts2[0] === "person" && parts2.length === 2) people2 = [parts2[1]];
+    if (parts2[0] === "person" && parts2.length === 2) people2 = only2 === void 0 || parts2[1] === only2 ? [parts2[1]] : [];
+    else if (parts2[0] === "role" && parts2.length === 2 && nb.kind !== "part" && nb.kind !== "group") people2 = holdersOf(a, parts2[1], only2);
     else if (parts2[0] === "space" && parts2.length === 3 && parts2[1] === nb.space_id && (parts2[2] === "lead" || parts2[2] === "member")) {
-      people2 = sql.all(Q.spaceMembersByRole, parts2[1], parts2[2]).map((r) => r.person_id);
+      people2 = only2 === void 0 ? sql.all(Q.spaceMembersByRole, parts2[1], parts2[2]).map((r) => r.person_id) : sql.one(Q.spaceMembership, parts2[1], only2)?.space_role === parts2[2] ? [only2] : [];
     } else continue;
-    let level = g.level;
+    let level = parts2[0] === "role" ? cap(g.level, "write") : g.level;
     if (nb.kind === "material" && parts2[0] === "space" && parts2[2] === "member") level = cap(level, "read");
     if (nb.kind === "part" && g.subject !== `person:${nb.owner_id}` && !(parts2[0] === "space" && parts2[2] === "lead")) continue;
-    if (nb.kind === "part" && parts2[0] === "space" && parts2[2] === "lead") level = a.setting("permissions.lead.editMemberPages") ? "write" : "read";
+    const partLead = nb.kind === "part" && parts2[0] === "space" && parts2[2] === "lead";
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
+      if (partLead) level = editsMemberPages(a, sql.one(Q.personGet, p)) ? "write" : "read";
       out8.set(p, max(out8.get(p), level));
     }
+  }
+  for (const o of openingsOf(a, nb)) {
+    const level = openLevel(o);
+    if (level) for (const p of holdersOf(a, o.role, only2)) out8.set(p, max(out8.get(p), level));
   }
   const readOnly = nb.state === "archived" || space?.state === "archived";
   for (const [p, l] of out8) {
@@ -23325,7 +24306,17 @@ function touch(a, notebookIds) {
     a.dirty.add(id);
   }
 }
-var notebooksOfPerson = (a, personId) => a.env.sql.all(Q.notebooksOfPerson, `person:${personId}`, personId).map((r) => r.id);
+var notebooksInCollection = (a, id) => [...a.env.sql.all(Q.collectionOwn, id, id), ...a.env.sql.all(Q.collectionTeams, id, id)].map((r) => r.id);
+var notebooksOfRole = (a, id) => [
+  ...a.env.sql.all(Q.grantNotebooksOf, `role:${id}`).map((r) => r.id),
+  ...a.env.sql.all(Q.roleOpens, id).flatMap((r) => notebooksInCollection(a, r.collection_id))
+];
+function notebooksOfPerson(a, personId) {
+  const ids = new Set(a.env.sql.all(Q.notebooksOfPerson, `person:${personId}`, personId).map((r) => r.id));
+  const p = hasRoles(a) ? a.env.sql.one(Q.personGet, personId) : void 0;
+  if (p) for (const role of rolesOf(a, p)) for (const id of notebooksOfRole(a, role)) ids.add(id);
+  return [...ids];
+}
 var notebooksOfSpace = (a, spaceId) => a.env.sql.all(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 function copyOf(a, nb) {
   const levels = resolve(a, nb);
@@ -23398,7 +24389,7 @@ function notebooksFor(a, personId, browser = false) {
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one(Q.notebookGet, id);
     if (!nb) continue;
-    let level = resolve(a, nb).get(personId);
+    let level = resolve(a, nb, personId).get(personId);
     if (browser) {
       if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? "read" : void 0;
@@ -23407,7 +24398,8 @@ function notebooksFor(a, personId, browser = false) {
       const mine2 = nb.owner_id === personId;
       const g = mine2 ? void 0 : a.env.sql.one(Q.grantGet, nb.id, `person:${personId}`);
       const by = g?.granted_by ? a.env.sql.one(Q.personGet, g.granted_by)?.name : void 0;
-      out8.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {} });
+      const asks = mine2 && nb.collection_id ? openingsOf(a, nb).filter((o) => openLevel(o) !== o.level).map((o) => ({ role: o.role, name: a.env.sql.one(Q.roleGet, o.role)?.name ?? null, level: o.level })) : [];
+      out8.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {}, ...asks.length ? { asks } : {} });
     }
   }
   return out8.sort((x, y) => x.title.localeCompare(y.title));
@@ -23419,9 +24411,295 @@ function classesOr404(a) {
   if (!classesOn(a)) fail("not_found");
 }
 
-// packages/core/src/org/spaces.ts
+// packages/core/src/org/roles.ts
+var MAX_ROLES = 100;
+var MAX_OPENS = 200;
+var MAX_PER_PERSON = 20;
+var MAX_DOMAINS = 200;
+var EVERYDAY = ["lead", "member"];
+var MANAGER = PERMISSIONS.filter((p) => p !== "members.edit");
 var now = (a) => a.env.clock.now();
-var isAdmin = (w) => w.person.role === "admin";
+function requireOrg(a) {
+  if (!hasRoles(a)) fail("forbidden", "roles are for an organisation", { reason: "personal" });
+}
+function ensureRoles(a) {
+  const sql = a.env.sql;
+  if (sql.one(Q.roleGet, "member")) return;
+  const t = now(a);
+  sql.tx(() => {
+    for (const [id, ticks] of [["manager", MANAGER], ["lead", null], ["member", null], ["guest", []]]) {
+      if (!sql.one(Q.roleGet, id)) sql.run(Q.roleInsert, id, null, ticks && JSON.stringify(ticks), null, t, t);
+    }
+  });
+}
+function roleOr404(a, id) {
+  ensureRoles(a);
+  const r = a.env.sql.one(Q.roleGet, id);
+  if (!r) fail("not_found");
+  return r;
+}
+function baseOf(a, r) {
+  if (r.id === "lead" || r.id === "member") return r.id;
+  const t = ticksIn(a, r);
+  return t.has("teams.make") || t.has("teams.run") ? "lead" : "member";
+}
+function setRoles(a, personId, ids, by) {
+  const sql = a.env.sql;
+  ensureRoles(a);
+  sql.tx(() => {
+    const p = sql.one(Q.personGet, personId);
+    const before = notebooksOfPerson(a, personId);
+    const roles = [...new Set(ids)].map((id) => roleOr404(a, id));
+    const base = p.role === "admin" ? "admin" : roles.some((r) => baseOf(a, r) === "lead") ? "lead" : "member";
+    sql.run(Q.rolePersonClear, personId);
+    if (base !== p.role) sql.run(Q.personSetRole, base, now(a), personId);
+    if (!(roles.length === 1 && roles[0].id === base)) for (const r of roles) sql.run(Q.rolePersonPut, personId, r.id, base, by, now(a));
+    touch(a, /* @__PURE__ */ new Set([...before, ...notebooksOfPerson(a, personId)]));
+  });
+}
+function addLead(a, p, by) {
+  setRoles(a, p.id, [...givenRoles(a, p), "lead"], by);
+}
+function defaultRole(a) {
+  const id = a.setting("roles.default");
+  return a.env.sql.one(Q.roleGet, id) ? id : "member";
+}
+function firstRole(a, personId, email) {
+  if (!hasRoles(a)) return;
+  const domain = email ? email.slice(email.lastIndexOf("@") + 1).toLowerCase() : "";
+  const rule = domain ? a.env.sql.one(Q.domainGet, domain)?.role_id : void 0;
+  const id = rule ?? defaultRole(a);
+  if (id !== "member") setRoles(a, personId, [id], null);
+}
+var opensOf = (a, id) => a.env.sql.all(Q.roleOpens, id).map((r) => ({ collection: r.collection_id, level: r.level }));
+var roleOut = (a, r) => ({
+  id: r.id,
+  name: r.name,
+  can: [...ticksIn(a, r)],
+  people: holdersOf(a, r.id).length,
+  opens: opensOf(a, r.id),
+  removable: !EVERYDAY.includes(r.id)
+});
+function rolesList(a, call) {
+  const w = call.who;
+  requireOrg(a);
+  const full = isAdmin(w);
+  if (!full && !can(a, w.person, "notebooks.share") && !can(a, w.person, "people.manage")) fail("forbidden");
+  ensureRoles(a);
+  const rows = a.env.sql.all(Q.rolesAll);
+  return json({
+    items: rows.map((r) => full ? roleOut(a, r) : { id: r.id, name: r.name, people: holdersOf(a, r.id).length }),
+    ...full ? {
+      default: defaultRole(a),
+      admins: a.env.sql.all(Q.adminsActive).length,
+      // What can be ticked here. Writing on members' pages belongs to the parked class features.
+      permissions: PERMISSIONS.filter((p) => p !== "members.edit" || classesOn(a))
+    } : {}
+  });
+}
+function checked(a, call, r) {
+  const b = bodyOf(call, "management", "rolePut");
+  let name = r?.name ?? null;
+  if (b.name !== void 0) {
+    name = b.name === null ? null : b.name.trim();
+    const builtIn = r !== null && r.created_by === null;
+    if (name === "" || name === null && !builtIn) fail("bad_request", "a role needs a name", { field: "name" });
+    const same = name?.toLowerCase();
+    if (same && a.env.sql.all(Q.rolesAll).some((x) => x.id !== r?.id && x.name?.toLowerCase() === same)) fail("bad_request", "another role has this name", { field: "name", reason: "taken" });
+  } else if (r === null) fail("bad_request", "a role needs a name", { field: "name" });
+  const odd = b.can?.find((t) => !isPermission(t));
+  if (odd !== void 0) fail("bad_request", `${odd} is not a permission here`, { field: "can" });
+  const opens = b.opens ?? null;
+  if (opens) {
+    if (opens.length > MAX_OPENS || new Set(opens.map((o) => o.collection)).size !== opens.length) fail("bad_request", "each collection once", { field: "opens" });
+    for (const o of opens) if (!a.env.sql.one(Q.collectionGet, o.collection)) fail("not_found", "no such collection", { field: "opens" });
+  }
+  return { name, ticks: b.can ?? null, opens };
+}
+function putOpens(a, id, opens, by) {
+  const sql = a.env.sql;
+  const before = opensOf(a, id);
+  sql.run(Q.roleOpensClear, id);
+  for (const o of opens) sql.run(Q.roleOpensPut, o.collection, id, o.level, by, now(a));
+  const key = (o) => `${o.collection} ${o.level}`;
+  const was = new Set(before.map(key));
+  const is = new Set(opens.map(key));
+  const changed2 = new Set([...before.filter((o) => !is.has(key(o))), ...opens.filter((o) => !was.has(key(o)))].map((o) => o.collection));
+  touch(a, new Set([...changed2].flatMap((c) => notebooksInCollection(a, c))));
+}
+function roleCreate(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  requireOrg(a);
+  ensureRoles(a);
+  const b = checked(a, call, null);
+  const sql = a.env.sql;
+  if (sql.all(Q.rolesAll).length >= MAX_ROLES) fail("bad_request", "too many roles", { reason: "limit" });
+  const id = crypto.randomUUID();
+  const t = now(a);
+  sql.tx(() => {
+    sql.run(Q.roleInsert, id, b.name, JSON.stringify(b.ticks ?? []), w.person.id, t, t);
+    if (b.opens) putOpens(a, id, b.opens, w.person.id);
+  });
+  a.audit(w.person, w.device.id, "role.create", `role:${id}`, { name: b.name, can: b.ticks ?? [], opens: b.opens ?? [] });
+  return json(roleOut(a, roleOr404(a, id)), 201);
+}
+function rolePatch(a, call, id) {
+  const w = call.who;
+  requireAdmin(w);
+  requireOrg(a);
+  if (id === "admin") fail("forbidden", "an admin can do everything", { reason: "fixed" });
+  const r = roleOr404(a, id);
+  const b = checked(a, call, r);
+  const sql = a.env.sql;
+  const was = ticksIn(a, r);
+  sql.tx(() => {
+    const held2 = sql.all(Q.rolePersonsOf, id).map((x) => x.person_id);
+    const holders = held2.map((p) => ({ p, roles: givenRoles(a, sql.one(Q.personGet, p)) })).filter((x) => x.roles.includes(id));
+    sql.run(Q.roleUpdate, b.name, b.ticks ? JSON.stringify([...new Set(b.ticks)]) : r.can, now(a), id);
+    const after2 = roleOr404(a, id);
+    if (baseOf(a, after2) !== baseOf(a, r)) for (const h of holders) setRoles(a, h.p, h.roles, w.person.id);
+    if (b.ticks) settle(a, id, was, ticksIn(a, after2), w.person.id);
+    if (b.opens) putOpens(a, id, b.opens, w.person.id);
+  });
+  a.audit(w.person, w.device.id, "role.update", `role:${id}`, { ...b.name !== r.name ? { name: b.name } : {}, ...b.ticks ? { can: b.ticks } : {}, ...b.opens ? { opens: b.opens } : {} });
+  return json(roleOut(a, roleOr404(a, id)));
+}
+function settle(a, id, was, is, by) {
+  const mirror = (key, p) => {
+    if (a.setting(key) !== is.has(p)) putSetting(a.env.sql, key, is.has(p), by, now(a));
+  };
+  if (id === "member") {
+    mirror("spaces.membersSeeEachOther", "people.see");
+    mirror("personal.membersMayShare", "notebooks.share");
+  }
+  if (id === "lead") mirror("permissions.lead.editMemberPages", "members.edit");
+  const changed2 = (p) => was.has(p) !== is.has(p);
+  if (changed2("members.edit") || id === "member" && changed2("people.see")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
+}
+function leadsMayEdit(a, on) {
+  const r = a.env.sql.one(Q.roleGet, "lead");
+  if (!r || r.can === null) return;
+  const t = ticksIn(a, r);
+  if (on) t.add("members.edit");
+  else t.delete("members.edit");
+  a.env.sql.run(Q.roleUpdate, r.name, JSON.stringify([...t]), now(a), "lead");
+}
+function roleDelete(a, call, id) {
+  const w = call.who;
+  requireAdmin(w);
+  requireOrg(a);
+  if (id === "admin" || EVERYDAY.includes(id)) fail("forbidden", "this role stays", { reason: "fixed" });
+  const r = roleOr404(a, id);
+  const sql = a.env.sql;
+  if (defaultRole(a) === id || sql.all(Q.domainsAll).some((d) => d.role_id === id)) fail("bad_request", "new people get this role", { reason: "in_use" });
+  sql.tx(() => {
+    const opened3 = notebooksOfRole(a, id);
+    for (const { person_id } of sql.all(Q.rolePersonsOf, id)) {
+      setRoles(a, person_id, givenRoles(a, sql.one(Q.personGet, person_id)).filter((x) => x !== id), w.person.id);
+    }
+    sql.run(Q.roleOpensClear, id);
+    sql.run(Q.agreedClearRole, id);
+    sql.run(Q.grantsClearSubject, `role:${id}`);
+    sql.run(Q.roleDelete, id);
+    touch(a, opened3);
+  });
+  a.audit(w.person, w.device.id, "role.delete", `role:${id}`, { name: r.name });
+  return json({ ok: true });
+}
+function personRolesPut(a, call, id) {
+  const w = call.who;
+  requireAdmin(w);
+  requireOrg(a);
+  const b = bodyOf(call, "management", "personRolesPut");
+  const p = a.env.sql.one(Q.personGet, id);
+  if (!p || p.status === "erased" || !rolesOf(a, p).length) fail("not_found");
+  const ids = [...new Set(b.roles)].filter((r) => r !== "admin");
+  if (b.roles.includes("admin") !== (p.role === "admin")) fail("bad_request", "admins are made elsewhere", { field: "roles", reason: "admin" });
+  if (ids.length > MAX_PER_PERSON) fail("bad_request", "too many roles", { field: "roles" });
+  for (const r of ids) roleOr404(a, r);
+  const from = rolesOf(a, p);
+  setRoles(a, id, ids, w.person.id);
+  const to = rolesOf(a, a.env.sql.one(Q.personGet, id));
+  a.audit(w.person, w.device.id, "person.roles", `person:${id}`, { from, to });
+  return json({ person: id, roles: to });
+}
+function defaultPut(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  requireOrg(a);
+  const { role } = call.json();
+  if (typeof role !== "string" || role === "admin") fail("bad_request", "a role other than admin", { field: "role" });
+  const r = roleOr404(a, role);
+  putSetting(a.env.sql, "roles.default", r.id, w.person.id, now(a));
+  a.audit(w.person, w.device.id, "role.default", `role:${r.id}`);
+  return json({ default: r.id });
+}
+var rulesOut = (a) => json({ items: a.env.sql.all(Q.domainsAll).map((d) => ({ domain: d.domain, role: d.role_id })), default: defaultRole(a) });
+function rulesGet(a, call) {
+  requireAdmin(call.who);
+  requireOrg(a);
+  ensureRoles(a);
+  return rulesOut(a);
+}
+function rulesPut(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  requireOrg(a);
+  const b = bodyOf(call, "management", "signinRulesPut");
+  const items = b.items.map((i) => ({ domain: i.domain.trim().toLowerCase().replace(/^@/, ""), role: i.role }));
+  if (items.length > MAX_DOMAINS) fail("bad_request", "too many", { field: "items" });
+  for (const i of items) {
+    if (!/^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(i.domain)) fail("bad_request", "not the end of an email address", { field: "domain" });
+    if (i.role === "admin") fail("bad_request", "never admin", { field: "role" });
+    roleOr404(a, i.role);
+  }
+  if (new Set(items.map((i) => i.domain)).size !== items.length) fail("bad_request", "each address once", { field: "domain" });
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.domainsClear);
+    for (const i of items) a.env.sql.run(Q.domainPut, i.domain, i.role, w.person.id, now(a));
+  });
+  a.audit(w.person, w.device.id, "signin.rules", `org:${a.org().id}`, { items });
+  return rulesOut(a);
+}
+var agreedOut = (o) => ({ role: o.role, level: o.level, agreed: openLevel(o) });
+function agreePut(a, call, id) {
+  const w = call.who;
+  const sql = a.env.sql;
+  const nb = sql.one(Q.notebookGet, id);
+  if (!nb || nb.state === "deleted" || nb.kind !== "personal" || nb.owner_id !== w.person.id) fail("not_found");
+  const b = bodyOf(call, "management", "notebookAgree");
+  const open4 = new Map(openingsOf(a, nb).map((o) => [o.role, o]));
+  if (new Set(b.roles.map((r) => r.role)).size !== b.roles.length) fail("bad_request", "each role once", { field: "roles" });
+  for (const r of b.roles) {
+    const o = open4.get(r.role);
+    if (!o || r.level === "write" && o.level === "read") fail("bad_request", "that role does not open it that far", { field: "roles" });
+  }
+  sql.tx(() => {
+    sql.run(Q.agreedClear, id);
+    for (const r of b.roles) sql.run(Q.agreedPut, id, r.role, r.level, w.person.id, now(a));
+    touch(a, [id]);
+  });
+  a.audit(w.person, w.device.id, "notebook.agree", `notebook:${id}`, { roles: b.roles });
+  return json({ roles: openingsOf(a, sql.one(Q.notebookGet, id)).map(agreedOut) });
+}
+function rolesWith(a, nb) {
+  const sql = a.env.sql;
+  const name = (id) => sql.one(Q.roleGet, id)?.name ?? null;
+  const shared = sql.all(Q.grantsOf, nb.id).filter((g) => g.subject.startsWith("role:")).map((g) => ({ role: g.subject.slice(5), level: g.level, via: "share", agreed: g.level, collection: null }));
+  const opened3 = openingsOf(a, nb).map((o) => ({ ...agreedOut(o), via: "collection", collection: o.collection }));
+  return [...shared, ...opened3].map((r) => ({ ...r, name: name(r.role), people: holdersOf(a, r.role).length }));
+}
+function roleGrantBroken(a, grants) {
+  const ids = grants.filter((g) => g.subject.startsWith("role:")).map((g) => g.subject.slice(5));
+  if (!ids.length) return null;
+  if (!hasRoles(a)) return "roles are for an organisation";
+  ensureRoles(a);
+  return ids.every((id) => a.env.sql.one(Q.roleGet, id)) ? null : "no such role";
+}
+
+// packages/core/src/org/spaces.ts
+var now2 = (a) => a.env.clock.now();
 function spaceOr404(a, id) {
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s || s.state === "deleted") fail("not_found");
@@ -23429,11 +24707,14 @@ function spaceOr404(a, id) {
 }
 var roleIn = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function requireManager(a, w, spaceId) {
-  if (!isAdmin(w) && roleIn(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+  if (roleIn(a, spaceId, w.person.id) !== "lead" && !can(a, w.person, "teams.run")) fail("forbidden");
+}
+function notThemselves(a, w, spaceId, personId) {
+  if (personId === w.person.id && !isAdmin(w) && roleIn(a, spaceId, personId) !== "lead") fail("forbidden", "not yourself");
 }
 function createNotebook(a, id, title, kind, spaceId, ownerId, by) {
   const sql = a.env.sql;
-  const t = now(a);
+  const t = now2(a);
   sql.run(Q.notebookInsert, id, title, kind, spaceId, ownerId, by, t, t);
   for (const g of defaultGrants(kind, spaceId, ownerId)) sql.run(Q.grantPut, id, g.subject, g.level, by, t);
   touch(a, [id]);
@@ -23447,7 +24728,7 @@ function memberAdded(a, space, person2, role, by) {
   }
 }
 function levelOf(a, nb, personId) {
-  return resolve(a, nb).get(personId) ?? null;
+  return resolve(a, nb, personId).get(personId) ?? null;
 }
 function notebookOr404(a, id) {
   const nb = a.env.sql.one(Q.notebookGet, id);
@@ -23465,8 +24746,9 @@ function notebookCreate(a, call) {
   let nb;
   if (b.kind === "personal") {
     if (!a.setting("personal.allowed")) fail("forbidden", "personal notebooks are off");
-    if (a.org().kind === "personal" && w.person.role !== "admin" && !a.setting("personal.othersMayAdd")) {
-      fail("forbidden", "only the owner adds notebooks here", { reason: "owner_only" });
+    if (!can(a, w.person, "notebooks.make")) {
+      if (a.org().kind === "personal") fail("forbidden", "only the owner adds notebooks here", { reason: "owner_only" });
+      requireCan(a, w, "notebooks.make");
     }
     nb = sql.tx(() => createNotebook(a, b.id, b.title, "personal", null, w.person.id, w.person.id));
   } else {
@@ -23485,10 +24767,10 @@ function notebookPatch(a, call, id) {
   const b = bodyOf(call, "http", "notebookPatch");
   const sql = a.env.sql;
   sql.tx(() => {
-    if (b.title) sql.run(Q.notebookSetTitle, b.title, now(a), id);
+    if (b.title) sql.run(Q.notebookSetTitle, b.title, now2(a), id);
     if (b.state && b.state !== nb.state) {
       if (b.state === "deleted") fail("bad_request", "use DELETE", { field: "state" });
-      sql.run(Q.notebookSetState, b.state, null, now(a), id);
+      sql.run(Q.notebookSetState, b.state, null, now2(a), id);
       touch(a, [id]);
     }
   });
@@ -23502,7 +24784,7 @@ function notebookDelete(a, call, id) {
   requireManage(a, w, nb);
   if (nb.kind === "part") fail("forbidden", "a member\u2019s own notebook goes with their membership");
   a.env.sql.tx(() => {
-    a.env.sql.run(Q.notebookSetState, "deleted", now(a), now(a), id);
+    a.env.sql.run(Q.notebookSetState, "deleted", now2(a), now2(a), id);
     touch(a, [id]);
   });
   a.audit(w.person, w.device.id, "notebook.delete", `notebook:${id}`, { title: nb.title });
@@ -23519,7 +24801,7 @@ function grantsPut(a, call, id) {
   requireManage(a, w, nb);
   const b = bodyOf(call, "management", "grants");
   const owner = nb.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
-  const broken = kindRuleBroken(nb, b.grants, a.setting("personal.membersMayShare"), owner?.role ?? null);
+  const broken = kindRuleBroken(nb, b.grants, !owner || can(a, owner, "notebooks.share")) ?? roleGrantBroken(a, b.grants);
   if (broken) fail("forbidden", broken);
   if (nb.owner_id && w.person.id !== nb.owner_id) {
     const manages = (gs) => gs.filter((g) => g.level === "manage").map((g) => g.subject).sort().join(",");
@@ -23530,7 +24812,7 @@ function grantsPut(a, call, id) {
   const sql = a.env.sql;
   sql.tx(() => {
     sql.run(Q.grantsClear, id);
-    for (const g of b.grants) sql.run(Q.grantPut, id, g.subject, g.level, w.person.id, now(a));
+    for (const g of b.grants) sql.run(Q.grantPut, id, g.subject, g.level, w.person.id, now2(a));
     touch(a, [id]);
   });
   a.audit(w.person, w.device.id, "notebook.grants", `notebook:${id}`, { grants: b.grants.length });
@@ -23554,19 +24836,17 @@ function spaceOut(a, s) {
 }
 function spacesList(a, call) {
   const w = call.who;
-  const rows = isAdmin(w) ? a.env.sql.all(Q.spacesAll) : a.env.sql.all(Q.spacesOfMember, w.person.id);
+  const rows = can(a, w.person, "teams.run") ? a.env.sql.all(Q.spacesAll) : a.env.sql.all(Q.spacesOfMember, w.person.id);
   return json({ items: rows.map((s) => spaceOut(a, s)), next: null });
 }
 async function spaceCreate(a, call) {
   const w = call.who;
-  const who = a.setting("spaces.whoCreates");
-  const may = isAdmin(w) || who === "anyone" || who === "leads" && w.person.role === "lead";
-  if (!may) fail("forbidden");
+  requireCan(a, w, "teams.make");
   const b = bodyOf(call, "management", "spaceCreate");
   if (b.layout === "class" && !classesOn(a)) fail("bad_request", "class teams are not available", { field: "layout" });
   const sql = a.env.sql;
   const id = crypto.randomUUID();
-  const t = now(a);
+  const t = now2(a);
   sql.tx(() => {
     sql.run(Q.spaceInsert, id, b.name, b.color, b.layout, b.joinMode ?? "approve", w.person.id, t, t);
     sql.run(Q.spaceMemberInsert, id, w.person.id, "lead", w.person.id, t);
@@ -23581,7 +24861,7 @@ async function spaceCreate(a, call) {
 function spaceGet(a, call, id) {
   const w = call.who;
   const s = spaceOr404(a, id);
-  if (!isAdmin(w) && !roleIn(a, id, w.person.id)) fail("not_found");
+  if (!roleIn(a, id, w.person.id) && !can(a, w.person, "teams.run")) fail("not_found");
   return json(spaceOut(a, s));
 }
 function spacePatch(a, call, id) {
@@ -23599,7 +24879,7 @@ function spacePatch(a, call, id) {
   };
   const errors = validate("management", "space", { ...spaceOut(a, s), name: next.name, color: next.color, joinMode: next.joinMode, joinClosesAt: next.joinClosesAt, joinLimit: next.joinLimit, options: next.options });
   if (errors.length) fail("bad_request", errors[0]);
-  a.env.sql.run(Q.spaceUpdate, next.name, next.color, next.joinMode, next.joinClosesAt, next.joinLimit, JSON.stringify(next.options), now(a), id);
+  a.env.sql.run(Q.spaceUpdate, next.name, next.color, next.joinMode, next.joinClosesAt, next.joinLimit, JSON.stringify(next.options), now2(a), id);
   a.audit(w.person, w.device.id, "space.update", `space:${id}`);
   return json(spaceOut(a, spaceOr404(a, id)));
 }
@@ -23608,8 +24888,9 @@ function spaceState(a, call, id, state2) {
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s) fail("not_found");
   requireManager(a, w, id);
+  if (state2 === "deleted" && !isAdmin(w) && roleIn(a, id, w.person.id) !== "lead") fail("forbidden", "its leads and admins only");
   a.env.sql.tx(() => {
-    a.env.sql.run(Q.spaceSetState, state2, state2 === "deleted" ? now(a) : null, now(a), id);
+    a.env.sql.run(Q.spaceSetState, state2, state2 === "deleted" ? now2(a) : null, now2(a), id);
     touch(a, notebooksOfSpace(a, id));
   });
   a.audit(w.person, w.device.id, `space.${state2 === "active" ? "restore" : state2 === "archived" ? "archive" : "delete"}`, `space:${id}`);
@@ -23622,13 +24903,14 @@ function handover(a, call, id) {
   const b = bodyOf(call, "management", "handover");
   if (b.confirm !== s.name) fail("confirm_required");
   const to = a.env.sql.one(Q.personGet, b.to);
-  if (!to || to.status !== "active" || to.role === "member") fail("bad_request", "to", { field: "to" });
+  if (!to || to.status !== "active" || !mayLead(a, to)) fail("bad_request", "to", { field: "to" });
+  notThemselves(a, w, id, to.id);
   const sql = a.env.sql;
   sql.tx(() => {
     const was = roleIn(a, id, to.id);
     if (was === "member") sql.run(Q.spaceMemberSetRole, "lead", id, to.id);
-    else if (!was) sql.run(Q.spaceMemberInsert, id, to.id, "lead", w.person.id, now(a));
-    if (roleIn(a, id, w.person.id) === "lead" && w.person.id !== to.id) sql.run(Q.spaceMemberEnd, now(a), id, w.person.id);
+    else if (!was) sql.run(Q.spaceMemberInsert, id, to.id, "lead", w.person.id, now2(a));
+    if (roleIn(a, id, w.person.id) === "lead" && w.person.id !== to.id) sql.run(Q.spaceMemberEnd, now2(a), id, w.person.id);
     touch(a, notebooksOfSpace(a, id));
   });
   a.audit(w.person, w.device.id, "space.handover", `space:${id}`, { to: to.id });
@@ -23638,13 +24920,13 @@ function members(a, call, id) {
   const w = call.who;
   spaceOr404(a, id);
   const mine2 = roleIn(a, id, w.person.id);
-  const sees = isAdmin(w) || mine2 === "lead" || mine2 === "member" && a.setting("spaces.membersSeeEachOther");
+  const runs = mine2 === "lead" || can(a, w.person, "teams.run");
+  const sees = runs || mine2 === "member" && can(a, w.person, "people.see");
   if (!sees && !mine2) fail("not_found");
   const rows = a.env.sql.all(Q.spaceMembers, id);
   const visible = sees ? rows : rows.filter((r) => r.space_role === "lead" || r.person_id === w.person.id);
-  const showIds = isAdmin(w) || mine2 === "lead";
   return json({
-    items: visible.map((r) => ({ person: r.person_id, name: r.name, spaceRole: r.space_role, nickname: r.nickname, memberId: showIds ? r.member_id : null, opened: null })),
+    items: visible.map((r) => ({ person: r.person_id, name: r.name, spaceRole: r.space_role, nickname: r.nickname, memberId: runs ? r.member_id : null, opened: null })),
     next: null
   });
 }
@@ -23656,10 +24938,11 @@ function memberAdd(a, call, id) {
   const sql = a.env.sql;
   const p = b.person ? sql.one(Q.personGet, b.person) : sql.one(Q.personByMemberId, b.memberId);
   if (!p || p.status !== "active") fail("not_found");
-  if (b.spaceRole === "lead" && p.role === "member") fail("forbidden", "a lead must be staff");
+  notThemselves(a, w, id, p.id);
+  if (b.spaceRole === "lead" && !mayLead(a, p)) fail("forbidden", "a lead must be staff");
   if (roleIn(a, id, p.id)) fail("already_member");
   sql.tx(() => {
-    sql.run(Q.spaceMemberInsert, id, p.id, b.spaceRole, w.person.id, now(a));
+    sql.run(Q.spaceMemberInsert, id, p.id, b.spaceRole, w.person.id, now2(a));
     memberAdded(a, s, p, b.spaceRole, w.person.id);
   });
   a.audit(w.person, w.device.id, "space.member-add", `space:${id}`, { person: p.id, role: b.spaceRole });
@@ -23679,8 +24962,9 @@ function memberPatch(a, call, id, personId) {
       sql.run(Q.spaceMemberSetNickname, b.nickname, id, personId);
     }
     if (b.spaceRole && b.spaceRole !== role) {
+      notThemselves(a, w, id, personId);
       if (role === "lead") lastLeadGuard(a, id);
-      if (b.spaceRole === "lead" && sql.one(Q.personGet, personId).role === "member") fail("forbidden", "a lead must be staff");
+      if (b.spaceRole === "lead" && !mayLead(a, sql.one(Q.personGet, personId))) fail("forbidden", "a lead must be staff");
       sql.run(Q.spaceMemberSetRole, b.spaceRole, id, personId);
       touch(a, notebooksOfSpace(a, id));
     }
@@ -23701,7 +24985,7 @@ function memberRemove(a, call, id, personId) {
   if (role === "lead") lastLeadGuard(a, id);
   const affected = /* @__PURE__ */ new Set([...notebooksOfSpace(a, id), ...notebooksOfPerson(a, personId)]);
   a.env.sql.tx(() => {
-    a.env.sql.run(Q.spaceMemberEnd, now(a), id, personId);
+    a.env.sql.run(Q.spaceMemberEnd, now2(a), id, personId);
     touch(a, affected);
   });
   a.audit(w.person, w.device.id, self ? "space.leave" : "space.member-remove", `space:${id}`, { person: personId });
@@ -23728,18 +25012,18 @@ var guesserKey = (key) => `code-device:${key}`;
 var rowOf = (a, key) => a.env.sql.one(Q.rateGet, guesserKey(key));
 function deviceCheck(a, g) {
   const row3 = rowOf(a, g.key);
-  const now4 = a.env.clock.now();
-  if (!row3 || row3.count < DEVICE_TRIES || now4 - row3.window_start >= DEVICE_BLOCK_MS) return;
-  fail("rate_limited", "too many wrong codes from this device", { retryAfter: Math.ceil((row3.window_start + DEVICE_BLOCK_MS - now4) / 1e3), reason: "device" });
+  const now5 = a.env.clock.now();
+  if (!row3 || row3.count < DEVICE_TRIES || now5 - row3.window_start >= DEVICE_BLOCK_MS) return;
+  fail("rate_limited", "too many wrong codes from this device", { retryAfter: Math.ceil((row3.window_start + DEVICE_BLOCK_MS - now5) / 1e3), reason: "device" });
 }
 function deviceHit(a, g, ip) {
   const row3 = rowOf(a, g.key);
-  const now4 = a.env.clock.now();
-  const fresh = !row3 || now4 - row3.window_start >= DEVICE_BLOCK_MS;
+  const now5 = a.env.clock.now();
+  const fresh = !row3 || now5 - row3.window_start >= DEVICE_BLOCK_MS;
   const count = (fresh ? 0 : row3.count) + 1;
   const blocked = count >= DEVICE_TRIES;
-  a.env.sql.run(Q.ratePut, guesserKey(g.key), fresh || blocked ? now4 : row3.window_start, count);
-  if (blocked) a.audit(null, null, "join.blocked", `org:${a.org().id}`, { what: "device", network: networkOf(ip), tries: count, until: now4 + DEVICE_BLOCK_MS, ...g });
+  a.env.sql.run(Q.ratePut, guesserKey(g.key), fresh || blocked ? now5 : row3.window_start, count);
+  if (blocked) a.audit(null, null, "join.blocked", `org:${a.org().id}`, { what: "device", network: networkOf(ip), tries: count, until: now5 + DEVICE_BLOCK_MS, ...g });
 }
 
 // packages/core/src/org/approvals.ts
@@ -23769,16 +25053,17 @@ function gated(route, label, opts = {}) {
     }
   };
 }
+var sameBytes2 = (x, y) => (x?.length ?? 0) === y.length && y.every((v, i) => x[i] === v);
 function ask(a, call, route, label, target2) {
   const w = call.who;
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  const same = sql.all(Q.requestOpen, now4 - REQUEST_MS).filter((r) => r.by_person === w.person.id);
-  const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search);
+  const now5 = a.env.clock.now();
+  const same = sql.all(Q.requestOpen, now5 - REQUEST_MS).filter((r) => r.by_person === w.person.id);
+  const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search && sameBytes2(r.body, call.body));
   if (dup) return json({ request: dup.id, state: "open" }, 202);
   if (same.length >= MAX_OPEN) fail("rate_limited", "too many requests waiting", { retryAfter: 3600 });
   const id = crypto.randomUUID();
-  sql.run(Q.requestInsert, id, w.person.id, w.device.id, keyOf(route), route.method, call.url.pathname, call.url.search, call.body.length ? call.body : null, label, target2, now4);
+  sql.run(Q.requestInsert, id, w.person.id, w.device.id, keyOf(route), route.method, call.url.pathname, call.url.search, call.body.length ? call.body : null, label, target2, now5);
   a.audit(w.person, w.device.id, "admin.request", `request:${id}`, { what: label, target: target2 });
   return json({ request: id, state: "open" }, 202);
 }
@@ -23833,10 +25118,10 @@ async function decide(a, call, r, req) {
   const asker = a.env.sql.one(Q.personGet, r.by_person);
   const device = a.env.sql.one(Q.deviceGet, r.by_device);
   const handle = registry.get(r.route);
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const trust2 = (call.body.length ? call.json().trust : void 0) === true;
   if (!asker || asker.status !== "active" || asker.role !== "admin" || !device || device.revoked_at !== null || !handle) {
-    a.env.sql.run(Q.requestSet, "failed", w.person.id, now4, 0, r.id);
+    a.env.sql.run(Q.requestSet, "failed", w.person.id, now5, 0, r.id);
     a.audit(w.person, w.device.id, "admin.request.void", `request:${r.id}`, { what: r.label });
     fail("not_found", "the person who asked can no longer do this");
   }
@@ -23869,10 +25154,10 @@ async function decide(a, call, r, req) {
   }
   void req;
   const ok = status2 >= 200 && status2 < 300;
-  a.env.sql.run(Q.requestSet, ok ? "done" : "failed", w.person.id, now4, status2, r.id);
+  a.env.sql.run(Q.requestSet, ok ? "done" : "failed", w.person.id, now5, status2, r.id);
   a.audit(w.person, w.device.id, ok ? "admin.request.approved" : "admin.request.failed", `request:${r.id}`, { what: r.label, by: r.by_person, status: status2 });
   if (trust2 && asker) {
-    a.env.sql.run(Q.personTrust, now4, asker.id);
+    a.env.sql.run(Q.personTrust, now5, asker.id);
     a.audit(w.person, w.device.id, "admin.trust", `person:${asker.id}`, { via: r.id });
   }
   return json({ id: r.id, state: ok ? "done" : "failed", status: status2 });
@@ -23908,7 +25193,7 @@ function paramsOf(route, path9) {
 }
 
 // packages/core/src/org/manage.ts
-var now2 = (a) => a.env.clock.now();
+var now3 = (a) => a.env.clock.now();
 function confirmed(call, name) {
   const c = call.body.length ? call.json().confirm : void 0;
   if (c !== name) fail("confirm_required", "confirm with the name");
@@ -23919,10 +25204,11 @@ function personOr404(a, id) {
   return p;
 }
 var leadsSpace = (a, w, spaceId) => spaceId !== null && a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
+var letsInto = (a, w, spaceId) => leadsSpace(a, w, spaceId) || can(a, w.person, "people.letIn") || can(a, w.person, "teams.run");
 var managesNotebook = (a, w, id) => {
   if (id === null) return false;
   const nb = a.env.sql.one(Q.notebookGet, id);
-  return !!nb && resolve(a, nb).get(w.person.id) === "manage";
+  return !!nb && resolve(a, nb, w.person.id).get(w.person.id) === "manage";
 };
 var leadsMember = (a, w, personId) => a.env.sql.one(Q.isLeadOfMember, w.person.id, personId) !== void 0;
 var requestOut = (r) => ({
@@ -23939,9 +25225,9 @@ var requestOut = (r) => ({
 });
 function requests(a, call) {
   const w = call.who;
-  const rows = a.env.sql.all(Q.joinPendingList, now2(a) - 14 * 864e5);
+  const rows = a.env.sql.all(Q.joinPendingList, now3(a) - 14 * 864e5);
   const visible = rows.filter(
-    (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : isAdmin2(w) || r.code_scope === "space" && leadsSpace(a, w, r.code_space)
+    (r) => r.code_scope === "notebook" ? managesNotebook(a, w, r.code_notebook) : r.code_scope === "space" ? letsInto(a, w, r.code_space) : isAdmin(w)
   );
   return json({
     items: visible.map(requestOut),
@@ -23954,13 +25240,14 @@ function decide2(a, call, id, yes) {
   const r = sql.one(Q.joinGet, id);
   if (!r || r.state !== "pending") fail("not_found");
   const code = sql.one(Q.codeGet, r.code_id);
-  const allowed = code.scope === "staff" ? isAdmin2(w) : code.scope === "space" ? isAdmin2(w) || leadsSpace(a, w, code.space_id) : code.scope === "notebook" ? managesNotebook(a, w, code.notebook_id) : false;
+  const allowed = code.scope === "staff" ? isAdmin(w) : code.scope === "space" ? letsInto(a, w, code.space_id) : code.scope === "notebook" ? managesNotebook(a, w, code.notebook_id) : false;
   if (!allowed) fail("forbidden");
+  if (yes && code.scope === "space" && r.as_person === w.person.id && !isAdmin(w)) fail("forbidden", "not yourself");
   if (yes) {
     const person2 = approve2(a, id, w);
     return json({ state: "approved", person: person2.id });
   }
-  sql.run(Q.joinDecide, "declined", w.person.id, now2(a), id);
+  sql.run(Q.joinDecide, "declined", w.person.id, now3(a), id);
   a.audit(w.person, w.device.id, "join.decline", `request:${id}`, { scope: code.scope });
   a.wake(id);
   return json({ state: "declined" });
@@ -23981,7 +25268,7 @@ function codeOut(a, c, link, passcode = null) {
 }
 function codes(a, call) {
   const w = call.who;
-  const rows = a.env.sql.all(Q.codesVisible).filter((c) => isAdmin2(w) || c.scope === "space" && leadsSpace(a, w, c.space_id));
+  const rows = a.env.sql.all(Q.codesVisible).filter((c) => c.scope === "space" ? letsInto(a, w, c.space_id) : isAdmin(w));
   return json({ items: rows.map((c) => codeOut(a, c, null)), next: null });
 }
 async function makeCode2(a, call) {
@@ -23992,7 +25279,7 @@ async function makeCode2(a, call) {
     const old = a.env.sql.one(Q.codeActiveStaff);
     if (old) a.env.sql.run(Q.codeSetState, "replaced", old.id);
   } else if (b.scope === "space" && typeof b.space === "string") {
-    if (!isAdmin2(w) && !leadsSpace(a, w, b.space)) fail("forbidden");
+    if (!letsInto(a, w, b.space)) fail("forbidden");
     if (!a.env.sql.one(Q.spaceGet, b.space)) fail("not_found");
     const old = a.env.sql.one(Q.codeActiveForSpace, b.space);
     if (old) a.env.sql.run(Q.codeSetState, "replaced", old.id);
@@ -24013,7 +25300,7 @@ async function codeState(a, call, id, action) {
   const sql = a.env.sql;
   const c = sql.one(Q.codeGet, id);
   if (!c || c.scope !== "staff" && c.scope !== "space" && c.scope !== "notebook") fail("not_found");
-  const allowed = c.scope === "staff" ? isAdmin2(w) : c.scope === "notebook" ? managesNotebook(a, w, c.notebook_id) : isAdmin2(w) || leadsSpace(a, w, c.space_id);
+  const allowed = c.scope === "staff" ? isAdmin(w) : c.scope === "notebook" ? managesNotebook(a, w, c.notebook_id) : letsInto(a, w, c.space_id);
   if (!allowed) fail(c.scope === "notebook" ? "not_found" : "forbidden");
   if (c.state === "replaced" || c.state === "used") fail("code_closed", "replaced", { reason: "replaced" });
   if (action === "replace") {
@@ -24035,6 +25322,7 @@ function personOut(a, p, full, at) {
     id: p.id,
     name: p.name,
     role: p.role,
+    ...full ? { roles: rolesOf(a, p) } : {},
     status: p.status,
     memberId: full ? p.member_id : null,
     email: full ? p.email : null,
@@ -24047,19 +25335,20 @@ function personOut(a, p, full, at) {
   };
 }
 function people(a, call) {
-  requireAdmin(call.who);
+  requireCan(a, call.who, "people.manage");
   const after2 = call.url.searchParams.get("after") ?? "";
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get("limit") ?? "100") || 100));
   const rows = a.env.sql.all(Q.personList, after2, "erased", limit + 1);
-  const items = rows.slice(0, limit).map((p) => personOut(a, p, true, now2(a)));
+  const items = rows.slice(0, limit).map((p) => personOut(a, p, true, now3(a)));
   return json({ items, next: rows.length > limit ? rows[limit - 1].id : null });
 }
 function person(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
-  if (!isAdmin2(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
+  const full = w.person.id === id || leadsMember(a, w, id) || can(a, w.person, "people.manage");
+  if (!full) fail("forbidden");
   const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(a, p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
+  return json({ ...personOut(a, p, full, now3(a)), devices });
 }
 function lastAdminGuard(a, p) {
   if (p.role === "admin" && p.status === "active" && Number(a.env.sql.one(Q.countActiveAdmins).n) <= 1) fail("forbidden", "the last admin");
@@ -24069,8 +25358,11 @@ var activeAdmins = (a) => Number(a.env.sql.one(Q.countActiveAdmins).n);
 var mayActAlone = (a, w, p) => p.role === "admin" && (isNew(a, p) && !isNew(a, w.person) || w.person.trusted === 2 && activeAdmins(a) === 2);
 function applyRole(a, by, p, role, via) {
   if (p.role === "admin") lastAdminGuard(a, p);
-  a.env.sql.run(Q.personSetRole, role, now2(a), p.id);
-  if (role === "admin") a.env.sql.run(Q.personNewAdmin, now2(a), 0, p.id);
+  const before = notebooksOfPerson(a, p.id);
+  a.env.sql.run(Q.rolePersonClear, p.id);
+  a.env.sql.run(Q.personSetRole, role, now3(a), p.id);
+  touch(a, /* @__PURE__ */ new Set([...before, ...notebooksOfPerson(a, p.id)]));
+  if (role === "admin") a.env.sql.run(Q.personNewAdmin, now3(a), 0, p.id);
   else if (p.role === "admin") a.env.sql.run(Q.personFormerAdmin, p.id);
   a.audit(by.person, by.deviceId, "person.role", `person:${p.id}`, { from: p.role, to: role, ...via ? { agreedProposal: via } : {} });
 }
@@ -24087,8 +25379,8 @@ function patchPerson(a, call, id) {
       const sql = a.env.sql;
       const proposal = crypto.randomUUID();
       sql.tx(() => {
-        sql.run(Q.proposalCloseFor, w.person.id, now2(a), p.id);
-        sql.run(Q.proposalInsert, proposal, p.id, b.role, w.person.id, now2(a));
+        sql.run(Q.proposalCloseFor, w.person.id, now3(a), p.id);
+        sql.run(Q.proposalInsert, proposal, p.id, b.role, w.person.id, now3(a));
       });
       a.audit(w.person, w.device.id, "admin.propose", `person:${id}`, { from: p.role, to: b.role, proposal });
       return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
@@ -24104,7 +25396,7 @@ function renameMe(a, call) {
   if (!name) fail("bad_request", "name");
   if (name !== w.person.name) {
     a.env.sql.tx(() => {
-      a.env.sql.run(Q.personSetName, name, now2(a), w.person.id);
+      a.env.sql.run(Q.personSetName, name, now3(a), w.person.id);
       touch(a, notebooksOfPerson(a, w.person.id));
     });
     a.audit(w.person, w.device.id, "person.rename", `person:${w.person.id}`);
@@ -24117,8 +25409,8 @@ function proposeFor(a, w, p, what, action) {
   const sql = a.env.sql;
   const proposal = crypto.randomUUID();
   sql.tx(() => {
-    sql.run(Q.proposalCloseFor, w.person.id, now2(a), p.id);
-    sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now2(a));
+    sql.run(Q.proposalCloseFor, w.person.id, now3(a), p.id);
+    sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now3(a));
   });
   a.audit(w.person, w.device.id, "admin.propose", `person:${p.id}`, { action, proposal });
   return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
@@ -24131,14 +25423,14 @@ var proposalOut = (a, r, me) => {
 function proposals(a, call) {
   const w = call.who;
   requireAdmin(w);
-  const rows = a.env.sql.all(Q.proposalOpen, now2(a) - PROPOSAL_MS);
+  const rows = a.env.sql.all(Q.proposalOpen, now3(a) - PROPOSAL_MS);
   return json({ items: rows.map((r) => proposalOut(a, r, w.person.id)), next: null });
 }
 function proposalOr404(a, id) {
   const r = a.env.sql.one(Q.proposalGet, id);
   if (!r || r.state !== "open") fail("not_found");
-  if (r.created_at <= now2(a) - PROPOSAL_MS) {
-    a.env.sql.run(Q.proposalSetState, "expired", null, now2(a), r.id);
+  if (r.created_at <= now3(a) - PROPOSAL_MS) {
+    a.env.sql.run(Q.proposalSetState, "expired", null, now3(a), r.id);
     fail("not_found");
   }
   return r;
@@ -24153,11 +25445,11 @@ function agreeProposal(a, call, id) {
   sql.tx(() => {
     if (r.new_role === SUSPEND) {
       lastAdminGuard(a, p);
-      sql.run(Q.personSetStatus, "suspended", now2(a), p.id);
+      sql.run(Q.personSetStatus, "suspended", now3(a), p.id);
       touch(a, notebooksOfPerson(a, p.id));
       a.audit(w.person, w.device.id, "person.suspend", `person:${p.id}`, { agreedProposal: r.id });
     } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
-    sql.run(Q.proposalSetState, "agreed", w.person.id, now2(a), r.id);
+    sql.run(Q.proposalSetState, "agreed", w.person.id, now3(a), r.id);
   });
   return json(personOut(a, sql.one(Q.personGet, p.id), true));
 }
@@ -24165,20 +25457,21 @@ function declineProposal(a, call, id) {
   const w = call.who;
   requireAdmin(w);
   const r = proposalOr404(a, id);
-  a.env.sql.run(Q.proposalSetState, r.proposed_by === w.person.id ? "withdrawn" : "declined", w.person.id, now2(a), r.id);
+  a.env.sql.run(Q.proposalSetState, r.proposed_by === w.person.id ? "withdrawn" : "declined", w.person.id, now3(a), r.id);
   a.audit(w.person, w.device.id, r.proposed_by === w.person.id ? "admin.withdraw" : "admin.decline", `person:${r.target}`, { proposal: r.id });
   return json({ id: r.id, state: r.proposed_by === w.person.id ? "withdrawn" : "declined" });
 }
 function setStatus(a, call, id, status2) {
   const w = call.who;
-  requireAdmin(w);
+  requireCan(a, w, "people.manage");
   const p = personOr404(a, id);
+  if (!mayActOn(a, w, p)) fail("forbidden", "they can do more than you", { reason: "outranked" });
   if (p.id === w.person.id) fail("forbidden", "not yourself");
   if (status2 === "suspended") lastAdminGuard(a, p);
   if (p.status === "pending") fail("forbidden", "pending");
   if (status2 === "suspended" && p.role === "admin" && activeAdmins(a) >= 2 && !mayActAlone(a, w, p)) return proposeFor(a, w, p, SUSPEND, "suspend");
   a.env.sql.tx(() => {
-    a.env.sql.run(Q.personSetStatus, status2, now2(a), id);
+    a.env.sql.run(Q.personSetStatus, status2, now3(a), id);
     touch(a, notebooksOfPerson(a, id));
   });
   a.audit(w.person, w.device.id, status2 === "suspended" ? "person.suspend" : "person.resume", `person:${id}`);
@@ -24191,12 +25484,13 @@ function revoke(a, call, personId, deviceId) {
   if (!d || d.person_id !== personId || d.revoked_at !== null) fail("not_found");
   const own = personId === w.person.id;
   if (!own) {
-    requireAdmin(w);
+    requireCan(a, w, "people.manage");
     const owner = sql.one(Q.personGet, personId);
+    if (!mayActOn(a, w, owner)) fail("forbidden", "they can do more than you", { reason: "outranked" });
     if (owner.role === "admin") confirmed(call, owner.name);
   }
   sql.tx(() => {
-    sql.run(Q.deviceRevoke, now2(a), w.person.id, now2(a), deviceId);
+    sql.run(Q.deviceRevoke, now3(a), w.person.id, now3(a), deviceId);
     sql.run(Q.codesEndByPerson, personId);
     endDevice(a, personId, deviceId);
     touch(a, notebooksOfPerson(a, personId));
@@ -24208,7 +25502,7 @@ function myDevices(a, call) {
   const w = call.who;
   return json({
     max: a.setting("devices.max"),
-    selfAdd: isAdmin2(w) || a.setting("devices.selfAdd"),
+    selfAdd: isAdmin(w) || a.setting("devices.selfAdd"),
     items: a.env.sql.all(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id }))
   });
 }
@@ -24221,19 +25515,19 @@ async function signInCode(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
   if (p.status !== "active") fail("forbidden", "not active");
-  if (!isAdmin2(w)) {
-    if (!(w.person.role === "lead" && p.role === "member" && leadsMember(a, w, id))) fail("forbidden");
-  }
+  const leads = w.person.role === "lead" && p.role === "member" && leadsMember(a, w, id);
+  if (!leads && !can(a, w.person, "people.manage")) fail("forbidden");
+  if (!mayActOn(a, w, p)) fail("forbidden", "they can do more than you", { reason: "outranked" });
   if (p.role === "admin") confirmed(call, p.name);
   if (p.role === "admin" && p.id !== w.person.id && activeAdmins(a) >= 2) {
-    const agreed = a.env.sql.one(Q.proposalAgreedSignIn, p.id, w.person.id, now2(a) - SIGN_IN_CODE_MS);
+    const agreed = a.env.sql.one(Q.proposalAgreedSignIn, p.id, w.person.id, now3(a) - SIGN_IN_CODE_MS);
     if (!agreed) return proposeFor(a, w, p, SIGN_IN, "sign-in-code");
-    a.env.sql.run(Q.proposalSetState, "expired", agreed.decided_by, now2(a), agreed.id);
+    a.env.sql.run(Q.proposalSetState, "expired", agreed.decided_by, now3(a), agreed.id);
   }
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
 }
 function maySelfAdd(a, w) {
-  if (!isAdmin2(w) && !a.setting("devices.selfAdd")) fail("forbidden", "adding devices is off on this server", { reason: "devices_off" });
+  if (!isAdmin(w) && !a.setting("devices.selfAdd")) fail("forbidden", "adding devices is off on this server", { reason: "devices_off" });
 }
 function nextReplaces(a, w, personId) {
   const active = a.env.sql.all(Q.devicesOfPersonNative, personId);
@@ -24256,14 +25550,14 @@ function endAll(a, call) {
   requireAdmin(w);
   confirmed(call, a.org().name);
   a.env.sql.tx(() => {
-    a.env.sql.run(Q.orgBumpGeneration, now2(a));
+    a.env.sql.run(Q.orgBumpGeneration, now3(a));
     touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   });
   a.audit(w.person, w.device.id, "org.sessions-end-all", `org:${a.org().id}`);
   return json({ generation: a.org().generation });
 }
 function audit(a, call) {
-  requireAdmin(call.who);
+  requireCan(a, call.who, "activity.see");
   const before = Number(call.url.searchParams.get("after") ?? Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get("limit") ?? "100") || 100));
   const rows = a.env.sql.all(Q.auditList, before, limit + 1);
@@ -24293,9 +25587,11 @@ function settingsPatch(a, call) {
     if (!ok) fail("bad_request", `${k} cannot be changed here`, { field: k });
     if (!ok(v)) fail("bad_request", `${k} has the wrong kind of value`, { field: k });
   }
-  const t = now2(a);
+  const t = now3(a);
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v, w.person.id, t);
+    const edits = b["permissions.lead.editMemberPages"];
+    if (typeof edits === "boolean") leadsMayEdit(a, edits);
   });
   if (changes.some(([k]) => k === "web.allowed" || k === "permissions.lead.editMemberPages")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, "org.settings", `org:${a.org().id}`, Object.fromEntries(changes));
@@ -24320,10 +25616,10 @@ function drop(a, pairing) {
   a.wake(pairKey(pairing));
 }
 function prune(a, device = "") {
-  const now4 = a.env.clock.now();
-  for (const p of a.env.sql.all(Q.pairingsGone, now4, device)) drop(a, p.id);
-  a.env.sql.run(Q.triesPrune, now4 - 4 * DEVICE_CODE_MS);
-  a.env.sql.run(Q.ownMailPrune, now4 - MAIL_MS);
+  const now5 = a.env.clock.now();
+  for (const p of a.env.sql.all(Q.pairingsGone, now5, device)) drop(a, p.id);
+  a.env.sql.run(Q.triesPrune, now5 - 4 * DEVICE_CODE_MS);
+  a.env.sql.run(Q.ownMailPrune, now5 - MAIL_MS);
 }
 function endDevice(a, person2, device) {
   for (const p of a.env.sql.all(Q.pairingsOfPerson, person2)) drop(a, p.id);
@@ -24424,8 +25720,8 @@ var live = (a, t) => t.state === "open" && (a.env.sql.one(Q.pairingGet, t.pairin
 async function newRead(a, call, id) {
   const t = ownTry(a, call, id);
   const read = () => {
-    const now4 = a.env.sql.one(Q.tryGet, id);
-    return { state: now4 && live(a, now4) ? "open" : "closed", messages: messages(a, id, after(call), "old") };
+    const now5 = a.env.sql.one(Q.tryGet, id);
+    return { state: now5 && live(a, now5) ? "open" : "closed", messages: messages(a, id, after(call), "old") };
   };
   let r = read();
   if (r.state === "open" && r.messages.length === 0 && await a.waitFor(pairKey(t.pairing_id), call)) r = read();
@@ -24623,8 +25919,10 @@ async function verifyIdToken(f, d, token, expect, allowHttp = false) {
   if (expect.provider === "google" && claims.email_verified !== true) throw new OidcError("not_verified", "email not verified");
   if (expect.provider === "oidc" && claims.email_verified === false) throw new OidcError("not_verified", "email not verified");
   if (expect.provider === "microsoft" && !tid) throw new OidcError("not_verified", "no tenant");
+  const upn = typeof claims.preferred_username === "string" ? claims.preferred_username.trim().toLowerCase() : "";
+  const vouched = expect.provider === "microsoft" ? upn.includes("@") && !upn.includes("#ext#") ? upn : null : email;
   const name = (typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : email.split("@")[0]).slice(0, 120);
-  return { sub: expect.provider === "microsoft" ? `${tid}:${claims.sub}` : claims.sub, email, name, tid };
+  return { sub: expect.provider === "microsoft" ? `${tid}:${claims.sub}` : claims.sub, email, name, tid, vouched };
 }
 
 // packages/core/src/org/page-words.ts
@@ -25688,7 +26986,7 @@ async function archiveImport(a, call) {
   if (typeof body.key !== "string") fail("bad_request", "key", { field: "key" });
   const page2 = await openPage(body.key, body.line);
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const seen = sql.one(Q.secretHashGet, IMPORT)?.hash;
   const [seenId, seenN] = seen ? seen.split(":") : ["", ""];
   if (page2.n === 0) {
@@ -25739,12 +27037,12 @@ async function archiveImport(a, call) {
     if (sql.one(Q.countActiveAdmins).n < 1) fail("bad_request", "This archive has no admin who can sign in.");
     for (const r of sql.all("SELECT id FROM notebook WHERE state != 'deleted' AND access_pushed != -1")) await finish4(r.id);
     sql.run("UPDATE code SET state = 'replaced' WHERE bound_key IS NOT NULL AND state = 'active'");
-    sql.run("UPDATE org SET state = 'active', updated_at = ?", now4);
+    sql.run("UPDATE org SET state = 'active', updated_at = ?", now5);
     sql.run("DELETE FROM secret_hash WHERE name = ?", IMPORT);
     a.audit(null, null, "org.restored", `org:${a.org().id}`);
-    await a.env.scheduler.setAlarm(now4);
+    await a.env.scheduler.setAlarm(now5);
   } else {
-    sql.run(Q.secretHashPut, IMPORT, `${page2.id}:${page2.n}`, now4);
+    sql.run(Q.secretHashPut, IMPORT, `${page2.id}:${page2.n}`, now5);
   }
   return json({ ok: true, last: page2.last, ...page2.last ? { name: a.org().name } : {} });
 }
@@ -25908,17 +27206,17 @@ async function setupFinish(a, req, call) {
   if (f.saved !== "true") fail("bad_request", "saved", { field: "saved" });
   const updatesTime = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(f.updatesTime ?? "") ? f.updatesTime : "00:00";
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const recoveryHash = await sha256(recovery);
   dropHalfImport(a);
   const adminId = crypto.randomUUID();
   sql.tx(() => {
-    if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now4).changes !== 1) fail("not_found");
-    sql.run(Q.personInsert, adminId, adminName, "admin", "active", null, null, now4, null, now4, now4);
-    sql.run(Q.secretHashPut, "recovery", recoveryHash, now4);
-    putSetting(sql, "updates.auto", f.updatesAuto === "true", adminId, now4);
-    putSetting(sql, "updates.time", updatesTime, adminId, now4);
-    if (kind === "organisation" && f.together === "true") for (const [k, v] of Object.entries(TOGETHER)) putSetting(sql, k, v, adminId, now4);
+    if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now5).changes !== 1) fail("not_found");
+    sql.run(Q.personInsert, adminId, adminName, "admin", "active", null, null, now5, null, now5, now5);
+    sql.run(Q.secretHashPut, "recovery", recoveryHash, now5);
+    putSetting(sql, "updates.auto", f.updatesAuto === "true", adminId, now5);
+    putSetting(sql, "updates.time", updatesTime, adminId, now5);
+    if (kind === "organisation" && f.together === "true") for (const [k, v] of Object.entries(TOGETHER)) putSetting(sql, k, v, adminId, now5);
   });
   const admin = sql.one(Q.personGet, adminId);
   const made = await makeCode(a, call.origin, { scope: "device", personId: adminId, ttl: SIGN_IN_CODE_MS, by: adminId });
@@ -25961,17 +27259,17 @@ async function recoverFinish(a, req, call) {
   if (a.org().state !== "active") fail("not_found");
   a.rate("recover", call.ip, "check", RECOVER_PER_NETWORK_HOUR);
   const f = await formOrJson(req, call);
-  const given = normaliseRecoveryCode(f.recoveryCode ?? "");
+  const given2 = normaliseRecoveryCode(f.recoveryCode ?? "");
   const proposed = f.newRecoveryCode ? normaliseRecoveryCode(f.newRecoveryCode) : null;
-  if (f.newRecoveryCode && (!proposed || proposed === given)) fail("bad_request", "newRecoveryCode", { field: "newRecoveryCode" });
+  if (f.newRecoveryCode && (!proposed || proposed === given2)) fail("bad_request", "newRecoveryCode", { field: "newRecoveryCode" });
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const stored = sql.one(Q.secretHashGet, "recovery");
-  const matches = !!given && !!stored && sameBytes(await sha256(given), stored.hash);
+  const matches = !!given2 && !!stored && sameBytes(await sha256(given2), stored.hash);
   let repeat = false;
-  if (!matches && given && proposed && stored) {
+  if (!matches && given2 && proposed && stored) {
     const before = sql.one(Q.secretHashGetAt, RECOVER_RETRY_ROW);
-    repeat = !!before && now4 - before.updated_at <= RECOVER_RETRY_MS && sameBytes(await sha256(proposed), stored.hash) && sameBytes(await sha256(`${given}:${proposed}`), before.hash);
+    repeat = !!before && now5 - before.updated_at <= RECOVER_RETRY_MS && sameBytes(await sha256(proposed), stored.hash) && sameBytes(await sha256(`${given2}:${proposed}`), before.hash);
   }
   if (!matches && !repeat) {
     a.rate("recover", call.ip, "hit", RECOVER_PER_NETWORK_HOUR);
@@ -25980,10 +27278,10 @@ async function recoverFinish(a, req, call) {
   const fresh = proposed ?? newRecoveryCode();
   if (matches) {
     const freshHash = await sha256(fresh);
-    const pair = proposed ? await sha256(`${given}:${proposed}`) : null;
+    const pair = proposed ? await sha256(`${given2}:${proposed}`) : null;
     sql.tx(() => {
-      sql.run(Q.secretHashPut, "recovery", freshHash, now4);
-      if (pair) sql.run(Q.secretHashPut, RECOVER_RETRY_ROW, pair, now4);
+      sql.run(Q.secretHashPut, "recovery", freshHash, now5);
+      if (pair) sql.run(Q.secretHashPut, RECOVER_RETRY_ROW, pair, now5);
       else sql.run(Q.secretHashDelete, RECOVER_RETRY_ROW);
     });
   }
@@ -26126,8 +27424,8 @@ async function begin2(a, call, purpose, person2, device, port = null) {
   const c = config(a);
   if (!c) fail("not_found", "sign-in is not set up");
   a.rate("signin", call.ip, "hit", 300);
-  const now4 = a.env.clock.now();
-  a.env.sql.run(Q.attemptPrune, now4 - 60 * 6e4);
+  const now5 = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now5 - 60 * 6e4);
   let d;
   try {
     d = await discover(http(a).fetch, issuerOf(a, c), http(a).allowHttp);
@@ -26138,9 +27436,9 @@ async function begin2(a, call, purpose, person2, device, port = null) {
   const state2 = b64url(randomBytes(32));
   const nonce = b64url(randomBytes(32));
   const pkce = await newPkce();
-  a.env.sql.run(Q.attemptInsert, id, state2, purpose, call.signer.device, call.signer.publicKey, device.platform, device.label, person2?.id ?? null, nonce, pkce.verifier, port, now4, now4 + ATTEMPT_MS);
+  a.env.sql.run(Q.attemptInsert, id, state2, purpose, call.signer.device, call.signer.publicKey, device.platform, device.label, person2?.id ?? null, nonce, pkce.verifier, port, now5, now5 + ATTEMPT_MS);
   const url = authorizeUrl(d, { clientId: c.client_id, redirect: redirectOf(call.origin), state: state2, nonce, challenge: pkce.challenge });
-  return json({ id, url, expires: now4 + ATTEMPT_MS });
+  return json({ id, url, expires: now5 + ATTEMPT_MS });
 }
 async function start(a, call) {
   const b = bodyOf(call, "http", "signinStartRequest");
@@ -26234,10 +27532,11 @@ async function finish2(a, call, c, attempt, claims) {
   if (held2 && (!person2 || person2.status !== "active")) return "no_account";
   if (!person2) {
     if (!allowed) return domains.length > 0 ? "wrong_domain" : "no_account";
-    const now4 = a.env.clock.now();
+    const now5 = a.env.clock.now();
     const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now4, null, now4, now4);
-    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now4);
+    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now5, null, now5, now5);
+    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now5);
+    firstRole(a, id, claims.vouched);
     person2 = a.env.sql.one(Q.personGet, id);
     a.audit(person2, attempt.device_id, "signin.create", `person:${id}`, { provider: c.provider });
   }
@@ -26321,7 +27620,7 @@ function orgsPut(a, call) {
   const w = call.who;
   requireAdmin(w);
   const b = bodyOf(call, "management", "signinOrgsPut");
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const seen = /* @__PURE__ */ new Set();
   if (b.orgs.some((o) => o.tenant.toLowerCase() === MICROSOFT_PERSONAL)) fail("bad_request", "personal accounts are not an organisation", { field: "orgs" });
   a.env.sql.run(Q.signinOrgClear, b.provider);
@@ -26329,7 +27628,7 @@ function orgsPut(a, call) {
     const tenant = o.tenant.toLowerCase();
     if (seen.has(tenant)) continue;
     seen.add(tenant);
-    a.env.sql.run(Q.signinOrgInsert, b.provider, tenant, oneLine(o.label ?? "") ?? "", w.person.id, now4);
+    a.env.sql.run(Q.signinOrgInsert, b.provider, tenant, oneLine(o.label ?? "") ?? "", w.person.id, now5);
   }
   a.audit(w.person, w.device.id, "signin.orgs", "org", { provider: b.provider, count: seen.size });
   return orgsGet(a);
@@ -26342,12 +27641,12 @@ async function appStart(a, call) {
   const known = a.env.sql.one(Q.deviceGet, b.device);
   if (known && known.revoked_at === null) fail("forbidden", "device already signed in; sign in first");
   a.rate("signin", call.ip, "hit", 300);
-  const now4 = a.env.clock.now();
-  a.env.sql.run(Q.attemptPrune, now4 - 60 * 6e4);
+  const now5 = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now5 - 60 * 6e4);
   const id = crypto.randomUUID();
   const nonce = b64url(randomBytes(32));
-  a.env.sql.run(Q.attemptInsert, id, b64url(randomBytes(32)), "in", b.device, call.signer.publicKey, b.platform, b.label?.trim() || null, null, nonce, "", null, now4, now4 + ATTEMPT_MS);
-  return json({ id, nonce, expires: now4 + ATTEMPT_MS });
+  a.env.sql.run(Q.attemptInsert, id, b64url(randomBytes(32)), "in", b.device, call.signer.publicKey, b.platform, b.label?.trim() || null, null, nonce, "", null, now5, now5 + ATTEMPT_MS);
+  return json({ id, nonce, expires: now5 + ATTEMPT_MS });
 }
 var refused = (reason) => json({ state: "failed", reason });
 async function appFinish(a, call) {
@@ -26385,10 +27684,11 @@ async function appFinish(a, call) {
   if (!person2) {
     const allowed = provider === "oidc" ? emailInDomains(claims.email, JSON.parse(custom.domains)) : !!a.env.sql.one(Q.signinOrgGet, provider, (claims.tid ?? "").toLowerCase());
     if (!allowed) return refused("wrong_domain");
-    const now4 = a.env.clock.now();
+    const now5 = a.env.clock.now();
     const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now4, null, now4, now4);
-    a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now4);
+    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now5, null, now5, now5);
+    a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now5);
+    firstRole(a, id, claims.vouched);
     person2 = a.env.sql.one(Q.personGet, id);
     a.audit(person2, at.device_id, "signin.create", `person:${id}`, { provider });
   }
@@ -26401,12 +27701,12 @@ async function orgStart(a, call) {
   requireAdmin(w);
   a.requireActive();
   a.rate("signin", call.ip, "hit", 300);
-  const now4 = a.env.clock.now();
-  a.env.sql.run(Q.attemptPrune, now4 - 60 * 6e4);
+  const now5 = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now5 - 60 * 6e4);
   const id = crypto.randomUUID();
   const nonce = b64url(randomBytes(32));
-  a.env.sql.run(Q.attemptInsert, id, b64url(randomBytes(32)), "link", w.device.id, call.signer.publicKey, w.device.platform, null, w.person.id, nonce, "", null, now4, now4 + ATTEMPT_MS);
-  return json({ id, nonce, expires: now4 + ATTEMPT_MS });
+  a.env.sql.run(Q.attemptInsert, id, b64url(randomBytes(32)), "link", w.device.id, call.signer.publicKey, w.device.platform, null, w.person.id, nonce, "", null, now5, now5 + ATTEMPT_MS);
+  return json({ id, nonce, expires: now5 + ATTEMPT_MS });
 }
 async function orgVerify(a, call) {
   const w = call.who;
@@ -26464,7 +27764,7 @@ var PENDING_MS = 14 * DAY;
 var roundHour = (t) => t - t % HOUR;
 async function makeCode(a, origin, opts) {
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   for (let tries = 0; ; tries++) {
     const id = crypto.randomUUID();
     const token = opts.scope === "notebook" ? await linkToken(a, id) : newLinkToken();
@@ -26474,22 +27774,22 @@ async function makeCode(a, origin, opts) {
       if (tries > 10) throw new Error("could not make a unique code");
       continue;
     }
-    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now4 + opts.ttl : null, opts.by, now4);
+    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now5 + opts.ttl : null, opts.by, now5);
     const link = opts.scope === "notebook" ? `${origin}/j/${short}#${token}` : `${origin}/j/${token}`;
     return { row: sql.one(Q.codeGet, id), link, shown: showShortCode(short) };
   }
 }
 function closedReason(a, code) {
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   if (code.state === "paused") return "paused";
   if (code.state === "replaced") return "replaced";
   if (code.state === "used") return "closed";
-  if (code.expires_at !== null && code.expires_at <= now4) return "expired";
+  if (code.expires_at !== null && code.expires_at <= now5) return "expired";
   if (code.scope === "space") {
     const space = a.env.sql.one(Q.spaceGet, code.space_id);
     if (!space || space.state !== "active") return "closed";
     if (space.join_mode === "open") {
-      if (space.join_closes_at !== null && space.join_closes_at <= now4) return "closed";
+      if (space.join_closes_at !== null && space.join_closes_at <= now5) return "closed";
       if (space.join_limit !== null && Number(a.env.sql.one(Q.spaceMemberCount, space.id).n) >= space.join_limit) return "full";
     }
   }
@@ -26533,20 +27833,20 @@ var CHALLENGES_OPEN_MAX = 2e4;
 function challenge(a, call) {
   a.requireActive();
   const { device } = bodyOf(call, "http", "challengeRequest");
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
-  a.env.sql.run(Q.challengePrune, now4);
+  a.env.sql.run(Q.challengePrune, now5);
   if (a.env.sql.one(Q.challengeCount).n >= CHALLENGES_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));
-  a.env.sql.run(Q.challengeInsert, nonce, device, now4 + 6e4);
-  return json({ nonce, expires: now4 + 6e4 });
+  a.env.sql.run(Q.challengeInsert, nonce, device, now5 + 6e4);
+  return json({ nonce, expires: now5 + 6e4 });
 }
 async function session(a, call) {
   a.requireActive();
   const req = bodyOf(call, "http", "sessionRequest");
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now4);
+  const now5 = a.env.clock.now();
+  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now5);
   if (!taken) fail("bad_signature", "no such challenge");
   const device = sql.one(Q.deviceGet, req.device);
   if (!device) fail("unknown_device");
@@ -26556,22 +27856,22 @@ async function session(a, call) {
   if (person2.status === "suspended") fail("person_suspended");
   if (person2.status === "pending") fail("person_pending");
   if (person2.status !== "active") fail("unknown_device");
-  sql.run(Q.deviceSeen, roundHour(now4), device.id, roundHour(now4));
-  sql.run(Q.personSeen, roundHour(now4), person2.id, roundHour(now4));
+  sql.run(Q.deviceSeen, roundHour(now5), device.id, roundHour(now5));
+  sql.run(Q.personSeen, roundHour(now5), person2.id, roundHour(now5));
   return json(await sessionAnswer(a, person2, device));
 }
 async function sessionAnswer(a, person2, device) {
   const keys = parseSessionKeys(await a.env.secrets.get("SESSION_KEY"));
   if (!keys) throw new Error("SESSION_KEY is not set");
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const org = a.org();
-  const exp = now4 + TOKEN_LIFETIME_MS;
-  const token = await makeToken(keys, { d: device.id, p: person2.id, r: person2.role, iat: now4, exp, g: org.generation });
+  const exp = now5 + TOKEN_LIFETIME_MS;
+  const token = await makeToken(keys, { d: device.id, p: person2.id, r: person2.role, iat: now5, exp, g: org.generation });
   const mine2 = a.env.sql.all(Q.devicesOfPerson, person2.id);
   return {
     token,
     expires: exp,
-    person: { id: person2.id, name: person2.name, role: person2.role },
+    person: { id: person2.id, name: person2.name, role: person2.role, roles: rolesOf(a, person2), can: [...ticksOf(a, person2)] },
     org: {
       id: org.id,
       name: org.name,
@@ -26579,7 +27879,7 @@ async function sessionAnswer(a, person2, device) {
       timeZone: org.time_zone,
       key: await orgPublicKey(a),
       // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
-      addNotebooks: a.setting("personal.allowed") && (org.kind !== "personal" || person2.role === "admin" || a.setting("personal.othersMayAdd"))
+      addNotebooks: a.setting("personal.allowed") && can(a, person2, "notebooks.make")
     },
     devices: {
       max: a.setting("devices.max"),
@@ -26648,7 +27948,7 @@ async function join(a, req, call) {
   if (withPasscode) await checkPasscode(a, code, b.passcode, call.ip, b.device);
   if (b.platform === "web" && (b.token !== void 0 || withPasscode) && !who && !b.grant && code.scope === "notebook" && code.level === "read") return linkViewer(a, call, b, code, publicKey);
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const known = sql.one(Q.deviceGet, b.device);
   const existingDevice = known && known.revoked_at === null ? known : null;
   if (existingDevice && !who && !(code.scope === "device" && existingDevice.person_id === code.person_id && existingDevice.revoked_at === null)) {
@@ -26679,7 +27979,7 @@ async function join(a, req, call) {
   } else if (code.scope === "notebook") {
     if (asPerson) {
       const nb = sql.one(Q.notebookGet, code.notebook_id);
-      const have = resolve(a, nb).get(asPerson.id);
+      const have = resolve(a, nb, asPerson.id).get(asPerson.id);
       if (have === "manage" || have === code.level || have === "write" && code.level === "read") fail("already_member");
     }
   } else {
@@ -26712,7 +28012,7 @@ async function join(a, req, call) {
     b.platform,
     b.appVersion,
     "pending",
-    now4,
+    now5,
     b.label?.trim() || null
   );
   a.audit(asPerson, b.device, "join.request", `request:${id}`, { scope: code.scope, code: code.id });
@@ -26728,7 +28028,7 @@ async function join(a, req, call) {
 }
 async function linkViewer(a, call, b, code, publicKey) {
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const memberId = GUEST_PREFIX + code.id;
   const known = sql.one(Q.deviceGet, b.device);
   let guest = sql.one(Q.personByMemberId, memberId);
@@ -26740,17 +28040,17 @@ async function linkViewer(a, call, b, code, publicKey) {
   sql.tx(() => {
     if (!guest) {
       const id = crypto.randomUUID();
-      sql.run(Q.personInsert, id, "Web viewers", "member", "active", memberId, null, now4, null, now4, now4);
+      sql.run(Q.personInsert, id, "Web viewers", "member", "active", memberId, null, now5, null, now5, now5);
       guest = sql.one(Q.personGet, id);
       a.audit(null, null, "link.viewers.start", `code:${code.id}`, { notebook: code.notebook_id });
     }
     const subject = `person:${guest.id}`;
-    if (!sql.one(Q.grantGet, code.notebook_id, subject)) sql.run(Q.grantPut, code.notebook_id, subject, "read", `code:${code.id}`, now4);
+    if (!sql.one(Q.grantGet, code.notebook_id, subject)) sql.run(Q.grantPut, code.notebook_id, subject, "read", `code:${code.id}`, now5);
     const active = sql.all(Q.devicesOfPersonWeb, guest.id);
-    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now4, guest.id, now4, active[0].id);
+    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now5, guest.id, now5, active[0].id);
     const label = "Browser";
-    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, roundHour(now4), now4, b.device);
-    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, now4, roundHour(now4), now4);
+    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, roundHour(now5), now5, b.device);
+    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, now5, roundHour(now5), now5);
     touch(a, [code.notebook_id]);
   });
   return json({ request: crypto.randomUUID(), state: "approved" });
@@ -26759,11 +28059,11 @@ function endLinkViewers(a, notebookId, codeId) {
   const sql = a.env.sql;
   const guest = sql.one(Q.personByMemberId, GUEST_PREFIX + codeId);
   if (!guest) return;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   sql.tx(() => {
-    for (const d of sql.all(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now4, guest.id, now4, d.id);
+    for (const d of sql.all(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now5, guest.id, now5, d.id);
     sql.run(Q.grantDelete, notebookId, `person:${guest.id}`);
-    sql.run(Q.personSetStatus, "suspended", now4, guest.id);
+    sql.run(Q.personSetStatus, "suspended", now5, guest.id);
     touch(a, [notebookId]);
   });
 }
@@ -26793,7 +28093,7 @@ function joinAnswer(a, r) {
 }
 function approve2(a, requestId, by) {
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const person2 = sql.tx(() => {
     const r = sql.one(Q.joinGet, requestId);
     if (!r || r.state !== "pending") fail("not_found", "no pending request");
@@ -26805,40 +28105,41 @@ function approve2(a, requestId, by) {
     let person3;
     if (r.as_person) {
       person3 = sql.one(Q.personGet, r.as_person);
-      if (code.scope === "staff" && person3.role === "member") sql.run(Q.personSetRole, "lead", now4, person3.id);
+      if (code.scope === "staff" && person3.role === "member") addLead(a, person3, by?.person.id ?? null);
     } else {
       const id = crypto.randomUUID();
       const role = code.scope === "admin" ? "admin" : code.scope === "staff" ? "lead" : "member";
-      sql.run(Q.personInsert, id, r.name, role, "active", r.member_id, r.email, now4, by?.person.id ?? null, now4, now4);
+      sql.run(Q.personInsert, id, r.name, role, "active", r.member_id, r.email, now5, by?.person.id ?? null, now5, now5);
       if (role === "admin") {
         const viaRecovery = code.created_by === "recovery";
-        sql.run(Q.personNewAdmin, viaRecovery ? now4 - 6 * 864e5 : now4, viaRecovery ? 2 : 0, id);
+        sql.run(Q.personNewAdmin, viaRecovery ? now5 - 6 * 864e5 : now5, viaRecovery ? 2 : 0, id);
       }
+      if (role === "member") firstRole(a, id, null);
       person3 = sql.one(Q.personGet, id);
     }
-    if (r.replaces_device) sql.run(Q.deviceRevoke, now4, person3.id, now4, r.replaces_device);
+    if (r.replaces_device) sql.run(Q.deviceRevoke, now5, person3.id, now5, r.replaces_device);
     const found = sql.one(Q.deviceGet, r.device_id);
     if (found && found.revoked_at !== null) {
-      sql.run(Q.deviceReinstate, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, roundHour(now4), now4, r.device_id);
+      sql.run(Q.deviceReinstate, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, roundHour(now5), now5, r.device_id);
     }
     const existing = found && found.revoked_at === null ? found : null;
     if (!found) {
-      sql.run(Q.deviceInsert, r.device_id, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, now4, roundHour(now4), now4);
+      sql.run(Q.deviceInsert, r.device_id, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, now5, roundHour(now5), now5);
     }
     if (code.scope === "space" && !sql.one(Q.spaceMembership, code.space_id, person3.id)) {
-      sql.run(Q.spaceMemberInsert, code.space_id, person3.id, "member", by ? by.person.id : `code:${code.id}`, now4);
+      sql.run(Q.spaceMemberInsert, code.space_id, person3.id, "member", by ? by.person.id : `code:${code.id}`, now5);
       memberAdded(a, sql.one(Q.spaceGet, code.space_id), person3, "member", by ? by.person.id : `code:${code.id}`);
     }
     if (code.scope === "notebook") {
       const subject = `person:${person3.id}`;
       const had = sql.one(Q.grantGet, code.notebook_id, subject)?.level;
       const rank = (l) => l === "manage" ? 3 : l === "write" ? 2 : l === "read" ? 1 : 0;
-      if (rank(had) < rank(code.level)) sql.run(Q.grantPut, code.notebook_id, subject, code.level, by?.person.id ?? `code:${code.id}`, now4);
+      if (rank(had) < rank(code.level)) sql.run(Q.grantPut, code.notebook_id, subject, code.level, by?.person.id ?? `code:${code.id}`, now5);
       touch(a, [code.notebook_id]);
     }
     if (r.replaces_device || !existing) touch(a, notebooksOfPerson(a, person3.id));
     if (code.scope === "device" || code.scope === "admin") sql.run(Q.codeSetState, "used", code.id);
-    sql.run(Q.joinDecide, "approved", by?.person.id ?? null, now4, r.id);
+    sql.run(Q.joinDecide, "approved", by?.person.id ?? null, now5, r.id);
     a.audit(by?.person ?? null, by?.device.id ?? null, "join.approve", `person:${person3.id}`, { request: r.id, scope: code.scope, device: r.device_id });
     return person3;
   });
@@ -26891,23 +28192,23 @@ var passKeys = (code, ip, device) => ({ device: `passcode:${code.id}:d:${device}
 async function checkPasscode(a, code, supplied, ip, device) {
   if (!code.passcode || code.scope !== "notebook" || !code.notebook_id) return;
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const keys = passKeys(code, ip, device);
   const window = (key) => {
     const row3 = sql.one(Q.rateGet, key);
-    const fresh = !row3 || now4 - row3.window_start >= HOUR;
-    return { count: fresh ? 0 : row3.count, start: fresh ? now4 : row3.window_start };
+    const fresh = !row3 || now5 - row3.window_start >= HOUR;
+    return { count: fresh ? 0 : row3.count, start: fresh ? now5 : row3.window_start };
   };
   const dev = window(keys.device);
   const net4 = window(keys.network);
   const link = window(keys.link);
   const held2 = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net4.count >= PASSCODE_TRIES_PER_NETWORK ? net4 : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
-  if (held2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((held2.start + HOUR - now4) / 1e3), reason: "passcode" });
-  const given = (supplied ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (given === "") fail("forbidden", "a passcode is needed", { reason: "passcode" });
+  if (held2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((held2.start + HOUR - now5) / 1e3), reason: "passcode" });
+  const given2 = (supplied ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (given2 === "") fail("forbidden", "a passcode is needed", { reason: "passcode" });
   const want = await linkPasscode(a, code.notebook_id, code.passcode);
-  let diff = want.length ^ given.length;
-  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
+  let diff = want.length ^ given2.length;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (given2.charCodeAt(i) || 0);
   if (diff !== 0) {
     sql.run(Q.ratePut, keys.device, dev.start, dev.count + 1);
     sql.run(Q.ratePut, keys.network, net4.start, net4.count + 1);
@@ -26925,9 +28226,9 @@ function linkEnded(a, p) {
 }
 
 // packages/core/src/org/gate.ts
-var isAdmin2 = (w) => w.person.role === "admin";
+var isAdmin = (w) => w.person.role === "admin";
 var requireAdmin = (w) => {
-  if (!isAdmin2(w)) fail("forbidden", "admins only");
+  if (!isAdmin(w)) fail("forbidden", "admins only");
 };
 function bodyOf(call, schema, def) {
   const value = call.body.length ? call.json() : {};
@@ -26990,8 +28291,8 @@ async function session2(actor, req) {
   if (!h || !h.startsWith("Bearer ")) fail("unauthorised", "no token");
   const keys = parseSessionKeys(await actor.env.secrets.get("SESSION_KEY"));
   if (!keys) throw new Error("SESSION_KEY is not set");
-  const now4 = actor.env.clock.now();
-  const token = await readToken(keys, h.slice(7).trim(), now4);
+  const now5 = actor.env.clock.now();
+  const token = await readToken(keys, h.slice(7).trim(), now5);
   if (!token) fail("unauthorised", "bad token");
   const org = actor.org();
   if (token.g < org.generation) fail("unauthorised", "signed out");
@@ -27029,7 +28330,7 @@ async function signed(actor, req, call, mustBe) {
     publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
   }
   if (!publicKey) fail("bad_signature", "no key");
-  const now4 = actor.env.clock.now();
+  const now5 = actor.env.clock.now();
   const bad = await checkSignedRequest({
     origin: call.origin,
     method: req.method,
@@ -27037,16 +28338,16 @@ async function signed(actor, req, call, mustBe) {
     body: call.body,
     header,
     publicKey,
-    now: now4
+    now: now5
   });
-  if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now4) : {});
-  if (sql.run(Q.signatureSeen, header.signature, now4).changes === 0) fail("replayed");
-  sql.run(Q.signaturePrune, now4 - REPLAY_MEMORY_MS);
+  if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now5) : {});
+  if (sql.run(Q.signatureSeen, header.signature, now5).changes === 0) fail("replayed");
+  sql.run(Q.signaturePrune, now5 - REPLAY_MEMORY_MS);
   return { device: header.device, publicKey };
 }
 
 // packages/core/src/org/collections.ts
-var now3 = (a) => a.env.clock.now();
+var now4 = (a) => a.env.clock.now();
 function cleanName(v) {
   const name = typeof v === "string" ? v.trim() : "";
   if (!name || name.length > 80) fail("bad_request", "name is 1 to 80 characters", { field: "name" });
@@ -27061,7 +28362,7 @@ var out2 = (c) => ({ id: c.id, name: c.name, parent: c.parent_id });
 function collectionsList(a, call) {
   const w = call.who;
   const all = a.env.sql.all(Q.collectionsAll);
-  if (w.person.role === "admin") return json({ items: all.map(out2) });
+  if (can(a, w.person, "collections.arrange")) return json({ items: all.map(out2) });
   const seen = /* @__PURE__ */ new Set();
   for (const n of notebooksFor(a, w.person.id)) if (n.collection) seen.add(n.collection);
   for (const s of a.env.sql.all(Q.spacesOfMember, w.person.id)) if (s.collection_id) seen.add(s.collection_id);
@@ -27071,6 +28372,10 @@ function collectionsList(a, call) {
     if (parent) seen.add(parent);
   }
   return json({ items: all.filter((c) => seen.has(c.id)).map(out2) });
+}
+var opensToRole = (a, id) => id !== null && a.env.sql.one(Q.collectionRoles, id, id) !== void 0;
+function mayPutIn(a, w, to, from) {
+  if (to !== from && opensToRole(a, to) && !isAdmin(w)) fail("forbidden", "a role opens that collection", { reason: "role_opens" });
 }
 function checkParent(a, id, parent) {
   if (parent === null || parent === void 0) return null;
@@ -27083,33 +28388,41 @@ function checkParent(a, id, parent) {
 }
 function collectionCreate(a, call) {
   const w = call.who;
-  requireAdmin(w);
+  requireCan(a, w, "collections.arrange");
   const b = call.json();
   const name = cleanName(b.name);
   const parent = checkParent(a, null, b.parent);
+  mayPutIn(a, w, parent, null);
   const id = crypto.randomUUID();
-  const t = now3(a);
+  const t = now4(a);
   a.env.sql.run(Q.collectionInsert, id, name, parent, w.person.id, t, t);
   a.audit(w.person, w.device.id, "collection.create", `collection:${id}`, { name, parent });
   return json(out2(collectionOr404(a, id)), 201);
 }
 function collectionPatch(a, call, id) {
   const w = call.who;
-  requireAdmin(w);
+  requireCan(a, w, "collections.arrange");
   const c = collectionOr404(a, id);
   const b = call.json();
   const name = b.name === void 0 ? c.name : cleanName(b.name);
   const parent = b.parent === void 0 ? c.parent_id : checkParent(a, id, b.parent);
-  a.env.sql.run(Q.collectionUpdate, name, parent, now3(a), id);
+  mayPutIn(a, w, parent, c.parent_id);
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.collectionUpdate, name, parent, now4(a), id);
+    if (parent !== c.parent_id && (opensToRole(a, parent) || opensToRole(a, c.parent_id))) touch(a, notebooksInCollection(a, id));
+  });
   a.audit(w.person, w.device.id, "collection.update", `collection:${id}`, { name, parent });
   return json(out2(collectionOr404(a, id)));
 }
 function collectionDelete(a, call, id) {
   const w = call.who;
-  requireAdmin(w);
+  requireCan(a, w, "collections.arrange");
   const c = collectionOr404(a, id);
   const sql = a.env.sql;
+  const open4 = opensToRole(a, id);
   sql.tx(() => {
+    if (open4) touch(a, notebooksInCollection(a, id));
+    sql.run(Q.collectionRolesClear, id);
     sql.run(Q.collectionChildrenMove, c.parent_id, id);
     sql.run(Q.collectionNotebooksMove, c.parent_id, id);
     sql.run(Q.collectionSpacesMove, c.parent_id, id);
@@ -27125,31 +28438,42 @@ function target(a, v) {
 }
 function notebookCollectionPut(a, call, id) {
   const w = call.who;
-  requireAdmin(w);
+  requireCan(a, w, "collections.arrange");
   const nb = a.env.sql.one(Q.notebookGet, id);
   if (!nb || nb.state === "deleted") fail("not_found");
   if (nb.space_id) fail("bad_request", "a team notebook goes with its team", { field: "collection" });
   const to = target(a, call.json().collection);
-  a.env.sql.run(Q.notebookSetCollection, to, id);
+  mayPutIn(a, w, to, nb.collection_id);
+  if (to !== nb.collection_id) {
+    a.env.sql.tx(() => {
+      a.env.sql.run(Q.notebookSetCollection, to, id);
+      a.env.sql.run(Q.agreedClear, id);
+      if (opensToRole(a, to) || opensToRole(a, nb.collection_id)) touch(a, [id]);
+    });
+  }
   a.audit(w.person, w.device.id, "notebook.collection", `notebook:${id}`, { collection: to });
   return json({ collection: to });
 }
 function spaceCollectionPut(a, call, id) {
   const w = call.who;
-  requireAdmin(w);
+  requireCan(a, w, "collections.arrange");
   const s = a.env.sql.one(Q.spaceGet, id);
   if (!s || s.state === "deleted") fail("not_found");
   const to = target(a, call.json().collection);
-  a.env.sql.run(Q.spaceSetCollection, to, id);
+  const from = s.collection_id ?? null;
+  mayPutIn(a, w, to, from);
+  a.env.sql.tx(() => {
+    a.env.sql.run(Q.spaceSetCollection, to, id);
+    if (opensToRole(a, to) || opensToRole(a, from)) touch(a, notebooksOfSpace(a, id));
+  });
   a.audit(w.person, w.device.id, "space.collection", `space:${id}`, { collection: to });
   return json({ collection: to });
 }
 
 // packages/core/src/org/held.ts
-var isAdmin3 = (w) => w.person.role === "admin";
 var roleIn2 = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function leadOf(a, w, spaceId) {
-  if (!isAdmin3(w) && roleIn2(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+  if (!isAdmin(w) && roleIn2(a, spaceId, w.person.id) !== "lead") fail("forbidden");
 }
 function heldOr404(a, notebookId) {
   const h = a.env.sql.one(Q.heldGet, notebookId);
@@ -27183,7 +28507,7 @@ function heldList(a, call, spaceId) {
   const w = call.who;
   const role = roleIn2(a, spaceId, w.person.id);
   const rows = a.env.sql.all(Q.heldOfSpace, spaceId);
-  if (isAdmin3(w) || role === "lead") return json({ items: rows.map((h) => leadView(a, h)) });
+  if (isAdmin(w) || role === "lead") return json({ items: rows.map((h) => leadView(a, h)) });
   if (role !== "member") fail("not_found");
   return json({ items: rows.filter((h) => h.person_id === w.person.id && h.collected_at === null).map((h) => ({ notebook: h.notebook_id, label: h.label })) });
 }
@@ -27238,10 +28562,7 @@ function heldCollected(a, call, notebookId) {
 }
 
 // packages/core/src/org/layouts.ts
-function mayMakeLayout(w, shared) {
-  if (w.person.role === "admin") return true;
-  return !shared && w.person.role === "lead";
-}
+var mayMakeLayout = (a, w, shared) => can(a, w.person, "layouts.shared") || !shared && mayLead(a, w.person);
 var out3 = (l) => ({ id: l.id, name: l.name, kind: l.kind, sections: JSON.parse(l.sections), shared: l.owner_id === null });
 function layoutsList(a, call) {
   const w = call.who;
@@ -27257,7 +28578,7 @@ function layoutCreate(a, call) {
     fail("bad_request", "sections are up to 30 names of up to 80 characters", { field: "sections" });
   }
   const shared = b.shared === true;
-  if (!mayMakeLayout(w, shared)) fail("forbidden");
+  if (!mayMakeLayout(a, w, shared)) fail("forbidden");
   const count = a.env.sql.one(Q.layoutCountOf, w.person.id).n;
   if (!shared && Number(count) >= 50) fail("bad_request", "too many layouts");
   const id = crypto.randomUUID();
@@ -27270,18 +28591,17 @@ function layoutDelete(a, call, id) {
   const l = a.env.sql.one(Q.layoutGet, id);
   if (!l) fail("not_found");
   const shared = l.owner_id === null;
-  if (shared ? !mayMakeLayout(w, true) : l.owner_id !== w.person.id && w.person.role !== "admin") fail("forbidden");
+  if (shared ? !mayMakeLayout(a, w, true) : l.owner_id !== w.person.id && !isAdmin(w)) fail("forbidden");
   a.env.sql.run(Q.layoutDelete, id);
   a.audit(w.person, w.device.id, "layout.delete", `layout:${id}`, { shared });
   return json({ ok: true });
 }
 
 // packages/core/src/org/handouts.ts
-var isAdmin4 = (w) => w.person.role === "admin";
 var roleIn3 = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function leadOf2(a, w, spaceId) {
   if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
-  if (!isAdmin4(w) && roleIn3(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+  if (!isAdmin(w) && roleIn3(a, spaceId, w.person.id) !== "lead") fail("forbidden");
 }
 function handoutOr404(a, id) {
   const h = a.env.sql.one(Q.handoutGet, id);
@@ -27307,7 +28627,7 @@ function handoutsList(a, call, spaceId) {
   const role = roleIn3(a, spaceId, w.person.id);
   const sql = a.env.sql;
   const all = sql.all(Q.handoutsOfSpace, spaceId);
-  if (isAdmin4(w) || role === "lead") {
+  if (isAdmin(w) || role === "lead") {
     const members2 = sql.all(Q.spaceMembers, spaceId).filter((m) => m.space_role === "member");
     return json({
       items: all.map((h) => {
@@ -27450,7 +28770,7 @@ function feedbackEnsure(a, call, spaceId, personId) {
   if (!found || found.state === "deleted") return fail("not_found");
   const space = found;
   const mine2 = sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role;
-  if (w.person.role !== "admin" && mine2 !== "lead") fail("forbidden");
+  if (!isAdmin(w) && mine2 !== "lead") fail("forbidden");
   const theirs = sql.one(Q.spaceMembership, spaceId, personId)?.space_role;
   if (theirs !== "member") fail("bad_request", "not a member of this team", { field: "person" });
   const person2 = sql.one("SELECT name FROM person WHERE id = ?", personId);
@@ -27473,26 +28793,25 @@ function feedbackEnsure(a, call, spaceId, personId) {
 }
 
 // packages/core/src/org/discover.ts
-var isAdmin5 = (w) => w.person.role === "admin";
 function discoverOf(a, id) {
   const c = a.env.sql.one(Q.codeDiscoverOf, id);
   return c ? { level: c.level === "manage" ? "write" : c.level, mode: c.mode, ...c.space_id ? { audience: c.space_id } : {} } : null;
 }
 function mayFind(a, w, nb, c) {
-  if (a.org().kind === "personal" || isAdmin5(w) || nb.owner_id === w.person.id) return true;
+  if (a.org().kind === "personal" || isAdmin(w) || nb.owner_id === w.person.id) return true;
   if (c.space_id) {
     const space = a.env.sql.one(Q.spaceGet, c.space_id);
     return Boolean(space && space.state === "active" && a.env.sql.one(Q.spaceMembership, c.space_id, w.person.id));
   }
-  return w.person.role === "lead" || a.setting("spaces.membersSeeEachOther");
+  return w.person.role === "lead" || can(a, w.person, "people.see");
 }
 function mayAimAt(a, w, spaceId) {
   const space = a.env.sql.one(Q.spaceGet, spaceId);
   if (!space || space.state !== "active") return false;
-  return isAdmin5(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
+  return isAdmin(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
 }
 function mayList(a, w) {
-  return a.org().kind === "personal" || w.person.role !== "member" || a.setting("personal.membersMayShare");
+  return a.org().kind === "personal" || can(a, w.person, "notebooks.share");
 }
 async function discoverPut(a, call, id) {
   const w = call.who;
@@ -27526,11 +28845,11 @@ function discoverList(a, call) {
   const w = call.who;
   const sql = a.env.sql;
   const rows = sql.all(Q.discoverList);
-  const sees = a.org().kind === "personal" || w.person.role !== "member" || a.setting("spaces.membersSeeEachOther");
+  const sees = a.org().kind === "personal" || w.person.role !== "member" || can(a, w.person, "people.see");
   const items = rows.flatMap((r) => {
     const nb = sql.one(Q.notebookGet, r.id);
     if (!mayFind(a, w, nb, sql.one(Q.codeDiscoverOf, r.id))) return [];
-    const have = resolve(a, nb).get(w.person.id) ?? null;
+    const have = resolve(a, nb, w.person.id).get(w.person.id) ?? null;
     const owner = r.owner_id ? sql.one(Q.personGet, r.owner_id) : null;
     return [{
       id: r.id,
@@ -27553,7 +28872,7 @@ function discoverJoin(a, call, id) {
   if (!code) fail("not_found");
   const nb = sql.one(Q.notebookGet, id);
   if (!nb || nb.state !== "active" || !mayFind(a, w, nb, code)) fail("not_found");
-  if (covers(resolve(a, nb).get(w.person.id), code.level === "manage" ? "write" : code.level)) fail("already_member");
+  if (covers(resolve(a, nb, w.person.id).get(w.person.id), code.level === "manage" ? "write" : code.level)) fail("already_member");
   const again = sql.one(Q.joinPendingForPersonAndCode, w.person.id, code.id);
   if (again) return json({ request: again.id, state: "pending" });
   const rid = crypto.randomUUID();
@@ -27567,8 +28886,8 @@ function discoverJoin(a, call, id) {
 
 // packages/core/src/org/linkends.ts
 function onAlarm(a) {
-  const now4 = a.env.clock.now();
-  for (const c of a.env.sql.all(Q.codesEndedWithViewers, now4)) endLinkViewers(a, c.notebook_id, c.id);
+  const now5 = a.env.clock.now();
+  for (const c of a.env.sql.all(Q.codesEndedWithViewers, now5)) endLinkViewers(a, c.notebook_id, c.id);
 }
 async function arm(a) {
   const next = a.env.sql.one(Q.codeNextEnd, a.env.clock.now());
@@ -27605,6 +28924,8 @@ async function sharing(a, call, id) {
   return json({
     codes: await Promise.all(sql.all(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin), c.passcode ? await linkPasscode(a, nb.id, c.passcode) : null))),
     people: peopleOf(a, nb),
+    // The roles that have it, shared with or through its collection (30).
+    roles: rolesWith(a, nb),
     requests: sql.all(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
@@ -27709,16 +29030,16 @@ var FIND_SHOWN = 8;
 var FIND_MIN = 2;
 function findRate(a, person2) {
   const key = `find:${person2}`;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const row3 = a.env.sql.one(Q.rateGet, key);
-  const fresh = !row3 || now4 - row3.window_start >= 36e5;
+  const fresh = !row3 || now5 - row3.window_start >= 36e5;
   const count = fresh ? 0 : row3.count;
-  const start2 = fresh ? now4 : row3.window_start;
-  if (count >= FIND_PER_HOUR) fail("rate_limited", "too many searches", { retryAfter: Math.ceil((start2 + 36e5 - now4) / 1e3) });
+  const start2 = fresh ? now5 : row3.window_start;
+  if (count >= FIND_PER_HOUR) fail("rate_limited", "too many searches", { retryAfter: Math.ceil((start2 + 36e5 - now5) / 1e3) });
   a.env.sql.run(Q.ratePut, key, start2, count + 1);
 }
 function findable(a, w) {
-  if (a.org().kind === "personal" || w.person.role === "admin" || a.setting("spaces.membersSeeEachOther")) return null;
+  if (a.org().kind === "personal" || can(a, w.person, "people.see")) return null;
   const out8 = /* @__PURE__ */ new Set();
   for (const s of a.env.sql.all(Q.spacesLedBy, w.person.id)) {
     for (const m of a.env.sql.all(Q.spaceMembers, s.space_id)) out8.add(m.person_id);
@@ -27777,10 +29098,10 @@ async function linkPut(a, call, id) {
   shareable(a, nb);
   const b = call.body.length ? call.json() : {};
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const codes2 = sql.all(Q.codesOfNotebook, nb.id);
   if (codes2.length === 0) fail("not_found", "make a link first");
-  if (b.ends !== void 0 && b.ends !== null && (typeof b.ends !== "number" || !Number.isFinite(b.ends) || b.ends <= now4 || b.ends > now4 + LINK_MAX_MS)) {
+  if (b.ends !== void 0 && b.ends !== null && (typeof b.ends !== "number" || !Number.isFinite(b.ends) || b.ends <= now5 || b.ends > now5 + LINK_MAX_MS)) {
     fail("bad_request", "ends is a time ahead, within a year, or null", { field: "ends" });
   }
   if (b.passcode !== void 0 && b.passcode !== "on" && b.passcode !== "off" && b.passcode !== "new") fail("bad_request", "passcode is on, off or new", { field: "passcode" });
@@ -28085,16 +29406,16 @@ function carryIn(a, carried) {
 
 // packages/core/src/util/history.ts
 var SETTLE_MS = 10 * 6e4;
-async function bookmarkFor(h, to, now4) {
+async function bookmarkFor(h, to, now5) {
   try {
     return await h.at(to);
   } catch (e) {
-    let hi = Math.min(to + SETTLE_MS, now4);
+    let hi = Math.min(to + SETTLE_MS, now5);
     let mark;
     try {
       mark = await h.at(hi);
     } catch {
-      if (hi === now4) return null;
+      if (hi === now5) return null;
       throw e;
     }
     for (let lo = to; hi - lo > 1e3; ) {
@@ -28144,22 +29465,22 @@ async function lastDone(a) {
   const r = await readRecord(a, newest);
   return r ? { key: newest, r } : null;
 }
-function earliest(a, now4) {
+function earliest(a, now5) {
   const ready2 = a.env.sql.one("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at;
-  return Math.max(a.env.history.earliest(now4), Number(ready2 ?? a.org().created_at) + SETTLE_MS);
+  return Math.max(a.env.history.earliest(now5), Number(ready2 ?? a.org().created_at) + SETTLE_MS);
 }
 async function rollbackGet(a, call) {
   requireAdmin(call.who);
   const h = a.env.history;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const last = h ? await lastDone(a) : null;
   const going = running.get(a);
-  const first = h ? earliest(a, now4) : 0;
+  const first = h ? earliest(a, now5) : 0;
   return json({
-    available: !!h && first < now4,
+    available: !!h && first < now5,
     running: !!going && going.phase !== "renew",
-    ...h && first < now4 ? { earliest: first, latest: now4 } : {},
-    last: last ? { to: last.r.to, at: last.r.at, by: last.r.by.name, kept: last.r.until > now4, keptUntil: last.r.until } : null
+    ...h && first < now5 ? { earliest: first, latest: now5 } : {},
+    last: last ? { to: last.r.to, at: last.r.at, by: last.r.by.name, kept: last.r.until > now5, keptUntil: last.r.until } : null
   });
 }
 async function askNotebook2(a, id, body) {
@@ -28186,12 +29507,12 @@ async function askFirmly(a, id, body) {
 }
 async function some(rec, max2, each) {
   for (let n = 0; n < max2 && rec.left.length; ) {
-    const now4 = rec.left.slice(0, Math.min(TOGETHER2, max2 - n));
-    const got = await Promise.allSettled(now4.map(each));
-    n += now4.length;
+    const now5 = rec.left.slice(0, Math.min(TOGETHER2, max2 - n));
+    const got = await Promise.allSettled(now5.map(each));
+    n += now5.length;
     const bad = got.find((g) => g.status === "rejected");
     rec.left = rec.left.filter((id) => {
-      const i = now4.indexOf(id);
+      const i = now5.indexOf(id);
       return i < 0 || got[i].status === "rejected";
     });
     if (bad) throw bad.reason;
@@ -28294,9 +29615,9 @@ async function unwind(a, rec, why) {
 var doneKey = (rec) => `${DONE}${String(rec.at).padStart(15, "0")}`;
 var idsAt = (a, to) => a.env.sql.all("SELECT id FROM notebook WHERE created_at <= ?", to).map((r) => r.id);
 async function begin3(a, r) {
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const left = r.marks ? Object.keys(r.marks) : idsAt(a, r.to);
-  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now4, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now4 + 30 * DAY2, audit: [], notebooks: left.length };
+  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now5, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now5 + 30 * DAY2, audit: [], notebooks: left.length };
   await writeRecord(a, PENDING, rec);
   await advance(a, rec);
   return rec;
@@ -28313,8 +29634,8 @@ async function rollbackStart(a, call) {
   if (typeof body.confirm !== "string" || body.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
   const to = body.at;
   const h = a.env.history;
-  const now4 = a.env.clock.now();
-  if (!Number.isFinite(to) || to >= now4 || to < earliest(a, now4)) fail("bad_request", "at", { field: "at" });
+  const now5 = a.env.clock.now();
+  if (!Number.isFinite(to) || to >= now5 || to < earliest(a, now5)) fail("bad_request", "at", { field: "at" });
   await notRunning(a);
   let orgMark = "";
   try {
@@ -28332,16 +29653,16 @@ async function rollbackUndo(a, call) {
   if (!a.env.history) fail("not_found");
   const body = call.json();
   const token = await a.env.secrets.get("SETUP_TOKEN");
-  const given = normaliseRecoveryCode(typeof body.recovery === "string" ? body.recovery : "");
+  const given2 = normaliseRecoveryCode(typeof body.recovery === "string" ? body.recovery : "");
   const stored = a.env.sql.one(Q.secretHashGet, "recovery");
-  const ok = !!token && typeof body.code === "string" && sameText(body.code, token) && !!given && !!stored && sameBytes(await sha256(given), stored.hash);
+  const ok = !!token && typeof body.code === "string" && sameText(body.code, token) && !!given2 && !!stored && sameBytes(await sha256(given2), stored.hash);
   if (!ok) {
     a.rate("rollback-undo", call.ip, "hit", 5);
     fail("forbidden", "codes");
   }
   const last = await lastDone(a);
-  const now4 = a.env.clock.now();
-  if (!last || last.r.until <= now4) fail("not_found", "nothing kept");
+  const now5 = a.env.clock.now();
+  if (!last || last.r.until <= now5) fail("not_found", "nothing kept");
   await notRunning(a);
   const { undo } = last.r;
   await begin3(a, { to: last.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: "setup and recovery codes" }, device: null });
@@ -28480,10 +29801,10 @@ var TargetError = class extends Error {
   code;
   wait;
 };
-function waitOf(res, now4) {
+function waitOf(res, now5) {
   const v = res.headers.get("retry-after");
   if (!v) return 0;
-  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1e3 : Date.parse(v) - now4;
+  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1e3 : Date.parse(v) - now5;
   return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), 864e5) : 0;
 }
 function addressProblem(raw, allowHttp) {
@@ -28519,10 +29840,10 @@ async function run(f, url, init) {
   return res;
 }
 var S3 = class {
-  constructor(c, f, now4) {
+  constructor(c, f, now5) {
     this.c = c;
     this.f = f;
-    this.now = now4;
+    this.now = now5;
   }
   c;
   f;
@@ -28581,11 +29902,11 @@ var S3 = class {
   }
 };
 var WebDav = class {
-  constructor(c, f, m, now4) {
+  constructor(c, f, m, now5) {
     this.c = c;
     this.f = f;
     this.m = m;
-    this.now = now4;
+    this.now = now5;
   }
   c;
   f;
@@ -28656,11 +29977,11 @@ function plain(p) {
   return p.replace(/\/+$/, "");
 }
 var Drive = class {
-  constructor(c, f, m, now4, app) {
+  constructor(c, f, m, now5, app) {
     this.c = c;
     this.f = f;
     this.m = m;
-    this.now = now4;
+    this.now = now5;
     this.app = app;
   }
   c;
@@ -28794,11 +30115,11 @@ var OneDrive = class extends Drive {
   }
 };
 var unxml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
-function makeTarget(c, f, now4, m, app) {
-  if (c.kind === "s3") return new S3(c, f, now4);
-  if (c.kind === "webdav") return new WebDav(c, f, m, now4);
+function makeTarget(c, f, now5, m, app) {
+  if (c.kind === "s3") return new S3(c, f, now5);
+  if (c.kind === "webdav") return new WebDav(c, f, m, now5);
   if (!app) throw new TargetError("signin", "no registration for this kind");
-  return c.kind === "google" ? new GoogleDrive(c, f, m, now4, app) : new OneDrive(c, f, m, now4, app);
+  return c.kind === "google" ? new GoogleDrive(c, f, m, now5, app) : new OneDrive(c, f, m, now5, app);
 }
 
 // packages/core/src/offsite/oauth.ts
@@ -29001,7 +30322,7 @@ async function offsiteSignIn(a, call) {
   if (call.approved) return json({ approved: true });
   try {
     const d = await startDevice(fetcher(a), kind, app);
-    const now4 = a.env.clock.now();
+    const now5 = a.env.clock.now();
     a.env.sql.run("DELETE FROM copy_signin");
     a.env.sql.run(
       "INSERT INTO copy_signin (id, kind, device_code, user_code, url, interval_ms, expires_at, next_at, archive_key, keep, person_id) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -29010,13 +30331,13 @@ async function offsiteSignIn(a, call) {
       d.userCode,
       d.url,
       d.interval * 1e3,
-      now4 + d.expiresIn * 1e3,
-      now4 + d.interval * 1e3,
+      now5 + d.expiresIn * 1e3,
+      now5 + d.interval * 1e3,
       key,
       keepFrom(b),
       w.person.id
     );
-    return json({ state: "waiting", code: d.userCode, url: d.url, expires: now4 + d.expiresIn * 1e3, interval: d.interval }, 201);
+    return json({ state: "waiting", code: d.userCode, url: d.url, expires: now5 + d.expiresIn * 1e3, interval: d.interval }, 201);
   } catch (e) {
     a.env.log.event("offsite.sign-in-failed", { code: reasonOf(e), error: String(e) });
     return fail("busy", "the sign-in could not be started", { retryAfter: 60 });
@@ -29027,28 +30348,28 @@ async function offsiteSignInGet(a, call) {
   requireAdmin(w);
   const s = signInRow(a);
   if (!s || s.person_id !== w.person.id) return json({ state: "none" });
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const end = (state2) => {
     a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code);
     return json({ state: state2 });
   };
-  if (now4 >= s.expires_at) return end("expired");
+  if (now5 >= s.expires_at) return end("expired");
   const waiting = () => json({ state: "waiting", code: s.user_code, url: s.url, expires: s.expires_at, interval: s.interval_ms / 1e3 });
-  if (now4 < s.next_at) return waiting();
-  a.env.sql.run("UPDATE copy_signin SET next_at = ? WHERE id = 1", now4 + s.interval_ms);
+  if (now5 < s.next_at) return waiting();
+  a.env.sql.run("UPDATE copy_signin SET next_at = ? WHERE id = 1", now5 + s.interval_ms);
   const app = appFor(s.kind, a.env.driveApps);
   if (!app) return end("failed");
   try {
     const got = await pollDevice(fetcher(a), s.kind, app, s.device_code);
     if (got.state === "waiting") return waiting();
     if (got.state === "slower") {
-      a.env.sql.run("UPDATE copy_signin SET interval_ms = interval_ms + 5000, next_at = ? WHERE id = 1", now4 + s.interval_ms + 5e3);
+      a.env.sql.run("UPDATE copy_signin SET interval_ms = interval_ms + 5000, next_at = ? WHERE id = 1", now5 + s.interval_ms + 5e3);
       return waiting();
     }
     if (got.state !== "done") return end(got.state);
     if (a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code).changes === 0) return json({ state: "done" });
     const c = { kind: s.kind, url: "", bucket: "", region: "", path: "", user: "", secret: got.tokens.refresh };
-    const memory2 = { token: got.tokens.access, tokenUntil: now4 + got.tokens.expiresIn * 1e3 };
+    const memory2 = { token: got.tokens.access, tokenUntil: now5 + got.tokens.expiresIn * 1e3 };
     try {
       await probe(a, c, memory2);
     } catch (e) {
@@ -29083,8 +30404,8 @@ async function offsiteNow(a, call) {
 function begin4(a) {
   const r = row(a);
   if (!r || r.run_set !== null) return;
-  const now4 = a.env.clock.now();
-  a.env.sql.run("UPDATE copy_place SET run_set = ?, run_cursor = NULL, run_pages = 0, run_started = ?, tries = 0, next_at = 0, tidy = 0 WHERE id = 1", setName(r, now4), now4);
+  const now5 = a.env.clock.now();
+  a.env.sql.run("UPDATE copy_place SET run_set = ?, run_cursor = NULL, run_pages = 0, run_started = ?, tries = 0, next_at = 0, tidy = 0 WHERE id = 1", setName(r, now5), now5);
 }
 function dueAt(r) {
   if (r.last_at === null) return 0;
@@ -29093,12 +30414,12 @@ function dueAt(r) {
 async function onAlarm3(a) {
   let r = row(a);
   if (!r) return;
-  const now4 = a.env.clock.now();
-  if (r.run_set === null && now4 >= dueAt(r)) {
+  const now5 = a.env.clock.now();
+  if (r.run_set === null && now5 >= dueAt(r)) {
     begin4(a);
     r = row(a);
   }
-  if (r.run_set === null && !r.tidy || now4 < r.next_at) return;
+  if (r.run_set === null && !r.tidy || now5 < r.next_at) return;
   const running2 = r.run_set !== null;
   const memory2 = JSON.parse(r.memory);
   let failed = null;
@@ -29125,8 +30446,8 @@ async function onAlarm3(a) {
 async function arm3(a) {
   const r = row(a);
   if (!r) return;
-  const now4 = a.env.clock.now();
-  const at = Math.max(r.run_set !== null || r.tidy ? Math.max(now4 + 2e3, r.next_at) : dueAt(r), now4 + 500);
+  const now5 = a.env.clock.now();
+  const at = Math.max(r.run_set !== null || r.tidy ? Math.max(now5 + 2e3, r.next_at) : dueAt(r), now5 + 500);
   const have = await a.env.scheduler.getAlarm();
   if (have === null || at < have) await a.env.scheduler.setAlarm(at);
 }
@@ -29206,12 +30527,12 @@ function headerText(text2) {
   words.push(part2);
   return words.map((w) => `=?UTF-8?B?${b64(utf8(w))}?=`).join("\r\n ");
 }
-function message(from, to, subject, body, now4) {
+function message(from, to, subject, body, now5) {
   return [
     `From: Openote <${from}>`,
     `To: ${to.join(",\r\n ")}`,
     `Subject: ${headerText(subject)}`,
-    `Date: ${new Date(now4).toUTCString().replace("GMT", "+0000")}`,
+    `Date: ${new Date(now5).toUTCString().replace("GMT", "+0000")}`,
     `Message-ID: <${b64url(randomBytes(18))}@${from.split("@")[1]}>`,
     "Auto-Submitted: auto-generated",
     "MIME-Version: 1.0",
@@ -29282,7 +30603,7 @@ var Talk = class {
     this.sock.close();
   }
 };
-async function send(dial, box, to, subject, body, now4) {
+async function send(dial, box, to, subject, body, now5) {
   if (!MAIL_PORTS.includes(box.port) || ![box.from, ...to].every(isAddress) || to.length === 0) throw new MailError("bad_answer", "address");
   let sock;
   let late = false;
@@ -29299,12 +30620,12 @@ async function send(dial, box, to, subject, body, now4) {
   const t = new Talk(sock);
   try {
     if ((await t.reply()).code !== 220) throw new MailError("bad_answer", "greeting");
-    let can = await t.expect("EHLO [127.0.0.1]", 250);
+    let can2 = await t.expect("EHLO [127.0.0.1]", 250);
     if (box.port !== 465) {
       await t.startTls();
-      can = await t.expect("EHLO [127.0.0.1]", 250);
+      can2 = await t.expect("EHLO [127.0.0.1]", 250);
     }
-    const ways = can.map((l) => l.toUpperCase()).find((l) => /^AUTH[ =]/.test(l)) ?? "";
+    const ways = can2.map((l) => l.toUpperCase()).find((l) => /^AUTH[ =]/.test(l)) ?? "";
     if (/\bPLAIN\b/.test(ways) || !/\bLOGIN\b/.test(ways)) {
       await t.expect(`AUTH PLAIN ${b64(utf8(`\0${box.user}\0${box.secret}`))}`, 235, "refused");
     } else {
@@ -29315,7 +30636,7 @@ async function send(dial, box, to, subject, body, now4) {
     await t.expect(`MAIL FROM:<${box.from}>`, 250, "refused");
     for (const x of to) await t.expect(`RCPT TO:<${x}>`, 250, "recipient");
     await t.expect("DATA", 354);
-    await t.expect(`${message(box.from, to, subject, body, now4)}\r
+    await t.expect(`${message(box.from, to, subject, body, now5)}\r
 .`, 250);
     await t.say("QUIT").catch(() => void 0);
   } finally {
@@ -29562,7 +30883,7 @@ async function mailPut(a, call) {
   const same = had && had.host === host && had.port === port && had.user === user;
   const secret = b.secret === void 0 && same ? had.secret : text2("secret", 500);
   await test(a, call, { host, port, user, secret, from }, to, lang);
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   a.env.sql.run(
     `INSERT INTO mail (id, host, port, user, secret, from_addr, to_addrs, lang, last_at, last_ok, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
      ON CONFLICT (id) DO UPDATE SET host = excluded.host, port = excluded.port, user = excluded.user, secret = excluded.secret, from_addr = excluded.from_addr, to_addrs = excluded.to_addrs,
@@ -29574,9 +30895,9 @@ async function mailPut(a, call) {
     from,
     JSON.stringify(to),
     lang,
-    now4,
+    now5,
     w.person.id,
-    now4
+    now5
   );
   a.audit(w.person, w.device.id, "mail.set", `org:${a.org().id}`, { host });
   return json(out6(a), 201);
@@ -29613,20 +30934,20 @@ async function arm4(a) {
 async function onAlarm4(a) {
   const r = row2(a);
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
-  if (!r || !a.env.dial || r.next_at > now4) return;
-  sql.run("DELETE FROM mail_queue WHERE at < ?", now4 - KEEP_MS2);
+  const now5 = a.env.clock.now();
+  if (!r || !a.env.dial || r.next_at > now5) return;
+  sql.run("DELETE FROM mail_queue WHERE at < ?", now5 - KEEP_MS2);
   const waiting = sql.all("SELECT * FROM mail_queue ORDER BY id");
   if (!waiting.length) return;
   const { subject, body } = compose(a, waiting, r.lang);
   try {
-    await send(a.env.dial, boxOf(r), JSON.parse(r.to_addrs), subject, body, now4);
+    await send(a.env.dial, boxOf(r), JSON.parse(r.to_addrs), subject, body, now5);
     sql.run("DELETE FROM mail_queue WHERE id <= ?", waiting[waiting.length - 1].id);
     const urgent = sql.all("SELECT * FROM mail_queue").some((q2) => alertOf(q2.action, JSON.parse(q2.detail)) === "now");
-    sql.run("UPDATE mail SET last_at = ?, last_ok = 1, last_error = NULL, fails = 0, next_at = ? WHERE id = 1", now4, urgent ? 0 : now4 + GATHER_MS);
+    sql.run("UPDATE mail SET last_at = ?, last_ok = 1, last_error = NULL, fails = 0, next_at = ? WHERE id = 1", now5, urgent ? 0 : now5 + GATHER_MS);
   } catch (e) {
     const code = e instanceof MailError ? e.code : "unreachable";
-    sql.run("UPDATE mail SET last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1, next_at = ? WHERE id = 1", now4, code, now4 + Math.min(RETRY_MS * Math.pow(2, r.fails), RETRY_MAX_MS));
+    sql.run("UPDATE mail SET last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1, next_at = ? WHERE id = 1", now5, code, now5 + Math.min(RETRY_MS * Math.pow(2, r.fails), RETRY_MAX_MS));
     a.env.log.event("mail.failed", { code });
   }
 }
@@ -29808,7 +31129,7 @@ function updateRow(a) {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one(Q.updateGet);
 }
-function nextLocalTime(now4, timeZone, hhmm) {
+function nextLocalTime(now5, timeZone, hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   const parts2 = (t) => {
     const p = Object.fromEntries(
@@ -29820,13 +31141,13 @@ function nextLocalTime(now4, timeZone, hhmm) {
     const p = parts2(t);
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1e3) * 1e3;
   };
-  const today = parts2(now4);
+  const today = parts2(now5);
   for (let d = 0; d < 3; d++) {
-    const guess = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(now4);
+    const guess = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(now5);
     const at = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(guess);
-    if (at > now4) return at;
+    if (at > now5) return at;
   }
-  return now4 + DAY4;
+  return now5 + DAY4;
 }
 var isAuto = (a) => a.setting("updates.auto");
 var timeOf = (a) => a.setting("updates.time");
@@ -29856,14 +31177,14 @@ function history(a, action, version, detail = {}) {
 }
 async function afterStart2(a) {
   const r = updateRow(a);
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   if (r.phase !== "installing") return;
   if (r.to_version === SERVER_VERSION) {
-    a.env.sql.run(Q.updatePhase, "done", null, now4);
+    a.env.sql.run(Q.updatePhase, "done", null, now5);
     history(a, "installed", SERVER_VERSION, { from: r.from_version, by: r.by_person, backup: r.backup });
     a.env.log.event("update.done", { from: r.from_version, to: SERVER_VERSION });
-  } else if (r.started_at !== null && now4 - r.started_at > INSTALL_WAIT) {
-    a.env.sql.run(Q.updatePhase, "failed", "did_not_start", now4);
+  } else if (r.started_at !== null && now5 - r.started_at > INSTALL_WAIT) {
+    a.env.sql.run(Q.updatePhase, "failed", "did_not_start", now5);
     history(a, "failed", r.to_version, { why: "did_not_start" });
   }
 }
@@ -29895,8 +31216,8 @@ async function install(a, by) {
   const m = rel.manifest;
   if (compareVersions(m.server, SERVER_VERSION) <= 0) return;
   if (compareVersions(SERVER_VERSION, m.minServer) < 0) throw new UpdateProblem("too_old", m.minServer);
-  const now4 = a.env.clock.now();
-  a.env.sql.run(Q.updateStart, SERVER_VERSION, m.server, now4);
+  const now5 = a.env.clock.now();
+  a.env.sql.run(Q.updateStart, SERVER_VERSION, m.server, now5);
   const file = await releaseFile((url) => u.fetch(url), u.releases ?? RELEASES, rel, u.build === "cloudflare" ? m.cloudflare.file : m.docker.file);
   const previous = await u.current();
   const backup = await u.backup();
@@ -29908,12 +31229,12 @@ async function onUpdateAlarm(a) {
   if (a.org().state !== "active") return;
   await afterStart2(a);
   const r = updateRow(a);
-  const now4 = a.env.clock.now();
-  const auto = isAuto(a) && r.next_check !== null && r.next_check <= now4;
+  const now5 = a.env.clock.now();
+  const auto = isAuto(a) && r.next_check !== null && r.next_check <= now5;
   if (r.phase !== "queued" && !auto) return;
   if (auto) scheduleCheck(a);
   if (!a.env.updater) {
-    if (r.phase === "queued") a.env.sql.run(Q.updatePhase, "failed", "blocked:no_updater", now4);
+    if (r.phase === "queued") a.env.sql.run(Q.updatePhase, "failed", "blocked:no_updater", now5);
     return;
   }
   try {
@@ -29988,9 +31309,9 @@ async function updatesPatch(a, call) {
   if (b.auto !== void 0 && typeof b.auto !== "boolean") fail("bad_request", "auto must be true or false", { field: "auto" });
   if (b.time !== void 0 && (typeof b.time !== "string" || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.time))) fail("bad_request", "time is HH:MM", { field: "time" });
   if (b.auto === false && isAuto(a) && b.confirm !== a.org().name) fail("confirm_required", "confirm with the name");
-  const now4 = a.env.clock.now();
-  if (typeof b.auto === "boolean") putSetting(a.env.sql, "updates.auto", b.auto, w.person.id, now4);
-  if (typeof b.time === "string") putSetting(a.env.sql, "updates.time", b.time, w.person.id, now4);
+  const now5 = a.env.clock.now();
+  if (typeof b.auto === "boolean") putSetting(a.env.sql, "updates.auto", b.auto, w.person.id, now5);
+  if (typeof b.time === "string") putSetting(a.env.sql, "updates.time", b.time, w.person.id, now5);
   a.audit(w.person, w.device.id, "server.updates-settings", `server:${SERVER_VERSION}`, { auto: b.auto ?? null, time: b.time ?? null });
   scheduleCheck(a);
   await ensureUpdateAlarm(a);
@@ -30147,6 +31468,15 @@ var routes2 = [
   { method: "GET", path: "/api/v1/org/people", auth: "session+signed", handle: (a, _r, _p, c) => people(a, c) },
   { method: "GET", path: "/api/v1/org/people/:id", auth: "session+signed", handle: (a, _r, p, c) => person(a, c, p.id) },
   { method: "PATCH", path: "/api/v1/org/people/:id", auth: "session+signed", handle: (a, _r, p, c) => patchPerson(a, c, p.id) },
+  { method: "GET", path: "/api/v1/org/roles", auth: "session+signed", handle: (a, _r, _p, c) => rolesList(a, c) },
+  gated({ method: "POST", path: "/api/v1/org/roles", auth: "session+signed", handle: (a, _r, _p, c) => roleCreate(a, c) }, "roles"),
+  gated({ method: "PUT", path: "/api/v1/org/roles/default", auth: "session+signed", handle: (a, _r, _p, c) => defaultPut(a, c) }, "roles"),
+  gated({ method: "PATCH", path: "/api/v1/org/roles/:id", auth: "session+signed", handle: (a, _r, p, c) => rolePatch(a, c, p.id) }, "roles"),
+  gated({ method: "DELETE", path: "/api/v1/org/roles/:id", auth: "session+signed", handle: (a, _r, p, c) => roleDelete(a, c, p.id) }, "roles"),
+  gated({ method: "PUT", path: "/api/v1/org/people/:id/roles", auth: "session+signed", handle: (a, _r, p, c) => personRolesPut(a, c, p.id) }, "roles"),
+  { method: "GET", path: "/api/v1/org/sign-in/rules", auth: "session+signed", handle: (a, _r, _p, c) => rulesGet(a, c) },
+  gated({ method: "PUT", path: "/api/v1/org/sign-in/rules", auth: "session+signed", handle: (a, _r, _p, c) => rulesPut(a, c) }, "roles"),
+  { method: "PUT", path: "/api/v1/notebooks/:id/collection/agree", auth: "session+signed", handle: (a, _r, p, c) => agreePut(a, c, p.id) },
   { method: "GET", path: "/api/v1/org/proposals", auth: "session+signed", handle: (a, _r, _p, c) => proposals(a, c) },
   { method: "POST", path: "/api/v1/org/proposals/:id/agree", auth: "session+signed", handle: (a, _r, p, c) => agreeProposal(a, c, p.id) },
   { method: "POST", path: "/api/v1/org/proposals/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => declineProposal(a, c, p.id) },
@@ -30300,8 +31630,8 @@ var OrgActor = class {
   /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
   ensureOrg() {
     if (this.env.sql.one(Q.orgGet)) return;
-    const now4 = this.env.clock.now();
-    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), "New Openote server", "organisation", "UTC", "en-AU", now4, now4);
+    const now5 = this.env.clock.now();
+    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), "New Openote server", "organisation", "UTC", "en-AU", now5, now5);
     this.env.log.event("org.created", {});
   }
   org() {
@@ -30347,24 +31677,24 @@ var OrgActor = class {
     await arm(this);
   }
   async daily() {
-    const now4 = this.env.clock.now();
+    const now5 = this.env.clock.now();
     const sql = this.env.sql;
     if (!await retryUnpushed(this)) return;
-    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now4 + 1e3);
-    if (this.lastDaily !== null && now4 - this.lastDaily < DAY5 - 6e4) {
+    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now5 + 1e3);
+    if (this.lastDaily !== null && now5 - this.lastDaily < DAY5 - 6e4) {
       await this.env.scheduler.setAlarm(this.lastDaily + DAY5);
       return;
     }
-    this.lastDaily = now4;
+    this.lastDaily = now5;
     sql.tx(() => {
-      sql.run(Q.codePrune, now4);
-      sql.run(Q.challengePrune, now4);
+      sql.run(Q.codePrune, now5);
+      sql.run(Q.challengePrune, now5);
       prune(this);
-      sql.run(Q.joinExpire, now4, now4 - 14 * DAY5);
-      sql.run(Q.ratePrune, now4 - DAY5);
-      sql.run(Q.signaturePrune, now4 - 12e4);
+      sql.run(Q.joinExpire, now5, now5 - 14 * DAY5);
+      sql.run(Q.ratePrune, now5 - DAY5);
+      sql.run(Q.signaturePrune, now5 - 12e4);
     });
-    await this.env.scheduler.setAlarm(now4 + DAY5);
+    await this.env.scheduler.setAlarm(now5 + DAY5);
   }
   lastDaily = null;
   alarmChecked = false;
@@ -30389,12 +31719,12 @@ var OrgActor = class {
    */
   rate(purpose, ip, mode, max2 = 10) {
     const key = `${purpose}:${networkOf(ip)}`;
-    const now4 = this.env.clock.now();
+    const now5 = this.env.clock.now();
     const row3 = this.env.sql.one(Q.rateGet, key);
-    const fresh = !row3 || now4 - row3.window_start >= 36e5;
+    const fresh = !row3 || now5 - row3.window_start >= 36e5;
     const count = fresh ? 0 : row3.count;
-    const start2 = fresh ? now4 : row3.window_start;
-    if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now4) / 1e3), ...GUESSES.includes(purpose) ? { reason: "guesses" } : {} });
+    const start2 = fresh ? now5 : row3.window_start;
+    if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now5) / 1e3), ...GUESSES.includes(purpose) ? { reason: "guesses" } : {} });
     if (mode !== "hit") return;
     this.env.sql.run(Q.ratePut, key, start2, count + 1);
     if (count + 1 === max2 && GUESSES.includes(purpose)) {
@@ -30486,9 +31816,9 @@ function clearJoinBlocks(a, call) {
 }
 function joinBlocks(a, call) {
   requireAdmin(call.who);
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const here2 = networkOf(call.ip);
-  const blocks = a.env.sql.all(Q.auditBlocks, now4 - 7 * DAY5).map((r) => {
+  const blocks = a.env.sql.all(Q.auditBlocks, now5 - 7 * DAY5).map((r) => {
     const d = JSON.parse(r.detail);
     const key = d.what === "device" ? guesserKey(d.key) : d.what === "recovery" ? `recover:${d.network}` : d.network === null ? "lookup-all:*" : `lookup:${d.network}`;
     const row3 = a.env.sql.one(Q.rateGet, key);
@@ -30498,7 +31828,7 @@ function joinBlocks(a, call) {
       ...d.what === "device" ? { person: personOfDevice(a, device) } : {},
       at: r.at,
       here: d.network === here2,
-      active: d.until > now4 && row3?.window_start === d.until - (d.what === "device" ? DEVICE_BLOCK_MS : 36e5) && row3.count >= d.tries
+      active: d.until > now5 && row3?.window_start === d.until - (d.what === "device" ? DEVICE_BLOCK_MS : 36e5) && row3.count >= d.tries
     };
   });
   return json({ blocks, open: blocks.some((b) => b.what !== "recovery") ? openCodes(a) : [] });
@@ -30632,8 +31962,8 @@ var SEAL = {
 var sealing = /* @__PURE__ */ new WeakSet();
 var segmentKey = (notebook, id) => `seg/${notebook}/${id}`;
 async function wantAlarm(a, at) {
-  const now4 = await a.env.scheduler.getAlarm();
-  if (now4 === null || now4 > at) await a.env.scheduler.setAlarm(at);
+  const now5 = await a.env.scheduler.getAlarm();
+  if (now5 === null || now5 > at) await a.env.scheduler.setAlarm(at);
 }
 function unsealedBytes(a) {
   return a.env.sql.one(Q2.unsealedBytes).n;
@@ -30725,13 +32055,13 @@ var deviceDocTimes = /* @__PURE__ */ new WeakMap();
 function recent(store2, a, key, windowMs, max2) {
   let m = store2.get(a);
   if (!m) store2.set(a, m = /* @__PURE__ */ new Map());
-  const now4 = a.env.clock.now();
-  const list2 = (m.get(key) ?? []).filter((t) => now4 - t < windowMs);
+  const now5 = a.env.clock.now();
+  const list2 = (m.get(key) ?? []).filter((t) => now5 - t < windowMs);
   if (list2.length >= max2) {
     m.set(key, list2);
     return false;
   }
-  list2.push(now4);
+  list2.push(now5);
   m.set(key, list2);
   return true;
 }
@@ -30914,17 +32244,17 @@ async function ensureSweep(a) {
 }
 async function presenceSweep(a) {
   if (!a.env.live) return;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   let still = false;
   for (const s of a.env.live.sockets()) {
     const at = att(s);
     if (!at?.here) continue;
-    if (now4 - at.seen >= GONE_AFTER) {
+    if (now5 - at.seen >= GONE_AFTER) {
       s.attach({ ...at, here: null });
       tellGone(a, at);
     } else still = true;
   }
-  if (still) await wantAlarm(a, now4 + GONE_AFTER / 2);
+  if (still) await wantAlarm(a, now5 + GONE_AFTER / 2);
 }
 function closed(a, s) {
   const at = att(s);
@@ -31006,7 +32336,7 @@ async function letGo(a, req, c) {
   const body = await readJson(req);
   if (validate("http", "filesLetGoRequest", body).length) fail("bad_request", "ids", { field: "ids" });
   const { ids, epoch, pos, now: asked } = body;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const done2 = [];
   a.env.sql.tx(() => {
     const meta = a.meta();
@@ -31014,10 +32344,10 @@ async function letGo(a, req, c) {
     const unseen = new Set(a.env.sql.all(Q2.refsAfter, pos).flatMap((r) => JSON.parse(r.refs)));
     for (const id of new Set(ids)) {
       const f = ready(a, id);
-      if (!f || f.state !== "ready" || !asked && f.created_at > now4 - LET_GO_MS || unseen.has(id)) continue;
+      if (!f || f.state !== "ready" || !asked && f.created_at > now5 - LET_GO_MS || unseen.has(id)) continue;
       if (a.env.sql.one(Q2.filePinned, id)) continue;
       if (f.uploaded_by !== c.person && c.level !== "manage") continue;
-      a.env.sql.run(Q2.letGoPut, id, f.kind, f.mime, f.size, f.uploaded_by, f.created_at, now4);
+      a.env.sql.run(Q2.letGoPut, id, f.kind, f.mime, f.size, f.uploaded_by, f.created_at, now5);
       a.env.sql.run(Q2.fileDelete, id);
       done2.push(id);
     }
@@ -31025,7 +32355,7 @@ async function letGo(a, req, c) {
   if (done2.length) {
     a.env.log.event("notebook.files-let-go", { notebook: a.env.id, files: done2.length });
     await a.usageChanged();
-    await wantAlarm(a, now4 + LET_GO_MS);
+    await wantAlarm(a, now5 + LET_GO_MS);
   }
   return json({ letGo: done2 });
 }
@@ -31193,8 +32523,8 @@ async function finish3(a, c, id, upload) {
 }
 async function download2(a, req, id) {
   checkId(id);
-  const now4 = ready(a, id);
-  const f = now4?.state === "ready" ? now4 : held(a, id);
+  const now5 = ready(a, id);
+  const f = now5?.state === "ready" ? now5 : held(a, id);
   if (!f) fail("not_found");
   const size = f.size;
   const headers = {
@@ -31243,16 +32573,16 @@ async function download2(a, req, id) {
 async function pruneUploads(a) {
   if (!a.meta()) return;
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   for (; ; ) {
-    const old = sql.all(Q2.uploadsOlder, now4 - UPLOAD_KEEP_MS);
+    const old = sql.all(Q2.uploadsOlder, now5 - UPLOAD_KEEP_MS);
     if (!old.length) break;
     for (const u of old) {
       try {
         await a.env.blobs.delete([...Array(partCount(u.size)).keys()].map((i) => partKey(a.env.id, u.id, i + 1)));
       } catch (e) {
         a.env.log.event("notebook.upload-prune-failed", { notebook: a.env.id, error: String(e) });
-        await wantAlarm(a, now4 + 10 * 6e4);
+        await wantAlarm(a, now5 + 10 * 6e4);
         return;
       }
       sql.run(Q2.uploadDelete, u.id);
@@ -31265,13 +32595,13 @@ async function pruneUploads(a) {
 async function pruneLetGo(a) {
   if (!a.meta()) return;
   const sql = a.env.sql;
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const m = moving(a);
   for (; ; ) {
-    const all = sql.all(Q2.letGoDue, now4 - LET_GO_MS).map((r) => r.id);
+    const all = sql.all(Q2.letGoDue, now5 - LET_GO_MS).map((r) => r.id);
     const due = all.filter((id) => !m.storing.has(id));
     if (!due.length) {
-      if (all.length) return wantAlarm(a, now4 + RETRY_MS2);
+      if (all.length) return wantAlarm(a, now5 + RETRY_MS2);
       break;
     }
     for (const id of due) m.removing.add(id);
@@ -31282,7 +32612,7 @@ async function pruneLetGo(a) {
       });
     } catch (e) {
       a.env.log.event("notebook.let-go-prune-failed", { notebook: a.env.id, error: String(e) });
-      return wantAlarm(a, now4 + RETRY_MS2);
+      return wantAlarm(a, now5 + RETRY_MS2);
     } finally {
       for (const id of due) m.removing.delete(id);
     }
@@ -31309,14 +32639,14 @@ var mem = (a) => {
 var internal = (url, init = {}) => new Request(url, { ...init, headers: { "Content-Type": "application/json", [`${INTERNAL_PREFIX}caller`]: "notebook" } });
 async function quotaOf(a, person2) {
   const m = mem(a);
-  const now4 = a.env.clock.now();
+  const now5 = a.env.clock.now();
   const kept = m.quotas.get(person2);
   const extra = () => m.added.get(person2) ?? 0;
-  if (kept && now4 - kept.at < KEEP) return { ...kept.q, used: kept.q.used + extra(), personalUsed: kept.q.personalUsed + extra() };
+  if (kept && now5 - kept.at < KEEP) return { ...kept.q, used: kept.q.used + extra(), personalUsed: kept.q.personalUsed + extra() };
   const res = await a.env.actors.call("org", "org", internal(`https://internal/api/v1/org/_quota?person=${encodeURIComponent(person2)}`));
   if (!res.ok) throw new Error(`quota: ${res.status}`);
   const q2 = await res.json();
-  m.quotas.set(person2, { at: now4, q: q2 });
+  m.quotas.set(person2, { at: now5, q: q2 });
   return { ...q2, used: q2.used + extra(), personalUsed: q2.personalUsed + extra() };
 }
 function overBy(a, q2, size) {
@@ -31484,11 +32814,11 @@ var NotebookActor = class {
     const publicKey = key ? fromB64url(key) : null;
     if (!publicKey) fail("bad_signature", "no key");
     const url = new URL(req.url);
-    const now4 = this.env.clock.now();
-    const bad = await checkSignedRequest({ origin: url.origin, method: req.method, pathAndQuery: url.pathname + url.search, body: await readBytes(req, JSON_LIMIT), header, publicKey, now: now4 });
-    if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now4) : {});
-    if (this.env.sql.run(Q2.signatureSeen, header.signature, now4).changes === 0) fail("replayed");
-    this.env.sql.run(Q2.signaturePrune, now4 - REPLAY_MEMORY_MS);
+    const now5 = this.env.clock.now();
+    const bad = await checkSignedRequest({ origin: url.origin, method: req.method, pathAndQuery: url.pathname + url.search, body: await readBytes(req, JSON_LIMIT), header, publicKey, now: now5 });
+    if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now5) : {});
+    if (this.env.sql.run(Q2.signatureSeen, header.signature, now5).changes === 0) fail("replayed");
+    this.env.sql.run(Q2.signaturePrune, now5 - REPLAY_MEMORY_MS);
   }
   // ------------------------------------------------------------ import (spec §11)
   /** `POST …/import`: only an empty personal notebook, by someone who manages it. */
@@ -31704,20 +33034,20 @@ var NotebookActor = class {
     if (over) return nack(over.code, over.extra);
     if (h.lastSeq < h.firstSeq) return nack("bad_request");
     const sql = this.env.sql;
-    const now4 = this.env.clock.now();
+    const now5 = this.env.clock.now();
     let stored = 0;
     const out8 = sql.tx(() => {
       const same = sql.one(Q2.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
       if (same) return { t: "ack", ref, pos: same.pos };
       let log = sql.one(Q2.logGet, h.log);
       if (!log) {
-        sql.run(Q2.logInsert, h.log, importing ? h.log.replace(/ \(\d{1,3}\)$/, "") : c.device, c.person, importing ? "import" : "live", now4);
+        sql.run(Q2.logInsert, h.log, importing ? h.log.replace(/ \(\d{1,3}\)$/, "") : c.device, c.person, importing ? "import" : "live", now5);
         log = { last_seq: 0, person_id: c.person, origin: importing ? "import" : "live" };
       }
       if (importing !== (log.origin === "import") && !(!importing && this.carriesOn(c, h.log))) return nack("forbidden");
       if (importing ? h.firstSeq <= log.last_seq : h.firstSeq !== log.last_seq + 1) return nack("seq_conflict", { lastSeq: log.last_seq });
       const pos = sql.one(Q2.metaNextPos).last_pos;
-      sql.run(Q2.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now4, body);
+      sql.run(Q2.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now5, body);
       sql.run(Q2.logAdvance, h.lastSeq, body.length, h.log);
       for (const f of h.refs) sql.run(Q2.fileRefInsert, f, h.log);
       takeBack(this, h.refs);
@@ -32582,8 +33912,8 @@ var LocalActors = class {
   }
   /** Runs every alarm that is due, each once, as a Durable Object alarm runs. */
   async runDue() {
-    const now4 = this.o.clock.now();
-    const due = this.alarms.all("SELECT kind, id, at FROM alarm WHERE at <= ? ORDER BY at", now4).filter((r) => this.o.owns(r.kind, r.id));
+    const now5 = this.o.clock.now();
+    const due = this.alarms.all("SELECT kind, id, at FROM alarm WHERE at <= ? ORDER BY at", now5).filter((r) => this.o.owns(r.kind, r.id));
     for (const r of due) {
       if (this.stopped) return;
       this.alarms.run("DELETE FROM alarm WHERE kind = ? AND id = ? AND at = ?", r.kind, r.id, r.at);
@@ -32630,10 +33960,10 @@ var LocalActors = class {
     s.sql.close();
   }
   /** Closes notebooks idle for ten minutes. */
-  sweep(now4 = this.o.clock.now()) {
+  sweep(now5 = this.o.clock.now()) {
     let closed2 = 0;
     for (const s of [...this.slots.values()]) {
-      if (this.idle(s) && now4 - s.used >= IDLE_MS) {
+      if (this.idle(s) && now5 - s.used >= IDLE_MS) {
         this.close(s);
         closed2++;
       }
@@ -32777,7 +34107,7 @@ var FolderBlobs = class {
    * Removes what a write that stopped part-way left: temporary files, and versions no sidecar names.
    * Only those an hour old, so a write in progress is never touched (run at start and hourly).
    */
-  async tidy(now4 = Date.now()) {
+  async tidy(now5 = Date.now()) {
     let removed = 0;
     const root = filesDir(this.data);
     let dirs = [];
@@ -32796,7 +34126,7 @@ var FolderBlobs = class {
           if (m && m.ver === ver) continue;
         }
         const st = await fs4.stat(p).catch(() => null);
-        if (st && now4 - st.mtimeMs > LEFTOVER_MS) {
+        if (st && now5 - st.mtimeMs > LEFTOVER_MS) {
           await fs4.rm(p, { force: true });
           removed++;
         }
@@ -32966,13 +34296,13 @@ async function startNode(o) {
     );
   }
 }
-async function setupLine(node, address, given = false) {
+async function setupLine(node, address, given2 = false) {
   const res = await node.front(new Request(new URL("/.well-known/openote", address)));
   if (!res.ok) return null;
   const about = await res.json();
   if (about.state !== "setup") return null;
   const setup = new URL("/setup", address).toString();
-  if (given) return `Open ${setup} and give the setup code you chose (OPENOTE_SETUP_TOKEN) to finish setting up.`;
+  if (given2) return `Open ${setup} and give the setup code you chose (OPENOTE_SETUP_TOKEN) to finish setting up.`;
   return `Open ${setup}?code=${await node.secrets.get("SETUP_TOKEN")} to finish setting up.`;
 }
 
@@ -33027,10 +34357,10 @@ function unwrap(code, w) {
     throw new WrongKey("That backup key does not open this backup.");
   }
 }
-function makeKeyFile(code, previous, now4) {
+function makeKeyFile(code, previous, now5) {
   const dk = previous ? Buffer.from(previous.dk, "base64") : crypto4.randomBytes(32);
   const { pub } = pairFrom(code);
-  return { format: 1, dk: dk.toString("base64"), pub: pub.toString("base64"), wrapped: wrap2(pub, dk), createdAt: now4 };
+  return { format: 1, dk: dk.toString("base64"), pub: pub.toString("base64"), wrapped: wrap2(pub, dk), createdAt: now5 };
 }
 var backupKeyFile = (k) => ({ format: 1, pub: k.pub, wrapped: k.wrapped });
 var openDataKey = (code, f) => unwrap(code, f.wrapped);
@@ -33064,7 +34394,7 @@ function encryptFile(src, dst, dk) {
     fs6.closeSync(outFd);
   }
 }
-function* opened(src, dk) {
+function* opened2(src, dk) {
   const fd = fs6.openSync(src, "r");
   try {
     const size = fs6.fstatSync(fd).size;
@@ -33094,13 +34424,13 @@ function* opened(src, dk) {
 function decryptFile(src, dst, dk) {
   const out8 = fs6.openSync(dst, "w", 384);
   try {
-    for (const chunk of opened(src, dk)) fs6.writeSync(out8, chunk);
+    for (const chunk of opened2(src, dk)) fs6.writeSync(out8, chunk);
   } finally {
     fs6.closeSync(out8);
   }
 }
 function verifyFile(src, dk) {
-  for (const _ of opened(src, dk)) ;
+  for (const _ of opened2(src, dk)) ;
 }
 
 // packages/host-node/src/update.ts
@@ -33200,9 +34530,9 @@ function writeKeyFile(data, k) {
   fs8.mkdirSync(data, { recursive: true, mode: 448 });
   writeWhole(keyPath(data), JSON.stringify(k) + "\n");
 }
-function makeBackupKey(data, now4 = Date.now()) {
+function makeBackupKey(data, now5 = Date.now()) {
   const code = newBackupKey();
-  writeKeyFile(data, makeKeyFile(code, readKeyFile(data), now4));
+  writeKeyFile(data, makeKeyFile(code, readKeyFile(data), now5));
   return code;
 }
 function keyState(data) {
@@ -33248,7 +34578,7 @@ function sqliteFiles(dir) {
   if (fs8.existsSync(dir)) walk(dir);
   return out8;
 }
-function settle(p) {
+function settle2(p) {
   let fd = null;
   try {
     fd = fs8.openSync(p, "r");
@@ -33263,7 +34593,7 @@ function writeWhole(file, text2) {
   const tmp = `${file}.new`;
   fs8.writeFileSync(tmp, text2, { mode: 384, flush: true });
   fs8.renameSync(tmp, file);
-  settle(path7.dirname(file));
+  settle2(path7.dirname(file));
 }
 var gone = (e) => e.code === "ENOENT";
 function noteOf(dir) {
@@ -33291,7 +34621,7 @@ function copyDatabase(from, to, dk) {
       fs8.rmSync(plain3, { force: true });
     }
   }
-  settle(to);
+  settle2(to);
 }
 function sizeOf(dir) {
   let n = 0;
@@ -33440,7 +34770,7 @@ function copyStored(from, to, before, dk) {
     }
     if (dk) encryptFile(src, dst, dk);
     else fs8.copyFileSync(src, dst);
-    settle(dst);
+    settle2(dst);
   };
   for (const e of fs8.readdirSync(from, { withFileTypes: true })) {
     const src = path7.join(from, e.name);
@@ -33449,7 +34779,7 @@ function copyStored(from, to, before, dk) {
     if (e.isDirectory()) {
       fs8.mkdirSync(dst, { recursive: true, mode: 448 });
       copyStored(src, dst, before && { ...before, dir: had }, dk);
-      settle(dst);
+      settle2(dst);
       continue;
     }
     if (e.name.includes(".tmp") || VERSION3.test(e.name)) continue;
@@ -33479,8 +34809,8 @@ function copyStored(from, to, before, dk) {
     }
   }
 }
-function backUpNow(data, now4 = Date.now(), keep = 14) {
-  const name = `nightly-${stamp2(now4)}`;
+function backUpNow(data, now5 = Date.now(), keep = 14) {
+  const name = `nightly-${stamp2(now5)}`;
   const root = backupsDir(data);
   const part2 = path7.join(root, `${name}.part`);
   let result;
@@ -33506,7 +34836,7 @@ function backUpNow(data, now4 = Date.now(), keep = 14) {
       const to = path7.join(part2, path7.basename(secretsFile(data)));
       if (dk) encryptFile(secretsFile(data), to, dk);
       else fs8.copyFileSync(secretsFile(data), to);
-      settle(to);
+      settle2(to);
     }
     const last = listBackups(data).find((n) => noteOf(path7.join(root, n))?.bad !== true);
     const previous = last && isEncrypted(path7.join(root, last)) === !!dk ? path7.join(root, last) : null;
@@ -33514,12 +34844,12 @@ function backUpNow(data, now4 = Date.now(), keep = 14) {
       fs8.mkdirSync(path7.join(part2, "files"), { mode: 448 });
       copyStored(filesDir(data), path7.join(part2, "files"), previous ? { dir: path7.join(previous, "files"), notes: (noteOf(previous)?.format ?? 0) >= 3 } : null, dk);
     }
-    const note = { format: 3, at: now4, encrypted: !!dk };
+    const note = { format: 3, at: now5, encrypted: !!dk };
     fs8.writeFileSync(path7.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
-    settle(part2);
+    settle2(part2);
     fs8.renameSync(part2, path7.join(root, name));
-    settle(root);
-    result = { ok: true, at: now4, name, bytes: sizeOf(path7.join(root, name)) };
+    settle2(root);
+    result = { ok: true, at: now5, name, bytes: sizeOf(path7.join(root, name)) };
     result.check = checkBackup(data, name);
     if (result.check.ok) {
       for (const old of listBackups(data).slice(Math.max(1, keep))) fs8.rmSync(path7.join(root, old), { recursive: true, force: true });
@@ -33533,7 +34863,7 @@ function backUpNow(data, now4 = Date.now(), keep = 14) {
       } catch {
       }
     }
-    result = { ok: false, at: now4, error: e instanceof Error ? e.message : String(e) };
+    result = { ok: false, at: now5, error: e instanceof Error ? e.message : String(e) };
     if (e instanceof Busy) return result;
   }
   try {
@@ -33550,20 +34880,20 @@ function lastBackup(data) {
     return null;
   }
 }
-function lastDue(time, now4 = /* @__PURE__ */ new Date()) {
+function lastDue(time, now5 = /* @__PURE__ */ new Date()) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(time);
-  const at = new Date(now4);
+  const at = new Date(now5);
   at.setHours(m ? Math.min(23, Number(m[1])) : 2, m ? Math.min(59, Number(m[2])) : 0, 0, 0);
-  if (at.getTime() > now4.getTime()) at.setDate(at.getDate() - 1);
+  if (at.getTime() > now5.getTime()) at.setDate(at.getDate() - 1);
   return at.getTime();
 }
 var RETRY_MS3 = 36e5;
-function backupDue(data, time, now4 = Date.now()) {
+function backupDue(data, time, now5 = Date.now()) {
   if (!fs8.existsSync(path7.join(data, "org", "org.sqlite"))) return false;
   const last = lastBackup(data);
-  if (!last || last.at > now4) return listBackups(data).length === 0 || lastDue(time, new Date(now4)) > (noteOf(path7.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
-  if (!last.ok) return now4 - last.at >= RETRY_MS3;
-  return last.at < lastDue(time, new Date(now4));
+  if (!last || last.at > now5) return listBackups(data).length === 0 || lastDue(time, new Date(now5)) > (noteOf(path7.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
+  if (!last.ok) return now5 - last.at >= RETRY_MS3;
+  return last.at < lastDue(time, new Date(now5));
 }
 function backupSettings(data, env = {}) {
   let time = env.OPENOTE_BACKUP_TIME || "02:00";
@@ -33648,10 +34978,10 @@ function copyTree(from, to, dk) {
     else {
       if (dk) decryptFile(src, dst, dk);
       else fs8.copyFileSync(src, dst);
-      settle(dst);
+      settle2(dst);
     }
   }
-  settle(to);
+  settle2(to);
 }
 function backupDir(data, name) {
   if (NAME2.test(name)) return path7.join(backupsDir(data), name);
@@ -33659,11 +34989,11 @@ function backupDir(data, name) {
   if (NAME2.test(path7.basename(dir))) return dir;
   throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
 }
-function restore(data, name, key, now4 = Date.now(), allowUnlocked = false) {
-  requestRestore(data, name, key, now4, allowUnlocked);
+function restore(data, name, key, now5 = Date.now(), allowUnlocked = false) {
+  requestRestore(data, name, key, now5, allowUnlocked);
   return finishRestore(data);
 }
-function stageRestore(data, name, key, now4, allowUnlocked = false) {
+function stageRestore(data, name, key, now5, allowUnlocked = false) {
   const from = backupDir(data, name);
   if (!fs8.existsSync(path7.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
   let dk = null;
@@ -33674,7 +35004,7 @@ function stageRestore(data, name, key, now4, allowUnlocked = false) {
     dk = openDataKey(key, lock);
   }
   const root = sameDisk(data);
-  const staged = path7.join(root, `restoring-${stamp2(now4)}`);
+  const staged = path7.join(root, `restoring-${stamp2(now5)}`);
   fs8.rmSync(staged, { recursive: true, force: true });
   const room = fs8.statfsSync(root);
   if (room.bavail * room.bsize < sizeOf(from) * 1.05) throw new Error("There is not enough room on the server to open this backup.");
@@ -33688,7 +35018,7 @@ function stageRestore(data, name, key, now4, allowUnlocked = false) {
       if (!fs8.existsSync(p)) continue;
       if (dk) decryptFile(p, path7.join(staged, item), dk);
       else fs8.copyFileSync(p, path7.join(staged, item));
-      settle(path7.join(staged, item));
+      settle2(path7.join(staged, item));
     }
     if (!fs8.existsSync(path7.join(staged, "org", "org.sqlite"))) throw new Error("The backup has no server in it.");
     for (const f of [...sqliteFiles(path7.join(staged, "org")), ...sqliteFiles(path7.join(staged, "notebooks"))]) {
@@ -33701,15 +35031,15 @@ function stageRestore(data, name, key, now4, allowUnlocked = false) {
         db.close();
       }
     }
-    evenAccess(staged, now4);
-    settle(staged);
+    evenAccess(staged, now5);
+    settle2(staged);
   } catch (e) {
     fs8.rmSync(staged, { recursive: true, force: true });
     throw e;
   }
   return { dir: staged, lock: dk && lock ? { dk: dk.toString("base64"), pub: lock.pub, wrapped: lock.wrapped } : null };
 }
-function evenAccess(staged, now4) {
+function evenAccess(staged, now5) {
   const org = new DatabaseSync2(path7.join(staged, "org", "org.sqlite"));
   try {
     if (!org.prepare("SELECT 1 FROM sqlite_master WHERE name = 'notebook'").get()) return;
@@ -33730,7 +35060,7 @@ function evenAccess(staged, now4) {
   if (!fs8.existsSync(alarms)) return;
   const db = new DatabaseSync2(alarms);
   try {
-    db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now4);
+    db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now5);
   } finally {
     db.close();
   }
@@ -33759,17 +35089,17 @@ function lastRestoreProblem(data) {
   }
 }
 var PARTS = ["org", "notebooks", "files", "alarms.sqlite", "alarms.sqlite-wal", "alarms.sqlite-shm", "secrets.json"];
-function requestRestore(data, name, key, now4 = Date.now(), allowUnlocked = false) {
-  writePending(data, openBackup(data, name, key, now4, allowUnlocked));
+function requestRestore(data, name, key, now5 = Date.now(), allowUnlocked = false) {
+  writePending(data, openBackup(data, name, key, now5, allowUnlocked));
 }
 var writePending = (data, p) => writeWhole(pendingFile(data), JSON.stringify(p));
-function openBackup(data, name, key, now4, allowUnlocked) {
+function openBackup(data, name, key, now5, allowUnlocked) {
   const free = only(data);
   try {
     fs8.rmSync(pendingFile(data), { force: true });
     clearLeftovers(data);
-    const st = stageRestore(data, name, key, now4, allowUnlocked);
-    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now4)}`), items: PARTS.filter((i) => fs8.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now4 };
+    const st = stageRestore(data, name, key, now5, allowUnlocked);
+    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now5)}`), items: PARTS.filter((i) => fs8.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now5 };
   } finally {
     free();
   }
@@ -33782,8 +35112,8 @@ function finishRestore(data) {
   const mine2 = PARTS.filter((i) => i !== "secrets.json" || p.items.includes(i));
   const move = (from, to) => {
     fs8.renameSync(from, to);
-    settle(path7.dirname(from));
-    settle(path7.dirname(to));
+    settle2(path7.dirname(from));
+    settle2(path7.dirname(to));
   };
   const there = fs8.existsSync(p.staged);
   let failed = p.back ?? (there ? void 0 : "the opened backup is gone");
@@ -33851,8 +35181,8 @@ function choose(data, image) {
   if (s.current && kept && compareVersions(s.current.version, SERVER_VERSION) > 0) return { file: kept, version: s.current.version, trial: false };
   return { file: image, version: SERVER_VERSION, trial: false };
 }
-function backUp(data, build, now4 = Date.now()) {
-  const to = path8.join(backupsDir(data), `before-${build.version}-${now4}`);
+function backUp(data, build, now5 = Date.now()) {
+  const to = path8.join(backupsDir(data), `before-${build.version}-${now5}`);
   fs9.mkdirSync(to, { recursive: true, mode: 448 });
   for (const dir of ["org", "notebooks"]) {
     const from = path8.join(data, dir);

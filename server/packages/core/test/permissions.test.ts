@@ -55,6 +55,7 @@ describe('roles are asked about in one place', () => {
     'approvals.ts': 'who counts as a new admin',
     'manage.ts': 'changing who is an admin',
     'identity.ts': 'what a code makes of a new person',
+    'roles.ts': 'writes person.role from the roles someone holds',
     'usage.ts': 'the storage limit of members and of staff',
     'discover.ts': 'staff can find what is open to everyone',
   };

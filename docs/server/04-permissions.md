@@ -4,6 +4,9 @@ One table of who may do what. The server checks every row on every request and e
 message; the app hides what a person cannot do, but that is convenience, not protection (plan §1).
 Each row becomes at least one shared test (build brief, "Tests first").
 
+**Lead and Member below are roles as an organisation starts out.** It can change them and make its own; each of those cells is
+then a tick (`30-roles.md` §2). Admin never changes.
+
 ## 1. Organisation
 
 | Action | Admin | Lead | Member |
@@ -45,6 +48,7 @@ the recovery code on the server's own page makes a new admin (05 §7).
 | See the member list | ✓ | ✓ | Only if `membersSeeEachOther`; otherwise leads and their group | |
 | Leave the space | | ✓ unless last lead | ✓ | |
 | Archive, delete, restore | ✓ | ✓ | | |
+| All of the above but deleting, in any space, and never putting themselves in one | ✓ | | | With the tick *Run every team* (30) |
 | See the space's pages | Only if also a member or lead | ✓ | Per notebook grants | |
 
 An admin sees every space's settings and members, **not its pages**, unless also in it (plan §4). An

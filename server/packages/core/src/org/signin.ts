@@ -23,6 +23,7 @@ import { bodyOf, requireAdmin, type Call } from './gate.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
 import * as pages from './pages.js';
 import { Q } from './queries.js';
+import { firstRole } from './roles.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
 const ATTEMPT_MS = 10 * 60_000;
@@ -295,6 +296,7 @@ async function finish(a: OrgActor, call: Call, c: ConfigRow, attempt: AttemptRow
     const id = crypto.randomUUID();
     a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
     a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now);
+    firstRole(a, id, claims.vouched);
     person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
     a.audit(person, attempt.device_id, 'signin.create', `person:${id}`, { provider: c.provider });
   }
@@ -502,6 +504,7 @@ export async function appFinish(a: OrgActor, call: Call): Promise<Response> {
     const id = crypto.randomUUID();
     a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
     a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now);
+    firstRole(a, id, claims.vouched);
     person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
     a.audit(person, at.device_id, 'signin.create', `person:${id}`, { provider });
   }

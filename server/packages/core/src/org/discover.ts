@@ -100,7 +100,7 @@ export function discoverList(a: OrgActor, call: Call): Response {
   const items = rows.flatMap((r) => {
     const nb = sql.one<NotebookRow>(Q.notebookGet, r.id)!;
     if (!mayFind(a, w, nb, sql.one<CodeRow>(Q.codeDiscoverOf, r.id)!)) return [];
-    const have = resolve(a, nb).get(w.person.id) ?? null;
+    const have = resolve(a, nb, w.person.id).get(w.person.id) ?? null;
     const owner = r.owner_id ? sql.one<PersonRow>(Q.personGet, r.owner_id) : null;
     return [{
       id: r.id,
@@ -127,7 +127,7 @@ export function discoverJoin(a: OrgActor, call: Call, id: string): Response {
   if (!code) fail('not_found');
   const nb = sql.one<NotebookRow>(Q.notebookGet, id);
   if (!nb || nb.state !== 'active' || !mayFind(a, w, nb, code!)) fail('not_found');
-  if (covers(resolve(a, nb!).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
+  if (covers(resolve(a, nb!, w.person.id).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
   const again = sql.one<JoinRow>(Q.joinPendingForPersonAndCode, w.person.id, code!.id);
   if (again) return json({ request: again.id, state: 'pending' });
 
