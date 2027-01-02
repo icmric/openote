@@ -150,6 +150,15 @@ class InSection extends InheritedWidget {
   bool updateShouldNotify(InSection oldWidget) => false;
 }
 
+/// The button that does what a [dialogOrPage] is for. In a dialog it is the
+/// Primary one; on a page it is Secondary, because the window around the page
+/// has its own Primary button (style guide §7a.2b: one in a view).
+FilledButton mainAction(BuildContext context,
+        {required VoidCallback? onPressed, required Widget child}) =>
+    InPage.of(context)
+        ? FilledButton.tonal(onPressed: onPressed, child: child)
+        : FilledButton(onPressed: onPressed, child: child);
+
 /// An `AlertDialog`, or, inside [InPage], just its content with the actions
 /// that remain (a dialog leaves out its closing buttons there) under it.
 Widget dialogOrPage(BuildContext context,
@@ -379,25 +388,42 @@ class DialogSwitch extends StatelessWidget {
       required this.title,
       required this.value,
       required this.onChanged,
-      this.hint});
+      this.hint,
+      this.action});
   final String title;
   final String? hint;
   final bool value;
+
+  /// A button before the switch, for something there is only while it is on.
+  final Widget? action;
 
   /// Null while it cannot be changed.
   final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context) => SwitchListTile(
-        value: value,
-        dense: true,
-        contentPadding: EdgeInsets.zero,
-        title: Text(title, style: OnoteType.ui),
-        subtitle: hint == null
-            ? null
-            : Text(hint!, style: OnoteType.caption.quiet(context)),
-        onChanged: onChanged,
-      );
+  Widget build(BuildContext context) {
+    final words = Text(title, style: OnoteType.ui);
+    final under =
+        hint == null ? null : Text(hint!, style: OnoteType.caption.quiet(context));
+    final button = action;
+    return SwitchListTile(
+      value: value,
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: button == null
+          ? words
+          : Row(children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [words, if (under != null) under])),
+              const SizedBox(width: 8),
+              button,
+            ]),
+      subtitle: button == null ? under : null,
+      onChanged: onChanged,
+    );
+  }
 }
 
 /// A one-field prompt — "New notebook", "Rename". Returns the

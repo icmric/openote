@@ -321,10 +321,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           if (cfg != null) ...[
             Text(l.serverSignInSettingsBody, style: prose),
             if (_on) ...[
-              const SizedBox(height: 16),
-              Text(l.serverSignInMine,
-                  style: OnoteType.uiStrong),
-              const SizedBox(height: 6),
+              DialogHeading(l.serverSignInMine),
               Row(children: [
                 Expanded(
                   child: Text(
@@ -362,9 +359,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               Text(l.serverSignInNotSetUp, style: prose),
             ],
             if (widget.isAdmin) ...[
-              const SizedBox(height: 20),
-              Text(l.serverSignInOrgs, style: OnoteType.uiStrong),
-              const SizedBox(height: 6),
+              DialogHeading(l.serverSignInOrgs),
               TextField(
                 controller: _orgs,
                 enabled: !isBusy(),
@@ -395,9 +390,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                 const SizedBox(height: 6),
                 Text(_orgNote!, style: small),
               ],
-              const SizedBox(height: 20),
-              Text(l.serverSignInCustomTitle, style: OnoteType.uiStrong),
-              const SizedBox(height: 4),
+              DialogHeading(l.serverSignInCustomTitle),
               Text(l.serverSignInCustomHelp, style: small),
               const SizedBox(height: 8),
               TextField(
@@ -532,7 +525,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               onPressed: () => Navigator.pop(context),
               child: Text(widget.isAdmin ? l.commonCancel : l.commonDone)),
         if (widget.isAdmin)
-          FilledButton(
+          mainAction(context,
               onPressed: isBusy() || cfg == null || !_canSave ? null : _save,
               child: Text(l.serverSignInSave)),
       ],

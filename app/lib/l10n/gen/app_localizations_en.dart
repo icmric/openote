@@ -10396,7 +10396,7 @@ class LEn extends L {
   String get serverSignInOrganisation => 'Sign in with your organisation';
 
   @override
-  String get serverSignInCustomTitle => 'Your organisation\'s own sign-in';
+  String get serverSignInCustomTitle => 'Your organisation’s own sign-in';
 
   @override
   String get serverSignInCustomHelp =>
@@ -11676,7 +11676,7 @@ class LEn extends L {
   String get roleAnyoneElse => 'Anyone else';
 
   @override
-  String get roleAddAddress => 'Add email address';
+  String get roleAddAddress => 'Add email ending';
 
   @override
   String get roleAfterAt => 'What comes after the @';

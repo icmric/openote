@@ -16341,7 +16341,7 @@ abstract class L {
   /// Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's).
   ///
   /// In en, this message translates to:
-  /// **'Your organisation\'s own sign-in'**
+  /// **'Your organisation’s own sign-in'**
   String get serverSignInCustomTitle;
 
   /// Server sign-in page, admin: how to set up an organisation's own sign-in.
@@ -18555,7 +18555,7 @@ abstract class L {
   /// Button: add the end of an email address that gives new people a role.
   ///
   /// In en, this message translates to:
-  /// **'Add email address'**
+  /// **'Add email ending'**
   String get roleAddAddress;
 
   /// Title of the prompt for the end of an email address, such as school.edu.
