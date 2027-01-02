@@ -7,6 +7,8 @@ import 'dart:io' show ZLibCodec;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import 'package:crypto/crypto.dart';
 
 import '../core/emf.dart' show pngSum;
@@ -19,6 +21,7 @@ import '../store/repository.dart' show Repository;
 import 'drawio.dart';
 import 'excalidraw.dart';
 import 'json_canvas.dart';
+import 'loose.dart' show DiagramTooBig;
 import 'mermaid.dart';
 import 'visio.dart';
 
@@ -45,6 +48,10 @@ class BoxesRead extends DiagramRead {
   final Map<String, Uint8List> pictures;
 }
 
+/// Counts the drawings that were kept as a file because they hold too much to
+/// read; the window says so each time it goes up.
+final ValueNotifier<int> diagramKeptAsFile = ValueNotifier(0);
+
 /// The files that only ever hold a diagram.
 const kDiagramFiles = {
   'drawio', 'dio', 'excalidraw', 'canvas', 'mmd', 'mermaid', 'vsdx', 'vsdm' //
@@ -68,6 +75,9 @@ DiagramRead? readDiagram(Uint8List bytes, String name) {
       return _inSvg(text);
     }
     return readDiagramText(text, sure: ext == 'mmd' || ext == 'mermaid');
+  } on DiagramTooBig {
+    diagramKeptAsFile.value++;
+    return null;
   } catch (_) {
     // A file is somebody else's: whatever is wrong with it, it is then kept
     // as a file.
@@ -79,6 +89,15 @@ DiagramRead? readDiagram(Uint8List bytes, String name) {
 /// it puts on the clipboard, too) or Mermaid. With [sure], somebody has said
 /// that it is one.
 DiagramRead? readDiagramText(String text, {bool sure = false}) {
+  try {
+    return _readDiagramText(text, sure);
+  } on DiagramTooBig {
+    diagramKeptAsFile.value++;
+    return null;
+  }
+}
+
+DiagramRead? _readDiagramText(String text, bool sure) {
   final t = text.trimLeft();
   if (t.startsWith('<')) {
     return t.contains(RegExp('<mxfile|<mxGraphModel')) ? _plan(readDrawio(t)) : null;

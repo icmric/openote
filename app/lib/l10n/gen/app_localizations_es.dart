@@ -4477,6 +4477,10 @@ class LEs extends L {
       'Un Openote más reciente usó por última vez tu lista de cuadernos. Los cuadernos que añadas, renombres o borres ahora se olvidarán al próximo inicio.\n\nActualiza Openote para solucionarlo.';
 
   @override
+  String get diagramKeptAsFile =>
+      'Ese dibujo tiene demasiadas formas para leerlo, así que se guardó como archivo.';
+
+  @override
   String get listRepaired => 'Tu lista de cuadernos se reparó automáticamente.';
 
   @override

@@ -1129,6 +1129,7 @@
   "backupOnThisDevice": "Auf diesem Gerät",
   "versionsRestoreBox": "Feld wiederherstellen",
   "saveProblemListLocked": "Deine Notizbuchliste wurde zuletzt von einem neueren Openote verwendet. Notizbücher, die du jetzt hinzufügst, umbenennst oder löschst, sind beim nächsten Start vergessen.\n\nAktualisiere Openote, um das zu beheben.",
+  "diagramKeptAsFile": "Diese Zeichnung hat zu viele Formen zum Lesen und wurde deshalb als Datei behalten.",
   "listRepaired": "Deine Notizbuchliste wurde automatisch repariert.",
   "storageNeedsUpdate": "Aktualisiere zuerst Openote. Nichts wurde geändert.",
   "storageNoFolder": "Der Notizbuch-Ordner ließ sich nicht öffnen. Nichts wurde geändert.",

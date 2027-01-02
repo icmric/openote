@@ -4483,6 +4483,10 @@ class LIt extends L {
       'Un Openote più recente ha usato per ultimo l’elenco dei quaderni. I quaderni che aggiungi, rinomini o elimini ora verranno dimenticati al prossimo avvio.\n\nAggiorna Openote per risolvere.';
 
   @override
+  String get diagramKeptAsFile =>
+      'Quel disegno ha troppe forme per essere letto, quindi è stato mantenuto come file.';
+
+  @override
   String get listRepaired =>
       'L’elenco dei quaderni è stato riparato automaticamente.';
 

@@ -196,10 +196,28 @@ class OpLogStore {
     final f = blobFile(hash);
     if (f == null) return null;
     try {
-      return f.existsSync() ? f.readAsBytesSync() : null;
+      if (!f.existsSync() || !_staysInside(f)) return null;
+      return f.readAsBytesSync();
     } catch (_) {
       return null;
     }
+  }
+
+  /// Whether [f] is an ordinary file that lives in this notebook's `blobs/`.
+  ///
+  /// A synced folder can hold a link that points anywhere: a picture named
+  /// like a blob that is really `/etc/passwd`, or a device such as `/dev/zero`
+  /// that never ends. Reading one would show a stranger's file as a picture
+  /// or hang the app. A link that leads to another file in the same folder is
+  /// fine and still read; anything else counts as absent, as an unreadable
+  /// file does.
+  bool _staysInside(File f) {
+    if (FileSystemEntity.typeSync(f.path) != FileSystemEntityType.file) {
+      return false;
+    }
+    if (!FileSystemEntity.isLinkSync(f.path)) return true;
+    final real = f.resolveSymbolicLinksSync();
+    return p.isWithin(blobsDir.resolveSymbolicLinksSync(), real);
   }
 
   /// Store blob bytes. Idempotent and immutable — content-addressed data can

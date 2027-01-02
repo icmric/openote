@@ -1129,6 +1129,7 @@
   "backupOnThisDevice": "Neste dispositivo",
   "versionsRestoreBox": "Restaurar caixa",
   "saveProblemListLocked": "Um Openote mais recente usou sua lista de cadernos por último. Os cadernos que você adicionar, renomear ou apagar agora serão esquecidos na próxima inicialização.\n\nAtualize o Openote para resolver isso.",
+  "diagramKeptAsFile": "Esse desenho tem formas demais para ser lido, então foi mantido como arquivo.",
   "listRepaired": "Sua lista de cadernos foi reparada automaticamente.",
   "storageNeedsUpdate": "Atualize o Openote primeiro. Nada mudou.",
   "storageNoFolder": "Não foi possível abrir a pasta do caderno. Nada mudou.",

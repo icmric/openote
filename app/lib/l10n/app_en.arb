@@ -5965,6 +5965,10 @@
   "@saveProblemListLocked": {
     "description": "Under \"Notebook list is read-only\": a newer Openote wrote the list of notebooks, so this one only reads it."
   },
+  "diagramKeptAsFile": "That drawing has too many shapes to read, so it was kept as a file.",
+  "@diagramKeptAsFile": {
+    "description": "Said when a drawing file holds too many shapes to read and is kept as a file instead."
+  },
   "listRepaired": "Your notebook list was automatically repaired.",
   "@listRepaired": {
     "description": "Shown once after start-up when the list of notebooks was damaged and Openote rebuilt it."

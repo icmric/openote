@@ -23,6 +23,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../diagram/diagram_file.dart' show diagramKeptAsFile;
 import '../canvas/block_view.dart';
 import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
@@ -129,6 +130,14 @@ class _AppShellState extends State<AppShell> {
             : SnackBarAction(label: l.markingShow, onPressed: app.showMarksBack)));
   }
 
+  /// A drawing held more than can be read and stayed a file: said, so that
+  /// nobody wonders why it did not become a flowchart.
+  void _diagramKept() {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showToast(SnackBar(content: Text(L.of(context).diagramKeptAsFile)));
+  }
+
   String? _writing;
 
   /// A box was opened to be written in: the keys come to the page, and the box
@@ -153,6 +162,7 @@ class _AppShellState extends State<AppShell> {
     HardwareKeyboard.instance.addHandler(_onKey);
     app.addListener(_marksBackSays);
     app.addListener(_keysToWriting);
+    diagramKeptAsFile.addListener(_diagramKept);
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
@@ -272,6 +282,7 @@ class _AppShellState extends State<AppShell> {
     _resumeTimer?.cancel();
     app.removeListener(_marksBackSays);
     app.removeListener(_keysToWriting);
+    diagramKeptAsFile.removeListener(_diagramKept);
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
     app.leaveWords = null;

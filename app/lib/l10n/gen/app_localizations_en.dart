@@ -4447,6 +4447,10 @@ class LEn extends L {
       'A newer Openote last used your notebook list. Notebooks you add, rename or delete now are forgotten at the next start.\n\nUpdate Openote to fix this.';
 
   @override
+  String get diagramKeptAsFile =>
+      'That drawing has too many shapes to read, so it was kept as a file.';
+
+  @override
   String get listRepaired => 'Your notebook list was automatically repaired.';
 
   @override

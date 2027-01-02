@@ -28,7 +28,10 @@ void main() {
   ]) {
     test('$name with more than $kDiagramMostParts parts is kept as a file, at once', () {
       final sw = Stopwatch()..start();
+      final said = diagramKeptAsFile.value;
       expect(readDiagram(Uint8List.fromList(utf8.encode(text)), name), isNull);
+      // And it is said, so that nobody wonders why it did not become a drawing.
+      expect(diagramKeptAsFile.value, said + 1);
       expect(sw.elapsedMilliseconds, lessThan(5000));
     });
   }

@@ -100,17 +100,17 @@ class MdMatch {
 // space) and stop `snake_case_name` and `a_1` from losing their underscores
 // (an underscore marker may not sit against a word character, which is
 // CommonMark's own rule and why `**` is the safe emphasis marker mid-word).
-const String _bi = r'(\*\*\*(?![\s*])(.{1,' + _runLong + r'}?)(?<![\s*])\*\*\*)';
+const String _bi = r'(\*\*\*(?![\s*])(.+?)(?<![\s*])\*\*\*)';
 // `___both___`, the underscore spelling of the same thing — what bold wrapped
 // round italic comes out as when both are written with underscores. Without it
 // `__` claimed the outer pair and left `_both_` on the page. Same flanking
 // rule as the other underscore forms, so `snake___case` is left alone.
 const String _biU =
-    r'((?<![\w\\])___(?![\s_])(.{1,' + _runLong + r'}?)(?<![\s_])___(?![\w]))';
-const String _b = r'(\*\*(?![\s*])(.{1,' + _runLong + r'}?)(?<![\s*])\*\*)';
-const String _i = r'(\*(?![\s*])(.{1,' + _runLong + r'}?)(?<![\s*])\*)';
-const String _bU = r'((?<![\w\\])__(?![\s_])(.{1,' + _runLong + r'}?)(?<![\s_])__(?![\w]))';
-const String _iU = r'((?<![\w\\])_(?![\s_])(.{1,' + _runLong + r'}?)(?<![\s_])_(?![\w]))';
+    r'((?<![\w\\])___(?![\s_])(.+?)(?<![\s_])___(?![\w]))';
+const String _b = r'(\*\*(?![\s*])(.+?)(?<![\s*])\*\*)';
+const String _i = r'(\*(?![\s*])(.+?)(?<![\s*])\*)';
+const String _bU = r'((?<![\w\\])__(?![\s_])(.+?)(?<![\s_])__(?![\w]))';
+const String _iU = r'((?<![\w\\])_(?![\s_])(.+?)(?<![\s_])_(?![\w]))';
 // **A run at the edge of a run made of the same character.** Italicising
 // the last word of a bold phrase writes `**big *word***`, and the closing
 // `**` then sits against the italic's `*` — which the flanking rule above
@@ -144,10 +144,10 @@ const String _iUBStart =
 // because `~~~` is how a code fence starts and the Ctrl+~ ladder stops at two.
 const String _sSubEnd = r'(~~((?!~)(?:(?!~~)[^\n])+?~(?!~)[^\s~]+~)~~)';
 const String _sSubStart = r'(~~(~(?!~)[^\s~]+~(?:(?!~~)[^\n])+?(?<!~))~~)';
-const String _code = r'(`(.{1,' + _runLong + r'}?)`)';
-const String _strike = r'(~~(.{1,' + _runLong + r'}?)~~)';
-const String _high = r'(==(.{1,' + _runLong + r'}?)==)';
-const String _under = r'(\+\+(.{1,' + _runLong + r'}?)\+\+)';
+const String _code = r'(`(.+?)`)';
+const String _strike = r'(~~(.+?)~~)';
+const String _high = r'(==(.+?)==)';
+const String _under = r'(\+\+(.+?)\+\+)';
 // Pandoc's subscript and superscript: `H~2~O`, `x^2^`.
 //
 // TWO rules, and both are load-bearing.
@@ -240,23 +240,9 @@ const String _colour =
 ///
 /// One level, which is what the toolbar can produce; the inner run's own text
 /// may not contain `}}`.
-/// The longest a bold, italic, code, strike or similar run may be. Past it the
-/// markers are shown as they were typed. The same reason as [_runMost].
-const String _runLong = '2000';
-
-/// The most a coloured or highlighted run may hold. Without a bound, text with
-/// many openers and no closer is read again from each opener to its end, and
-/// forty thousand characters of it keep the app busy for minutes (anyone who can
-/// write in a shared notebook can make that). Nobody colours 400 characters of
-/// one run at a time.
-const String _runMost = '400';
-
-/// And the one run that may sit inside another.
-const String _innerMost = '100';
-
 const String _braceBody =
-    r'((?:\{\{[#=][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})? (?:(?!\}\})[^\n]){1,' + _innerMost + r'}\}\}'
-    r'|(?!\}\})[^\n]){1,' + _runMost + r'}?)';
+    r'((?:\{\{[#=][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})? (?:(?!\}\})[^\n])+\}\}'
+    r'|(?!\}\})[^\n])+?)';
 
 /// `{{=RRGGBB text}}` — [_colour]'s shape, `=` for `#`, and the same
 /// one-level body so that highlighting part of a highlighted phrase reads
@@ -264,7 +250,7 @@ const String _braceBody =
 const String _highColour =
     r'(\{\{=([0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?) ' + _braceBody + r'\}\})';
 
-const String _wiki = r'(\[\[([^\]|]{1,300})(?:\|([^\]]{1,300}))?\]\])';
+const String _wiki = r'(\[\[([^\]|]+)(?:\|([^\]]+))?\]\])';
 
 /// **An inline atom: a thing that is not text, living in a sentence.**
 ///
@@ -374,9 +360,72 @@ int _openLen(MdInline k) => switch (k) {
 
 /// The one scanner. Built by joining the ordered branch patterns, so the
 /// group indices below are computed, never counted.
-final RegExp mdInlineRe = RegExp([
+final InlineScanner mdInlineRe = InlineScanner._(
+    RegExp(_inlineSource), RegExp(_boundedSource(_inlineSource)));
+
+final String _inlineSource = [
   for (final e in _order) ..._alternativesFor(e.key)
-].join('|'));
+].join('|');
+
+/// A line longer than this is read with [_boundedSource]. Under it the
+/// pattern is the one written above, so what an ordinary paragraph looks like
+/// cannot have changed.
+const int kLongLine = 3000;
+
+/// **The same pattern, with a limit on how far a run is looked for.**
+///
+/// Every run is looked for from its opener to its closer, and an opener with
+/// no closer is looked for to the end of the line. Anyone who can write in a
+/// shared notebook can therefore put a line of nothing but openers in it, and
+/// the time to read it grows with the square of its length: forty thousand
+/// characters of `{{#112233 ` kept the app busy for 37 seconds each time the
+/// page was drawn, counted or searched. Used only for a line past
+/// [kLongLine], and only its longest runs differ: a coloured or highlighted
+/// run past 1,500 characters (one inside it, 300), any other past 3,000, a
+/// wiki link label past 300. Such a run is shown with its markers, as typed.
+String _boundedSource(String source) {
+  var s = source
+      .replaceAll(r'(.+?)', '(.{1,$kLongRun}?)')
+      .replaceAll(r'(?:(?!\}\})[^\n])+\}\}', r'(?:(?!\}\})[^\n]){1,100}\}\}')
+      .replaceAll(r'|(?!\}\})[^\n])+?)', '|(?!\\}\\})[^\\n]){1,1000}?)')
+      .replaceAll(r'[^\]|]+)', r'[^\]|]{1,300})')
+      .replaceAll(r'(?:\|([^\]]+))?', r'(?:\|([^\]]{1,300}))?')
+      .replaceAll(r'[^*\n]+?', '[^*\\n]{1,$kLongRun}?')
+      .replaceAll(r'[^_\n]+?', '[^_\\n]{1,$kLongRun}?');
+  s = s.replaceAllMapped(RegExp(r'\[\^\\n\]\)\*\?'), (_) => r'[^\n]){0,' '$kLongRun' r'}?');
+  return s;
+}
+
+const int kLongRun = 3000;
+
+/// [mdInlineRe]: the pattern for an ordinary line, and the bounded one for a
+/// long line. It answers what a [RegExp] answers where this is used.
+class InlineScanner {
+  InlineScanner._(this._usual, this._long);
+  final RegExp _usual;
+  final RegExp _long;
+
+  RegExp _for(String s) {
+    var run = 0;
+    for (var i = 0; i < s.length; i++) {
+      if (s.codeUnitAt(i) == 10) {
+        run = 0;
+      } else if (++run > kLongLine) {
+        return _long;
+      }
+    }
+    return _usual;
+  }
+
+  Iterable<RegExpMatch> allMatches(String input, [int start = 0]) =>
+      _for(input).allMatches(input, start);
+  RegExpMatch? firstMatch(String input) => _for(input).firstMatch(input);
+  bool hasMatch(String input) => _for(input).hasMatch(input);
+}
+
+/// For the test: the pattern of an ordinary line, and the bounded one of a long line.
+RegExp get usualInlineRe => RegExp(_inlineSource);
+RegExp get boundedInlineRe => RegExp(_boundedSource(_inlineSource));
 
 /// Where each kind's outer group starts, in the same computed order.
 final Map<MdInline, int> _groupBase = () {
