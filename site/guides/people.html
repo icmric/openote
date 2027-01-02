@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to invite people to your Openote server</title>
+<meta name="description" content="Use Overview to see what needs you on your Openote server. Let people in, invite them with a code, find someone, and suspend or resume them.">
+<link rel="canonical" href="https://openote.org/guides/people">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:site_name" content="Openote">
+<meta property="og:title" content="How to invite people to your Openote server">
+<meta property="og:description" content="Use Overview to see what needs you on your Openote server. Let people in, invite them with a code, find someone, and suspend or resume them.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/people">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script src="/guides/search.js" defer></script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "See who needs you, and invite people", "item": "https://openote.org/guides/people"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "See who needs you, and invite people", "description": "Use Overview to see what needs you on your Openote server. Let people in, invite them with a code, find someone, and suspend or resume them.", "inLanguage": "en-AU", "url": "https://openote.org/guides/people", "dateModified": "2026-12-24", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<a class="skip" href="#top">Skip to the guide</a>
+<header class="bar"><div class="in">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <a class="here" href="/guides/">Guides</a>
+  <form class="find" role="search" action="/guides/" onsubmit="return false">
+    <input type="search" id="gs" placeholder="Search guides" aria-label="Search the guides" autocomplete="off">
+    <ul id="gr" hidden></ul>
+  </form>
+  <a class="btn" href="/#download">Download</a>
+</div></header>
+<div class="layout">
+<nav class="side" aria-label="Guides">
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+<li><a href="/guides/layouts">Layouts</a></li>
+<li><a href="/guides/diagrams">Diagrams</a></li>
+<li><a href="/guides/panels">Panels</a></li>
+<li><a href="/guides/pdf-viewer">PDF viewer</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/go-back-in-time">Go back in time (preview)</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/people" aria-current="page">People and invites</a></li>
+<li><a href="/guides/roles">Roles (preview)</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/manage-in-a-browser">Manage in a browser (preview)</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</nav>
+<main id="top">
+<details class="mobile-menu"><summary>All guides</summary>
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+<li><a href="/guides/layouts">Layouts</a></li>
+<li><a href="/guides/diagrams">Diagrams</a></li>
+<li><a href="/guides/panels">Panels</a></li>
+<li><a href="/guides/pdf-viewer">PDF viewer</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/go-back-in-time">Go back in time (preview)</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/people" aria-current="page">People and invites</a></li>
+<li><a href="/guides/roles">Roles (preview)</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/manage-in-a-browser">Manage in a browser (preview)</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</details>
+<article>
+<p class="crumbs"><a href="/guides/">Guides</a> › Run a server</p>
+<h1>See who needs you, and invite people</h1>
+<p class="lede">Open the server, then Overview to see what needs you. People is where you let people in and invite them.</p>
+<p class="meta">A few minutes.</p>
+<p>You need to be an admin of the server. On a <span class="ui">Personal</span> server, that’s you. Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, then your server.</p>
+<h2>See what needs you</h2>
+<p><span class="ui">Overview</span> lists what needs you first: people waiting to join, an update that is ready, a backup that failed. Choose the button beside each to deal with it. Under it, <span class="ui">Good</span> lists what is fine.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-overview-dark.webp"><img class="shot" src="/guides/img/server-overview-light.webp" width="806" height="626" loading="lazy" decoding="async" alt="Overview: two things need you, and what is fine"></picture></figure>
+<h2>Let people in</h2>
+<ol class="steps">
+<li><b>Open People</b><p>Choose <span class="ui">People</span>. Anyone waiting is listed first under <span class="ui">Waiting</span>.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-people-dark.webp"><img class="shot" src="/guides/img/server-people-light.webp" width="806" height="626" loading="lazy" decoding="async" alt="People: who is waiting, an invite code, and everyone on the server"></picture></figure></li>
+<li><b>Answer them</b><p>Choose <span class="ui">Let in</span>, or <span class="ui">Decline</span>.</p></li>
+</ol>
+<h2>Invite people</h2>
+<ol class="steps">
+<li><b>Make a code</b><p>Under <span class="ui">Invite people</span>, choose <span class="ui">Make code</span>. Choose <span class="ui">Copy</span> to copy the code with the server’s address, and send it.</p></li>
+<li><b>They join</b><p>They follow <a href="/guides/join">Open a notebook someone shared with you</a> and type the address and the code. People who join with this code wait for you to let them in.</p></li>
+</ol>
+<p>Choose <span class="ui">New code</span> to replace the code. The old one stops working.</p>
+<h2>Find someone</h2>
+<p>Type a name or an email in the search box under <span class="ui">People</span>. Choose a person to see their roles, suspend them or let them back in. <span class="ui">Suspend</span> stops them signing in or syncing until you choose <span class="ui">Resume</span>. Nothing of theirs is deleted.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-person-dark.webp"><img class="shot" src="/guides/img/server-person-light.webp" width="486" height="508" loading="lazy" decoding="async" alt="One person: their roles, and what the roles let them do"></picture></figure>
+<h2>Make someone an admin</h2>
+<p>See <a href="/guides/admins">Run a server with other admins</a>. On an organisation’s server you can also give people other <a href="/guides/roles">roles</a>.</p>
+<aside class="related"><h2>Next</h2><ul><li><a href="/guides/roles">Give people roles</a></li><li><a href="/guides/admins">Run a server with other admins</a></li></ul></aside>
+<p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
+</article>
+<nav class="pn" aria-label="Neighbouring guides"><a class="prev" href="/guides/recovery-code"><small>Before</small>Lost every device: get back into your server</a><a class="next" href="/guides/roles"><small>After</small>Give people roles</a></nav>
+
+</main>
+</div>
+<footer><div class="in">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>

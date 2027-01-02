@@ -1,0 +1,10 @@
+<p class="lede">On Cloudflare, open Server, choose Go back, and pick a day and time in the last 30 days.</p>
+<p>Everything on the server is put back as it was: people, devices, notebooks and settings. You need to be an admin. It works on Cloudflare only. On Docker, <a href="/guides/back-up-restore-move">restore a backup</a> instead.</p>
+<ol class="steps">
+<li><b>Open Go back</b><p>Open [[Settings]], then [[Servers]], your server, then [[Server]]. In [[Backups]], under [[Go back in time]], choose [[Go back]].</p>{{img server-backups "Server backups, with Go back in time at the top"}}</li>
+<li><b>Pick a time</b><p>Choose the [[Day]] and [[Time]]. Cloudflare keeps 30 days of history.</p></li>
+<li><b>Confirm</b><p>Type the server’s name to confirm. The server puts itself back in a moment. Sign in again if it asks.</p></li>
+</ol>
+<p>People and devices removed since that time can get in again. Check them afterwards. Devices send their own copies again, so notes still on a device aren’t lost.</p>
+<p>How the server was before you went back is kept aside, and only the setup code from Cloudflare and the recovery code can bring it back.</p>
+<div class="note">Going back in time is a preview.</div>

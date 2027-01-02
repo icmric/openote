@@ -228,6 +228,61 @@
     880
    ],
    "round": 0
+  },
+  {
+   "name": "server-backups",
+   "golden": "server-backups",
+   "box": "auto"
+  },
+  {
+   "name": "servers-recover",
+   "golden": "servers-recover",
+   "box": "auto"
+  },
+  {
+   "name": "server-overview",
+   "golden": "server-window-overview",
+   "box": "auto"
+  },
+  {
+   "name": "server-people",
+   "golden": "server-window-people",
+   "box": "auto"
+  },
+  {
+   "name": "server-roles",
+   "golden": "server-roles",
+   "box": "auto"
+  },
+  {
+   "name": "server-role",
+   "golden": "server-role",
+   "box": "auto"
+  },
+  {
+   "name": "server-person",
+   "golden": "server-person",
+   "box": "auto"
+  },
+  {
+   "name": "server-browser",
+   "golden": "server-browser",
+   "box": "auto"
+  },
+  {
+   "name": "server-account",
+   "golden": "server-window-account",
+   "box": "auto"
+  },
+  {
+   "name": "server-page",
+   "golden": "server-window-server",
+   "box": "auto"
+  },
+  {
+   "name": "server-setup",
+   "golden": "server-setup",
+   "box": "auto"
   }
  ]
 }

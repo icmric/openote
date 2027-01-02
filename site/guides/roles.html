@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make roles on an Openote server</title>
+<meta name="description" content="Make a role on your Openote organisation server, tick what it can do, open collections for it, and give it to people. Set roles for new people too.">
+<link rel="canonical" href="https://openote.org/guides/roles">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:site_name" content="Openote">
+<meta property="og:title" content="How to make roles on an Openote server">
+<meta property="og:description" content="Make a role on your Openote organisation server, tick what it can do, open collections for it, and give it to people. Set roles for new people too.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/roles">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script src="/guides/search.js" defer></script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Give people roles", "item": "https://openote.org/guides/roles"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Give people roles", "description": "Make a role on your Openote organisation server, tick what it can do, open collections for it, and give it to people. Set roles for new people too.", "inLanguage": "en-AU", "url": "https://openote.org/guides/roles", "dateModified": "2026-12-24", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<a class="skip" href="#top">Skip to the guide</a>
+<header class="bar"><div class="in">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <a class="here" href="/guides/">Guides</a>
+  <form class="find" role="search" action="/guides/" onsubmit="return false">
+    <input type="search" id="gs" placeholder="Search guides" aria-label="Search the guides" autocomplete="off">
+    <ul id="gr" hidden></ul>
+  </form>
+  <a class="btn" href="/#download">Download</a>
+</div></header>
+<div class="layout">
+<nav class="side" aria-label="Guides">
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+<li><a href="/guides/layouts">Layouts</a></li>
+<li><a href="/guides/diagrams">Diagrams</a></li>
+<li><a href="/guides/panels">Panels</a></li>
+<li><a href="/guides/pdf-viewer">PDF viewer</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/go-back-in-time">Go back in time (preview)</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/people">People and invites</a></li>
+<li><a href="/guides/roles" aria-current="page">Roles (preview)</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/manage-in-a-browser">Manage in a browser (preview)</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</nav>
+<main id="top">
+<details class="mobile-menu"><summary>All guides</summary>
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+<li><a href="/guides/layouts">Layouts</a></li>
+<li><a href="/guides/diagrams">Diagrams</a></li>
+<li><a href="/guides/panels">Panels</a></li>
+<li><a href="/guides/pdf-viewer">PDF viewer</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/go-back-in-time">Go back in time (preview)</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/people">People and invites</a></li>
+<li><a href="/guides/roles" aria-current="page">Roles (preview)</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/manage-in-a-browser">Manage in a browser (preview)</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</details>
+<article>
+<p class="crumbs"><a href="/guides/">Guides</a> › Run a server</p>
+<h1>Give people roles</h1>
+<p class="lede">A role is a name with a few ticks. Give a person a role to change what they can do on the server.</p>
+<p class="meta">A few minutes. Preview.</p>
+<p>Only an organisation’s server has roles. You need to be an admin. Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">People</span>, then <span class="ui">Roles</span>.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-roles-dark.webp"><img class="shot" src="/guides/img/server-roles-light.webp" width="566" height="710" loading="lazy" decoding="async" alt="Roles: Admin, Manager, Team lead, Member, Guest and one made here"></picture></figure>
+<ol class="steps">
+<li><b>Make a role</b><p>Choose <span class="ui">New role</span>, then type a name in <span class="ui">Role name</span>.</p></li>
+<li><b>Tick what it can do</b><p>Under <span class="ui">Can</span>, tick what people with this role may do. For example <span class="ui">Make notebooks</span>, <span class="ui">Share notebooks</span> or <span class="ui">Find everyone by name</span>.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-role-dark.webp"><img class="shot" src="/guides/img/server-role-light.webp" width="526" height="618" loading="lazy" decoding="async" alt="A role called Maths staff, with ticks and the collections it opens"></picture></figure></li>
+<li><b>Open collections for it</b><p>Under <span class="ui">Opens</span>, choose <span class="ui">Add collection</span>, then <span class="ui">Can view</span> or <span class="ui">Can edit</span> for it. Everyone with the role gets those notebooks. Collections are made in <span class="ui">Notebooks</span>.</p></li>
+<li><b>Save it</b><p>Choose <span class="ui">Save</span>.</p></li>
+<li><b>Give it to someone</b><p>Choose <span class="ui">People</span>, then the person, and tick the role. A person can have several. They only add up, so no role takes anything away.</p></li>
+</ol>
+<h2>What is there already</h2>
+<p><span class="ui">Admin</span> can do everything. <span class="ui">Manager</span>, <span class="ui">Team lead</span>, <span class="ui">Member</span> and <span class="ui">Guest</span> start with a usual set of ticks. You can change Manager, Team lead, Member and Guest. You can’t change Admin.</p>
+<h2>Roles for new people</h2>
+<p>Under <span class="ui">Role for new people</span>, choose what someone gets when they first join. Choose <span class="ui">Add email ending</span> to give a role by email ending, such as everyone from one school.</p>
+<p><span class="ui">Copy role</span> makes a copy of a role to change. <span class="ui">Delete role</span> removes it. Everyone stays on the server, and what only that role let them open closes for them.</p>
+<div class="note">Roles are a preview.</div>
+<aside class="related"><h2>Next</h2><ul><li><a href="/guides/people">See who needs you, and invite people</a></li><li><a href="/guides/admins">Run a server with other admins</a></li></ul></aside>
+<p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
+</article>
+<nav class="pn" aria-label="Neighbouring guides"><a class="prev" href="/guides/people"><small>Before</small>See who needs you, and invite people</a><a class="next" href="/guides/admins"><small>After</small>Run a server with other admins</a></nav>
+
+</main>
+</div>
+<footer><div class="in">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>

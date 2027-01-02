@@ -1,6 +1,6 @@
 <p class="lede">Your devices each keep their own copy of your notebooks. A backup or an archive covers the server itself.</p>
-<p>You need to be an admin of the server. On a [[Personal]] server, that’s you. Every step below is in [[Settings]], then [[Servers]], your server, then [[Updates]].</p>
-{{img server-updates "Server updates on Cloudflare, with Go back, Save an archive, Keep copies in a folder and Copy to another place"}}
+<p>You need to be an admin of the server. On a [[Personal]] server, that’s you. Every step below is in [[Settings]], then [[Servers]], your server, then [[Server]], in the [[Backups]] part.</p>
+{{img server-backups "Server backups, with Go back, Save an archive, Keep copies in a folder and Copy to another place"}}
 
 <h2>Back up</h2>
 <p><b>Docker.</b> The server copies everything into <code>/data/backups/</code> every night and keeps the last 14. The [[Backups]] part of the window shows when the last one worked and how big it is. Choose [[Back up now]] for one straight away.</p>
@@ -8,7 +8,7 @@
 <li><b>Make a backup key</b><p>Choose [[Make a key]]. Backups are locked with it, so a copied backup folder is unreadable on its own. Openote shows the key once. Keep it somewhere other than the server, and tick [[I have saved the key]]. Without it, a backup can’t be restored.</p></li>
 <li><b>Copy the folder somewhere else</b><p>A backup on the same machine doesn’t help if the machine fails. Copy <code>/data/backups/</code> to another place on a schedule.</p></li>
 </ol>
-<p><b>Cloudflare.</b> There is nothing to turn on. Cloudflare keeps your server’s history for 30 days, and you can go back to any time in it (below). To have a copy outside Cloudflare too, keep one somewhere else.</p>
+<p><b>Cloudflare.</b> There is nothing to turn on. Cloudflare keeps your server’s history for 30 days, and you can go back to any time in it (<a href="/guides/go-back-in-time">see how</a>). To have a copy outside Cloudflare too, keep one somewhere else.</p>
 
 <h2>Keep a copy somewhere else</h2>
 <p>This works on Cloudflare and Docker. Every copy is locked with a key that Openote shows you once, so wherever it’s kept, nobody there can read it. Keep the key apart from the copies.</p>
@@ -19,11 +19,7 @@
 <p>To use a copy, set up a new server from it, as in <i>Move to a new machine or host</i> below. A copy the server sent is a folder of numbered pages. Choose all of them.</p>
 
 <h2>Go back to an earlier time (Cloudflare)</h2>
-<ol class="steps">
-<li><b>Choose Go back</b><p>In the [[Go back in time]] part, choose [[Go back]], then the [[Day]] and [[Time]].</p></li>
-<li><b>Type the server’s name</b><p>Everything on the server is put back as it was: people, devices, notebooks and settings. You may need to sign in again.</p></li>
-</ol>
-<p>Devices send their own copies again, so notes still on a device aren’t lost. How the server was before you went back is kept aside for 30 days.</p>
+<p>See <a href="/guides/go-back-in-time">Go back in time on Cloudflare</a>.</p>
 
 <h2>Restore a backup (Docker)</h2>
 <ol class="steps">

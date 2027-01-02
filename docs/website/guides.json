@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-24",
- "index_desc": "Short, plain guides to using Openote: syncing, sharing, and running your own free server.",
+ "index_desc": "Short, plain guides to using Openote: syncing, sharing, and running your own server.",
  "sections": [
   {
    "id": "basics",
@@ -41,8 +41,12 @@
     "docker-server",
     "update",
     "back-up-restore-move",
+    "go-back-in-time",
     "recovery-code",
+    "people",
+    "roles",
     "admins",
+    "manage-in-a-browser",
     "sign-in-with-google-or-microsoft"
    ],
    "blurb": "For people who run the server: yourself, or for a school or team."
@@ -50,8 +54,8 @@
  ],
  "pages": {
   "sync": {
-   "title": "Sync your notes between your devices, free",
-   "desc": "Keep your Openote notebooks in step on every device with your own free server. No subscription, no Openote account, and your notes stay in files you own.",
+   "title": "Sync your notes between your devices",
+   "desc": "Keep your Openote notebooks in step on every device with your own server. No Openote account, and the people who make Openote never see your notes.",
    "next": [
     "add-a-device",
     "share"
@@ -59,7 +63,7 @@
    "label": "Sync your devices",
    "summary": "Set up a server once, then add each device.",
    "keywords": "sync between devices phone laptop cloud",
-   "meta": "Free. No account.",
+   "meta": "No account.",
    "seo_title": "How to sync Openote between your devices"
   },
   "add-a-device": {
@@ -87,7 +91,7 @@
   },
   "join": {
    "title": "Open a notebook someone shared with you",
-   "desc": "Someone shared an Openote notebook with you? Get Openote free, open their link or choose Join with a code, and type the code they sent.",
+   "desc": "Someone shared an Openote notebook with you? Get Openote free, open their link or choose Join with a code or link, and type the code they sent.",
    "next": [
     "sync"
    ],
@@ -105,26 +109,26 @@
    "keywords": "disconnect leave delete server"
   },
   "privacy-and-cost": {
-   "title": "Is it free, and who can see my notes?",
-   "desc": "Openote servers run on Cloudflare’s free plan and never bill. Openote itself has no central server and sees nothing. Here is who can read what.",
+   "title": "What does it cost, and who can see my notes?",
+   "desc": "What an Openote server costs, how much space you get, and who can read your notes. Openote has no central server and sees nothing.",
    "next": [],
    "label": "Cost and privacy",
    "summary": "What it costs and who can read your notes.",
    "keywords": "free price pricing privacy who can see"
   },
   "cloudflare": {
-   "title": "Set up a free Openote server on Cloudflare",
-   "desc": "Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Sync your devices and share notebooks.",
+   "title": "Set up an Openote server on Cloudflare",
+   "desc": "Make your own Openote server on Cloudflare from inside the app. Fill in one window, sign in to Cloudflare, and sync your devices and share notebooks.",
    "next": [
     "sync",
     "update",
     "share"
    ],
    "label": "Set up on Cloudflare",
-   "summary": "Make your own free server from inside Openote.",
-   "keywords": "cloudflare worker server setup free",
-   "meta": "About five minutes. Free, no card.",
-   "seo_title": "How to set up a free Openote server on Cloudflare"
+   "summary": "Make your own server from inside Openote.",
+   "keywords": "cloudflare worker server setup",
+   "meta": "About five minutes.",
+   "seo_title": "How to set up an Openote server on Cloudflare"
   },
   "docker": {
    "title": "Set up an Openote server on your own device with Docker",
@@ -176,7 +180,7 @@
   },
   "admins": {
    "title": "Run a server with other admins",
-   "desc": "Add another admin to your Openote school or business server, agree to their big changes, and see who did what in the server’s activity log.",
+   "desc": "Add another admin to your Openote organisation’s server, agree to their big changes, and see who did what in the server’s activity log.",
    "next": [
     "sign-in-with-google-or-microsoft",
     "back-up-restore-move"
@@ -190,7 +194,7 @@
    "desc": "Let people sign in to your Openote server with their Google or Microsoft account instead of typing a code. Setup for schools, teams and personal servers.",
    "next": [],
    "label": "Google and Microsoft sign-in",
-   "summary": "Let people sign in with their school or work account.",
+   "summary": "Let people sign in with their work or school account.",
    "keywords": "oauth sso google workspace microsoft entra oidc",
    "seo_title": "How to sign in to Openote with Google or Microsoft"
   },
@@ -318,6 +322,58 @@
    "next": [
     "panels",
     "export-a-page-as-pdf"
+   ]
+  },
+  "people": {
+   "title": "See who needs you, and invite people",
+   "seo_title": "How to invite people to your Openote server",
+   "desc": "Use Overview to see what needs you on your Openote server. Let people in, invite them with a code, find someone, and suspend or resume them.",
+   "summary": "Overview, letting people in, and invite codes.",
+   "label": "People and invites",
+   "keywords": "people invite code let in overview suspend admin",
+   "meta": "A few minutes.",
+   "next": [
+    "roles",
+    "admins"
+   ]
+  },
+  "roles": {
+   "title": "Give people roles",
+   "seo_title": "How to make roles on an Openote server",
+   "desc": "Make a role on your Openote organisation server, tick what it can do, open collections for it, and give it to people. Set roles for new people too.",
+   "summary": "Choose what each person can do.",
+   "label": "Roles (preview)",
+   "keywords": "roles permissions manager team lead member guest ticks collections",
+   "meta": "A few minutes. Preview.",
+   "next": [
+    "people",
+    "admins"
+   ]
+  },
+  "manage-in-a-browser": {
+   "title": "Manage your server in a browser",
+   "seo_title": "How to manage an Openote server in a browser",
+   "desc": "Turn on Manage in a browser for your Openote server, sign in at its address, and add a passkey for big changes. The app stays the main way.",
+   "summary": "Everyday jobs without the app.",
+   "label": "Manage in a browser (preview)",
+   "keywords": "browser manage passkey web admin sign in",
+   "meta": "A few minutes. Preview.",
+   "next": [
+    "people",
+    "update"
+   ]
+  },
+  "go-back-in-time": {
+   "title": "Go back in time on Cloudflare",
+   "seo_title": "How to go back to an earlier time on an Openote server",
+   "desc": "Put your Openote server on Cloudflare back as it was at an earlier time in the last 30 days. Pick a day and time, confirm, and the server restores itself.",
+   "summary": "Put the server back as it was, up to 30 days.",
+   "label": "Go back in time (preview)",
+   "keywords": "rollback restore earlier time cloudflare undo history",
+   "meta": "A few minutes. Preview.",
+   "next": [
+    "back-up-restore-move",
+    "recovery-code"
    ]
   }
  }

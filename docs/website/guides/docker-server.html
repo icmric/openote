@@ -16,8 +16,8 @@ cd openote/server/packages/host-node</code></pre></li>
 <pre><code>docker compose up -d</code></pre></li>
 <li><b>Find the setup code</b><p>The server prints one line while it waits to be set up. The setup code is the part after <code>code=</code>. Whoever uses it becomes the first admin, so don’t share it.</p>
 <pre><code>docker compose logs openote | grep setup</code></pre></li>
-<li><b>Finish it in Openote</b><p>Choose [[Manage]] at the bottom of the sidebar, then [[Add notebook]], then [[Finish a server]]. Put your address in [[Server address]] and the code in [[Setup code]], then choose [[Next]].</p></li>
-<li><b>Say what it is for</b><p>Choose [[Personal]] for your own notebooks and the people you share them with, or [[Organisation]] for teams. Give the server a name, and type your name.</p>{{img server-setup-about "About your server, with Just me chosen"}}</li>
+<li><b>Finish it in Openote</b><p>Open [[Settings]], then [[Servers]], then [[Add a server]], then [[Recover a server]]. Choose [[Next]] beside [[A server waiting for its setup]]. Put your address in [[Server address]] and the code in [[Setup code]], then choose [[Next]].</p></li>
+<li><b>Say what it is for</b><p>Choose [[Personal]] for your own notebooks and the people you share them with, or [[Organisation]] for teams. Give the server a name, and type your name.</p>{{img server-setup-about "About your server, with Personal chosen"}}</li>
 <li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick [[I’ve saved it]], then choose [[Set up]].</p>{{img server-setup-recovery "Your recovery code"}}</li>
 </ol>
 <p>That’s it. This device is now on your server. Next, <a href="/guides/sync">move a notebook to it</a>.</p>

@@ -2919,12 +2919,17 @@ void main() {
   }
 
   for (final k in const [
-    'server-setup-where', 'server-setup-cf-key', 'server-setup-cf-working',
-    'server-setup-about', 'server-setup-recovery', 'server-setup-ready',
-    'server-finish', 'server-updates', 'server-signin-settings', 'servers',
-    'share', 'share-more', 'diagram', 'diagram-search', 'layout-save',
-    'layout-new-notebook', 'server-join', 'server-people', 'add-device', 'server-address',
-    'add-device-list'
+    'server-setup', 'server-setup-where', 'server-setup-first', 'server-setup-cf-key',
+    'server-setup-cf-working', 'server-setup-about', 'server-setup-recovery',
+    'server-setup-ready', 'server-finish', 'servers', 'servers-recover',
+    'server-recover', 'server-window', 'server-window-overview',
+    'server-window-people', 'server-window-account', 'server-window-server',
+    'server-window-teams', 'server-roles', 'server-role', 'server-role-new',
+    'server-person', 'server-people', 'server-activity', 'server-browser',
+    'server-go-back', 'server-backups', 'server-updates', 'server-mail',
+    'server-signin-settings', 'server-address', 'share', 'share-more',
+    'diagram', 'diagram-search', 'layout-save', 'layout-new-notebook',
+    'server-join', 'add-device', 'add-device-list',
   ]) {
     for (final b in Brightness.values) {
       testWidgets('guidepic $k ${b.name}', (t) async {
