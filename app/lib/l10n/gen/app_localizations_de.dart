@@ -9831,6 +9831,10 @@ class LDe extends L {
       'Zugriffe, die seitdem beendet wurden, bleiben beendet';
 
   @override
+  String get serverErrNoAdminThen =>
+      'Niemand, der damals Admin war, kann sich jetzt anmelden. Nutze stattdessen den Wiederherstellungscode.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who hat geändert, wohin der Server kopiert wird';
   }

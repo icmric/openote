@@ -29824,6 +29824,15 @@ var GRANT_RANK = { read: 0, write: 1, manage: 2 };
 var RANK2 = { member: 0, lead: 1, admin: 2 };
 var NAMED = 40;
 var GAPS = "rollback.gaps";
+var MARKS = "rollback.marks";
+var marksOf = (a) => {
+  try {
+    return { devices: [], suspended: [], codes: {}, ...JSON.parse(a.env.sql.one("SELECT value FROM setting WHERE key = ?", MARKS)?.value ?? "{}") };
+  } catch {
+    return { devices: [], suspended: [], codes: {} };
+  }
+};
+var put = (a, key, value, at) => void a.env.sql.run("INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at", key, JSON.stringify(value), at);
 var gapsOf = (a) => {
   try {
     return JSON.parse(a.env.sql.one("SELECT value FROM setting WHERE key = ?", GAPS)?.value ?? "[]");
@@ -29839,14 +29848,20 @@ function keep(a, forward = false) {
   for (const c of sql.all("SELECT id, state FROM code WHERE state <> 'active'")) codes2[c.id] = c.state;
   const left = {};
   for (const m of a.env.sql.all("SELECT space_id, person_id, added_at, ended_at FROM space_member WHERE ended_at IS NOT NULL")) left[`${m.space_id}|${m.person_id}|${m.added_at}`] = m.ended_at;
+  const old = marksOf(a);
+  const devices = sql.all("SELECT id FROM device WHERE revoked_at IS NOT NULL").map((r) => r.id);
+  for (const id of old.devices) if (!sql.one("SELECT 1 FROM device WHERE id = ?", id)) devices.push(id);
+  const suspended = sql.all("SELECT id FROM person WHERE status = 'suspended'").map((r) => r.id);
+  for (const id of old.suspended) if (!sql.one("SELECT 1 FROM person WHERE id = ?", id)) suspended.push(id);
+  for (const [id, state2] of Object.entries(old.codes)) if (!sql.one("SELECT 1 FROM code WHERE id = ?", id)) codes2[id] = state2;
   return {
     org: a.org().id,
     gaps: gapsOf(a),
     at: a.env.clock.now(),
     forward,
     generation: a.org().generation,
-    devices: sql.all("SELECT id FROM device WHERE revoked_at IS NOT NULL").map((r) => r.id),
-    suspended: sql.all("SELECT id FROM person WHERE status = 'suspended'").map((r) => r.id),
+    devices,
+    suspended,
     roles,
     roleRows: sql.all("SELECT person_id, role_id FROM role_person").map((r) => `${r.person_id}|${r.role_id}`),
     passkeys: sql.all("SELECT id FROM passkey").map((r) => r.id),
@@ -29854,7 +29869,7 @@ function keep(a, forward = false) {
     grants: Object.fromEntries(sql.all("SELECT notebook_id, subject, level FROM access_grant").map((r) => [`${r.notebook_id}|${r.subject}`, r.level])),
     webOff: sql.all("SELECT id FROM notebook WHERE web_view = 0").map((r) => r.id),
     links: sql.all("SELECT provider, subject FROM identity").map((r) => `${r.provider}|${r.subject}`),
-    offsite: !!sql.one("SELECT 1 FROM offsite"),
+    place: sql.one("SELECT tag FROM copy_place")?.tag ?? null,
     recovery: ((h) => h ? b64url(h.hash) : null)(sql.one(Q.secretHashGet, "recovery")),
     left
   };
@@ -29898,7 +29913,7 @@ function hold(a, k, who, at) {
     sql.run("UPDATE device SET revoked_at = ?, updated_at = ? WHERE id = ? AND revoked_at IS NULL", at, at, d.id);
     held2.devices.push(d.id);
   }
-  for (const p of sql.all("SELECT id, status, role FROM person")) {
+  for (const p of sql.all("SELECT id, status, role, updated_at FROM person")) {
     if (p.id === who.person) continue;
     const mine2 = admins.has(p.id) && !carryAdmins;
     if (suspended.has(p.id) && p.status === "active") {
@@ -29908,7 +29923,7 @@ function hold(a, k, who, at) {
         held2.people.push(p.id);
       }
     }
-    if (lowered(p.id, p.role)) {
+    if (lowered(p.id, p.role) && !inGap(p.updated_at)) {
       if (mine2) skipped.people.push(p.id);
       else {
         sql.run("UPDATE person SET role = ?, updated_at = ? WHERE id = ?", k.roles[p.id], at, p.id);
@@ -29945,7 +29960,7 @@ function hold(a, k, who, at) {
       if (inGap(g.granted_at)) continue;
       sql.run("DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?", g.notebook_id, g.subject);
       namedGrants.push(key);
-    } else if ((GRANT_RANK[now6] ?? 0) < (GRANT_RANK[g.level] ?? 0)) {
+    } else if ((GRANT_RANK[now6] ?? 0) < (GRANT_RANK[g.level] ?? 0) && !inGap(g.granted_at)) {
       sql.run("UPDATE access_grant SET level = ? WHERE notebook_id = ? AND subject = ?", now6, g.notebook_id, g.subject);
       namedGrants.push(key);
     } else continue;
@@ -29955,8 +29970,8 @@ function hold(a, k, who, at) {
   for (const id of k.webOff) if (sql.one("SELECT 1 FROM notebook WHERE id = ? AND web_view = 1", id)) sql.run("UPDATE notebook SET web_view = 0 WHERE id = ?", id);
   const links = new Set(k.links);
   for (const l of sql.all("SELECT provider, subject, created_at FROM identity")) if (!links.has(`${l.provider}|${l.subject}`) && !inGap(l.created_at)) sql.run("DELETE FROM identity WHERE provider = ? AND subject = ?", l.provider, l.subject);
-  const place = sql.one("SELECT updated_at FROM offsite");
-  if (place && !k.offsite && !inGap(place.updated_at)) sql.run("DELETE FROM offsite");
+  const place = sql.one("SELECT tag, updated_at FROM copy_place");
+  if (place && place.tag !== k.place && !inGap(place.updated_at)) sql.run("DELETE FROM copy_place");
   const code = k.recovery ? fromB64url(k.recovery) : null;
   if (code) sql.run(Q.secretHashPut, "recovery", code, at);
   for (const m of sql.all("SELECT space_id, person_id, added_at FROM space_member WHERE ended_at IS NULL")) {
@@ -29967,7 +29982,8 @@ function hold(a, k, who, at) {
   }
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
-  if (who.to !== void 0) sql.run("INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at", GAPS, JSON.stringify([...k.gaps, [who.to, at]].slice(-20)), at);
+  if (who.to !== void 0) put(a, GAPS, [...k.gaps, [who.to, at]].slice(-20), at);
+  put(a, MARKS, { devices: k.devices, suspended: k.suspended, codes: k.codes }, at);
   const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left;
   if (total + skipped.devices.length + skipped.people.length === 0) return;
   const named2 = (l) => [...new Set(l)].slice(0, NAMED);
@@ -30830,7 +30846,7 @@ async function rollbackStart(a, call) {
   const now6 = a.env.clock.now();
   if (!Number.isFinite(to) || to >= now6 || to < earliest(a, now6)) fail("bad_request", "at", { field: "at" });
   const was = (p) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
-  if (!was(w.person) && !a.env.sql.all("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one("SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL", p.id))) fail("forbidden", "no admin of that time is left", { reason: "no_admin_then" });
+  if (!was(w.person) && !a.env.sql.all("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one("SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL AND created_at <= ?", p.id, to))) fail("forbidden", "no admin of that time is left", { reason: "no_admin_then" });
   await notRunning(a);
   let orgMark = "";
   try {
@@ -32596,14 +32612,15 @@ async function backupsRestore(a, call) {
   if (typeof body.confirm !== "string" || body.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
   const key = typeof body.key === "string" && body.key.trim() ? body.key.trim() : void 0;
   if (jobs.get(a)?.state === "running" || await b.busy?.()) fail("busy", "a backup is already being made or opened", { retryAfter: 30 });
+  const backupAt = (await b.list().catch(() => [])).find((x) => x.name === body.name)?.at;
   a.audit(w.person, w.device.id, "server.restore", `server:${SERVER_VERSION}`, { backup: body.name });
-  await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id }));
+  await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...backupAt === void 0 ? {} : { to: backupAt } }));
   jobs.set(a, { kind: "restore", state: "running" });
   const work = b.restore(body.name, key).then(
     async (r2) => {
       if (r2.ok) {
         jobs.delete(a);
-        await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id }));
+        await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...backupAt === void 0 ? {} : { to: backupAt } }));
       } else {
         jobs.set(a, { kind: "restore", state: "failed" });
         await b.keepAudit("");
@@ -36001,7 +36018,7 @@ function clearLeftovers(data) {
   }
 }
 function copyStored(from, to, before, dk) {
-  const put = (src, dst, had) => {
+  const put2 = (src, dst, had) => {
     if (fs8.existsSync(dst)) return;
     if (had && fs8.existsSync(had)) {
       try {
@@ -36025,7 +36042,7 @@ function copyStored(from, to, before, dk) {
     }
     if (e.name.includes(".tmp") || VERSION3.test(e.name)) continue;
     if (!e.name.endsWith(".json")) {
-      put(src, dst, had);
+      put2(src, dst, had);
       continue;
     }
     for (let i = 0; ; i++) {
@@ -36033,12 +36050,12 @@ function copyStored(from, to, before, dk) {
         const note = fs8.readFileSync(src);
         const ver = `${e.name.slice(0, -"json".length)}${JSON.parse(note.toString("utf8")).ver}`;
         const hadVer = before && fs8.existsSync(path7.join(before.dir, ver)) ? path7.join(before.dir, ver) : null;
-        put(path7.join(from, ver), path7.join(to, ver), hadVer);
-        if (hadVer && before.notes) put(src, dst, had);
+        put2(path7.join(from, ver), path7.join(to, ver), hadVer);
+        if (hadVer && before.notes) put2(src, dst, had);
         else {
           const plain3 = `${dst}.plain`;
           fs8.writeFileSync(plain3, note, { mode: 384 });
-          put(plain3, dst, null);
+          put2(plain3, dst, null);
           fs8.rmSync(plain3, { force: true });
         }
         break;

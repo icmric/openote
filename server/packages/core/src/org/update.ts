@@ -351,16 +351,18 @@ export async function backupsRestore(a: OrgActor, call: Call): Promise<Response>
   if (typeof body.confirm !== 'string' || body.confirm.trim() !== a.org().name) fail('confirm_required', 'type the name of this server', { field: 'confirm' });
   const key = typeof body.key === 'string' && body.key.trim() ? body.key.trim() : undefined;
   if (jobs.get(a)?.state === 'running' || (await b!.busy?.())) fail('busy', 'a backup is already being made or opened', { retryAfter: 30 });
+  // When the copy was made: what it holds after that is nothing, and a restore of a newer one later must not take it for removed.
+  const backupAt = (await b!.list().catch(() => [])).find((x) => x.name === body.name)?.at;
   // The log is written first and kept aside whole: the restored database holds an older log, and what is
   // missing from it is put back at start-up, so a restore can never remove what happened (docs/server/23).
   a.audit(w.person, w.device.id, 'server.restore', `server:${SERVER_VERSION}`, { backup: body.name });
-  await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id }));
+  await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...(backupAt === undefined ? {} : { to: backupAt }) }));
   jobs.set(a, { kind: 'restore', state: 'running' });
   const work = b!.restore(body.name as string, key).then(
     async (r) => {
       if (r.ok) {
         jobs.delete(a);
-        await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id })); // what was written while it was being opened too
+        await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...(backupAt === undefined ? {} : { to: backupAt }) })); // what was written while it was being opened too
       } else {
         jobs.set(a, { kind: 'restore', state: 'failed' });
         await b!.keepAudit('');

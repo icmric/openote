@@ -9845,6 +9845,10 @@ class LFr extends L {
       'Les accès retirés depuis restent retirés';
 
   @override
+  String get serverErrNoAdminThen =>
+      'Aucun admin de cette époque ne peut se connecter maintenant. Utilisez le code de récupération.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who a changé l’endroit où le serveur est copié';
   }

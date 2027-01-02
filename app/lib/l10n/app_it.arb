@@ -2520,6 +2520,7 @@
   "serverActRollback": "{who} ha riportato il server a un momento precedente",
   "serverActRollbackFailed": "Il ritorno a un momento precedente non è riuscito",
   "serverActRollbackKept": "Gli accessi chiusi da allora restano chiusi",
+  "serverErrNoAdminThen": "Nessun admin di quel momento può accedere ora. Usa il codice di recupero.",
   "serverActOffsite": "{who} ha cambiato dove viene copiato il server",
   "serverActOffsiteFailed": "Una copia in un altro posto non è riuscita",
   "serverApprovalOffsiteOff": "Smetti di copiare in un altro posto",

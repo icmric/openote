@@ -9814,6 +9814,10 @@ class LIt extends L {
       'Gli accessi chiusi da allora restano chiusi';
 
   @override
+  String get serverErrNoAdminThen =>
+      'Nessun admin di quel momento può accedere ora. Usa il codice di recupero.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who ha cambiato dove viene copiato il server';
   }

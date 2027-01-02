@@ -9787,6 +9787,10 @@ class LPt extends L {
       'O acesso encerrado desde então continua encerrado';
 
   @override
+  String get serverErrNoAdminThen =>
+      'Nenhum admin daquela época pode entrar agora. Use o código de recuperação.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who alterou para onde o servidor é copiado';
   }

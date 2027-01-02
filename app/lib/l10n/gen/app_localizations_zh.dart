@@ -9271,6 +9271,9 @@ class LZh extends L {
   String get serverActRollbackKept => '此后已结束的访问权限仍保持关闭';
 
   @override
+  String get serverErrNoAdminThen => '当时的管理员现在都无法登录。请改用恢复码。';
+
+  @override
   String serverActOffsite(String who) {
     return '$who 更改了服务器的复制位置';
   }

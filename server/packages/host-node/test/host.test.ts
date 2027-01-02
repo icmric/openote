@@ -304,4 +304,32 @@ describe('Node host: HTTP', () => {
     (kim as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
     expect((await kim.signIn().catch(() => kim.signIn())).status).not.toBe(200);
   });
+  it('restoring an older backup and then a newer one keeps what was shared in between', async () => {
+    const port = await freePort();
+    const opts = { listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` };
+    const data = tempData();
+    let host = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
+    const a = await setUp(host);
+    const key = (await body(await a.req('POST', '/api/v1/org/backups/key', {}))).key as string;
+    await a.req('POST', '/api/v1/org/backups/now', {});
+    await new Promise((r) => setTimeout(r, 1100));
+    const share = await body(await a.req('POST', `/api/v1/notebooks/${a.mine}/codes`, { level: 'write', mode: 'open' }));
+    const kim = await TestDevice.make(host.fetch, host.origin, { socketOf });
+    await kim.join(share.short ?? share.code, 'Kim');
+    await new Promise((r) => setTimeout(r, 1100));
+    await a.req('POST', '/api/v1/org/backups/now', {});
+    const names = ((await body(await a.req('GET', '/api/v1/org/backups'))).list as { name: string; at: number }[]).sort((x, y) => x.at - y.at).map((x) => x.name);
+    expect(names).toHaveLength(2);
+    for (const name of names) {
+      expect((await a.req('POST', '/api/v1/org/backups/restore', { name, key, confirm: 'Eric notebooks' })).status).toBe(202);
+      await host.stop();
+      applyPendingRestore(data, { event() {} });
+      host = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
+      (a as unknown as { fetchFn: unknown }).fetchFn = host.fetch;
+      expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
+      await new Promise((r) => setTimeout(r, 1100)); // each restore sets the old data aside under the second it is made
+    }
+    const people = (await body(await a.req('GET', `/api/v1/notebooks/${a.mine}/sharing`))).people as { name: string }[];
+    expect(people.map((p) => p.name)).toContain('Kim');
+  });
 });

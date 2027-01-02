@@ -9803,6 +9803,10 @@ class LEs extends L {
       'El acceso que se cerró desde entonces sigue cerrado';
 
   @override
+  String get serverErrNoAdminThen =>
+      'Nadie que fuera admin en ese momento puede entrar ahora. Usa el código de recuperación.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who cambió adónde se copia el servidor';
   }

@@ -9712,6 +9712,10 @@ class LEn extends L {
       'Access ended since that time was kept off';
 
   @override
+  String get serverErrNoAdminThen =>
+      'Nobody who was an admin at that time can sign in now. Use the recovery code instead.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who changed where the server is copied to';
   }

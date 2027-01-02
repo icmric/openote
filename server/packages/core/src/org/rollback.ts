@@ -330,7 +330,7 @@ export async function rollbackStart(a: OrgActor, call: Call): Promise<Response> 
   if (!Number.isFinite(to) || to >= now || to < earliest(a, now)) fail('bad_request', 'at', { field: 'at' });
   // Someone who was not an admin then, with no admin of then still in good standing: they would be the only one left out, and a suspended admin the only one in.
   const was = (p: { created_at: number; admin_since: number | null }) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
-  if (!was(w.person) && !a.env.sql.all<{ created_at: number; admin_since: number | null; id: string }>("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one('SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL', p.id))) fail('forbidden', 'no admin of that time is left', { reason: 'no_admin_then' });
+  if (!was(w.person) && !a.env.sql.all<{ created_at: number; admin_since: number | null; id: string }>("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one('SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL AND created_at <= ?', p.id, to))) fail('forbidden', 'no admin of that time is left', { reason: 'no_admin_then' });
   await notRunning(a);
   let orgMark = '';
   try {

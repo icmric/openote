@@ -15222,6 +15222,12 @@ abstract class L {
   /// **'Access ended since that time was kept off'**
   String get serverActRollbackKept;
 
+  /// Shown when going back to an earlier time is refused because no admin of that time could sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody who was an admin at that time can sign in now. Use the recovery code instead.'**
+  String get serverErrNoAdminThen;
+
   /// Activity log. {who} is an admin.
   ///
   /// In en, this message translates to:

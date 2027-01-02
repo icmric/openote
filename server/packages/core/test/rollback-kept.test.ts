@@ -174,7 +174,7 @@ describe('going back, more than once and across machines', () => {
     sql().run("UPDATE access_grant SET level = 'manage' WHERE notebook_id = ?", nb);
     sql().run('UPDATE notebook SET web_view = 1 WHERE id = ?', nb);
     sql().run("INSERT INTO identity (provider, subject, person_id, email, created_at) VALUES ('google', 'g1', ?, 'k@example.org', 1)", kim.person!.id);
-    sql().run("INSERT INTO offsite (id, kind, url, user, secret, archive_key, updated_at) VALUES (1, 'webdav', 'https://x.example', 'u', 's', 'k', 1)");
+    sql().run("INSERT INTO copy_place (id, kind, tag, url, secret, archive_key, updated_at) VALUES (1, 'webdav', 'old', 'https://x.example', 's', 'k', 1)");
     sql().run("INSERT INTO secret_hash (name, hash, updated_at) VALUES ('recovery', x'01', 1) ON CONFLICT (name) DO UPDATE SET hash = x'01'");
     await ask(admin, 'PATCH', '/api/v1/me', { name: 'Alex' });
     s.clock.advance(DAY);
@@ -184,7 +184,7 @@ describe('going back, more than once and across machines', () => {
     sql().run("UPDATE access_grant SET level = 'read' WHERE notebook_id = ?", nb);
     sql().run('UPDATE notebook SET web_view = 0 WHERE id = ?', nb);
     sql().run('DELETE FROM identity');
-    sql().run('DELETE FROM offsite');
+    sql().run("UPDATE copy_place SET tag = 'swapped'");
     sql().run("UPDATE secret_hash SET hash = x'02' WHERE name = 'recovery'");
     await ask(admin, 'PATCH', '/api/v1/me', { name: 'Alex' });
     expect((await back(admin, to)).status).toBe(202);
@@ -192,7 +192,7 @@ describe('going back, more than once and across machines', () => {
     expect(sql().one<{ level: string }>('SELECT level FROM access_grant WHERE notebook_id = ? AND level = ?', nb, 'read')).toBeTruthy();
     expect(sql().one<{ web_view: number }>('SELECT web_view FROM notebook WHERE id = ?', nb)!.web_view).toBe(0);
     expect(sql().one('SELECT 1 FROM identity')).toBeFalsy();
-    expect(sql().one('SELECT 1 FROM offsite')).toBeFalsy();
+    expect(sql().one('SELECT 1 FROM copy_place')).toBeFalsy();
     expect(Array.from(sql().one<{ hash: Uint8Array }>("SELECT hash FROM secret_hash WHERE name = 'recovery'")!.hash)).toEqual([2]);
   });
 
@@ -220,5 +220,29 @@ describe('going back, more than once and across machines', () => {
     sql().run("UPDATE person SET status = 'suspended' WHERE name = 'Alex'");
     expect((await back(sam, to)).status).toBe(403);
     void ask;
+  });
+
+  it('two goings back in a row do not let in someone removed after the first time, or lower a share raised between', async () => {
+    const x = await server();
+    const { s, admin, ask, member, sql, back, settle, signsIn } = x;
+    s.clock.advance(DAY);
+    const t1 = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    const bad = await member('Bad');
+    const bad2 = await member('Bad2');
+    s.clock.advance(DAY);
+    const t2 = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    expect((await ask(admin, 'POST', `/api/v1/org/people/${bad.person!.id}/suspend`, {})).status).toBe(200);
+    expect((await ask(admin, 'DELETE', `/api/v1/org/people/${bad2.person!.id}/devices/${bad2.id}`)).status).toBe(200);
+    expect((await back(admin, t1)).status).toBe(202);
+    await settle();
+    expect((await back(admin, t2)).status).toBe(202);
+    await settle();
+    expect(await signsIn(bad)).toBe(false);
+    expect(await signsIn(bad2)).toBe(false);
+    void sql;
   });
 });

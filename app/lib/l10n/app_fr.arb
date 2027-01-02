@@ -2520,6 +2520,7 @@
   "serverActRollback": "{who} a ramené le serveur à un moment antérieur",
   "serverActRollbackFailed": "Le retour à un moment antérieur a échoué",
   "serverActRollbackKept": "Les accès retirés depuis restent retirés",
+  "serverErrNoAdminThen": "Aucun admin de cette époque ne peut se connecter maintenant. Utilisez le code de récupération.",
   "serverActOffsite": "{who} a changé l’endroit où le serveur est copié",
   "serverActOffsiteFailed": "Une copie ailleurs a échoué",
   "serverApprovalOffsiteOff": "Arrêter de copier ailleurs",

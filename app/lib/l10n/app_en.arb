@@ -12927,6 +12927,8 @@
   },
   "serverActRollbackFailed": "Going back to an earlier time did not work",
   "serverActRollbackKept": "Access ended since that time was kept off",
+  "serverErrNoAdminThen": "Nobody who was an admin at that time can sign in now. Use the recovery code instead.",
+  "@serverErrNoAdminThen": {"description": "Shown when going back to an earlier time is refused because no admin of that time could sign in."},
   "@serverActRollbackKept": {"description": "An activity line: after going back to an earlier time or restoring a backup, what had been ended since stayed ended."},
   "@serverActRollbackFailed": {
     "description": "Activity log."
