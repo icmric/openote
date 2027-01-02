@@ -4492,6 +4492,10 @@ class LDe extends L {
       'Deine Notizbuchliste wurde zuletzt von einem neueren Openote verwendet. Notizbücher, die du jetzt hinzufügst, umbenennst oder löschst, sind beim nächsten Start vergessen.\n\nAktualisiere Openote, um das zu beheben.';
 
   @override
+  String get diagramKeptAsFile =>
+      'Diese Zeichnung hat zu viele Formen zum Lesen und wurde deshalb als Datei behalten.';
+
+  @override
   String get listRepaired =>
       'Deine Notizbuchliste wurde automatisch repariert.';
 

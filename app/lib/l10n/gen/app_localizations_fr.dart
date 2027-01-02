@@ -4489,6 +4489,10 @@ class LFr extends L {
       'Un Openote plus récent a utilisé votre liste de carnets en dernier. Les carnets que vous ajoutez, renommez ou supprimez maintenant seront oubliés au prochain démarrage.\n\nMettez Openote à jour pour corriger cela.';
 
   @override
+  String get diagramKeptAsFile =>
+      'Ce dessin compte trop de formes pour être lu, il a donc été gardé comme fichier.';
+
+  @override
   String get listRepaired =>
       'Votre liste de carnets a été réparée automatiquement.';
 

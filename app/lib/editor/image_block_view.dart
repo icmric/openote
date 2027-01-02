@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../core/picture_size.dart';
 import '../media/pdf_pages.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -211,6 +212,8 @@ class _ImageBlockViewState extends State<ImageBlockView> {
   static Future<void> _readQueue = Future<void>.value();
 
   void _setBytes(Uint8List? b) {
+    // One that says it is enormous is not handed to the decoder at all.
+    if (b != null && pictureTooBig(b)) b = null;
     _provider = b == null ? null : MemoryImage(b);
     // Record intrinsic size once, so width-resize keeps aspect ratio.
     if (b != null && widget.block.content['naturalW'] == null) {

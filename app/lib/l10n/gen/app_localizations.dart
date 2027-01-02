@@ -6881,6 +6881,12 @@ abstract class L {
   /// **'A newer Openote last used your notebook list. Notebooks you add, rename or delete now are forgotten at the next start.\n\nUpdate Openote to fix this.'**
   String get saveProblemListLocked;
 
+  /// Said when a drawing file holds too many shapes to read and is kept as a file instead.
+  ///
+  /// In en, this message translates to:
+  /// **'That drawing has too many shapes to read, so it was kept as a file.'**
+  String get diagramKeptAsFile;
+
   /// Shown once after start-up when the list of notebooks was damaged and Openote rebuilt it.
   ///
   /// In en, this message translates to:

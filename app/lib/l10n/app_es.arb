@@ -1129,6 +1129,7 @@
   "backupOnThisDevice": "En este dispositivo",
   "versionsRestoreBox": "Restaurar cuadro",
   "saveProblemListLocked": "Un Openote más reciente usó por última vez tu lista de cuadernos. Los cuadernos que añadas, renombres o borres ahora se olvidarán al próximo inicio.\n\nActualiza Openote para solucionarlo.",
+  "diagramKeptAsFile": "Ese dibujo tiene demasiadas formas para leerlo, así que se guardó como archivo.",
   "listRepaired": "Tu lista de cuadernos se reparó automáticamente.",
   "storageNeedsUpdate": "Actualiza Openote primero. No ha cambiado nada.",
   "storageNoFolder": "No se pudo abrir la carpeta del cuaderno. No ha cambiado nada.",

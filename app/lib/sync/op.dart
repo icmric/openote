@@ -16,6 +16,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../core/json_depth.dart';
+
 /// **The newest envelope this build can APPLY.**
 ///
 /// Not the same number as the one it writes, and conflating the two is how a
@@ -399,6 +401,9 @@ class Op {
   /// routinely torn** — a crash or a sync client copying mid-append leaves a
   /// partial write. Losing that one op is correct; refusing to open the
   /// notebook is not.
+  /// How many levels of lists and maps an op's data may nest.
+  static const int kOpMostDepth = 100;
+
   static Op? decode(String line) {
     if (line.trim().isEmpty) return null;
     try {
@@ -408,6 +413,9 @@ class Op {
       final seq = j['seq'];
       final lc = j['lc'];
       if (dev is! String || seq is! int || lc is! int) return null;
+      // Nothing an editor writes nests this deep, and a page that does cannot be
+      // written back (a stack overflow on every save): it is not taken in.
+      if (!jsonNestsWithin(j['d'], Op.kOpMostDepth)) return null;
       final tag = j['op'] as String? ?? '?';
       final kind = OpKind.parse(tag);
       return Op(

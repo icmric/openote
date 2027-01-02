@@ -4474,6 +4474,10 @@ class LPt extends L {
       'Um Openote mais recente usou sua lista de cadernos por último. Os cadernos que você adicionar, renomear ou apagar agora serão esquecidos na próxima inicialização.\n\nAtualize o Openote para resolver isso.';
 
   @override
+  String get diagramKeptAsFile =>
+      'Esse desenho tem formas demais para ser lido, então foi mantido como arquivo.';
+
+  @override
   String get listRepaired =>
       'Sua lista de cadernos foi reparada automaticamente.';
 

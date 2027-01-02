@@ -4259,6 +4259,9 @@ class LZh extends L {
       '较新的 Openote 最近使用过你的笔记本列表。你现在添加、重命名或删除的笔记本会在下次启动时被忘记。\n\n请更新 Openote 来解决这个问题。';
 
   @override
+  String get diagramKeptAsFile => '这幅图的形状太多，无法读取，所以已保留为文件。';
+
+  @override
   String get listRepaired => '你的笔记本列表已自动修复。';
 
   @override

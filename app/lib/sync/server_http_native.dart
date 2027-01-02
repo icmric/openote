@@ -9,11 +9,20 @@ import 'dart:typed_data';
 
 import 'dart:convert';
 
-import 'server_client.dart' show LiveChannel;
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import 'server_client.dart' show LiveChannel, ServerProblem;
 import 'server_wire.dart';
 import 'server_http_types.dart';
 
 ServerHttp createServerHttp() => _NativeHttp(HttpClient());
+
+/// The most one answer may hold. A server that sends more (or never stops)
+/// is not a server whose answer can be held in memory: the biggest thing it
+/// legitimately sends is a file (at most 200 MB unless its owner said more,
+/// and a batch is at most 64 MiB), so this is a little over double that.
+@visibleForTesting
+int mostAnswerBytes = 512 << 20;
 
 String _platform() {
   if (Platform.isWindows) return 'windows';
@@ -48,9 +57,18 @@ class _NativeHttp implements ServerHttp {
     req.contentLength = body.length;
     if (body.isNotEmpty) req.add(body);
     final res = await req.close().timeout(timeout);
+    if (res.contentLength > mostAnswerBytes) {
+      res.detachSocket().then((s) => s.destroy(), onError: (_) {});
+      throw ServerProblem('bad_answer', status: res.statusCode);
+    }
     final b = BytesBuilder(copy: false);
     await for (final chunk in res.timeout(timeout)) {
       b.add(chunk);
+      if (b.length > mostAnswerBytes) {
+        // Not asked to stop by the server's own length: cut off here.
+        unawaited(res.detachSocket().then((s) => s.destroy(), onError: (_) {}));
+        throw ServerProblem('bad_answer', status: res.statusCode);
+      }
     }
     final hs = <String, String>{};
     res.headers.forEach((k, v) => hs[k.toLowerCase()] = v.join(','));

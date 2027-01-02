@@ -360,9 +360,72 @@ int _openLen(MdInline k) => switch (k) {
 
 /// The one scanner. Built by joining the ordered branch patterns, so the
 /// group indices below are computed, never counted.
-final RegExp mdInlineRe = RegExp([
+final InlineScanner mdInlineRe = InlineScanner._(
+    RegExp(_inlineSource), RegExp(_boundedSource(_inlineSource)));
+
+final String _inlineSource = [
   for (final e in _order) ..._alternativesFor(e.key)
-].join('|'));
+].join('|');
+
+/// A line longer than this is read with [_boundedSource]. Under it the
+/// pattern is the one written above, so what an ordinary paragraph looks like
+/// cannot have changed.
+const int kLongLine = 3000;
+
+/// **The same pattern, with a limit on how far a run is looked for.**
+///
+/// Every run is looked for from its opener to its closer, and an opener with
+/// no closer is looked for to the end of the line. Anyone who can write in a
+/// shared notebook can therefore put a line of nothing but openers in it, and
+/// the time to read it grows with the square of its length: forty thousand
+/// characters of `{{#112233 ` kept the app busy for 37 seconds each time the
+/// page was drawn, counted or searched. Used only for a line past
+/// [kLongLine], and only its longest runs differ: a coloured or highlighted
+/// run past 1,500 characters (one inside it, 300), any other past 3,000, a
+/// wiki link label past 300. Such a run is shown with its markers, as typed.
+String _boundedSource(String source) {
+  var s = source
+      .replaceAll(r'(.+?)', '(.{1,$kLongRun}?)')
+      .replaceAll(r'(?:(?!\}\})[^\n])+\}\}', r'(?:(?!\}\})[^\n]){1,100}\}\}')
+      .replaceAll(r'|(?!\}\})[^\n])+?)', '|(?!\\}\\})[^\\n]){1,1000}?)')
+      .replaceAll(r'[^\]|]+)', r'[^\]|]{1,300})')
+      .replaceAll(r'(?:\|([^\]]+))?', r'(?:\|([^\]]{1,300}))?')
+      .replaceAll(r'[^*\n]+?', '[^*\\n]{1,$kLongRun}?')
+      .replaceAll(r'[^_\n]+?', '[^_\\n]{1,$kLongRun}?');
+  s = s.replaceAllMapped(RegExp(r'\[\^\\n\]\)\*\?'), (_) => r'[^\n]){0,' '$kLongRun' r'}?');
+  return s;
+}
+
+const int kLongRun = 3000;
+
+/// [mdInlineRe]: the pattern for an ordinary line, and the bounded one for a
+/// long line. It answers what a [RegExp] answers where this is used.
+class InlineScanner {
+  InlineScanner._(this._usual, this._long);
+  final RegExp _usual;
+  final RegExp _long;
+
+  RegExp _for(String s) {
+    var run = 0;
+    for (var i = 0; i < s.length; i++) {
+      if (s.codeUnitAt(i) == 10) {
+        run = 0;
+      } else if (++run > kLongLine) {
+        return _long;
+      }
+    }
+    return _usual;
+  }
+
+  Iterable<RegExpMatch> allMatches(String input, [int start = 0]) =>
+      _for(input).allMatches(input, start);
+  RegExpMatch? firstMatch(String input) => _for(input).firstMatch(input);
+  bool hasMatch(String input) => _for(input).hasMatch(input);
+}
+
+/// For the test: the pattern of an ordinary line, and the bounded one of a long line.
+RegExp get usualInlineRe => RegExp(_inlineSource);
+RegExp get boundedInlineRe => RegExp(_boundedSource(_inlineSource));
 
 /// Where each kind's outer group starts, in the same computed order.
 final Map<MdInline, int> _groupBase = () {

@@ -20,6 +20,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:xml/xml.dart';
 
+import 'picture_size.dart';
+
 /// Whether these bytes are an SVG document.
 ///
 /// **Sniffed rather than taken from the blob's recorded MIME type**, because
@@ -178,6 +180,14 @@ Widget pictureFromBytes(
         return MissingPicture(width: width, height: height);
       },
     );
+  }
+  // A few thousand bytes can stand for a picture of gigabytes once drawn: one
+  // that says it is enormous is shown as one that cannot be drawn.
+  if (pictureTooBig(bytes)) {
+    if (onUndecodable != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => onUndecodable());
+    }
+    return MissingPicture(width: width, height: height);
   }
   return Image.memory(
     bytes,

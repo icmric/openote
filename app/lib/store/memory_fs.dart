@@ -194,6 +194,11 @@ abstract class FileSystemEntity {
 
   DateTime lastModifiedSync() => statSync().modified;
 
+  /// There are no links in memory.
+  static bool isLinkSync(String path) => false;
+
+  String resolveSymbolicLinksSync() => path;
+
   static FileSystemEntityType typeSync(String path, {bool followLinks = true}) {
     final k = _norm(path);
     if (_files.containsKey(k)) return FileSystemEntityType.file;
