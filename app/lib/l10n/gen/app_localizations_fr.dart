@@ -7942,6 +7942,10 @@ class LFr extends L {
       'Ce serveur est neuf et vide : rien n’est remplacé. Choisissez le fichier d’archive et saisissez la clé affichée lors de l’enregistrement.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Les personnes et les appareils que vous avez retirés après l’enregistrement de cette archive peuvent avoir de nouveau accès. Vérifiez Personnes.';
+
+  @override
   String get serverRestoreChoose => 'Choisir l’archive';
 
   @override
@@ -9747,6 +9751,18 @@ class LFr extends L {
   @override
   String get serverActRollbackFailed =>
       'Le retour à un moment antérieur a échoué';
+
+  @override
+  String get serverActRollbackKept =>
+      'Les accès retirés depuis restent retirés';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Aucun admin de cette époque ne peut se connecter maintenant. Utilisez le code de récupération.';
+
+  @override
+  String get serverErrPutAside =>
+      'Ce moment précède la dernière restauration et ne peut pas être utilisé maintenant. Annulez d’abord le dernier retour en arrière ou utilisez la commande de restauration sur le serveur.';
 
   @override
   String serverActOffsite(String who) {

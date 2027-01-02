@@ -7921,6 +7921,10 @@ class LIt extends L {
       'Questo server è nuovo e vuoto, quindi non viene sostituito nulla. Scegli il file dell’archivio e digita la chiave mostrata al salvataggio.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Le persone e i dispositivi che hai rimosso dopo il salvataggio di questo archivio potrebbero avere di nuovo accesso. Controlla Persone.';
+
+  @override
   String get serverRestoreChoose => 'Scegli archivio';
 
   @override
@@ -9715,6 +9719,18 @@ class LIt extends L {
   @override
   String get serverActRollbackFailed =>
       'Il ritorno a un momento precedente non è riuscito';
+
+  @override
+  String get serverActRollbackKept =>
+      'Gli accessi chiusi da allora restano chiusi';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Nessun admin di quel momento può accedere ora. Usa il codice di recupero.';
+
+  @override
+  String get serverErrPutAside =>
+      'Quel momento è precedente all’ultimo ripristino e ora non si può usare. Annulla prima l’ultimo ritorno indietro oppure usa il comando di ripristino sul server.';
 
   @override
   String serverActOffsite(String who) {

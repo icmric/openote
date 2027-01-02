@@ -15,6 +15,7 @@ import * as signin from './signin.js';
 import * as collections from './collections.js';
 import * as held from './held.js';
 import * as layouts from './layouts.js';
+import * as keptState from './kept.js';
 import * as handouts from './handouts.js';
 import * as feedback from './feedback.js';
 import * as discover from './discover.js';
@@ -277,7 +278,10 @@ export class OrgActor {
     this.ensureOrg();
     // After a restore: the log the older copy lacks is put back (docs/server/23 §9).
     const carried = this.env.backups?.takeAudit();
-    if (carried) auditLog.carryIn(this, carried);
+    if (carried) {
+      keptState.carryBack(this, carried);
+      this.env.backups?.clearAudit?.();
+    }
   }
 
   /** The install under way that put this very build in place, read without the usual helpers. */

@@ -261,6 +261,10 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.roleErrOutranked,
       'forbidden' when e.extra['reason'] == 'role_opens' => l.roleErrOpens,
       'forbidden' when e.extra['reason'] == 'limit' => l.serverErrLimit,
+      'bad_request' when e.extra['reason'] == 'abandoned_time' =>
+        l.serverErrPutAside,
+      'forbidden' when e.extra['reason'] == 'no_admin_then' =>
+        l.serverErrNoAdminThen,
       'forbidden' => l.serverErrNotAllowed,
       'bad_request' when e.extra['reason'] == 'taken' => l.roleErrTaken,
       'bad_request' when e.extra['reason'] == 'in_use' => l.roleErrInUse,

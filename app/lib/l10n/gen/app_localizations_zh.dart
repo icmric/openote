@@ -7495,6 +7495,9 @@ class LZh extends L {
   String get serverRestoreBody => '此服务器是全新的空服务器，不会替换任何内容。请选择存档文件，并输入保存时显示的密钥。';
 
   @override
+  String get serverRestoreCheckPeople => '在保存此归档之后你移除的人员和设备可能重新获得访问权限。请检查“人员”。';
+
+  @override
   String get serverRestoreChoose => '选择存档';
 
   @override
@@ -9181,6 +9184,15 @@ class LZh extends L {
 
   @override
   String get serverActRollbackFailed => '恢复到较早的时间没有成功';
+
+  @override
+  String get serverActRollbackKept => '此后已结束的访问权限仍保持关闭';
+
+  @override
+  String get serverErrNoAdminThen => '当时的管理员现在都无法登录。请改用恢复码。';
+
+  @override
+  String get serverErrPutAside => '该时间早于上一次恢复，现在无法使用。请先撤销上一次回退，或在服务器上使用恢复命令。';
 
   @override
   String serverActOffsite(String who) {

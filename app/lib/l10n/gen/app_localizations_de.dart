@@ -7935,6 +7935,10 @@ class LDe extends L {
       'Dieser Server ist neu und leer, es wird also nichts ersetzt. Wähle die Archivdatei und gib den Schlüssel ein, der beim Speichern angezeigt wurde.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Personen und Geräte, die du nach dem Speichern dieses Archivs entfernt hast, haben vielleicht wieder Zugang. Prüfe die Personen.';
+
+  @override
   String get serverRestoreChoose => 'Archiv wählen';
 
   @override
@@ -9733,6 +9737,18 @@ class LDe extends L {
   @override
   String get serverActRollbackFailed =>
       'Das Zurücksetzen auf einen früheren Zeitpunkt hat nicht geklappt';
+
+  @override
+  String get serverActRollbackKept =>
+      'Zugriffe, die seitdem beendet wurden, bleiben beendet';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Niemand, der damals Admin war, kann sich jetzt anmelden. Nutze stattdessen den Wiederherstellungscode.';
+
+  @override
+  String get serverErrPutAside =>
+      'Dieser Zeitpunkt liegt vor der letzten Wiederherstellung und kann jetzt nicht gewählt werden. Mach zuerst das letzte Zurücksetzen rückgängig oder nutze den Wiederherstellungsbefehl auf dem Server.';
 
   @override
   String serverActOffsite(String who) {

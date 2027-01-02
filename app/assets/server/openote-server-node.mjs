@@ -29605,6 +29605,504 @@ function layoutDelete(a, call, id) {
   return json({ ok: true });
 }
 
+// packages/core/src/util/sha256.ts
+var K = new Uint32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+var Sha256 = class {
+  h = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+  block = new Uint8Array(64);
+  w = new Uint32Array(64);
+  fill = 0;
+  length = 0;
+  update(data) {
+    this.length += data.length;
+    let i = 0;
+    if (this.fill > 0) {
+      const take2 = Math.min(64 - this.fill, data.length);
+      this.block.set(data.subarray(0, take2), this.fill);
+      this.fill += take2;
+      i = take2;
+      if (this.fill < 64) return this;
+      this.compress(this.block, 0);
+      this.fill = 0;
+    }
+    for (; i + 64 <= data.length; i += 64) this.compress(data, i);
+    if (i < data.length) {
+      this.block.set(data.subarray(i), 0);
+      this.fill = data.length - i;
+    }
+    return this;
+  }
+  digest() {
+    const bits = this.length * 8;
+    const pad = new Uint8Array((this.fill < 56 ? 56 : 120) - this.fill + 8);
+    pad[0] = 128;
+    const view = new DataView(pad.buffer);
+    view.setUint32(pad.length - 8, Math.floor(bits / 4294967296));
+    view.setUint32(pad.length - 4, bits >>> 0);
+    this.update(pad);
+    const out8 = new Uint8Array(32);
+    const ov = new DataView(out8.buffer);
+    for (let i = 0; i < 8; i++) ov.setUint32(i * 4, this.h[i]);
+    return out8;
+  }
+  compress(b, at) {
+    const w = this.w;
+    for (let i = 0; i < 16; i++) w[i] = b[at + i * 4] << 24 | b[at + i * 4 + 1] << 16 | b[at + i * 4 + 2] << 8 | b[at + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15];
+      const y = w[i - 2];
+      const s0 = (x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3;
+      const s1 = (y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10;
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1 | 0;
+    }
+    let [a, bb, c, d, e, f, g, h] = this.h;
+    for (let i = 0; i < 64; i++) {
+      const S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7);
+      const ch = e & f ^ ~e & g;
+      const t1 = h + S1 + ch + K[i] + w[i] | 0;
+      const S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10);
+      const maj = a & bb ^ a & c ^ bb & c;
+      const t2 = S0 + maj | 0;
+      h = g;
+      g = f;
+      f = e;
+      e = d + t1 | 0;
+      d = c;
+      c = bb;
+      bb = a;
+      a = t1 + t2 | 0;
+    }
+    const H = this.h;
+    H[0] = H[0] + a | 0;
+    H[1] = H[1] + bb | 0;
+    H[2] = H[2] + c | 0;
+    H[3] = H[3] + d | 0;
+    H[4] = H[4] + e | 0;
+    H[5] = H[5] + f | 0;
+    H[6] = H[6] + g | 0;
+    H[7] = H[7] + h | 0;
+  }
+};
+function hashingStream() {
+  const hash = new Sha256();
+  let size = 0;
+  let done2 = null;
+  const stream = new TransformStream({
+    transform(chunk, ctl) {
+      hash.update(chunk);
+      size += chunk.length;
+      ctl.enqueue(chunk);
+    },
+    flush() {
+      done2 = hash.digest();
+    }
+  });
+  return {
+    stream,
+    result: () => {
+      if (!done2) throw new Error("stream not finished");
+      return { digest: done2, size };
+    }
+  };
+}
+var NativeDigest = crypto.DigestStream;
+function passThrough(body, hash) {
+  let size = 0;
+  const counted = body.pipeThrough(
+    new TransformStream({
+      transform(chunk, ctl) {
+        size += chunk.length;
+        ctl.enqueue(chunk);
+      }
+    })
+  );
+  if (!hash) return { stream: counted, result: async () => ({ digest: null, size }) };
+  if (NativeDigest) {
+    const [forStore, forHash] = counted.tee();
+    const ds = new NativeDigest("SHA-256");
+    const done2 = forHash.pipeTo(ds).then(() => ds.digest);
+    return { stream: forStore, result: async () => ({ digest: new Uint8Array(await done2), size }) };
+  }
+  const h = hashingStream();
+  return { stream: counted.pipeThrough(h.stream), result: async () => ({ digest: h.result().digest, size }) };
+}
+
+// packages/core/src/org/audit.ts
+var GENESIS = "0".repeat(64);
+function entryHash(prev, r) {
+  const text2 = [prev, r.id, r.at, r.actor ?? "", r.device ?? "", r.action, r.target, r.detail].join("\n");
+  return hex(new Sha256().update(utf8(text2)).digest());
+}
+function append(a, actor, device, action, target2, detail) {
+  const sql = a.env.sql;
+  const last = sql.one(Q.auditLast);
+  const id = (last?.id ?? 0) + 1;
+  const prev = last?.hash ?? GENESIS;
+  const at = a.env.clock.now();
+  sql.run(Q.auditInsertChained, id, at, actor, device, action, target2, detail, prev, entryHash(prev, { id, at, actor, device, action, target: target2, detail }));
+}
+var headText = (n, hash, at) => `openote-audit-v1
+${n}
+${hash}
+${at}`;
+async function signedHead(a) {
+  const last = a.env.sql.one(Q.auditLast);
+  const n = last?.id ?? 0;
+  const hash = last?.hash ?? GENESIS;
+  const at = a.env.clock.now();
+  const key = await orgPublicKey(a);
+  return { n, hash, at, key, signature: key ? await signText(a, headText(n, hash, at)) : null };
+}
+async function chain(a, call) {
+  requireAdmin(call.who);
+  const after2 = Math.max(0, Number(call.url.searchParams.get("after") ?? "0") || 0);
+  const limit = Math.min(500, Math.max(1, Number(call.url.searchParams.get("limit") ?? "200") || 200));
+  const rows = a.env.sql.all(Q.auditAfter, after2, limit + 1);
+  return json({
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, device: r.device, action: r.action, target: r.target, detail: r.detail, prev: r.prev, hash: r.hash, ...r.device && of(a, r.device) ? { browser: true } : {} })),
+    more: rows.length > limit,
+    head: await signedHead(a)
+  });
+}
+function carryOut(a) {
+  return JSON.stringify(a.env.sql.all(Q.auditAfter, 0, 1e6));
+}
+function carryIn(a, carried) {
+  let rows;
+  try {
+    rows = JSON.parse(carried);
+  } catch {
+    return;
+  }
+  const sql = a.env.sql;
+  const last = sql.one(Q.auditLast);
+  const have = last?.id ?? 0;
+  const lastHash = last?.hash ?? GENESIS;
+  const at = rows.find((r) => r.id === have);
+  if (have > 0 && (!at || at.hash !== lastHash)) {
+    a.audit(null, null, "audit.carry-skipped", `org:${a.org().id}`, { copyEnds: have, carried: rows.length });
+    return;
+  }
+  for (const r of rows) if (r.id > have && r.hash) sql.run(Q.auditInsertChained, r.id, r.at, r.actor, r.device, r.action, r.target, r.detail, r.prev, r.hash);
+  a.audit(null, null, "audit.carried", `org:${a.org().id}`, { from: have, to: rows.length ? rows[rows.length - 1].id : have });
+}
+
+// packages/core/src/util/history.ts
+var SETTLE_MS = 10 * 6e4;
+async function bookmarkFor(h, to, now6) {
+  try {
+    return await h.at(to);
+  } catch (e) {
+    let hi = Math.min(to + SETTLE_MS, now6);
+    let mark2;
+    try {
+      mark2 = await h.at(hi);
+    } catch {
+      if (hi === now6) return null;
+      throw e;
+    }
+    for (let lo = to; hi - lo > 1e3; ) {
+      const mid = Math.floor((lo + hi) / 2);
+      try {
+        mark2 = await h.at(mid);
+        hi = mid;
+      } catch {
+        lo = mid;
+      }
+    }
+    return mark2;
+  }
+}
+
+// packages/core/src/org/kept.ts
+var GRANT_RANK = { read: 0, write: 1, manage: 2 };
+function abandoned(a, t) {
+  let spans = [];
+  let pending = null;
+  for (const r of a.env.sql.all("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed', 'audit.carried') ORDER BY id")) {
+    let d;
+    try {
+      d = JSON.parse(r.detail);
+    } catch {
+      continue;
+    }
+    if (r.action === "server.restore") {
+      pending = typeof d.backupAt === "number" ? { from: d.backupAt, backup: d.backup } : null;
+    } else if (r.action === "server.restore-failed") {
+      if (pending && pending.backup === d.backup) pending = null;
+    } else if (r.action === "audit.carried") {
+      if (pending && typeof d.from === "number" && typeof d.to === "number" && d.from < d.to) spans.push({ from: pending.from, end: r.at, key: r.at });
+      pending = null;
+    } else if (typeof d.to === "number" && typeof d.at === "number") {
+      const span = { from: d.to, end: r.at + SETTLE_MS, key: d.at };
+      if (d.undo) {
+        const undone2 = spans.find((x) => x.key === d.to);
+        spans = spans.filter((x) => x !== undone2);
+        if (undone2?.was) spans.push(undone2.was);
+        if (undone2) span.was = undone2;
+      }
+      spans.push(span);
+    }
+  }
+  return spans.some((x) => t > x.from && t < x.end);
+}
+var RANK2 = { member: 0, lead: 1, admin: 2 };
+var NAMED = 40;
+function keep(a, forward = false) {
+  const sql = a.env.sql;
+  const roles = {};
+  for (const p of sql.all("SELECT id, role FROM person")) roles[p.id] = p.role;
+  const codes2 = {};
+  for (const c of sql.all("SELECT id, state FROM code WHERE state <> 'active'")) codes2[c.id] = c.state;
+  const left = {};
+  for (const m of a.env.sql.all("SELECT space_id, person_id, added_at, ended_at FROM space_member WHERE ended_at IS NOT NULL")) left[`${m.space_id}|${m.person_id}|${m.added_at}`] = m.ended_at;
+  const devices = sql.all("SELECT id FROM device WHERE revoked_at IS NOT NULL").map((r) => r.id);
+  const suspended = sql.all("SELECT id FROM person WHERE status = 'suspended'").map((r) => r.id);
+  return {
+    org: a.org().id,
+    at: a.env.clock.now(),
+    forward,
+    generation: a.org().generation,
+    devices,
+    suspended,
+    roles,
+    roleRows: sql.all("SELECT person_id, role_id FROM role_person").map((r) => `${r.person_id}|${r.role_id}`),
+    passkeys: sql.all("SELECT id FROM passkey").map((r) => r.id),
+    codes: codes2,
+    grants: Object.fromEntries(sql.all("SELECT notebook_id, subject, level FROM access_grant").map((r) => [`${r.notebook_id}|${r.subject}`, r.level])),
+    webOff: sql.all("SELECT id FROM notebook WHERE web_view = 0").map((r) => r.id),
+    links: sql.all("SELECT provider, subject FROM identity").map((r) => `${r.provider}|${r.subject}`),
+    place: sql.one("SELECT tag FROM copy_place")?.tag ?? null,
+    recovery: ((h) => h ? b64url(h.hash) : null)(sql.one(Q.secretHashGet, "recovery")),
+    left
+  };
+}
+var NobodyStands = class extends Error {
+  constructor() {
+    super("no admin could sign in after this");
+  }
+};
+function signOutAll(a, k, at) {
+  const sql = a.env.sql;
+  sql.run("UPDATE org SET generation = ?, updated_at = ?", Math.max(sql.one("SELECT generation AS g FROM org").g, k.generation) + 1, at);
+  endAll(a);
+  touch(a, sql.all(Q.notebooksAll).map((r) => r.id));
+}
+function undone(a, k, who, at) {
+  const back = k.suspended.filter((id) => a.env.sql.one("SELECT 1 FROM person WHERE id = ? AND status = 'active'", id));
+  signOutAll(a, k, at);
+  if (back.length) append(a, who.person, who.device, "server.rollback-kept", `org:${a.org().id}`, JSON.stringify({ undone: true, people: back.length, named: { people: back.slice(0, NAMED) } }));
+}
+function hold(a, k, who, at) {
+  const sql = a.env.sql;
+  if (k.org !== a.org().id) return;
+  if (k.forward) return undone(a, k, who, at);
+  const inGap = (t) => t > k.at;
+  const held2 = { devices: [], people: [], roles: [], passkeys: [], codes: [], grants: 0, left: 0 };
+  const skipped = { devices: [], people: [] };
+  const admins = new Set(sql.all("SELECT id FROM person WHERE role = 'admin' AND status = 'active'").map((r) => r.id));
+  const off = new Set(k.devices);
+  const suspended = new Set(k.suspended);
+  const lowered = (id, role) => id in k.roles && (RANK2[k.roles[id]] ?? 0) < (RANK2[role] ?? 0);
+  const stands = (id) => {
+    if (id === who.person) return true;
+    if (suspended.has(id) || lowered(id, "admin")) return false;
+    return sql.all("SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL", id).some((d) => d.id === who.device || !off.has(d.id));
+  };
+  const carryAdmins = [...admins].some(stands);
+  if (!carryAdmins && who.strict) throw new NobodyStands();
+  const theirs = who.person ? sql.all("SELECT id FROM device WHERE person_id = ? AND revoked_at IS NULL", who.person).map((r) => r.id) : [];
+  const spared = new Set(theirs.length && theirs.every((id) => off.has(id)) ? theirs : []);
+  for (const d of sql.all("SELECT id, person_id FROM device WHERE revoked_at IS NULL")) {
+    if (!off.has(d.id) || d.id === who.device || spared.has(d.id)) continue;
+    if (admins.has(d.person_id) && !carryAdmins) {
+      skipped.devices.push(d.id);
+      continue;
+    }
+    sql.run("UPDATE device SET revoked_at = ?, updated_at = ? WHERE id = ? AND revoked_at IS NULL", at, at, d.id);
+    held2.devices.push(d.id);
+  }
+  for (const p of sql.all("SELECT id, status, role, updated_at FROM person")) {
+    if (p.id === who.person) continue;
+    const mine2 = admins.has(p.id) && !carryAdmins;
+    if (suspended.has(p.id) && p.status === "active") {
+      if (mine2) skipped.people.push(p.id);
+      else {
+        sql.run("UPDATE person SET status = 'suspended', updated_at = ? WHERE id = ?", at, p.id);
+        held2.people.push(p.id);
+      }
+    }
+    if (lowered(p.id, p.role) && !inGap(p.updated_at)) {
+      if (mine2) skipped.people.push(p.id);
+      else {
+        sql.run("UPDATE person SET role = ?, updated_at = ? WHERE id = ?", k.roles[p.id], at, p.id);
+        held2.people.push(p.id);
+      }
+    }
+  }
+  const roleRows = new Set(k.roleRows);
+  for (const r of sql.all("SELECT person_id, role_id, given_at FROM role_person")) {
+    if (inGap(r.given_at) || r.person_id === who.person || roleRows.has(`${r.person_id}|${r.role_id}`) || !(r.person_id in k.roles)) continue;
+    if (admins.has(r.person_id) && !carryAdmins) continue;
+    sql.run("DELETE FROM role_person WHERE person_id = ? AND role_id = ?", r.person_id, r.role_id);
+    held2.roles.push(r.person_id);
+  }
+  const keys = new Set(k.passkeys);
+  for (const p of sql.all("SELECT id, created_at FROM passkey")) {
+    if (keys.has(p.id) || inGap(p.created_at)) continue;
+    sql.run(Q.passkeyDelete, p.id);
+    held2.passkeys.push(p.id);
+  }
+  for (const c of sql.all("SELECT id, state FROM code WHERE state = 'active'")) {
+    const was = k.codes[c.id];
+    if (!was) continue;
+    sql.run("UPDATE code SET state = ? WHERE id = ?", was, c.id);
+    held2.codes.push(c.id);
+  }
+  const moved = /* @__PURE__ */ new Set();
+  const namedGrants = [];
+  for (const g of sql.all("SELECT notebook_id, subject, level, granted_at FROM access_grant")) {
+    const key = `${g.notebook_id}|${g.subject}`;
+    if (g.subject === who.person) continue;
+    const now6 = k.grants[key];
+    if (now6 === void 0) {
+      if (inGap(g.granted_at)) continue;
+      sql.run("DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?", g.notebook_id, g.subject);
+      namedGrants.push(key);
+    } else if ((GRANT_RANK[now6] ?? 0) < (GRANT_RANK[g.level] ?? 0) && !inGap(g.granted_at)) {
+      sql.run("UPDATE access_grant SET level = ? WHERE notebook_id = ? AND subject = ?", now6, g.notebook_id, g.subject);
+      namedGrants.push(key);
+    } else continue;
+    moved.add(g.notebook_id);
+    held2.grants++;
+  }
+  for (const id of k.webOff) if (sql.one("SELECT 1 FROM notebook WHERE id = ? AND web_view = 1", id)) sql.run("UPDATE notebook SET web_view = 0 WHERE id = ?", id);
+  const links = new Set(k.links);
+  for (const l of sql.all("SELECT provider, subject, created_at FROM identity")) if (!links.has(`${l.provider}|${l.subject}`) && !inGap(l.created_at)) sql.run("DELETE FROM identity WHERE provider = ? AND subject = ?", l.provider, l.subject);
+  const place = sql.one("SELECT tag, updated_at FROM copy_place");
+  if (place && place.tag !== k.place && !inGap(place.updated_at)) sql.run("DELETE FROM copy_place");
+  const code = k.recovery ? fromB64url(k.recovery) : null;
+  if (code) sql.run(Q.secretHashPut, "recovery", code, at);
+  for (const m of sql.all("SELECT space_id, person_id, added_at FROM space_member WHERE ended_at IS NULL")) {
+    const ended = k.left[`${m.space_id}|${m.person_id}|${m.added_at}`];
+    if (ended === void 0 || m.person_id === who.person) continue;
+    sql.run("UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?", ended, m.space_id, m.person_id, m.added_at);
+    held2.left++;
+  }
+  if (who.strict && !sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
+  signOutAll(a, k, at);
+  if (moved.size) touch(a, moved);
+  const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left;
+  if (total + skipped.devices.length + skipped.people.length === 0) return;
+  const named2 = (l) => [...new Set(l)].slice(0, NAMED);
+  append(
+    a,
+    who.person,
+    who.device,
+    "server.rollback-kept",
+    `org:${a.org().id}`,
+    JSON.stringify({
+      devices: held2.devices.length,
+      people: new Set(held2.people).size,
+      roles: new Set(held2.roles).size,
+      passkeys: held2.passkeys.length,
+      codes: held2.codes.length,
+      grants: held2.grants,
+      namedGrants: namedGrants.slice(0, NAMED),
+      left: held2.left,
+      named: { devices: named2(held2.devices), people: named2(held2.people), passkeys: named2(held2.passkeys), codes: named2(held2.codes) },
+      ...skipped.devices.length + skipped.people.length ? { notCarried: { devices: named2(skipped.devices), people: named2(skipped.people) } } : {}
+    })
+  );
+}
+function carryWithKept(a, who) {
+  return JSON.stringify({ audit: carryOut(a), kept: keep(a), who });
+}
+function carryBack(a, carried) {
+  let got;
+  try {
+    got = JSON.parse(carried);
+  } catch {
+    return;
+  }
+  if (Array.isArray(got) || typeof got.audit !== "string") return carryIn(a, carried);
+  try {
+    a.env.sql.tx(() => {
+      carryIn(a, got.audit);
+      if (got.kept && got.who) hold(a, got.kept, got.who, a.env.clock.now());
+    });
+  } catch (e) {
+    if (!(e instanceof NobodyStands)) throw e;
+    carryIn(a, got.audit);
+    a.audit(null, null, "server.rollback-kept", `org:${a.org().id}`, { refused: true });
+  }
+}
+
 // packages/core/src/org/handouts.ts
 var roleIn3 = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
 function leadOf2(a, w, spaceId) {
@@ -30193,280 +30691,6 @@ function report(a, call) {
   return json({ ok: true });
 }
 
-// packages/core/src/util/sha256.ts
-var K = new Uint32Array([
-  1116352408,
-  1899447441,
-  3049323471,
-  3921009573,
-  961987163,
-  1508970993,
-  2453635748,
-  2870763221,
-  3624381080,
-  310598401,
-  607225278,
-  1426881987,
-  1925078388,
-  2162078206,
-  2614888103,
-  3248222580,
-  3835390401,
-  4022224774,
-  264347078,
-  604807628,
-  770255983,
-  1249150122,
-  1555081692,
-  1996064986,
-  2554220882,
-  2821834349,
-  2952996808,
-  3210313671,
-  3336571891,
-  3584528711,
-  113926993,
-  338241895,
-  666307205,
-  773529912,
-  1294757372,
-  1396182291,
-  1695183700,
-  1986661051,
-  2177026350,
-  2456956037,
-  2730485921,
-  2820302411,
-  3259730800,
-  3345764771,
-  3516065817,
-  3600352804,
-  4094571909,
-  275423344,
-  430227734,
-  506948616,
-  659060556,
-  883997877,
-  958139571,
-  1322822218,
-  1537002063,
-  1747873779,
-  1955562222,
-  2024104815,
-  2227730452,
-  2361852424,
-  2428436474,
-  2756734187,
-  3204031479,
-  3329325298
-]);
-var Sha256 = class {
-  h = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
-  block = new Uint8Array(64);
-  w = new Uint32Array(64);
-  fill = 0;
-  length = 0;
-  update(data) {
-    this.length += data.length;
-    let i = 0;
-    if (this.fill > 0) {
-      const take2 = Math.min(64 - this.fill, data.length);
-      this.block.set(data.subarray(0, take2), this.fill);
-      this.fill += take2;
-      i = take2;
-      if (this.fill < 64) return this;
-      this.compress(this.block, 0);
-      this.fill = 0;
-    }
-    for (; i + 64 <= data.length; i += 64) this.compress(data, i);
-    if (i < data.length) {
-      this.block.set(data.subarray(i), 0);
-      this.fill = data.length - i;
-    }
-    return this;
-  }
-  digest() {
-    const bits = this.length * 8;
-    const pad = new Uint8Array((this.fill < 56 ? 56 : 120) - this.fill + 8);
-    pad[0] = 128;
-    const view = new DataView(pad.buffer);
-    view.setUint32(pad.length - 8, Math.floor(bits / 4294967296));
-    view.setUint32(pad.length - 4, bits >>> 0);
-    this.update(pad);
-    const out8 = new Uint8Array(32);
-    const ov = new DataView(out8.buffer);
-    for (let i = 0; i < 8; i++) ov.setUint32(i * 4, this.h[i]);
-    return out8;
-  }
-  compress(b, at) {
-    const w = this.w;
-    for (let i = 0; i < 16; i++) w[i] = b[at + i * 4] << 24 | b[at + i * 4 + 1] << 16 | b[at + i * 4 + 2] << 8 | b[at + i * 4 + 3];
-    for (let i = 16; i < 64; i++) {
-      const x = w[i - 15];
-      const y = w[i - 2];
-      const s0 = (x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3;
-      const s1 = (y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10;
-      w[i] = w[i - 16] + s0 + w[i - 7] + s1 | 0;
-    }
-    let [a, bb, c, d, e, f, g, h] = this.h;
-    for (let i = 0; i < 64; i++) {
-      const S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7);
-      const ch = e & f ^ ~e & g;
-      const t1 = h + S1 + ch + K[i] + w[i] | 0;
-      const S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10);
-      const maj = a & bb ^ a & c ^ bb & c;
-      const t2 = S0 + maj | 0;
-      h = g;
-      g = f;
-      f = e;
-      e = d + t1 | 0;
-      d = c;
-      c = bb;
-      bb = a;
-      a = t1 + t2 | 0;
-    }
-    const H = this.h;
-    H[0] = H[0] + a | 0;
-    H[1] = H[1] + bb | 0;
-    H[2] = H[2] + c | 0;
-    H[3] = H[3] + d | 0;
-    H[4] = H[4] + e | 0;
-    H[5] = H[5] + f | 0;
-    H[6] = H[6] + g | 0;
-    H[7] = H[7] + h | 0;
-  }
-};
-function hashingStream() {
-  const hash = new Sha256();
-  let size = 0;
-  let done2 = null;
-  const stream = new TransformStream({
-    transform(chunk, ctl) {
-      hash.update(chunk);
-      size += chunk.length;
-      ctl.enqueue(chunk);
-    },
-    flush() {
-      done2 = hash.digest();
-    }
-  });
-  return {
-    stream,
-    result: () => {
-      if (!done2) throw new Error("stream not finished");
-      return { digest: done2, size };
-    }
-  };
-}
-var NativeDigest = crypto.DigestStream;
-function passThrough(body, hash) {
-  let size = 0;
-  const counted = body.pipeThrough(
-    new TransformStream({
-      transform(chunk, ctl) {
-        size += chunk.length;
-        ctl.enqueue(chunk);
-      }
-    })
-  );
-  if (!hash) return { stream: counted, result: async () => ({ digest: null, size }) };
-  if (NativeDigest) {
-    const [forStore, forHash] = counted.tee();
-    const ds = new NativeDigest("SHA-256");
-    const done2 = forHash.pipeTo(ds).then(() => ds.digest);
-    return { stream: forStore, result: async () => ({ digest: new Uint8Array(await done2), size }) };
-  }
-  const h = hashingStream();
-  return { stream: counted.pipeThrough(h.stream), result: async () => ({ digest: h.result().digest, size }) };
-}
-
-// packages/core/src/org/audit.ts
-var GENESIS = "0".repeat(64);
-function entryHash(prev, r) {
-  const text2 = [prev, r.id, r.at, r.actor ?? "", r.device ?? "", r.action, r.target, r.detail].join("\n");
-  return hex(new Sha256().update(utf8(text2)).digest());
-}
-function append(a, actor, device, action, target2, detail) {
-  const sql = a.env.sql;
-  const last = sql.one(Q.auditLast);
-  const id = (last?.id ?? 0) + 1;
-  const prev = last?.hash ?? GENESIS;
-  const at = a.env.clock.now();
-  sql.run(Q.auditInsertChained, id, at, actor, device, action, target2, detail, prev, entryHash(prev, { id, at, actor, device, action, target: target2, detail }));
-}
-var headText = (n, hash, at) => `openote-audit-v1
-${n}
-${hash}
-${at}`;
-async function signedHead(a) {
-  const last = a.env.sql.one(Q.auditLast);
-  const n = last?.id ?? 0;
-  const hash = last?.hash ?? GENESIS;
-  const at = a.env.clock.now();
-  const key = await orgPublicKey(a);
-  return { n, hash, at, key, signature: key ? await signText(a, headText(n, hash, at)) : null };
-}
-async function chain(a, call) {
-  requireAdmin(call.who);
-  const after2 = Math.max(0, Number(call.url.searchParams.get("after") ?? "0") || 0);
-  const limit = Math.min(500, Math.max(1, Number(call.url.searchParams.get("limit") ?? "200") || 200));
-  const rows = a.env.sql.all(Q.auditAfter, after2, limit + 1);
-  return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, device: r.device, action: r.action, target: r.target, detail: r.detail, prev: r.prev, hash: r.hash, ...r.device && of(a, r.device) ? { browser: true } : {} })),
-    more: rows.length > limit,
-    head: await signedHead(a)
-  });
-}
-function carryOut(a) {
-  return JSON.stringify(a.env.sql.all(Q.auditAfter, 0, 1e6));
-}
-function carryIn(a, carried) {
-  let rows;
-  try {
-    rows = JSON.parse(carried);
-  } catch {
-    return;
-  }
-  const sql = a.env.sql;
-  const last = sql.one(Q.auditLast);
-  const have = last?.id ?? 0;
-  const lastHash = last?.hash ?? GENESIS;
-  const at = rows.find((r) => r.id === have);
-  if (have > 0 && (!at || at.hash !== lastHash)) {
-    a.audit(null, null, "audit.carry-skipped", `org:${a.org().id}`, { copyEnds: have, carried: rows.length });
-    return;
-  }
-  for (const r of rows) if (r.id > have && r.hash) sql.run(Q.auditInsertChained, r.id, r.at, r.actor, r.device, r.action, r.target, r.detail, r.prev, r.hash);
-  a.audit(null, null, "audit.carried", `org:${a.org().id}`, { from: have, to: rows.length ? rows[rows.length - 1].id : have });
-}
-
-// packages/core/src/util/history.ts
-var SETTLE_MS = 10 * 6e4;
-async function bookmarkFor(h, to, now6) {
-  try {
-    return await h.at(to);
-  } catch (e) {
-    let hi = Math.min(to + SETTLE_MS, now6);
-    let mark2;
-    try {
-      mark2 = await h.at(hi);
-    } catch {
-      if (hi === now6) return null;
-      throw e;
-    }
-    for (let lo = to; hi - lo > 1e3; ) {
-      const mid = Math.floor((lo + hi) / 2);
-      try {
-        mark2 = await h.at(mid);
-        hi = mid;
-      } catch {
-        lo = mid;
-      }
-    }
-    return mark2;
-  }
-}
-
 // packages/core/src/org/rollback.ts
 var DAY2 = 864e5;
 var KEEP_MS = 29 * DAY2;
@@ -30602,6 +30826,7 @@ async function advance(a, rec) {
       if (!rec.left.length) {
         rec.phase = "org";
         rec.audit = a.env.sql.all(Q.auditAfter, 0, 1e6);
+        rec.kept = keep(a, rec.asOf !== void 0);
         rec.undo.org = await h.current();
         await writeRecord(a, PENDING, rec);
       }
@@ -30653,7 +30878,7 @@ var idsAt = (a, to) => a.env.sql.all("SELECT id FROM notebook WHERE created_at <
 async function begin3(a, r) {
   const now6 = a.env.clock.now();
   const left = r.marks ? Object.keys(r.marks) : idsAt(a, r.to);
-  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now6, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now6 + 30 * DAY2, audit: [], notebooks: left.length };
+  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now6, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now6 + 30 * DAY2, audit: [], notebooks: left.length, ...r.asOf === void 0 ? {} : { asOf: r.asOf } };
   await writeRecord(a, PENDING, rec);
   await advance(a, rec);
   return rec;
@@ -30672,6 +30897,9 @@ async function rollbackStart(a, call) {
   const h = a.env.history;
   const now6 = a.env.clock.now();
   if (!Number.isFinite(to) || to >= now6 || to < earliest(a, now6)) fail("bad_request", "at", { field: "at" });
+  if (abandoned(a, to)) fail("bad_request", "that time was put aside by the last going back", { field: "at", reason: "abandoned_time" });
+  const was = (p) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
+  if (!was(w.person) && !a.env.sql.all("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one("SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL AND created_at <= ?", p.id, to))) fail("forbidden", "no admin of that time is left", { reason: "no_admin_then" });
   await notRunning(a);
   let orgMark = "";
   try {
@@ -30701,7 +30929,7 @@ async function rollbackUndo(a, call) {
   if (!last || last.r.until <= now6) fail("not_found", "nothing kept");
   await notRunning(a);
   const { undo } = last.r;
-  await begin3(a, { to: last.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: "setup and recovery codes" }, device: null });
+  await begin3(a, { to: last.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: "setup and recovery codes" }, device: null, asOf: last.r.to });
   return json({ ok: true }, 202);
 }
 async function afterStart(a) {
@@ -30731,10 +30959,23 @@ async function afterStart(a) {
       h.restart();
       return;
     }
-    sql.tx(() => {
-      carryIn(a, JSON.stringify(rec.audit));
-      append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
-    });
+    try {
+      sql.tx(() => {
+        carryIn(a, JSON.stringify(rec.audit));
+        append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, at: rec.at, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks, ...rec.asOf === void 0 ? {} : { undo: true } }));
+        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, strict: true }, a.env.clock.now());
+      });
+    } catch (e) {
+      if (!(e instanceof NobodyStands)) throw e;
+      a.env.log.event("rollback.nobody-stands", { to: rec.to });
+      rec.orgMark = rec.undo.org;
+      rec.tries = 4;
+      await writeRecord(a, PENDING, rec);
+      await h.restoreOnNextStart(rec.undo.org);
+      h.restart();
+      return;
+    }
+    rec.kept = void 0;
     await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: "renew" });
     rec.phase = "renew";
     rec.tries = 0;
@@ -32440,14 +32681,16 @@ async function backupsRestore(a, call) {
   if (typeof body.confirm !== "string" || body.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
   const key = typeof body.key === "string" && body.key.trim() ? body.key.trim() : void 0;
   if (jobs.get(a)?.state === "running" || await b.busy?.()) fail("busy", "a backup is already being made or opened", { retryAfter: 30 });
-  a.audit(w.person, w.device.id, "server.restore", `server:${SERVER_VERSION}`, { backup: body.name });
-  await b.keepAudit(carryOut(a));
+  const backupAt = (await b.list().catch(() => [])).find((x) => x.name === body.name)?.at;
+  if (backupAt !== void 0 && abandoned(a, backupAt)) fail("bad_request", "that copy is from before the last restore", { field: "name", reason: "abandoned_time" });
+  a.audit(w.person, w.device.id, "server.restore", `server:${SERVER_VERSION}`, { backup: body.name, ...backupAt === void 0 ? {} : { backupAt } });
+  await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...backupAt === void 0 ? {} : { to: backupAt } }));
   jobs.set(a, { kind: "restore", state: "running" });
   const work = b.restore(body.name, key).then(
     async (r2) => {
       if (r2.ok) {
         jobs.delete(a);
-        await b.keepAudit(carryOut(a));
+        await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...backupAt === void 0 ? {} : { to: backupAt } }));
       } else {
         jobs.set(a, { kind: "restore", state: "failed" });
         await b.keepAudit("");
@@ -32680,7 +32923,10 @@ var OrgActor = class {
     }
     this.ensureOrg();
     const carried = this.env.backups?.takeAudit();
-    if (carried) carryIn(this, carried);
+    if (carried) {
+      carryBack(this, carried);
+      this.env.backups?.clearAudit?.();
+    }
   }
   env;
   /** Notebooks whose access copy must be sent before this request answers (04 §5). */
@@ -33797,7 +34043,7 @@ async function reportDue(a) {
 }
 
 // packages/core/src/notebook/actor.ts
-var RANK2 = { read: 1, write: 2, manage: 3 };
+var RANK3 = { read: 1, write: 2, manage: 3 };
 var SINCE_BYTES = 8 * 1024 * 1024;
 var DEVICE_DOC_LIMIT = 64 * 1024;
 var routes3 = [
@@ -34105,7 +34351,7 @@ var NotebookActor = class {
     if (importing && !(meta0.importing && meta0.import_device === c.device)) return nack("forbidden");
     if (!importing && h.log !== c.device) return nack("forbidden");
     const meta = this.meta();
-    if (RANK2[c.level] < RANK2.write) return nack("forbidden");
+    if (RANK3[c.level] < RANK3.write) return nack("forbidden");
     if (meta.state === "archived" || meta.state === "deleted") return nack("forbidden");
     if (meta.state === "paused" && c.level !== "manage") return nack("forbidden");
     const digest = await sha256(body);
@@ -35053,10 +35299,10 @@ var LocalActors = class {
     return closed2;
   }
   /** Keeps open notebooks within the limit, closing the least recently used idle ones first. */
-  makeRoom(keep) {
+  makeRoom(keep2) {
     let over2 = this.openNotebooks - this.o.maxOpenNotebooks;
     if (over2 <= 0) return;
-    const idle = [...this.slots.values()].filter((s) => s !== keep && this.idle(s)).sort((a, b) => a.used - b.used);
+    const idle = [...this.slots.values()].filter((s) => s !== keep2 && this.idle(s)).sort((a, b) => a.used - b.used);
     for (const s of idle) {
       if (over2-- <= 0) break;
       this.close(s);
@@ -35891,7 +36137,7 @@ function copyStored(from, to, before, dk) {
     }
   }
 }
-function backUpNow(data, now6 = Date.now(), keep = 14) {
+function backUpNow(data, now6 = Date.now(), keep2 = 14) {
   const name = `nightly-${stamp2(now6)}`;
   const root = backupsDir(data);
   const part2 = path7.join(root, `${name}.part`);
@@ -35934,7 +36180,7 @@ function backUpNow(data, now6 = Date.now(), keep = 14) {
     result = { ok: true, at: now6, name, bytes: sizeOf(path7.join(root, name)) };
     result.check = checkBackup(data, name);
     if (result.check.ok) {
-      for (const old of listBackups(data).slice(Math.max(1, keep))) fs8.rmSync(path7.join(root, old), { recursive: true, force: true });
+      for (const old of listBackups(data).slice(Math.max(1, keep2))) fs8.rmSync(path7.join(root, old), { recursive: true, force: true });
     } else {
       writeWhole(path7.join(root, name, "backup.json"), JSON.stringify({ ...note, bad: true }) + "\n");
     }
@@ -35979,7 +36225,7 @@ function backupDue(data, time, now6 = Date.now()) {
 }
 function backupSettings(data, env = {}) {
   let time = env.OPENOTE_BACKUP_TIME || "02:00";
-  let keep = Number(env.OPENOTE_BACKUP_KEEP) || 14;
+  let keep2 = Number(env.OPENOTE_BACKUP_KEEP) || 14;
   const file = path7.join(data, "org", "org.sqlite");
   if (fs8.existsSync(file)) {
     let db = null;
@@ -35990,13 +36236,13 @@ function backupSettings(data, env = {}) {
       const t = get("backup.time");
       const k = get("backup.keep");
       if (t) time = JSON.parse(t);
-      if (k) keep = JSON.parse(k);
+      if (k) keep2 = JSON.parse(k);
     } catch {
     } finally {
       db?.close();
     }
   }
-  return { time, keep };
+  return { time, keep: keep2 };
 }
 function backupsFor(data, env = {}, restartToRestore = () => false, work = inline(data, env)) {
   return {
@@ -36018,10 +36264,9 @@ function backupsFor(data, env = {}, restartToRestore = () => false, work = inlin
     takeAudit: () => {
       const f = path7.join(data, "audit-carry.json");
       if (!fs8.existsSync(f)) return null;
-      const text2 = fs8.readFileSync(f, "utf8");
-      fs8.rmSync(f, { force: true });
-      return text2;
+      return fs8.readFileSync(f, "utf8");
     },
+    clearAudit: () => fs8.rmSync(path7.join(data, "audit-carry.json"), { force: true }),
     last: async () => lastBackup(data),
     now: () => work.backup(),
     busy: async () => atWork(data),
@@ -36515,7 +36760,7 @@ function backupCommand(args, env) {
     try {
       const allow = args.includes("--allow-unlocked");
       const r = restore(data, name, args.slice(2).find((a) => a !== "--allow-unlocked") ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
-      say2(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
+      say2(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again. People and devices you removed after this backup may have access again: check People.`);
       process.exit(0);
     } catch (e) {
       process.stderr.write((e instanceof Error ? e.message : String(e)) + "\n");

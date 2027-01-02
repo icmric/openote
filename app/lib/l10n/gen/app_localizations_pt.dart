@@ -7899,6 +7899,10 @@ class LPt extends L {
       'Este servidor é novo e está vazio, então nada é substituído. Escolha o arquivo da cópia completa e digite a chave mostrada quando ele foi salvo.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'As pessoas e os dispositivos que você removeu depois que este arquivo foi salvo podem ter acesso outra vez. Confira Pessoas.';
+
+  @override
   String get serverRestoreChoose => 'Escolher cópia';
 
   @override
@@ -9688,6 +9692,18 @@ class LPt extends L {
   @override
   String get serverActRollbackFailed =>
       'Não foi possível voltar a um momento anterior';
+
+  @override
+  String get serverActRollbackKept =>
+      'O acesso encerrado desde então continua encerrado';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Nenhum admin daquela época pode entrar agora. Use o código de recuperação.';
+
+  @override
+  String get serverErrPutAside =>
+      'Esse momento é anterior à última restauração e não pode ser usado agora. Desfaça primeiro o último retorno no tempo ou use o comando de restauração no servidor.';
 
   @override
   String serverActOffsite(String who) {

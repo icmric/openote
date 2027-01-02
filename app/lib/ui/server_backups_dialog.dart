@@ -576,7 +576,9 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog>
   @override
   String problemText(L l, ServerProblem e) => e.code != 'bad_request'
       ? super.problemText(l, e)
-      : e.extra['field'] == 'key'
+      : e.extra['reason'] == 'abandoned_time'
+          ? l.serverErrPutAside
+          : e.extra['field'] == 'key'
           ? l.serverBackupRestoreErrKey
           : l.serverBackupRestoreErrName;
 
@@ -731,7 +733,9 @@ class _GoBackDialogState extends State<_GoBackDialog> with ServerCalls {
 
   @override
   String problemText(L l, ServerProblem e) => e.code == 'bad_request'
-      ? l.serverRollbackErr
+      ? (e.extra['reason'] == 'abandoned_time'
+          ? l.serverErrPutAside
+          : l.serverRollbackErr)
       : super.problemText(l, e);
 
   Future<void> _run() => run(() async {

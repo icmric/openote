@@ -7908,6 +7908,10 @@ class LEs extends L {
       'Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo de la copia completa y escribe la clave que se mostró al guardarla.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Las personas y los dispositivos que quitaste después de guardar este archivo pueden tener acceso otra vez. Revisa Personas.';
+
+  @override
   String get serverRestoreChoose => 'Elegir copia';
 
   @override
@@ -9705,6 +9709,18 @@ class LEs extends L {
   @override
   String get serverActRollbackFailed =>
       'No se pudo volver a un momento anterior';
+
+  @override
+  String get serverActRollbackKept =>
+      'El acceso que se cerró desde entonces sigue cerrado';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Nadie que fuera admin en ese momento puede entrar ahora. Usa el código de recuperación.';
+
+  @override
+  String get serverErrPutAside =>
+      'Ese momento es anterior a la última restauración y no se puede usar ahora. Deshaz primero la última vuelta atrás o usa el comando de restauración en el servidor.';
 
   @override
   String serverActOffsite(String who) {

@@ -7839,6 +7839,10 @@ class LEn extends L {
       'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'People and devices you removed after this archive was saved may have access again. Check People.';
+
+  @override
   String get serverRestoreChoose => 'Choose archive';
 
   @override
@@ -9617,6 +9621,18 @@ class LEn extends L {
   @override
   String get serverActRollbackFailed =>
       'Going back to an earlier time did not work';
+
+  @override
+  String get serverActRollbackKept =>
+      'Access ended since that time was kept off';
+
+  @override
+  String get serverErrNoAdminThen =>
+      'Nobody who was an admin at that time can sign in now. Use the recovery code instead.';
+
+  @override
+  String get serverErrPutAside =>
+      'That time is from before the last restore, so it can’t be used now. Undo the last going back first, or use the restore command on the server.';
 
   @override
   String serverActOffsite(String who) {

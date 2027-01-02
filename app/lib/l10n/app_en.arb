@@ -10325,6 +10325,8 @@
     "description": "Restore window: title."
   },
   "serverRestoreBody": "This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.",
+  "serverRestoreCheckPeople": "People and devices you removed after this archive was saved may have access again. Check People.",
+  "@serverRestoreCheckPeople": {"description": "Shown after restoring an archive on a new server: the old server's later removals are not known."},
   "@serverRestoreBody": {
     "description": "Restore window: what will happen."
   },
@@ -12802,6 +12804,12 @@
     }
   },
   "serverActRollbackFailed": "Going back to an earlier time did not work",
+  "serverActRollbackKept": "Access ended since that time was kept off",
+  "serverErrNoAdminThen": "Nobody who was an admin at that time can sign in now. Use the recovery code instead.",
+  "@serverErrNoAdminThen": {"description": "Shown when going back to an earlier time is refused because no admin of that time could sign in."},
+  "serverErrPutAside": "That time is from before the last restore, so it can’t be used now. Undo the last going back first, or use the restore command on the server.",
+  "@serverErrPutAside": {"description": "Shown when a time or a copy is from before the last restore or going back and cannot be chosen."},
+  "@serverActRollbackKept": {"description": "An activity line: after going back to an earlier time or restoring a backup, what had been ended since stayed ended."},
   "@serverActRollbackFailed": {
     "description": "Activity log."
   },

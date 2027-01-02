@@ -12065,6 +12065,12 @@ abstract class L {
   /// **'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.'**
   String get serverRestoreBody;
 
+  /// Shown after restoring an archive on a new server: the old server's later removals are not known.
+  ///
+  /// In en, this message translates to:
+  /// **'People and devices you removed after this archive was saved may have access again. Check People.'**
+  String get serverRestoreCheckPeople;
+
   /// Restore window: button that chooses the archive file.
   ///
   /// In en, this message translates to:
@@ -15059,6 +15065,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Going back to an earlier time did not work'**
   String get serverActRollbackFailed;
+
+  /// An activity line: after going back to an earlier time or restoring a backup, what had been ended since stayed ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Access ended since that time was kept off'**
+  String get serverActRollbackKept;
+
+  /// Shown when going back to an earlier time is refused because no admin of that time could sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody who was an admin at that time can sign in now. Use the recovery code instead.'**
+  String get serverErrNoAdminThen;
+
+  /// Shown when a time or a copy is from before the last restore or going back and cannot be chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'That time is from before the last restore, so it can’t be used now. Undo the last going back first, or use the restore command on the server.'**
+  String get serverErrPutAside;
 
   /// Activity log. {who} is an admin.
   ///
