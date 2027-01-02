@@ -28,6 +28,7 @@ import type { OrgActor } from './actor.js';
 import { requireAdmin, type Call } from './gate.js';
 import { SETTLE_MS } from '../util/history.js';
 import { touch } from './access.js';
+import { hold, keep, type Kept } from './kept.js';
 
 const DAY = 86_400_000;
 /** Cloudflare keeps 30 days; a day less, so the earliest offered is still there when it is used. */
@@ -79,6 +80,10 @@ interface Record_ {
   audit: AuditRow[];
   /** Notebooks that were put back. */
   notebooks: number;
+  /** What was taken away before the organisation went back, to be taken away again (kept.ts). */
+  kept?: Kept;
+  /** Set when undoing: the state it goes back to is the newer one. */
+  asOf?: number;
 }
 
 /** The rollback under way, for this run of the actor; the record in the file store is what lasts. */
@@ -238,6 +243,7 @@ async function advance(a: OrgActor, rec: Record_): Promise<void> {
         rec.phase = 'org';
         // What is written from here on is lost if the organisation goes back, so this is the last thing it does.
         rec.audit = a.env.sql.all<AuditRow>(Q.auditAfter, 0, 1_000_000);
+        rec.kept = keep(a, rec.asOf !== undefined);
         rec.undo.org = await h.current();
         await writeRecord(a, PENDING, rec);
       }
@@ -296,10 +302,10 @@ const doneKey = (rec: Record_) => `${DONE}${String(rec.at).padStart(15, '0')}`;
 /** Every notebook the earlier state knew (also one deleted since). One made after `to` is not in it, so it is left alone. */
 const idsAt = (a: OrgActor, to: number): string[] => a.env.sql.all<{ id: string }>('SELECT id FROM notebook WHERE created_at <= ?', to).map((r) => r.id);
 
-async function begin(a: OrgActor, r: { to: number; orgMark: string; marks: Record<string, string> | null; by: Record_['by']; device: string | null }): Promise<Record_> {
+async function begin(a: OrgActor, r: { to: number; orgMark: string; marks: Record<string, string> | null; by: Record_['by']; device: string | null; asOf?: number }): Promise<Record_> {
   const now = a.env.clock.now();
   const left = r.marks ? Object.keys(r.marks) : idsAt(a, r.to);
-  const rec: Record_ = { v: 2, phase: 'check', left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now, by: r.by, device: r.device, undo: { org: '', notebooks: {} }, until: now + 30 * DAY, audit: [], notebooks: left.length };
+  const rec: Record_ = { v: 2, phase: 'check', left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now, by: r.by, device: r.device, undo: { org: '', notebooks: {} }, until: now + 30 * DAY, audit: [], notebooks: left.length, ...(r.asOf === undefined ? {} : { asOf: r.asOf }) };
   await writeRecord(a, PENDING, rec);
   await advance(a, rec);
   return rec;
@@ -357,7 +363,7 @@ export async function rollbackUndo(a: OrgActor, call: Call): Promise<Response> {
   if (!last || last.r.until <= now) fail('not_found', 'nothing kept');
   await notRunning(a);
   const { undo } = last!.r;
-  await begin(a, { to: last!.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: 'setup and recovery codes' }, device: null });
+  await begin(a, { to: last!.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: 'setup and recovery codes' }, device: null, asOf: last!.r.to });
   return json({ ok: true }, 202);
 }
 
@@ -399,7 +405,10 @@ export async function afterStart(a: OrgActor): Promise<void> {
     sql.tx(() => {
       carryIn(a, JSON.stringify(rec.audit));
       appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
+      // What had been taken away since stays taken away, and nobody who asked for this is cut off by it.
+      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
     });
+    rec.kept = undefined;
     // Kept where `undo` finds it. The rest is only the notebooks' new epochs.
     await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: 'renew' });
     rec.phase = 'renew';

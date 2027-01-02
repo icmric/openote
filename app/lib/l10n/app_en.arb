@@ -12924,6 +12924,8 @@
     }
   },
   "serverActRollbackFailed": "Going back to an earlier time did not work",
+  "serverActRollbackKept": "Access ended since that time was kept off",
+  "@serverActRollbackKept": {"description": "An activity line: after going back to an earlier time or restoring a backup, what had been ended since stayed ended."},
   "@serverActRollbackFailed": {
     "description": "Activity log."
   },

@@ -15210,6 +15210,12 @@ abstract class L {
   /// **'Going back to an earlier time did not work'**
   String get serverActRollbackFailed;
 
+  /// An activity line: after going back to an earlier time or restoring a backup, what had been ended since stayed ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Access ended since that time was kept off'**
+  String get serverActRollbackKept;
+
   /// Activity log. {who} is an admin.
   ///
   /// In en, this message translates to:

@@ -9265,6 +9265,9 @@ class LZh extends L {
   String get serverActRollbackFailed => '恢复到较早的时间没有成功';
 
   @override
+  String get serverActRollbackKept => '此后已结束的访问权限仍保持关闭';
+
+  @override
   String serverActOffsite(String who) {
     return '$who 更改了服务器的复制位置';
   }

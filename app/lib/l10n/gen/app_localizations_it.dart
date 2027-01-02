@@ -9806,6 +9806,10 @@ class LIt extends L {
       'Il ritorno a un momento precedente non è riuscito';
 
   @override
+  String get serverActRollbackKept =>
+      'Gli accessi chiusi da allora restano chiusi';
+
+  @override
   String serverActOffsite(String who) {
     return '$who ha cambiato dove viene copiato il server';
   }

@@ -9823,6 +9823,10 @@ class LDe extends L {
       'Das Zurücksetzen auf einen früheren Zeitpunkt hat nicht geklappt';
 
   @override
+  String get serverActRollbackKept =>
+      'Zugriffe, die seitdem beendet wurden, bleiben beendet';
+
+  @override
   String serverActOffsite(String who) {
     return '$who hat geändert, wohin der Server kopiert wird';
   }

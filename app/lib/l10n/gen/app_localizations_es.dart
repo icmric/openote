@@ -9795,6 +9795,10 @@ class LEs extends L {
       'No se pudo volver a un momento anterior';
 
   @override
+  String get serverActRollbackKept =>
+      'El acceso que se cerró desde entonces sigue cerrado';
+
+  @override
   String serverActOffsite(String who) {
     return '$who cambió adónde se copia el servidor';
   }

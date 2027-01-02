@@ -10,7 +10,7 @@
 //   5. the new build, when it starts, checks itself: it opened its database and migrated, so it
 //      records the update as done; if it could not migrate, it goes back to the previous build.
 // Installing runs from the alarm, never inside a request, so a restart cannot cut off an answer.
-import { carryOut as auditCarryOut } from './audit.js';
+import { carryWithKept } from './kept.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { SERVER_VERSION } from '../version.js';
@@ -354,13 +354,13 @@ export async function backupsRestore(a: OrgActor, call: Call): Promise<Response>
   // The log is written first and kept aside whole: the restored database holds an older log, and what is
   // missing from it is put back at start-up, so a restore can never remove what happened (docs/server/23).
   a.audit(w.person, w.device.id, 'server.restore', `server:${SERVER_VERSION}`, { backup: body.name });
-  await b!.keepAudit(auditCarryOut(a));
+  await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id }));
   jobs.set(a, { kind: 'restore', state: 'running' });
   const work = b!.restore(body.name as string, key).then(
     async (r) => {
       if (r.ok) {
         jobs.delete(a);
-        await b!.keepAudit(auditCarryOut(a)); // what was written while it was being opened too
+        await b!.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id })); // what was written while it was being opened too
       } else {
         jobs.set(a, { kind: 'restore', state: 'failed' });
         await b!.keepAudit('');

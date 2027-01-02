@@ -2518,6 +2518,7 @@
   "serverRollbackBack": "Las personas y los dispositivos quitados desde entonces vuelven a tener acceso. Revísalos después.",
   "serverActRollback": "{who} devolvió el servidor a un momento anterior",
   "serverActRollbackFailed": "No se pudo volver a un momento anterior",
+  "serverActRollbackKept": "El acceso que se cerró desde entonces sigue cerrado",
   "serverActOffsite": "{who} cambió adónde se copia el servidor",
   "serverActOffsiteFailed": "Una copia a otro lugar no funcionó",
   "serverApprovalOffsiteOff": "Dejar de copiar a otro lugar",

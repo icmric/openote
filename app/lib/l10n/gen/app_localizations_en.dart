@@ -9704,6 +9704,10 @@ class LEn extends L {
       'Going back to an earlier time did not work';
 
   @override
+  String get serverActRollbackKept =>
+      'Access ended since that time was kept off';
+
+  @override
   String serverActOffsite(String who) {
     return '$who changed where the server is copied to';
   }

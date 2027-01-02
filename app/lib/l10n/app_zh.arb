@@ -2518,6 +2518,7 @@
   "serverRollbackBack": "此后移除的成员和设备会重新获得访问权限，请在恢复后检查。",
   "serverActRollback": "{who} 将服务器恢复到了较早的时间",
   "serverActRollbackFailed": "恢复到较早的时间没有成功",
+  "serverActRollbackKept": "此后已结束的访问权限仍保持关闭",
   "serverActOffsite": "{who} 更改了服务器的复制位置",
   "serverActOffsiteFailed": "一次复制到别处没有成功",
   "serverApprovalOffsiteOff": "停止复制到别处",

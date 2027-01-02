@@ -9837,6 +9837,10 @@ class LFr extends L {
       'Le retour à un moment antérieur a échoué';
 
   @override
+  String get serverActRollbackKept =>
+      'Les accès retirés depuis restent retirés';
+
+  @override
   String serverActOffsite(String who) {
     return '$who a changé l’endroit où le serveur est copié';
   }

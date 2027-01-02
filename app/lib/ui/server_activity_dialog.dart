@@ -114,6 +114,7 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
     'server.rollback' => l.serverActRollback(who),
     'server.rollback-asked' => l.serverActRequest(who, l.serverRollbackTitle),
     'server.rollback-failed' => l.serverActRollbackFailed,
+    'server.rollback-kept' => l.serverActRollbackKept,
     'offsite.set' || 'offsite.off' || 'offsite.now' => l.serverActOffsite(who),
     'offsite.failed' => l.serverActOffsiteFailed,
     'server.limits-cleared' => l.serverActUnblocked(who),

@@ -2518,6 +2518,7 @@
   "serverRollbackBack": "Les personnes et appareils retirés depuis retrouvent leur accès. Vérifiez-les ensuite.",
   "serverActRollback": "{who} a ramené le serveur à un moment antérieur",
   "serverActRollbackFailed": "Le retour à un moment antérieur a échoué",
+  "serverActRollbackKept": "Les accès retirés depuis restent retirés",
   "serverActOffsite": "{who} a changé l’endroit où le serveur est copié",
   "serverActOffsiteFailed": "Une copie ailleurs a échoué",
   "serverApprovalOffsiteOff": "Arrêter de copier ailleurs",

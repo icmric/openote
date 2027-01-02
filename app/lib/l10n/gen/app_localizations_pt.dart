@@ -9779,6 +9779,10 @@ class LPt extends L {
       'Não foi possível voltar a um momento anterior';
 
   @override
+  String get serverActRollbackKept =>
+      'O acesso encerrado desde então continua encerrado';
+
+  @override
   String serverActOffsite(String who) {
     return '$who alterou para onde o servidor é copiado';
   }

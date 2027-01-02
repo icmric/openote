@@ -268,8 +268,14 @@ describe('Node host: HTTP', () => {
     const mine = a.mine;
     await a.push(mine, new TextEncoder().encode('{"op":"before"}\n'), { firstSeq: 1 });
     const key = (await body(await a.req('POST', '/api/v1/org/backups/key', {}))).key as string;
+    // Kim is in the backup. Suspended after it, she must not come back with it.
+    const share = await body(await a.req('POST', `/api/v1/notebooks/${mine}/codes`, { level: 'write', mode: 'open' }));
+    const kim = await TestDevice.make(first.fetch, first.origin, { socketOf });
+    await kim.join(share.short ?? share.code, 'Kim');
+    expect((await kim.signIn()).status).toBe(200);
     await a.req('POST', '/api/v1/org/backups/now', {});
     await a.push(mine, new TextEncoder().encode('{"op":"after"}\n'), { firstSeq: 2 });
+    expect((await a.req('POST', `/api/v1/org/people/${kim.person!.id}/suspend`, {})).status).toBe(200);
     const listed = await body(await a.req('GET', '/api/v1/org/backups'));
     expect(listed.list).toHaveLength(1);
     const name = listed.list[0].name as string;
@@ -291,9 +297,11 @@ describe('Node host: HTTP', () => {
     applyPendingRestore(data, { event() {} });
     expect(fs.existsSync(path.join(data, 'backups', 'restore-pending.json'))).toBe(false);
     expect(fs.readdirSync(path.join(data, 'backups')).some((n) => n.startsWith('replaced-'))).toBe(true);
-    const second = track(await startHost(opts, data));
+    const second = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
     (a as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
     expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
     expect((await a.readAll(mine)).batches.map((b) => new TextDecoder().decode(b.body))).toEqual(['{"op":"before"}\n']);
+    (kim as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
+    expect((await kim.signIn().catch(() => kim.signIn())).status).not.toBe(200);
   });
 });

@@ -1,0 +1,136 @@
+// Going back must not bring back what was taken away since: a signed-out device, a suspended person, a removed
+// passkey, an ended code. What was added since stays gone, and whoever asks is never locked out by it.
+import { describe, expect, it } from 'vitest';
+import { TestDevice, TestServer } from '@openote/testkit';
+import { j } from './fixtures.js';
+
+const DAY = 86_400_000;
+
+async function server() {
+  const s = new TestServer();
+  s.keepsHistory = true;
+  const { admin } = await s.setUp('Alex', 'Notes');
+  s.clock.advance(15 * 60_000);
+  await admin.signIn();
+  const ask = async (d: TestDevice, method: string, path: string, body?: unknown) => (s.clock.advance(1), j(await d.req(method, path, body)));
+  const member = async (name: string, role: 'lead' | 'member' | 'admin' = 'lead') => {
+    const c = await ask(admin, 'POST', '/api/v1/org/codes', { scope: 'staff' });
+    const d = await s.device();
+    const r = await j(await d.join(c.body.short, name));
+    expect((await ask(admin, 'POST', `/api/v1/org/requests/${r.body.request}/approve`, {})).status).toBe(200);
+    expect((await d.signIn()).status).toBe(200);
+    if (role !== 'lead') expect((await ask(admin, 'PATCH', `/api/v1/org/people/${d.person!.id}`, { role, confirm: name })).status).toBe(200);
+    return d;
+  };
+  const sql = () => s.sqlOf('org', 'org');
+  const back = async (by: TestDevice, to: number) => {
+    s.clock.advance(1);
+    await by.signIn();
+    return ask(by, 'POST', '/api/v1/org/rollback', { at: to, confirm: 'Notes' });
+  };
+  const settle = async () => {
+    for (let i = 0; i < 80; i++) {
+      await s.fetch('/.well-known/openote');
+      if (!s.blobs.items.has('org/rollback/pending')) return;
+      s.clock.advance(1000);
+      await s.runAlarms();
+    }
+    throw new Error('the rollback never finished');
+  };
+  const signsIn = async (d: TestDevice) => (s.clock.advance(1), (await d.signIn()).status === 200);
+  const kept = () => {
+    const r = sql().one<{ detail: string }>("SELECT detail FROM audit WHERE action = 'server.rollback-kept' ORDER BY id DESC");
+    return r ? (JSON.parse(r.detail) as Record<string, unknown>) : null;
+  };
+  return { s, admin, ask, member, sql, back, settle, signsIn, kept };
+}
+
+describe('going back keeps off what was taken away since', () => {
+  it('a device signed out, a person suspended, a passkey removed and a code ended stay that way; what came later stays gone', async () => {
+    const x = await server();
+    const { s, admin, ask, member, sql, back, settle, signsIn, kept } = x;
+    const kim = await member('Kim');
+    const lee = await member('Lee');
+    const fay = await member('Fay');
+    await ask(admin, 'POST', '/api/v1/org/codes', { scope: 'staff' });
+    const codeId = sql().one<{ id: string }>("SELECT id FROM code WHERE scope = 'staff' AND state = 'active' ORDER BY created_at DESC, id LIMIT 1")!.id;
+    sql().run("INSERT INTO passkey (id, person_id, public_key, rp_id, count, label, created_at, used_at) VALUES ('pk1', ?, x'00', 'localhost', 0, 'old', 1, 1)", fay.person!.id);
+    await ask(admin, 'PATCH', '/api/v1/me', { name: 'Alex' }); // a change, so the history holds it
+    s.clock.advance(DAY);
+    const to = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+
+    // After: Kim's device is signed out, Lee is suspended, Fay's passkey is removed, and Zed joins (a new staff code ends the first).
+    expect((await ask(admin, 'DELETE', `/api/v1/org/people/${kim.person!.id}/devices/${kim.id}`)).status).toBe(200);
+    expect((await ask(admin, 'POST', `/api/v1/org/people/${lee.person!.id}/suspend`, {})).status).toBe(200);
+    sql().run("DELETE FROM passkey WHERE id = 'pk1'");
+    const zed = await member('Zed');
+
+    expect((await back(admin, to)).status).toBe(202);
+    await settle();
+    await admin.signIn();
+
+    expect(await signsIn(kim)).toBe(false);
+    expect(await signsIn(lee)).toBe(false);
+    expect(await signsIn(zed)).toBe(false);
+    expect(await signsIn(fay)).toBe(true);
+    expect(sql().one('SELECT 1 FROM passkey WHERE id = ?', 'pk1')).toBeFalsy();
+    expect(sql().one<{ state: string }>('SELECT state FROM code WHERE id = ?', codeId)!.state).toBe('replaced'); // the next staff code (Zed's) replaced it
+    expect(sql().one('SELECT 1 FROM person WHERE name = ?', 'Zed')).toBeFalsy();
+    // The one who went back is as they were, and the log says what was kept off.
+    expect((await ask(admin, 'GET', '/api/v1/org/people')).status).toBe(200);
+    expect(kept()).toMatchObject({ devices: 1, people: 1, passkeys: 1 });
+    expect(Number(kept()!.codes)).toBeGreaterThanOrEqual(1);
+    // Anything kept off by mistake is put right with the usual controls.
+    expect((await ask(admin, 'POST', `/api/v1/org/people/${lee.person!.id}/resume`, {})).status).toBe(200);
+    expect(await signsIn(lee)).toBe(true);
+  });
+
+  it('when everyone else was suspended and signed out, the one who went back is still in and can put them right', async () => {
+    const x = await server();
+    const { s, admin, ask, member, sql, back, settle, signsIn } = x;
+    const sam = await member('Sam', 'admin');
+    const kim = await member('Kim');
+    s.clock.advance(DAY);
+    const to = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    // The other admin's device (a stolen one) does it: everyone but Alex is suspended and signed out, and Alex's own devices too.
+    const all = sql().all<{ id: string }>('SELECT id FROM device').map((r) => r.id);
+    sql().run("UPDATE person SET status = 'suspended' WHERE name <> 'Alex'");
+    sql().run("UPDATE person SET role = 'member' WHERE name = 'Sam'");
+    sql().run('UPDATE device SET revoked_at = 1 WHERE id <> ?', admin.id);
+    expect(all.length).toBeGreaterThan(2);
+
+    expect((await back(admin, to)).status).toBe(202);
+    await settle();
+    expect(await signsIn(admin)).toBe(true);
+    expect((await ask(admin, 'GET', '/api/v1/org/people')).status).toBe(200);
+    expect(await signsIn(kim)).toBe(false);
+    expect(await signsIn(sam)).toBe(false);
+    // The one who went back is not demoted, and puts the others back.
+    const alex = sql().one<{ role: string; status: string }>("SELECT role, status FROM person WHERE name = 'Alex'")!;
+    expect(alex).toMatchObject({ role: 'admin', status: 'active' });
+    expect((await ask(admin, 'POST', `/api/v1/org/people/${kim.person!.id}/resume`, {})).status).toBe(200);
+  });
+
+  it('the devices of the one who went back are never all signed out', async () => {
+    const x = await server();
+    const { s, admin, ask, sql, back, settle, signsIn } = x;
+    s.clock.advance(DAY);
+    const to = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    // After: a second device, and the first is signed out by someone else. Alex goes back from the second, which the earlier state does not have.
+    const second = await s.device();
+    const c = await ask(admin, 'POST', '/api/v1/me/devices', {});
+    expect((await second.join(c.body.short ?? c.body.code, 'Alex second')).status).toBe(200);
+    expect((await second.signIn()).status).toBe(200);
+    sql().run('UPDATE device SET revoked_at = 1 WHERE id = ?', admin.id);
+    expect((await back(second, to)).status).toBe(202);
+    await settle();
+    // The first device is spared, because the second is not in the earlier state.
+    expect(await signsIn(admin)).toBe(true);
+  });
+});
