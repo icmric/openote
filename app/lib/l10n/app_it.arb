@@ -3141,7 +3141,7 @@
   "shareRoleTag": "Ruolo",
   "shareByCollection": "Tramite la raccolta",
   "rolePeople": "{count, plural, =0{Nessuno} =1{1 persona} other{{count} persone}}",
-  "roleDeleteTitle": "Eliminare “{name}”?",
+  "roleDeleteTitle": "Eliminare «{name}»?",
   "roleDeleteBody": "Tutti restano su questo server. Ciò che solo questo ruolo apriva si chiude per loro.",
   "roleFrom": "Da {role}",
   "serverActRoles": "{who} ha modificato i ruoli",
