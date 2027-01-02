@@ -29,7 +29,7 @@ async function withPasskey(kind: 'es256' | 'rs256' = 'es256', org?: 'personal') 
   const passkeyIn = async (use = key, t: PasskeyTweak = {}) => {
     const b = await k.s.device();
     k.s.clock.advance(1);
-    const { nonce } = (await j(await b.req('POST', '/api/v1/session/challenge', { device: b.id }))).body;
+    const { nonce } = (await j(await b.req('POST', '/api/v1/session/challenge', { device: b.id, passkey: true }))).body;
     const body = { passkey: await use.get(nonce, t), device: b.id, publicKey: b.publicKey, boxKey: null, name: 'Browser', platform: 'web', appVersion: '1.1.0', label: 'Edge', panel: true };
     return { b, body, r: await j(await b.req('POST', '/api/v1/join', body)) };
   };
@@ -49,7 +49,7 @@ describe('a big change needs the passkey', () => {
       expect((await ask(d, ...change, h)).body.reason).toBe('passkey_required');
     });
 
-  it('is for that method, path and body, that browser and that minute, and nothing else', async () => {
+  it('is for that method, path and body, that browser and the next five minutes, and nothing else', async () => {
     const { s, d, ask, key, panel } = await withPasskey();
     const challenge = async () => key.header((await ask(d, ...change)).body.challenge);
     const refused = async (r: Promise<{ status: number; body: Record<string, any> }>) => expect((await r).body).toMatchObject({ error: 'forbidden', reason: 'passkey_required' });
@@ -57,8 +57,11 @@ describe('a big change needs the passkey', () => {
     await refused(ask(d, 'PATCH', '/api/v1/org/settings?x=1', change[2], await challenge()));
     await refused(ask(d, 'PATCH', '/api/v1/org/updates', change[2], await challenge()));
     await refused(ask(await panel(), ...change, await challenge()));
+    const slow = await challenge();
+    s.clock.advance(4 * MINUTE);
+    expect((await ask(d, ...change, slow)).status).toBe(200);
     const late = await challenge();
-    s.clock.advance(MINUTE);
+    s.clock.advance(5 * MINUTE);
     await refused(ask(d, ...change, late));
     for (const h of ['', 'a.b.c', 'a.b.c.d', 'x'.repeat(20_000)]) await refused(ask(d, ...change, { 'Openote-Passkey': h }));
   });
@@ -226,6 +229,13 @@ describe('saving a passkey', () => {
     expect((await ask(d, 'POST', '/api/v1/me/passkeys', made)).body.reason).toBe('passkey');
   });
 
+  it('a browser that could not keep its first one is told before it makes it', async () => {
+    const { s, ask, panel } = await server();
+    const d = await panel();
+    s.clock.advance(11 * MINUTE);
+    expect((await ask(d, 'POST', '/api/v1/me/passkeys/start', {})).body).toMatchObject({ reason: 'passkey_required', passkeys: [] });
+  });
+
   it('the app itself has none to save', async () => {
     const { ask, admin } = await withPasskey();
     const st = await ask(admin, 'POST', '/api/v1/me/passkeys/start', {});
@@ -255,6 +265,24 @@ describe('signing in with a passkey', () => {
     expect((await c.req('POST', '/api/v1/join', { ...body, device: c.id, publicKey: c.publicKey })).status).toBe(404);
     const e = await s.device();
     expect((await e.req('POST', '/api/v1/join', { ...body, panel: undefined, device: e.id, publicKey: e.publicKey })).status).toBe(400);
+  });
+
+  it('a question for a device signature is not one for a passkey, and asking has a limit for each network', async () => {
+    const { s, key } = await withPasskey();
+    const b = await s.device();
+    const nonce = async (more: object) => j(await b.req('POST', '/api/v1/session/challenge', { device: b.id, ...more }));
+    const join = async (n: string) => {
+      s.clock.advance(1);
+      return j(await b.req('POST', '/api/v1/join', { passkey: await key.get(n), device: b.id, publicKey: b.publicKey, boxKey: null, name: 'Browser', platform: 'web', appVersion: '1.1.0', label: 'Edge', panel: true }));
+    };
+    expect((await join((await nonce({})).body.nonce)).status).toBe(404);
+    const slow = (await nonce({ passkey: true })).body.nonce;
+    s.clock.advance(4 * MINUTE);
+    expect((await join(slow)).status).toBe(200);
+    let last = 200;
+    for (let i = 0; i < 300 && last === 200; i++) last = (await nonce({ passkey: true })).status;
+    expect(last).toBe(429);
+    expect((await nonce({})).status).toBe(200);
   });
 
   it('only for someone who still manages the server, and only while this is on', async () => {

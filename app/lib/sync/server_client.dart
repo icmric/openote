@@ -589,10 +589,10 @@ class ServerClient {
   Future<void> withdraw(String request, ServerIdentity as) =>
       _json('DELETE', '/api/v1/join/$request', signAs: as, session: false);
 
-  /// Something new for [device] to sign.
-  Future<String> challenge(String device) async {
+  /// Something new for [device] to sign, or for a passkey to sign in with.
+  Future<String> challenge(String device, {bool passkey = false}) async {
     final c = await _json('POST', '/api/v1/session/challenge',
-        body: {'device': device}, session: false);
+        body: {'device': device, if (passkey) 'passkey': true}, session: false);
     final nonce = c['nonce'];
     if (nonce is! String) throw ServerProblem('bad_answer');
     return nonce;

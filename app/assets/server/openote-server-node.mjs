@@ -4861,6 +4861,7 @@ var Q = {
   passkeyDelete: "DELETE FROM passkey WHERE id = ?",
   passkeyAskInsert: "INSERT INTO passkey_ask (nonce, device_id, purpose, expires_at) VALUES (?, ?, ?, ?)",
   passkeyAskTake: "DELETE FROM passkey_ask WHERE nonce = ? AND device_id = ? AND purpose = ? AND expires_at > ? RETURNING nonce",
+  passkeyAskCount: "SELECT COUNT(*) AS n FROM passkey_ask WHERE purpose = ?",
   passkeyAskPrune: "DELETE FROM passkey_ask WHERE expires_at <= ?",
   // A browser keeps the newest few, so asking over and over fills nothing.
   passkeyAskTrim: "DELETE FROM passkey_ask WHERE device_id = ? AND nonce NOT IN (SELECT nonce FROM passkey_ask WHERE device_id = ? ORDER BY expires_at DESC LIMIT 7)",
@@ -8309,6 +8310,7 @@ function validate67(data, { instancePath = "", parentData, parentDataProperty, r
       } else {
         if (data.device !== void 0) {
           let data0 = data.device;
+          const _errs1 = errors;
           const _errs2 = errors;
           if (errors === _errs2) {
             if (typeof data0 === "string") {
@@ -8321,6 +8323,21 @@ function validate67(data, { instancePath = "", parentData, parentDataProperty, r
               return false;
             }
           }
+          var valid0 = _errs1 === errors;
+        } else {
+          var valid0 = true;
+        }
+        if (valid0) {
+          if (data.passkey !== void 0) {
+            const _errs4 = errors;
+            if (typeof data.passkey !== "boolean") {
+              validate67.errors = [{ instancePath: instancePath + "/passkey", schemaPath: "#/properties/passkey/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+              return false;
+            }
+            var valid0 = _errs4 === errors;
+          } else {
+            var valid0 = true;
+          }
         }
       }
     } else {
@@ -8331,7 +8348,7 @@ function validate67(data, { instancePath = "", parentData, parentDataProperty, r
   validate67.errors = vErrors;
   return errors === 0;
 }
-validate67.evaluated = { "props": { "device": true }, "dynamicProps": false, "dynamicItems": false };
+validate67.evaluated = { "props": { "device": true, "passkey": true }, "dynamicProps": false, "dynamicItems": false };
 var http_challenge = validate68;
 function validate68(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -25609,10 +25626,14 @@ async function verifyAssertion(origin, challenge2, known, b) {
 }
 
 // packages/core/src/org/passkeys.ts
-var ASK_MS = 6e4;
+var ASK_MS = 5 * 6e4;
 var FRESH_MS = 10 * 6e4;
 var EACH = 10;
 var SAVE = "save";
+var SIGN_IN = "sign-in";
+var SIGN_INS_OPEN_MAX = 2e4;
+var SIGN_INS_PER_NETWORK_HOUR = 300;
+var joining = (device) => `join:${device}`;
 var now3 = (a) => a.env.clock.now();
 var usable = (a, person2, origin) => a.env.sql.all(Q.passkeysOfPerson, person2).filter((k) => k.rp_id === rpIdOf(origin));
 function ask(a, device, purpose) {
@@ -25621,6 +25642,12 @@ function ask(a, device, purpose) {
   a.env.sql.run(Q.passkeyAskTrim, device, device);
   a.env.sql.run(Q.passkeyAskInsert, nonce, device, purpose, now3(a) + ASK_MS);
   return nonce;
+}
+function askToSignIn(a, call, device) {
+  a.rate("passkey", call.ip, "hit", SIGN_INS_PER_NETWORK_HOUR);
+  a.env.sql.run(Q.passkeyAskPrune, now3(a));
+  if (a.env.sql.one(Q.passkeyAskCount, SIGN_IN).n >= SIGN_INS_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
+  return json({ nonce: ask(a, joining(device), SIGN_IN), expires: now3(a) + ASK_MS });
 }
 function take(a, device, purpose, clientData) {
   const nonce = challengeIn(clientData);
@@ -25653,6 +25680,8 @@ ${hex(await sha256(call.body))}`;
 function start(a, call) {
   const w = call.who;
   const p = w.person;
+  const here2 = of(a, w.device.id);
+  if (here2 && !maySaveFirst(a, here2) && !usable(a, p.id, call.origin).length) fail("forbidden", "needs a new code", { reason: "passkey_required", passkeys: [] });
   return json({
     challenge: ask(a, w.device.id, SAVE),
     rp: { id: rpIdOf(call.origin), name: a.org().name },
@@ -25679,9 +25708,9 @@ async function save(a, call) {
   return json({ id: made.id }, 201);
 }
 async function whoSignsIn(a, call, device, b) {
-  const nonce = challengeIn(b.clientData);
+  const nonce = take(a, joining(device), SIGN_IN, b.clientData);
   const k = a.env.sql.one(Q.passkeyGet, b.id);
-  const ok = nonce && a.env.sql.one(Q.challengeTake, nonce, device, now3(a)) && await use(a, call.origin, nonce, k, b);
+  const ok = nonce && await use(a, call.origin, nonce, k, b);
   if (!ok) fail("not_found", "no such passkey", { reason: "passkey" });
   return { person: a.env.sql.one(Q.personGet, k.person_id), key: k.id };
 }
@@ -25916,13 +25945,14 @@ function requireLive(a, p, person2) {
     fail("device_revoked", "signed out", { reason: "panel_ended" });
   }
 }
+var maySaveFirst = (a, p) => p.by === "code" && a.env.clock.now() - p.created_at < FRESH_MS;
 function check(a, p, person2, route, call) {
   requireLive(a, p, person2);
   const may = Object.hasOwn(PANEL_MAY, route) ? PANEL_MAY[route] : "app";
   if (may === "app") fail("forbidden", "only in the app", { reason: "app_only" });
   const now6 = a.env.clock.now();
   if (now6 - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now6, p.device_id);
-  const fresh = route === "POST /api/v1/me/passkeys" && p.by === "code" && now6 - p.created_at < FRESH_MS;
+  const fresh = route === "POST /api/v1/me/passkeys" && maySaveFirst(a, p);
   return may === "confirm" && !fresh || CONFIRM_WHEN[route]?.(a, { ids: idsIn(route, call.url.pathname), call }) === true;
 }
 async function openLink(a, call) {
@@ -26372,7 +26402,7 @@ function renameMe(a, call) {
   return json(personOut(a, a.env.sql.one(Q.personGet, w.person.id), false));
 }
 var SUSPEND = "suspend";
-var SIGN_IN = "sign-in";
+var SIGN_IN2 = "sign-in";
 function proposeFor(a, w, p, what, action) {
   const sql = a.env.sql;
   const proposal = crypto.randomUUID();
@@ -26416,7 +26446,7 @@ function agreeProposal(a, call, id) {
       sql.run(Q.personSetStatus, "suspended", now4(a), p.id);
       touch(a, notebooksOfPerson(a, p.id));
       a.audit(w.person, w.device.id, "person.suspend", `person:${p.id}`, { agreedProposal: r.id });
-    } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
+    } else if (r.new_role !== SIGN_IN2 && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
     sql.run(Q.proposalSetState, "agreed", w.person.id, now4(a), r.id);
   });
   return json(personOut(a, sql.one(Q.personGet, p.id), true));
@@ -26489,7 +26519,7 @@ async function signInCode(a, call, id) {
   if (p.role === "admin") confirmed(call, p.name);
   if (p.role === "admin" && p.id !== w.person.id && activeAdmins(a) >= 2) {
     const agreed = a.env.sql.one(Q.proposalAgreedSignIn, p.id, w.person.id, now4(a) - SIGN_IN_CODE_MS);
-    if (!agreed) return proposeFor(a, w, p, SIGN_IN, "sign-in-code");
+    if (!agreed) return proposeFor(a, w, p, SIGN_IN2, "sign-in-code");
     a.env.sql.run(Q.proposalSetState, "expired", agreed.decided_by, now4(a), agreed.id);
   }
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
@@ -28810,9 +28840,10 @@ var CHALLENGES_PER_NETWORK_HOUR = 6e3;
 var CHALLENGES_OPEN_MAX = 2e4;
 function challenge(a, call) {
   a.requireActive();
-  const { device } = bodyOf(call, "http", "challengeRequest");
+  const { device, passkey } = bodyOf(call, "http", "challengeRequest");
   const now6 = a.env.clock.now();
   a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
+  if (passkey) return askToSignIn(a, call, device);
   a.env.sql.run(Q.challengePrune, now6);
   if (a.env.sql.one(Q.challengeCount).n >= CHALLENGES_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));

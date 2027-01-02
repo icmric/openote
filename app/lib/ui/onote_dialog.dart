@@ -295,7 +295,8 @@ class DialogRow extends StatelessWidget {
 }
 
 /// Words with what can be done about them at the end of the row. On a phone,
-/// [wide] actions go under the words, which would have no room beside them.
+/// [wide] actions go under the words, which would have no room beside them, and
+/// with larger words so does a single one.
 class DialogSplit extends StatelessWidget {
   const DialogSplit(
       {super.key,
@@ -311,7 +312,8 @@ class DialogSplit extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       LayoutBuilder(builder: (context, box) {
-        final under = wide && box.maxWidth < 360;
+        final under = box.maxWidth <
+            (wide ? 360 : MediaQuery.textScalerOf(context).scale(240));
         return ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
@@ -328,7 +330,7 @@ class DialogSplit extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                             words,
-                            const SizedBox(height: 4),
+                            if (actions.isNotEmpty) const SizedBox(height: 4),
                             Wrap(
                                 spacing: 4,
                                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -388,42 +390,25 @@ class DialogSwitch extends StatelessWidget {
       required this.title,
       required this.value,
       required this.onChanged,
-      this.hint,
-      this.action});
+      this.hint});
   final String title;
   final String? hint;
   final bool value;
-
-  /// A button before the switch, for something there is only while it is on.
-  final Widget? action;
 
   /// Null while it cannot be changed.
   final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final words = Text(title, style: OnoteType.ui);
-    final under =
-        hint == null ? null : Text(hint!, style: OnoteType.caption.quiet(context));
-    final button = action;
-    return SwitchListTile(
-      value: value,
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      title: button == null
-          ? words
-          : Row(children: [
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [words, if (under != null) under])),
-              const SizedBox(width: 8),
-              button,
-            ]),
-      subtitle: button == null ? under : null,
-      onChanged: onChanged,
-    );
-  }
+  Widget build(BuildContext context) => SwitchListTile(
+        value: value,
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(title, style: OnoteType.ui),
+        subtitle: hint == null
+            ? null
+            : Text(hint!, style: OnoteType.caption.quiet(context)),
+        onChanged: onChanged,
+      );
 }
 
 /// A one-field prompt — "New notebook", "Rename". Returns the

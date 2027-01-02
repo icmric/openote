@@ -10,9 +10,9 @@ import 'package:flutter/material.dart';
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
-import '../sync/passkeys.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
+import '../theme/tokens.dart';
 import '../viewer/viewer_mode.dart';
 import 'onote_dialog.dart';
 import 'server_calls.dart';
@@ -80,28 +80,10 @@ class _ServerBrowserSectionState extends State<ServerBrowserSection>
       });
 
   Future<void> _addPasskey() => run(() async {
-        final keys = _a.passkeys!;
-        final mine = _rows('items')
+        await _a.addPasskey(_rows('items')
             .where((b) => b['this'] == true)
-            .map((b) => b['label'])
-            .firstOrNull;
-        final Map<String, String> made;
-        try {
-          made = await keys
-              .make(await _a.manage('POST', '/api/v1/me/passkeys/start'));
-        } on PasskeyNotUsed {
-          throw ServerProblem('passkey_not_used');
-        }
-        try {
-          await _a.manage('POST', '/api/v1/me/passkeys',
-              body: {...made, 'label': mine});
-        } on ServerProblem catch (e) {
-          if (e.extra['reason'] == 'passkey_required' &&
-              (e.extra['passkeys'] as List? ?? const []).isEmpty) {
-            throw ServerProblem('passkey_needs_code');
-          }
-          rethrow;
-        }
+            .map((b) => b['label'] as String?)
+            .firstOrNull);
         await _read();
       });
 
@@ -136,20 +118,26 @@ class _ServerBrowserSectionState extends State<ServerBrowserSection>
     final on = p['allowed'] == true;
     final browsers = _rows('items');
     final passkeys = _rows('passkeys');
-    final adds = inServerPanel && widget.own && _a.passkeys != null;
+    final mine = inServerPanel && widget.own;
+    final adds = mine && _a.passkeys != null;
     final open = rowButton(l.commonOpen, isBusy() ? null : _open,
         tip: l.serverWebOpenTip);
     final hint = l.serverWebHint('${shownAddress(_a.origin)}/manage');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!inServerPanel && !widget.own)
-        DialogSwitch(
-          title: l.serverWebTitle,
-          hint: hint,
-          value: on,
-          onChanged: isBusy() ? null : _turn,
-          action: on ? open : null,
-        )
-      else if (!inServerPanel && on)
+      if (!inServerPanel && !widget.own) ...[
+        DialogHeading(l.serverWebTitle),
+        DialogSplit(
+          wide: true,
+          words: Text(hint, style: OnoteType.caption.quiet(context)),
+          actions: [
+            if (on) open,
+            Semantics(
+              label: l.serverWebTitle,
+              child: Switch(value: on, onChanged: isBusy() ? null : _turn),
+            ),
+          ],
+        ),
+      ] else if (!inServerPanel && on)
         PageRow(l.serverWebTitle, hint: hint, action: open),
       if (browsers.isNotEmpty) ...[
         DialogHeading(l.serverWebSignedIn),
@@ -173,7 +161,7 @@ class _ServerBrowserSectionState extends State<ServerBrowserSection>
                       child: Text(l.serverSignOut)),
               ]),
       ],
-      if (passkeys.isNotEmpty || adds) DialogHeading(l.passkeysTitle),
+      if (passkeys.isNotEmpty || mine) DialogHeading(l.passkeysTitle),
       for (final k in passkeys)
         DialogRow(widget.own ? '${k['label']}' : '${k['name']}',
             icon: Icons.key_outlined,
@@ -190,7 +178,10 @@ class _ServerBrowserSectionState extends State<ServerBrowserSection>
           alignment: Alignment.centerLeft,
           child: rowButton(l.passkeyAdd, isBusy() ? null : _addPasskey,
               tip: l.passkeyAddTip),
-        ),
+        )
+      else if (mine)
+        // An address that is only numbers, or a browser without them.
+        Text(l.passkeysNotHere, style: OnoteType.ui.quiet(context)),
       if (error case final e?) DialogError(e),
     ]);
   }

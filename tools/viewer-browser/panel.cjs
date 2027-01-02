@@ -91,7 +91,10 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: `$
     await p.waitForTimeout(1500);
   };
   await flip();
-  check(calls(`403 ${change}`) === 1 && (await until(p, 'Add a passkey')), 'a big change is refused without a passkey, and it says what to do');
+  check(calls(`403 ${change}`) === 1 && (await until(p, 'Big changes need a passkey')), 'a big change is refused without a passkey, and it offers to add one');
+  await shot(p, 'passkey-offer');
+  await press('Cancel');
+  check(await until(p, 'Add a passkey in Account'), 'cancelled, it says what to do');
   await shot(p, 'passkey-needed');
   await press('Account');
   await press('Add passkey');

@@ -17,6 +17,7 @@ import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_http.dart';
 import 'package:openote/ui/server_browser_section.dart';
+import 'package:openote/ui/server_window.dart';
 import 'package:openote/viewer/panel_gate.dart';
 import 'package:openote/viewer/viewer_mode.dart';
 
@@ -95,6 +96,8 @@ class _Keys implements Passkeys {
   /// Each challenge a passkey was asked for.
   final used = <String>[];
   bool cancel = false;
+  @override
+  bool ready = true;
   @override
   Future<Map<String, String>> use(String challenge, List<String> ids) async {
     if (cancel) throw PasskeyNotUsed();
@@ -327,5 +330,124 @@ void main() {
     await tester.tap(find.text(l(tester).passkeyAdd));
     await tester.pumpAndSettle();
     expect(find.text(l(tester).passkeyNeedsCode), findsOneWidget);
+  });
+
+  const settings = 'PATCH /api/v1/org/settings';
+  Future<ServerAccount> needing(WidgetTester tester, Passkeys? keys) async {
+    await start(tester, token: 'a' * 43, passkeys: keys);
+    http.answers[settings] = (
+      403,
+      {
+        'error': 'forbidden',
+        'reason': 'passkey_required',
+        'passkeys': <Object>[]
+      }
+    );
+    return tester.widget<ServerWindow>(find.byType(ServerWindow)).account;
+  }
+
+  /// What a big change came to: null when it went through.
+  Future<ServerProblem? Function()> change(
+      WidgetTester tester, ServerAccount a) async {
+    ServerProblem? problem = ServerProblem('still_waiting');
+    a.manage('PATCH', '/api/v1/org/settings', body: const {}).then<void>(
+        (_) => problem = null,
+        onError: (Object e) => problem = e as ServerProblem);
+    await tester.pumpAndSettle();
+    return () => problem;
+  }
+
+  testWidgets('the first big change offers a passkey, then goes through',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final a = await needing(tester, _Keys());
+    final first = await change(tester, a);
+    expect(find.text(l(tester).passkeyOffer), findsOneWidget);
+    await tester.tap(find.text(l(tester).commonCancel));
+    await tester.pumpAndSettle();
+    expect(first()?.extra['reason'], 'passkey_required');
+    expect(http.bodies('POST /api/v1/me/passkeys'), isEmpty);
+
+    final second = await change(tester, a);
+    http.answers.remove(settings);
+    await tester.tap(find.widgetWithText(FilledButton, l(tester).passkeyAdd));
+    await tester.pumpAndSettle();
+    expect(http.bodies('POST /api/v1/me/passkeys'), hasLength(1));
+    expect(second(), isNull);
+  });
+
+  testWidgets('where passkeys cannot work it says to use the app',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final a = await needing(tester, null);
+    final done = await change(tester, a);
+    expect(done()?.extra['reason'], 'app_only');
+    expect(find.byType(AlertDialog), findsNothing);
+    http.answers['GET /api/v1/org/panels'] = (
+      200,
+      {
+        'can': true,
+        'allowed': true,
+        'items': <Object>[],
+        'passkeys': <Object>[]
+      }
+    );
+    await tester.tap(find.text(l(tester).serverPageAccount).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l(tester).passkeysNotHere), findsOneWidget);
+    expect(find.text(l(tester).passkeyAdd), findsNothing);
+  });
+
+  testWidgets('a browser that wants a fresh press is given a button',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final keys = _Keys()..ready = false;
+    await start(tester, passkeys: keys);
+    await tester.tap(find.text(l(tester).passkeyUse));
+    await tester.pumpAndSettle();
+    expect(keys.used, isEmpty);
+    await tester.tap(find.text(l(tester).commonCancel));
+    await tester.pumpAndSettle();
+    expect(find.text(l(tester).passkeySignInNot), findsOneWidget);
+    await tester.tap(find.text(l(tester).passkeyUse));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, l(tester).passkeyUse));
+    await tester.pumpAndSettle();
+    expect(keys.used, ['n']);
+    expect(http.bodies('POST /api/v1/join'), hasLength(1));
+  });
+
+  testWidgets('every page fits a small phone, in German and with larger words',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester, token: 'a' * 43, passkeys: _Keys());
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher
+      ..textScaleFactorTestValue = 1.3
+      ..localesTestValue = const [Locale('de')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    http.answers['GET /api/v1/org/panels'] = (
+      200,
+      {
+        'can': true,
+        'allowed': true,
+        'items': [
+          {'device': 'd', 'person': 'p', 'label': 'Firefox', 'this': true},
+        ],
+        'passkeys': [
+          {'id': 'k', 'person': 'p', 'name': 'Alex', 'label': 'Firefox'},
+        ],
+      }
+    );
+    await tester.pumpAndSettle();
+    final pages = find.byType(ChoiceChip);
+    final count = pages.evaluate().length;
+    expect(count, greaterThan(4));
+    for (var i = 0; i < count; i++) {
+      await tester.tap(pages.at(i));
+      await tester.pumpAndSettle();
+      // Words or buttons that do not fit are an exception by themselves.
+      expect(tester.takeException(), isNull, reason: 'page $i');
+    }
   });
 }

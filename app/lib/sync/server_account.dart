@@ -73,10 +73,9 @@ JoinState _joinState(String s) => switch (s) {
           r'(?<![A-Za-z0-9])(?:\d{3} \d{3,4}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
       .allMatches(rest)
       .toList();
-  final token =
-      RegExp(r'#([A-Za-z0-9_-]{43})$').firstMatch(address)?.group(1);
-  final inLink =
-      RegExp(r'/j/(\d{3})(\d{3,4})/?(?:#[A-Za-z0-9_-]{43})?$').firstMatch(address);
+  final token = RegExp(r'#([A-Za-z0-9_-]{43})$').firstMatch(address)?.group(1);
+  final inLink = RegExp(r'/j/(\d{3})(\d{3,4})/?(?:#[A-Za-z0-9_-]{43})?$')
+      .firstMatch(address);
   if (inLink != null) address = _originOf(address);
   if (codes.length == 1) {
     return (address: address, code: codes.single.group(0)!, token: token);
@@ -526,7 +525,10 @@ class ServerAccount {
           await (clientFor ?? ServerClient.new)(origin).signinAppOptions();
       final p = o['providers'];
       return p is List
-          ? [for (final x in p) if (x is Map) x.cast<String, dynamic>()]
+          ? [
+              for (final x in p)
+                if (x is Map) x.cast<String, dynamic>()
+            ]
           : const [];
     } on ServerProblem {
       return const [];
@@ -611,9 +613,10 @@ class ServerAccount {
     }
     final offered = (await client.signinAppOptions())['providers'];
     final entry = offered is List
-        ? offered.whereType<Map>().cast<Map?>().firstWhere(
-            (x) => x?['provider'] == provider,
-            orElse: () => null)
+        ? offered
+            .whereType<Map>()
+            .cast<Map?>()
+            .firstWhere((x) => x?['provider'] == provider, orElse: () => null)
         : null;
     if (entry == null) throw ServerProblem('not_offered');
     await _ensureKey(org);
@@ -751,7 +754,7 @@ class ServerAccount {
     if (passkeys != null && c == null && token == null) {
       try {
         passkey = await passkeys.use(
-            await account.client.challenge(id.device), const []);
+            await account.client.challenge(id.device, passkey: true), const []);
       } on PasskeyNotUsed {
         throw ServerProblem('passkey_not_used');
       }
@@ -956,10 +959,17 @@ class ServerAccount {
         // word for it (docs/server/31).
         final ask = e.extra['challenge'];
         final keys = passkeys;
-        if (e.extra['reason'] != 'passkey_required' ||
-            ask is! String ||
-            keys == null) {
-          rethrow;
+        if (e.extra['reason'] != 'passkey_required') rethrow;
+        // A browser or an address that has no passkeys: the app can do it.
+        if (keys == null) {
+          throw ServerProblem('forbidden', extra: {'reason': 'app_only'});
+        }
+        if (ask is! String) {
+          // None saved yet: offer to add one now, then go on with the change.
+          final offer = offerPasskey;
+          if (offer == null || path.startsWith(_passkeysPath)) rethrow;
+          if (!await offer()) rethrow;
+          return await manage(method, path, body: body, timeout: timeout);
         }
         final Map<String, String> word;
         try {
@@ -988,6 +998,33 @@ class ServerAccount {
 
   /// The browser's passkeys, on the web page that manages a server.
   Passkeys? passkeys;
+
+  /// Offers to add a passkey when a change needs the first one; true when one
+  /// was added.
+  Future<bool> Function()? offerPasskey;
+
+  static const _passkeysPath = '/api/v1/me/passkeys';
+
+  /// Makes a passkey in this browser and saves it on the server; [label] is
+  /// the browser's name.
+  Future<void> addPasskey(String? label) async {
+    try {
+      final made =
+          await passkeys!.make(await manage('POST', '$_passkeysPath/start'));
+      await manage('POST', _passkeysPath, body: {...made, 'label': label});
+    } on PasskeyKnown {
+      throw ServerProblem('passkey_known');
+    } on PasskeyNotUsed {
+      throw ServerProblem('passkey_not_used');
+    } on ServerProblem catch (e) {
+      // Too long since the code from the app, and no other passkey to agree.
+      if (e.extra['reason'] == 'passkey_required' &&
+          (e.extra['passkeys'] as List? ?? const []).isEmpty) {
+        throw ServerProblem('passkey_needs_code');
+      }
+      rethrow;
+    }
+  }
 
   /// Lets the person's own [device] join here as them, by its [key]
   /// (docs/server/28). [replaces] is the device they were told is signed out

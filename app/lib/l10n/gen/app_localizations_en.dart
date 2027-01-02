@@ -11845,7 +11845,26 @@ class LEn extends L {
   String get passkeyNeedsCode => 'Sign in with a new code to add a passkey.';
 
   @override
-  String get passkeyNotUsed => 'The passkey wasn’t used. Nothing changed.';
+  String get passkeyNotUsed =>
+      'Nothing changed. Try again or do it in the Openote app.';
+
+  @override
+  String get passkeySignInNot =>
+      'The passkey wasn’t used. Try again or use a code.';
+
+  @override
+  String get passkeyPress => 'It confirms it’s you.';
+
+  @override
+  String get passkeyOffer =>
+      'Big changes need a passkey. It uses your fingerprint, face or PIN.';
+
+  @override
+  String get passkeyKnown => 'This device already has a passkey.';
+
+  @override
+  String get passkeysNotHere =>
+      'Passkeys don’t work here. Make big changes in the Openote app.';
 
   @override
   String get passkeyUnknown => 'This passkey doesn’t work here.';

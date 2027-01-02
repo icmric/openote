@@ -269,6 +269,9 @@ export function requireLive(a: OrgActor, p: PanelRow, person: PersonRow): void {
   }
 }
 
+/** Whether a code from the app signed this browser in just now, which may save one passkey. */
+export const maySaveFirst = (a: OrgActor, p: PanelRow): boolean => p.by === 'code' && a.env.clock.now() - p.created_at < passkeys.FRESH_MS;
+
 /** The gate for a request from a browser that manages the server; `route` is the route it matched. True when the passkey must still agree. */
 export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string, call: Call): boolean {
   requireLive(a, p, person);
@@ -277,7 +280,7 @@ export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string
   const now = a.env.clock.now();
   // Once a minute is close enough, and saves a write for every request.
   if (now - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now, p.device_id);
-  const fresh = route === 'POST /api/v1/me/passkeys' && p.by === 'code' && now - p.created_at < passkeys.FRESH_MS;
+  const fresh = route === 'POST /api/v1/me/passkeys' && maySaveFirst(a, p);
   return (may === 'confirm' && !fresh) || CONFIRM_WHEN[route]?.(a, { ids: idsIn(route, call.url.pathname), call }) === true;
 }
 
