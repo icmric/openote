@@ -1,6 +1,6 @@
 # 31. Managing a server in a browser (design, 2 January 2027)
 
-**Status:** built on a branch, not merged (§6).
+**Status:** built, in `v1.0.4` since 2 January 2027 (§6).
 
 Eric, 2 January 2027: the app stays the main way to manage a server. People should also be able to sign in on
 the web. This replaces the 4 December decision that all management lives in the app.
@@ -111,7 +111,7 @@ the first risk too. The second is new, and is why the last column of §3 exists.
 - **Viewer: delivery, fonts, languages, caching and browser sign-in.** A first visit to the viewer was measured at about
   9.6 MB, and a reload at about 0.02 MB. The panel would be the same build.
 - **Needs changing for a browser:** saving a file (the activity log export uses device files), and buttons that
-  hand over to the app (`openote://`). None of this has been run in a browser yet.
+  hand over to the app (`openote://`).
 - A server only offers the panel when it carries the viewer's files, as web viewing does now.
 
 A small hand-written set of web pages was considered. It would load faster but would mean every server screen is
@@ -119,8 +119,8 @@ made twice, in seven languages, and drifts.
 
 ## 6. What has to be built
 
-Steps 1 to 5 are built (2 Jan 2027). Passkeys rather than a Cloudflare button is a recommendation the owner has not
-answered yet. Server: `org/panel.ts` (sessions and the list of routes), `org/passkeys.ts` and `auth/passkey.ts`. App:
+Steps 1 to 5 are built (2 Jan 2027). The owner agreed to passkeys on 2 January, as long as they work across browsers
+and platforms; there is no Cloudflare button. Server: `org/panel.ts` (sessions and the list of routes), `org/passkeys.ts` and `auth/passkey.ts`. App:
 `viewer/panel_gate.dart`, `viewer/passkeys_web.dart`, `ui/server_browser_section.dart`. `tools/viewer-browser/panel.cjs`
 runs all of it in Chromium, with its stand-in for a fingerprint reader.
 
@@ -147,17 +147,9 @@ browsers in at once.
 | 5 | App: switch, *Open*, list of browsers and passkeys. Style guide first, seven languages | small |
 | 6 | Security test of the panel, then a real run by Eric on one Cloudflare and one Docker server | medium |
 
-It starts after the app's new server screens merge, since it shows those pages. Steps 2 and 3 don't wait.
-
-**Release.** Recommended for the update after the one hoped for about 12 January. The code is not the long part.
-This is a new way in to admin power and deserves its own security test and real runs, while the server itself is
-still waiting for its six real tests.
-
-## 7. Open
-
-1. Release: after 12 January (recommended), or in it?
-2. Passkeys rather than a Cloudflare button (recommended). A Cloudflare button can be added later for servers on
-   Cloudflare, at the cost of the openote.org page and the permanent public registration in §1.
+**Release.** It goes out with the server itself (owner, 2 January 2027). Still to do before that: a real run on one
+Cloudflare and one Docker server, and the passkey step on real devices (Windows Hello, Touch ID, a phone, a security
+key, Safari).
 
 ## Sources
 
