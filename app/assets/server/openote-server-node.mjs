@@ -4795,6 +4795,14 @@ CREATE TABLE passkey_ask (
   purpose TEXT NOT NULL,
   expires_at INTEGER NOT NULL
 );
+`,
+  /* 5: finds without reading a whole table what is asked every minute or two: what one notebook uses (each one being
+     written in reports it), whether joining was blocked (an admin's app) and who waits to join (every app) */
+  `
+-- additive
+CREATE INDEX usage_notebook ON usage(notebook_id);
+CREATE INDEX audit_action ON audit(action, id);
+CREATE INDEX join_request_state ON join_request(state, created_at);
 `
 ];
 
@@ -5047,7 +5055,8 @@ var Q = {
   auditList: "SELECT * FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?",
   usageOfPerson: "SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE person_id = ?",
   usagePersonalOfPerson: "SELECT COALESCE(SUM(u.log_bytes + u.file_bytes), 0) AS n FROM usage u JOIN notebook n ON n.id = u.notebook_id WHERE u.person_id = ? AND n.kind = 'personal'",
-  usageClearNotebook: "DELETE FROM usage WHERE notebook_id = ?",
+  usageOfNotebookEach: "SELECT person_id, log_bytes, file_bytes FROM usage WHERE notebook_id = ?",
+  usageClear: "DELETE FROM usage WHERE person_id = ? AND notebook_id = ?",
   usagePut: "INSERT INTO usage (person_id, notebook_id, log_bytes, file_bytes) VALUES (?, ?, ?, ?) ON CONFLICT (person_id, notebook_id) DO UPDATE SET log_bytes = excluded.log_bytes, file_bytes = excluded.file_bytes",
   // The server's own updates (docs/server/20-updates.md).
   updateGet: "SELECT * FROM server_update WHERE id = 1",
@@ -5058,7 +5067,7 @@ var Q = {
   updateInstalling: "UPDATE server_update SET phase = 'installing', previous = ?, backup = ?, by_person = ? WHERE id = 1",
   updateChecked: "UPDATE server_update SET available = ?, checked_at = ? WHERE id = 1",
   updateNext: "UPDATE server_update SET next_check = ? WHERE id = 1",
-  updateHistory: "SELECT at, action, detail FROM audit WHERE action LIKE 'server.update.%' ORDER BY id DESC LIMIT 20",
+  updateHistory: "SELECT at, action, detail FROM audit WHERE action >= 'server.update.' AND action < 'server.update/' ORDER BY id DESC LIMIT 20",
   // Sign in with Google or Microsoft (docs/server/21-setup-joining-admin-plan.md).
   signinConfigGet: "SELECT * FROM signin_config WHERE id = 1",
   signinConfigPut: "INSERT INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET provider = excluded.provider, tenant = excluded.tenant, client_id = excluded.client_id, client_secret = excluded.client_secret, domains = excluded.domains, required = excluded.required, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
@@ -27698,6 +27707,11 @@ CREATE TABLE file_pin (
   reason TEXT NOT NULL,
   pinned_at INTEGER NOT NULL
 );
+`,
+  /* 2: an imported log known to have every edit from its first, so a push need not read through it again */
+  `
+-- additive
+ALTER TABLE log ADD COLUMN whole INTEGER NOT NULL DEFAULT 0;
 `
 ];
 
@@ -30944,11 +30958,14 @@ function report(a, call) {
   if (typeof body.notebook !== "string" || !Array.isArray(body.people)) fail("bad_request");
   const sql = a.env.sql;
   sql.tx(() => {
-    sql.run(Q.usageClearNotebook, body.notebook);
+    const had = new Map(sql.all(Q.usageOfNotebookEach, body.notebook).map((r) => [r.person_id, r]));
     for (const p of body.people) {
       if (typeof p.person !== "string" || !Number.isSafeInteger(p.log) || !Number.isSafeInteger(p.file)) continue;
-      sql.run(Q.usagePut, p.person, body.notebook, p.log, p.file);
+      const was = had.get(p.person);
+      had.delete(p.person);
+      if (was?.log_bytes !== p.log || was.file_bytes !== p.file) sql.run(Q.usagePut, p.person, body.notebook, p.log, p.file);
     }
+    for (const gone2 of had.keys()) sql.run(Q.usageClear, gone2, body.notebook);
   });
   return json({ ok: true });
 }
@@ -33486,10 +33503,11 @@ var Q2 = {
   metaInsert: "INSERT INTO meta (notebook_id, kind, epoch, acl_version, state, created_at) VALUES (?, ?, ?, 0, ?, ?)",
   metaSetAccess: "UPDATE meta SET acl_version = ?, state = ?, generation = ?, see_each_other = ?",
   metaNextPos: "UPDATE meta SET last_pos = last_pos + 1 RETURNING last_pos",
-  accessClear: "DELETE FROM access",
-  accessDeviceClear: "DELETE FROM access_device",
-  accessInsert: "INSERT INTO access (person_id, level, name, role) VALUES (?, ?, ?, ?)",
-  accessDeviceInsert: "INSERT INTO access_device (device_id, person_id, public_key, web) VALUES (?, ?, ?, ?)",
+  accessPut: "INSERT INTO access (person_id, level, name, role) VALUES (?, ?, ?, ?) ON CONFLICT (person_id) DO UPDATE SET level = excluded.level, name = excluded.name, role = excluded.role",
+  accessDelete: "DELETE FROM access WHERE person_id = ?",
+  accessDevicesWhole: "SELECT device_id, person_id, public_key, web FROM access_device",
+  accessDevicePut: "INSERT INTO access_device (device_id, person_id, public_key, web) VALUES (?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET person_id = excluded.person_id, public_key = excluded.public_key, web = excluded.web",
+  accessDeviceDelete: "DELETE FROM access_device WHERE device_id = ?",
   accessDeviceKey: "SELECT public_key FROM access_device WHERE device_id = ?",
   signatureSeen: "INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING",
   signaturePrune: "DELETE FROM seen_signature WHERE at < ?",
@@ -33503,14 +33521,20 @@ var Q2 = {
   logInsert: "INSERT INTO log (log_id, device_id, person_id, origin, last_seq, bytes, created_at) VALUES (?, ?, ?, ?, 0, 0, ?)",
   logAdvance: "UPDATE log SET last_seq = ?, bytes = bytes + ? WHERE log_id = ?",
   logCoverage: "SELECT COUNT(*) AS n, COALESCE(SUM(last_seq - first_seq + 1), 0) AS seqs, COALESCE(MIN(first_seq), 0) AS first FROM batch WHERE log_id = ?",
+  logWhole: "UPDATE log SET whole = 1 WHERE log_id = ?",
   logsAll: "SELECT log_id, device_id, person_id, last_seq, withdrawn_at, origin FROM log ORDER BY log_id",
+  logIsBy: "SELECT 1 AS n FROM log WHERE log_id = ? AND person_id = ? AND withdrawn_at IS NULL",
+  logAnyBy: "SELECT 1 AS n FROM log WHERE person_id = ? AND withdrawn_at IS NULL LIMIT 1",
+  accessRole: "SELECT role FROM access WHERE person_id = ?",
   logWriters: "SELECT DISTINCT person_id FROM log WHERE withdrawn_at IS NULL",
   batchInsert: "INSERT INTO batch (pos, log_id, first_seq, last_seq, codec, key_id, nonce, size, digest, refs, received_at, bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   batchSame: "SELECT pos FROM batch WHERE log_id = ? AND first_seq = ? AND last_seq = ? AND digest = ?",
   batchesAfter: "SELECT b.pos, b.log_id, l.device_id, b.first_seq, b.last_seq, b.codec, b.key_id, b.nonce, b.size, b.bytes, b.segment_id FROM batch b JOIN log l ON l.log_id = b.log_id WHERE b.pos > ? ORDER BY b.pos LIMIT ?",
   batchesBetween: "SELECT b.pos, b.log_id, l.device_id, b.first_seq, b.last_seq, b.codec, b.key_id, b.nonce, b.size, b.bytes, b.segment_id FROM batch b JOIN log l ON l.log_id = b.log_id WHERE b.pos BETWEEN ? AND ? ORDER BY b.pos",
-  unsealedBytes: "SELECT COALESCE(SUM(size), 0) AS n FROM batch WHERE segment_id IS NULL",
-  unsealedRows: "SELECT pos, log_id, size FROM batch WHERE segment_id IS NULL ORDER BY pos",
+  // Always between two segments: a search of the whole log for what is unsealed costs more the longer it gets.
+  unsealedBytes: "SELECT COALESCE(SUM(size), 0) AS n FROM batch WHERE pos BETWEEN ? AND ? AND segment_id IS NULL",
+  unsealedRows: "SELECT pos, log_id, size FROM batch WHERE pos BETWEEN ? AND ? AND segment_id IS NULL ORDER BY pos",
+  segmentRanges: "SELECT first_pos, last_pos FROM segment ORDER BY first_pos",
   unsealedCountBetween: "SELECT COUNT(*) AS n FROM batch WHERE pos BETWEEN ? AND ? AND segment_id IS NULL AND bytes IS NOT NULL",
   batchesSeal: "UPDATE batch SET segment_id = ?, bytes = NULL WHERE pos BETWEEN ? AND ? AND segment_id IS NULL",
   segmentInsert: "INSERT INTO segment (id, first_pos, last_pos, size, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
@@ -33553,6 +33577,10 @@ var SEAL = {
   keepNewest: 64 * 1024,
   /** At most this much per segment, so one is a quick download. */
   maxSegment: 8 * 1024 * 1024,
+  /** Not worth a file of its own: fewer bytes than this in a row stay rows until more join them. */
+  least: 256 * 1024,
+  /** How often a push looks at how much is unsealed: once in this many, and after any big one. */
+  every: 64,
   /** After a push, wait this long before sealing, so a burst of writing is sealed once. */
   delay: 3e4,
   /** After a failure (for example the file store could not be reached), try again after this. */
@@ -33564,31 +33592,49 @@ async function wantAlarm(a, at) {
   const now6 = await a.env.scheduler.getAlarm();
   if (now6 === null || now6 > at) await a.env.scheduler.setAlarm(at);
 }
-function unsealedBytes(a) {
-  return a.env.sql.one(Q2.unsealedBytes).n;
+function unsealedRanges(a) {
+  const out8 = [];
+  let from = 1;
+  for (const s of a.env.sql.all(Q2.segmentRanges)) {
+    if (s.first_pos > from) out8.push({ from, to: s.first_pos - 1 });
+    from = s.last_pos + 1;
+  }
+  out8.push({ from, to: Number.MAX_SAFE_INTEGER });
+  return out8;
 }
-async function afterPush(a) {
+function unsealedBytes(a) {
+  return unsealedRanges(a).reduce((n, r) => n + a.env.sql.one(Q2.unsealedBytes, r.from, r.to).n, 0);
+}
+async function afterPush(a, pos, size) {
+  if (pos % SEAL.every !== 0 && size < SEAL.above / SEAL.every) return;
   if (unsealedBytes(a) > SEAL.above) await wantAlarm(a, a.env.clock.now() + SEAL.delay);
 }
 function nextRun(a) {
-  const rows = a.env.sql.all(Q2.unsealedRows);
+  const stretches = unsealedRanges(a).map((r) => a.env.sql.all(Q2.unsealedRows, r.from, r.to));
   const protectedPos = /* @__PURE__ */ new Set();
   const after2 = /* @__PURE__ */ new Map();
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i];
+  for (const r of stretches.flat().reverse()) {
     const newer = after2.get(r.log_id) ?? 0;
     if (newer < SEAL.keepNewest) protectedPos.add(r.pos);
     after2.set(r.log_id, newer + r.size);
   }
-  const run2 = [];
-  let bytes = 0;
-  for (const r of rows) {
-    if (protectedPos.has(r.pos)) break;
-    if (run2.length > 0 && bytes + r.size > SEAL.maxSegment) break;
-    run2.push(r);
-    bytes += r.size;
+  for (const rows of stretches) {
+    let run2 = [];
+    let bytes = 0;
+    for (const r of rows) {
+      const stop = protectedPos.has(r.pos);
+      if (stop || run2.length > 0 && bytes + r.size > SEAL.maxSegment) {
+        if (run2.length > 0 && bytes >= SEAL.least) return run2;
+        run2 = [];
+        bytes = 0;
+        if (stop) continue;
+      }
+      run2.push(r);
+      bytes += r.size;
+    }
+    if (run2.length > 0 && bytes >= SEAL.least) return run2;
   }
-  return run2;
+  return [];
 }
 async function sealOnce(a, stopAt) {
   const run2 = nextRun(a);
@@ -33807,11 +33853,9 @@ function hello(a, s, c, at, m) {
   const ready2 = { ...at, ready: true, live: m.live, level: c.level };
   s.attach(ready2);
   if (m.live) {
-    const sees = a.visibleTo(c);
-    for (const o of a.env.live.sockets()) {
-      const oa = att(o);
-      if (oa && oa.s !== at.s && oa.here && sees(oa.p)) sendJson(s, { ...oa.here, device: oa.d });
-    }
+    const others = a.env.live.sockets().map(att).filter((o) => o?.here && o.s !== at.s);
+    const sees = others.length ? a.visibleTo(c) : () => false;
+    for (const o of others) if (sees(o.p)) sendJson(s, { ...o.here, device: o.d });
   }
 }
 var PLACE_KEYS = ["bx", "by", "h", "px", "py"];
@@ -33822,22 +33866,19 @@ function here(a, s, c, at, m) {
   if (name) mine2.name = name;
   const first = at.here === null;
   s.attach({ ...at, here: mine2 });
-  for (const o of a.env.live.sockets()) {
-    const oa = att(o);
-    if (!oa || oa.s === at.s || !oa.ready || !oa.live) continue;
-    const row3 = a.env.sql.one(Q2.accessOfDevice, oa.d);
-    if (row3 && a.visibleTo({ person: oa.p, role: row3.role })(c.person)) sendJson(o, { ...mine2, device: c.device });
-  }
+  tellOthers(a, { s: at.s, p: c.person, d: c.device }, { ...mine2, device: c.device });
   if (first) void ensureSweep(a);
 }
-function tellGone(a, gone2) {
+function tellOthers(a, from, m) {
+  const sees = a.seenBy(from.p, from.d);
+  const text2 = JSON.stringify(m);
   for (const o of a.env.live.sockets()) {
     const oa = att(o);
-    if (!oa || oa.s === gone2.s || !oa.ready || !oa.live) continue;
-    const row3 = a.env.sql.one(Q2.accessOfDevice, oa.d);
-    if (row3 && a.visibleTo({ person: oa.p, role: row3.role })(gone2.p)) sendJson(o, { t: "gone", device: gone2.d });
+    if (!oa || oa.s === from.s || !oa.ready || !oa.live) continue;
+    if (sees(oa.p, () => a.env.sql.one(Q2.accessOfDevice, oa.d)?.role)) o.send(text2);
   }
 }
+var tellGone = (a, gone2) => tellOthers(a, gone2, { t: "gone", device: gone2.d });
 async function ensureSweep(a) {
   await wantAlarm(a, a.env.clock.now() + GONE_AFTER / 2);
 }
@@ -34467,10 +34508,24 @@ var NotebookActor = class {
         m = this.meta();
       }
       if (copy.aclVersion <= m.acl_version) return false;
-      sql.run(Q2.accessClear);
-      sql.run(Q2.accessDeviceClear);
-      for (const p of copy.people) sql.run(Q2.accessInsert, p.id, p.level, p.name ?? "", p.role ?? "member");
-      for (const d of copy.devices) sql.run(Q2.accessDeviceInsert, d.id, d.person, d.key ?? null, d.web ? 1 : 0);
+      const people2 = new Map(sql.all(Q2.accessAll).map((r) => [r.person_id, r]));
+      for (const p of copy.people) {
+        const was = people2.get(p.id);
+        people2.delete(p.id);
+        const name = p.name ?? "";
+        const role = p.role ?? "member";
+        if (was?.level !== p.level || was.name !== name || was.role !== role) sql.run(Q2.accessPut, p.id, p.level, name, role);
+      }
+      for (const gone2 of people2.keys()) sql.run(Q2.accessDelete, gone2);
+      const devices = new Map(sql.all(Q2.accessDevicesWhole).map((r) => [r.device_id, r]));
+      for (const d of copy.devices) {
+        const was = devices.get(d.id);
+        devices.delete(d.id);
+        const key = d.key ?? null;
+        const web = d.web ? 1 : 0;
+        if (was?.person_id !== d.person || was.public_key !== key || was.web !== web) sql.run(Q2.accessDevicePut, d.id, d.person, key, web);
+      }
+      for (const gone2 of devices.keys()) sql.run(Q2.accessDeviceDelete, gone2);
       sql.run(Q2.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
@@ -34479,23 +34534,43 @@ var NotebookActor = class {
   }
   // ------------------------------------------------------------ welcome and catching up
   /** Spec §6.2. `people` follows 04 §4: who this person may see named here. */
+  /** Whether everyone here may see everyone, whoever they are (04 §4). */
+  allSeen(meta) {
+    return meta.see_each_other === 1 || meta.kind === "personal";
+  }
+  /** Whether people see who has written here, as they do in a notebook they share. */
+  writersSeen(meta) {
+    return meta.kind === "shared" || meta.kind === "group";
+  }
   /** Whom this caller may see named, and see present (04 §4). */
-  visibleTo(c) {
+  visibleTo(c, people2) {
     const meta = this.meta();
-    if (c.role === "lead" || meta.see_each_other === 1 || meta.kind === "personal") return () => true;
+    if (c.role === "lead" || this.allSeen(meta)) return () => true;
     const sql = this.env.sql;
-    const leads = new Set(sql.all(Q2.accessAll).filter((p) => p.role === "lead").map((p) => p.person_id));
-    const writers = meta.kind === "shared" || meta.kind === "group" ? new Set(sql.all(Q2.logWriters).map((r) => r.person_id)) : /* @__PURE__ */ new Set();
+    const leads = new Set((people2 ?? sql.all(Q2.accessAll)).filter((p) => p.role === "lead").map((p) => p.person_id));
+    const writers = this.writersSeen(meta) ? new Set(sql.all(Q2.logWriters).map((r) => r.person_id)) : /* @__PURE__ */ new Set();
     return (p) => p === c.person || leads.has(p) || writers.has(p);
+  }
+  /**
+   * The same rule the other way round: who may see this person present. Asked for every move of a caret, for
+   * everyone connected, so what it needs to know of the person is found once.
+   */
+  seenBy(person2, device) {
+    const meta = this.meta();
+    const sql = this.env.sql;
+    const everyone = this.allSeen(meta) || sql.one(Q2.accessRole, person2)?.role === "lead" || this.writersSeen(meta) && (sql.one(Q2.logIsBy, device, person2) ?? sql.one(Q2.logAnyBy, person2)) !== void 0;
+    return (viewer, role) => everyone || viewer === person2 || role() === "lead";
   }
   welcome(c) {
     const meta = this.meta();
     const sql = this.env.sql;
-    const sees = this.visibleTo(c);
+    const people2 = sql.all(Q2.accessAll);
+    const sees = this.visibleTo(c, people2);
     const named2 = new Map(
-      sql.all(Q2.accessAll).filter((p) => sees(p.person_id)).map((p) => [p.person_id, p])
+      people2.filter((p) => sees(p.person_id)).map((p) => [p.person_id, p])
     );
     const devices = sql.all(Q2.accessDevicesAll);
+    const known = new Set(devices.map((d) => d.device_id));
     return {
       t: "welcome",
       epoch: meta.epoch,
@@ -34507,7 +34582,7 @@ var NotebookActor = class {
         log: l.log_id,
         device: l.device_id,
         lastSeq: l.last_seq,
-        retired: !devices.some((d) => d.device_id === l.device_id),
+        retired: !known.has(l.device_id),
         // An imported log may have holes that never fill (spec §7.6); a client must know which.
         ...l.origin === "live" ? {} : { imported: true },
         // This device may write its own imported log as its own and carry it on (`carriesOn`).
@@ -34539,17 +34614,21 @@ var NotebookActor = class {
       ...segs.values(),
       ...docs.map((d) => ({ pos: d.pos, header: { t: "device", device: d.device_id, doc: JSON.parse(d.doc), pos: d.pos }, body: null }))
     ].sort((x, y) => x.pos - y.pos);
-    const cut2 = Math.min(batches.length === limit ? batches.at(-1).pos : Infinity, docs.length === limit ? docs.at(-1).pos : Infinity);
+    const end2 = batches.at(-1);
+    const upToBatch = end2?.segment_id ? segs.get(end2.segment_id).last : end2?.pos;
+    const cut2 = Math.min(batches.length === limit ? upToBatch : Infinity, docs.length === limit ? docs.at(-1).pos : Infinity);
     const items = [];
     let bytes = 0;
     let upTo = have;
     for (const item of all) {
-      if (item.pos > cut2 || items.length >= limit) break;
       const size = (item.body?.length ?? 0) + 256;
-      if (items.length > 0 && bytes + size > maxBytes) break;
+      if (item.pos > cut2 || items.length >= limit || items.length > 0 && bytes + size > maxBytes) {
+        upTo = Math.min(upTo, item.pos - 1);
+        break;
+      }
       items.push(item);
       bytes += size;
-      upTo = Math.max(upTo, item.last ?? item.pos);
+      upTo = Math.max(upTo, Math.min(item.last ?? item.pos, cut2));
     }
     if (items.length === all.length && cut2 === Infinity) upTo = Math.max(upTo, this.meta().last_pos);
     return { items, upTo };
@@ -34655,7 +34734,7 @@ var NotebookActor = class {
     });
     if (stored) {
       this.wakeWaiters();
-      await afterPush(this);
+      await afterPush(this, stored, body.length);
       await this.usageChanged(c.person, body.length);
       const b = sql.all(Q2.batchesAfter, stored - 1, 1)[0];
       relay(this, { pos: stored, header: batchHeader(b), body: b.bytes }, c.device);
@@ -34678,8 +34757,11 @@ var NotebookActor = class {
     if (meta.importing) return false;
     const log = this.env.sql.one(Q2.logGet, logId);
     if (!log || log.origin !== "import" || log.device_id !== c.device || log.person_id !== c.person || log.withdrawn_at !== null) return false;
+    if (log.whole) return true;
     const r = this.env.sql.one(Q2.logCoverage, logId);
-    return log.last_seq > 0 && r.n > 0 && r.first === 1 && r.seqs === log.last_seq;
+    const whole3 = log.last_seq > 0 && r.n > 0 && r.first === 1 && r.seqs === log.last_seq;
+    if (whole3) this.env.sql.run(Q2.logWhole, logId);
+    return whole3;
   }
   /** Limits before an upload (spec §9.3); the spec's own size limits are checked by the caller. */
   checkUpload(c, size) {

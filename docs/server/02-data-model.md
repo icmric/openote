@@ -429,7 +429,9 @@ written. Positions are assigned at write, so they stay gapless in a row's lifeti
 row that is within the newest 64 KB of its own log, are written as one segment file in the format of spec 15 §8 (a magic header, then the batches as frames;
 the bodies are already compressed by the app). Then, in one transaction, the rows are marked with `segment_id` and their
 `bytes` set to null. The five safe-move rules of plan §3 apply as written; a reader asking for a
-position range gets rows, a segment, or both, never a gap. Sealing runs on both hosts (one code path,
+position range gets rows, a segment, or both, never a gap. Rows that are still protected are passed over, so someone who
+wrote a little a year ago never stops the rest from being sealed, and each file covers one unbroken
+range of at least 256 KB. How much is unsealed is added up once in 64 pushes, not on each. Sealing runs on both hosts (one code path,
 one test), with files in R2 on Cloudflare and on disk on Docker.
 
 ### 4.4 Device records

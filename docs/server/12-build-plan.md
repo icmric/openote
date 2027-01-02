@@ -345,10 +345,10 @@ plan §3.
 
 **4b Sealing.**
 
-- *When.* After a push, if the notebook holds more than 1 MB of unsealed batch bytes, an alarm is set
-  30 seconds later (one alarm, shared with presence). The alarm seals until under the mark.
-- *What.* From the oldest unsealed position upward, rows in order, stopping before the first row that
-  is within the newest 64 KiB of its own log (spec §8), and at 8 MB per segment so a segment is one
+- *When.* Once in 64 pushes (sooner after big ones), if the notebook holds more than 1 MB of unsealed
+  batch bytes, an alarm is set 30 seconds later (one alarm, shared with presence). The alarm seals until under the mark.
+- *What.* From the oldest unsealed position upward, rows in order, stopping before a row that
+  is within the newest 64 KiB of its own log (spec §8) and going on after it, with no file under 256 KB, and at 8 MB per segment so a segment is one
   quick download and fits in an actor's memory easily. Device documents are never in a segment.
 - *How, safely* (each step can stop and the next run is still right): build the file (magic, then
   `batch` frames) and its SHA-256, which is its id; write it to `seg/<notebook>/<id>`; read back its

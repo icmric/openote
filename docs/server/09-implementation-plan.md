@@ -92,6 +92,11 @@ school's old NAS to a university's rack. So:
 | **Bad Wi-Fi** | Any server; clients at 1 Mbit/s, 300 ms, 2% loss, drops every few minutes | A class of 30 | Nothing lost; a typical class notebook usable in under 30 seconds, pictures after |
 | **Overload** | Old NAS, sent five times what it can take | | Slows and refuses politely; never crashes; recovers by itself when the load drops |
 
+The tools are in `server/tools/load`: `seed.ts` writes a year of an organisation of 2,000 people into a new
+data folder, `drive.ts` plays people using it (a class, a morning rush, admin pages, a long run, a kill
+and a check that nothing confirmed was lost) and `cloudflare/meter.ts` counts what each thing uses of
+what Cloudflare counts, in the local runtime. Only ever against a local copy.
+
 Memory per piece, which is what lets the server size itself: an idle notebook costs nothing (closed
 after 10 minutes); an open one under 2 MB; a connection under 64 KB with its send buffer capped.
 
