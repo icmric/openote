@@ -111,6 +111,7 @@ import 'package:openote/ui/server_notebooks.dart';
 import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
 import 'package:openote/ui/server_collections.dart';
 import 'package:openote/ui/server_window.dart';
+import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
 import 'package:openote/ui/server_overview_page.dart' show OverviewFacts;
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
@@ -2206,6 +2207,8 @@ void main() {
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    'servers-recover': (t, app, c) async =>
+        unawaited(showRecoverChoiceDialog(c, app)),
     // A setup that stopped part way, listed beside a finished server.
     'servers-not-finished': (t, app, c) async {
       _twoServers(app);
