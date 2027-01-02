@@ -8467,7 +8467,7 @@ class LIt extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'Il personale che lo usa te lo chiede prima';
+      'Chi entra con questo codice aspetta che tu lo faccia entrare';
 
   @override
   String get serverStaffNoCode => 'Ancora nessun codice';
@@ -11017,7 +11017,7 @@ class LIt extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'Il server non ha potuto cercare una versione più recente.';
+      'Il server non ha potuto cercare una versione più recente. Riprova più tardi.';
 
   @override
   String get shareWebNoViewer =>
@@ -11893,7 +11893,7 @@ class LIt extends L {
   String get roleEverything => 'Può fare tutto';
 
   @override
-  String get roleNewGet => 'Le nuove persone ricevono';
+  String get roleNewGet => 'Ruolo delle nuove persone';
 
   @override
   String get roleAnyoneElse => 'Chiunque altro';
@@ -12361,4 +12361,12 @@ class LIt extends L {
   String serverActSigninOrgs(String who) {
     return '$who ha cambiato quali organizzazioni entrano accedendo';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'Il primo backup parte alle $time.';
+  }
+
+  @override
+  String get serverInviteHeading => 'Invita persone';
 }

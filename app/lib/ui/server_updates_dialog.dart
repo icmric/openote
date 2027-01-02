@@ -88,6 +88,9 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   /// this is set nothing says "up to date": that was never found out.
   ServerProblem? _checkFail;
 
+  /// The technical line under a failed check: there for support, one tap away.
+  bool _showDetails = false;
+
   /// Whether the look on opening has finished.
   bool _looked = false;
 
@@ -122,7 +125,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   /// The server's look for a newer release. A failure is kept to be said
   /// (with what the server answered), not turned into "up to date".
   Future<void> _check() async {
-    setState(() => _checkFail = null);
+    setState(() {
+      _checkFail = null;
+      _showDetails = false;
+    });
     try {
       final a = await widget.call('POST', '$_path/check');
       if (mounted) setState(() => _a = a);
@@ -325,8 +331,15 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
               Expanded(child: Text(_statusText(l), style: body)),
             ]),
             if (_checkFail case final f?) ...[
-              const SizedBox(height: 2),
-              Text(l.serverErrDetails(f.said), style: body),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () =>
+                        setState(() => _showDetails = !_showDetails),
+                    child: Text(l.commonDetails)),
+              ),
+              if (_showDetails)
+                SelectableText(l.serverErrDetails(f.said), style: body),
             ],
             if (_releasedText(l) case final released?) ...[
               const SizedBox(height: 2),

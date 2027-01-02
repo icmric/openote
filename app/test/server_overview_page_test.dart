@@ -47,6 +47,47 @@ void main() {
     expect(find.text(l.serverUpdatesVersion('1.1.4')), findsOneWidget);
   });
 
+  final soon = DateTime.now().add(const Duration(hours: 5));
+  final late = DateTime.now().subtract(const Duration(hours: 2));
+
+  testWidgets('a new server before its first backup is due is not told it has a fault',
+      (t) async {
+    final (l, _) = await open(
+        t,
+        OverviewFacts(updates: const {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'firstDue': soon.millisecondsSinceEpoch
+        }, people: 1));
+    expect(find.text(l.serverBackupNone), findsNothing);
+    expect(find.text(l.serverOverviewAllWell), findsOneWidget);
+  });
+
+  testWidgets('once the first backup is overdue it needs attention', (t) async {
+    final (l, _) = await open(
+        t,
+        OverviewFacts(updates: const {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'firstDue': late.millisecondsSinceEpoch
+        }, people: 1));
+    expect(find.text(l.serverBackupNone), findsOneWidget);
+    expect(find.text(l.serverOverviewAllWell), findsNothing);
+  });
+
+  testWidgets('a server that does not say when keeps the old warning', (t) async {
+    final (l, _) = await open(
+        t,
+        const OverviewFacts(updates: {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true
+        }, people: 1));
+    expect(find.text(l.serverBackupNone), findsOneWidget);
+  });
+
   testWidgets('a part that could not be read never says All well', (t) async {
     final (l, _) = await open(t,
         const OverviewFacts(updates: {'version': '1.1.4'}, people: 3));

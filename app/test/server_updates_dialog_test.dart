@@ -306,6 +306,10 @@ void main() {
         with_: failing);
     expect(find.text(l.serverUpdatesUpToDate), findsNothing);
     expect(find.text(l.serverUpdatesCheckFailed), findsOneWidget);
+    // The technical line is there for support, one tap away, not in the way.
+    expect(find.textContaining('status 429'), findsNothing);
+    await tester.tap(find.text(l.commonDetails));
+    await tester.pumpAndSettle();
     expect(find.textContaining('status 429'), findsOneWidget);
     expect(find.textContaining('offline'), findsOneWidget);
   });

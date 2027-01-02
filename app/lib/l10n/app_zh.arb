@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "申请以员工身份加入",
   "serverAskedTeam": "申请加入团队",
   "serverStaffCode": "员工加入代码",
-  "serverStaffCodeHint": "用它加入的员工需先征得你的同意",
+  "serverStaffCodeHint": "用这个代码加入的人需等你放行",
   "serverStaffNoCode": "还没有代码",
   "serverStaffCopyText": "以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码或链接加入”，然后输入 {address} 和 {code}。",
   "serverMakeAdminTitle": "让 {name} 成为管理员？",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。",
   "serverErrBroken": "服务器出了问题，没有正常回应。请稍后再试。",
   "serverErrDetails": "详情：{said}",
-  "serverUpdatesCheckFailed": "服务器无法检查是否有更新版本。",
+  "serverUpdatesCheckFailed": "服务器无法检查是否有更新版本。请稍后再试。",
   "shareWebNoViewer": "此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。",
   "viewerOpenTitle": "打开“{what}”",
   "viewerOpen": "打开",
@@ -3127,7 +3127,7 @@
   "roleNoCollections": "合集在“笔记本”中创建。",
   "roleOwnNote": "个人自己的笔记本需本人同意后才会打开。",
   "roleEverything": "可以执行所有操作",
-  "roleNewGet": "新成员获得",
+  "roleNewGet": "新成员的角色",
   "roleAnyoneElse": "其他人",
   "roleAddAddress": "添加邮箱后缀",
   "roleAfterAt": "@ 后面的部分",
@@ -3235,5 +3235,7 @@
   "serverActSigninUnlink": "{who} 移除了一种登录方式",
   "serverActSigninCustom": "{who} 更改了组织自己的登录",
   "serverActSigninCustomOff": "{who} 关闭了组织自己的登录",
-  "serverActSigninOrgs": "{who} 更改了哪些组织可以通过登录加入"
+  "serverActSigninOrgs": "{who} 更改了哪些组织可以通过登录加入",
+  "serverBackupFirst": "第一次备份将在 {time} 进行。",
+  "serverInviteHeading": "邀请成员"
 }

@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "Möchte als Personal beitreten",
   "serverAskedTeam": "Möchte einem Team beitreten",
   "serverStaffCode": "Beitrittscode für Personal",
-  "serverStaffCodeHint": "Personal, das damit beitritt, fragt dich zuerst",
+  "serverStaffCodeHint": "Wer mit diesem Code beitritt, wartet, bis du ihn hereinlässt",
   "serverStaffNoCode": "Noch kein Code",
   "serverStaffCopyText": "Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit Code oder Link beitreten, und gib {address} und {code} ein.",
   "serverMakeAdminTitle": "{name} zum Admin machen?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.",
   "serverErrBroken": "Der Server hatte ein Problem und hat nicht richtig geantwortet. Versuche es später noch einmal.",
   "serverErrDetails": "Details: {said}",
-  "serverUpdatesCheckFailed": "Der Server konnte nicht nach einer neueren Version suchen.",
+  "serverUpdatesCheckFailed": "Der Server konnte nicht nach einer neueren Version suchen. Versuche es später noch einmal.",
   "shareWebNoViewer": "Dieser Server hat noch keine Browser-Ansicht, daher öffnen sich diese Links nur in Openote.",
   "viewerOpenTitle": "„{what}“ öffnen",
   "viewerOpen": "Öffnen",
@@ -3127,7 +3127,7 @@
   "roleNoCollections": "Sammlungen werden unter Notizbücher erstellt.",
   "roleOwnNote": "Ein eigenes Notizbuch öffnet sich erst, wenn die Person zustimmt.",
   "roleEverything": "Darf alles",
-  "roleNewGet": "Neue Personen bekommen",
+  "roleNewGet": "Rolle für neue Personen",
   "roleAnyoneElse": "Alle anderen",
   "roleAddAddress": "E-Mail-Endung hinzufügen",
   "roleAfterAt": "Was nach dem @ steht",
@@ -3235,5 +3235,7 @@
   "serverActSigninUnlink": "{who} hat eine Anmeldung entfernt",
   "serverActSigninCustom": "{who} hat die Anmeldung der Organisation geändert",
   "serverActSigninCustomOff": "{who} hat die Anmeldung der Organisation ausgeschaltet",
-  "serverActSigninOrgs": "{who} hat geändert, welche Organisationen per Anmeldung beitreten"
+  "serverActSigninOrgs": "{who} hat geändert, welche Organisationen per Anmeldung beitreten",
+  "serverBackupFirst": "Die erste Sicherung läuft um {time}.",
+  "serverInviteHeading": "Personen einladen"
 }

@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "Ha chiesto di unirsi come personale",
   "serverAskedTeam": "Ha chiesto di unirsi a un team",
   "serverStaffCode": "Codice per il personale",
-  "serverStaffCodeHint": "Il personale che lo usa te lo chiede prima",
+  "serverStaffCodeHint": "Chi entra con questo codice aspetta che tu lo faccia entrare",
   "serverStaffNoCode": "Ancora nessun codice",
   "serverStaffCopyText": "Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi quaderno, poi Unisciti con un codice o un link, e digita {address} e {code}.",
   "serverMakeAdminTitle": "Rendere {name} amministratore?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer.",
   "serverErrBroken": "Il server ha avuto un problema e non ha risposto correttamente. Riprova più tardi.",
   "serverErrDetails": "Dettagli: {said}",
-  "serverUpdatesCheckFailed": "Il server non ha potuto cercare una versione più recente.",
+  "serverUpdatesCheckFailed": "Il server non ha potuto cercare una versione più recente. Riprova più tardi.",
   "shareWebNoViewer": "Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.",
   "viewerOpenTitle": "Apri «{what}»",
   "viewerOpen": "Apri",
@@ -3127,7 +3127,7 @@
   "roleNoCollections": "Le raccolte si creano in Quaderni.",
   "roleOwnNote": "Il quaderno di una persona si apre solo dopo il suo consenso.",
   "roleEverything": "Può fare tutto",
-  "roleNewGet": "Le nuove persone ricevono",
+  "roleNewGet": "Ruolo delle nuove persone",
   "roleAnyoneElse": "Chiunque altro",
   "roleAddAddress": "Aggiungi dominio email",
   "roleAfterAt": "Ciò che segue la @",
@@ -3235,5 +3235,7 @@
   "serverActSigninUnlink": "{who} ha rimosso un modo di accedere",
   "serverActSigninCustom": "{who} ha cambiato l’accesso dell’organizzazione",
   "serverActSigninCustomOff": "{who} ha disattivato l’accesso dell’organizzazione",
-  "serverActSigninOrgs": "{who} ha cambiato quali organizzazioni entrano accedendo"
+  "serverActSigninOrgs": "{who} ha cambiato quali organizzazioni entrano accedendo",
+  "serverBackupFirst": "Il primo backup parte alle {time}.",
+  "serverInviteHeading": "Invita persone"
 }

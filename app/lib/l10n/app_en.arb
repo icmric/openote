@@ -11076,7 +11076,7 @@
   "@serverStaffCode": {
     "description": "People: heading over the join code for staff."
   },
-  "serverStaffCodeHint": "Staff who join with it ask you first",
+  "serverStaffCodeHint": "People who join with this code wait for you to let them in",
   "@serverStaffCodeHint": {
     "description": "People: what the staff join code does."
   },
@@ -14405,7 +14405,7 @@
       "said": {"type": "String"}
     }
   },
-  "serverUpdatesCheckFailed": "The server could not check for a newer version.",
+  "serverUpdatesCheckFailed": "The server could not check for a newer version. Try again later.",
   "@serverUpdatesCheckFailed": {
     "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
   },
@@ -15415,7 +15415,7 @@
   "@roleEverything": {
     "description": "What the Admin role can do."
   },
-  "roleNewGet": "New people get",
+  "roleNewGet": "Role for new people",
   "@roleNewGet": {
     "description": "Heading over which role new people on the server get."
   },
@@ -15731,5 +15731,18 @@
   "serverActSigninCustomOff": "{who} turned off the organisation’s own sign-in",
   "@serverActSigninCustomOff": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
   "serverActSigninOrgs": "{who} changed which organisations join by signing in",
-  "@serverActSigninOrgs": {"description": "Activity line: which organisations' people may join by signing in.", "placeholders": {"who": {"type": "String"}}}
+  "@serverActSigninOrgs": {"description": "Activity line: which organisations' people may join by signing in.", "placeholders": {"who": {"type": "String"}}},
+  "serverBackupFirst": "The first backup runs at {time}.",
+  "@serverBackupFirst": {
+    "description": "Overview, Good line on a new server that has not made a backup yet. {time} is the time of day, e.g. 2am.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "serverInviteHeading": "Invite people",
+  "@serverInviteHeading": {
+    "description": "Heading on People, over the join code an organisation's admin gives to new people."
+  }
 }

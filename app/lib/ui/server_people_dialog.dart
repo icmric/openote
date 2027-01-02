@@ -607,7 +607,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
               ...list.proposals.map((x) => _proposal(l, x)),
             ],
             if (!_personal && widget.isAdmin) ...[
-              DialogHeading(l.serverStaffCode),
+              DialogHeading(l.serverInviteHeading),
               DialogRow(code ?? l.serverStaffNoCode, lines: [l.serverStaffCodeHint], actions: [
                 if (code != null) ...[
                   TextButton.icon(

@@ -298,12 +298,18 @@ function soon<T>(p: Promise<T>): Promise<T | typeof LATE> {
 
 async function backupsOut(a: OrgActor, b: Backups) {
   const job = jobs.get(a);
+  const last = await b.last();
+  // Until a first backup exists: when it is first due, so the app can say "not yet" before then and "late" after.
+  const setUp = a.env.sql.one<{ at: number | null }>("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at ?? Number(a.org().created_at);
+  const time = a.setting<string>('backup.time');
+  const firstDue = last || !/^\d\d:\d\d$/.test(time ?? '') ? null : nextLocalTime(setUp, a.org().time_zone, time);
   const problem = (await b.restoreProblem?.()) ?? null;
   return {
     supported: true,
     time: a.setting<string>('backup.time'),
     keep: a.setting<number>('backup.keep'),
-    last: await b.last(),
+    last,
+    firstDue,
     key: await b.key(),
     list: await b.list(),
     running: job?.state === 'running' ? job.kind : (await b.busy?.()) ? 'backup' : null,

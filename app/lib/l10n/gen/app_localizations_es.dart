@@ -8452,7 +8452,7 @@ class LEs extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'El personal que se une con él te pregunta primero';
+      'Quien se una con este código espera a que lo dejes entrar';
 
   @override
   String get serverStaffNoCode => 'Aún no hay código';
@@ -11008,7 +11008,7 @@ class LEs extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'El servidor no pudo buscar una versión más reciente.';
+      'El servidor no pudo buscar una versión más reciente. Inténtalo más tarde.';
 
   @override
   String get shareWebNoViewer =>
@@ -11886,7 +11886,7 @@ class LEs extends L {
   String get roleEverything => 'Puede hacer todo';
 
   @override
-  String get roleNewGet => 'Las personas nuevas reciben';
+  String get roleNewGet => 'Rol de las personas nuevas';
 
   @override
   String get roleAnyoneElse => 'Cualquier otra persona';
@@ -12354,4 +12354,12 @@ class LEs extends L {
   String serverActSigninOrgs(String who) {
     return '$who cambió qué organizaciones se unen al iniciar sesión';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'La primera copia se hará a las $time.';
+  }
+
+  @override
+  String get serverInviteHeading => 'Invitar personas';
 }

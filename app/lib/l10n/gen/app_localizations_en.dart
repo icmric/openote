@@ -8376,7 +8376,8 @@ class LEn extends L {
   String get serverStaffCode => 'Join code for staff';
 
   @override
-  String get serverStaffCodeHint => 'Staff who join with it ask you first';
+  String get serverStaffCodeHint =>
+      'People who join with this code wait for you to let them in';
 
   @override
   String get serverStaffNoCode => 'No code yet';
@@ -10904,7 +10905,7 @@ class LEn extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'The server could not check for a newer version.';
+      'The server could not check for a newer version. Try again later.';
 
   @override
   String get shareWebNoViewer =>
@@ -11773,7 +11774,7 @@ class LEn extends L {
   String get roleEverything => 'Can do everything';
 
   @override
-  String get roleNewGet => 'New people get';
+  String get roleNewGet => 'Role for new people';
 
   @override
   String get roleAnyoneElse => 'Anyone else';
@@ -12235,4 +12236,12 @@ class LEn extends L {
   String serverActSigninOrgs(String who) {
     return '$who changed which organisations join by signing in';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'The first backup runs at $time.';
+  }
+
+  @override
+  String get serverInviteHeading => 'Invite people';
 }

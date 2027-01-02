@@ -8491,7 +8491,7 @@ class LFr extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'Le personnel qui l’utilise vous le demande d’abord';
+      'Les personnes qui rejoignent avec ce code attendent que vous les acceptiez';
 
   @override
   String get serverStaffNoCode => 'Pas encore de code';
@@ -11049,7 +11049,7 @@ class LFr extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'Le serveur n’a pas pu chercher une version plus récente.';
+      'Le serveur n’a pas pu chercher une version plus récente. Réessayez plus tard.';
 
   @override
   String get shareWebNoViewer =>
@@ -11926,7 +11926,7 @@ class LFr extends L {
   String get roleEverything => 'Peut tout faire';
 
   @override
-  String get roleNewGet => 'Les nouvelles personnes reçoivent';
+  String get roleNewGet => 'Rôle des nouvelles personnes';
 
   @override
   String get roleAnyoneElse => 'Toute autre personne';
@@ -12394,4 +12394,12 @@ class LFr extends L {
   String serverActSigninOrgs(String who) {
     return '$who a changé les organisations qui rejoignent en se connectant';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'La première sauvegarde aura lieu à $time.';
+  }
+
+  @override
+  String get serverInviteHeading => 'Inviter des personnes';
 }

@@ -32390,12 +32390,17 @@ function soon(p) {
 }
 async function backupsOut(a, b) {
   const job = jobs.get(a);
+  const last = await b.last();
+  const setUp = a.env.sql.one("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at ?? Number(a.org().created_at);
+  const time = a.setting("backup.time");
+  const firstDue = last || !/^\d\d:\d\d$/.test(time ?? "") ? null : nextLocalTime(setUp, a.org().time_zone, time);
   const problem = await b.restoreProblem?.() ?? null;
   return {
     supported: true,
     time: a.setting("backup.time"),
     keep: a.setting("backup.keep"),
-    last: await b.last(),
+    last,
+    firstDue,
     key: await b.key(),
     list: await b.list(),
     running: job?.state === "running" ? job.kind : await b.busy?.() ? "backup" : null,

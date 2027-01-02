@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "A demandé à rejoindre en tant que personnel",
   "serverAskedTeam": "A demandé à rejoindre une équipe",
   "serverStaffCode": "Code pour le personnel",
-  "serverStaffCodeHint": "Le personnel qui l’utilise vous le demande d’abord",
+  "serverStaffCodeHint": "Les personnes qui rejoignent avec ce code attendent que vous les acceptiez",
   "serverStaffNoCode": "Pas encore de code",
   "serverStaffCopyText": "Rejoignez mon serveur Openote en tant que personnel : ouvrez Openote, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez {address} et {code}.",
   "serverMakeAdminTitle": "Faire de {name} un administrateur ?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur.",
   "serverErrBroken": "Le serveur a eu un problème et n’a pas répondu correctement. Réessayez plus tard.",
   "serverErrDetails": "Détails : {said}",
-  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente.",
+  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente. Réessayez plus tard.",
   "shareWebNoViewer": "Ce serveur n’a pas encore la vue web, donc ces liens ne s’ouvrent que dans Openote.",
   "viewerOpenTitle": "Ouvrir « {what} »",
   "viewerOpen": "Ouvrir",
@@ -3127,7 +3127,7 @@
   "roleNoCollections": "Les collections se créent dans Carnets.",
   "roleOwnNote": "Le carnet personnel de quelqu’un ne s’ouvre qu’avec son accord.",
   "roleEverything": "Peut tout faire",
-  "roleNewGet": "Les nouvelles personnes reçoivent",
+  "roleNewGet": "Rôle des nouvelles personnes",
   "roleAnyoneElse": "Toute autre personne",
   "roleAddAddress": "Ajouter un domaine e-mail",
   "roleAfterAt": "Ce qui vient après le @",
@@ -3235,5 +3235,7 @@
   "serverActSigninUnlink": "{who} a retiré un moyen de connexion",
   "serverActSigninCustom": "{who} a changé la connexion de l’organisation",
   "serverActSigninCustomOff": "{who} a désactivé la connexion de l’organisation",
-  "serverActSigninOrgs": "{who} a changé les organisations qui rejoignent en se connectant"
+  "serverActSigninOrgs": "{who} a changé les organisations qui rejoignent en se connectant",
+  "serverBackupFirst": "La première sauvegarde aura lieu à {time}.",
+  "serverInviteHeading": "Inviter des personnes"
 }

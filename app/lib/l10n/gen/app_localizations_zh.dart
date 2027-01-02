@@ -8005,7 +8005,7 @@ class LZh extends L {
   String get serverStaffCode => '员工加入代码';
 
   @override
-  String get serverStaffCodeHint => '用它加入的员工需先征得你的同意';
+  String get serverStaffCodeHint => '用这个代码加入的人需等你放行';
 
   @override
   String get serverStaffNoCode => '还没有代码';
@@ -10414,7 +10414,7 @@ class LZh extends L {
   }
 
   @override
-  String get serverUpdatesCheckFailed => '服务器无法检查是否有更新版本。';
+  String get serverUpdatesCheckFailed => '服务器无法检查是否有更新版本。请稍后再试。';
 
   @override
   String get shareWebNoViewer => '此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。';
@@ -11209,7 +11209,7 @@ class LZh extends L {
   String get roleEverything => '可以执行所有操作';
 
   @override
-  String get roleNewGet => '新成员获得';
+  String get roleNewGet => '新成员的角色';
 
   @override
   String get roleAnyoneElse => '其他人';
@@ -11656,4 +11656,12 @@ class LZh extends L {
   String serverActSigninOrgs(String who) {
     return '$who 更改了哪些组织可以通过登录加入';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return '第一次备份将在 $time 进行。';
+  }
+
+  @override
+  String get serverInviteHeading => '邀请成员';
 }
