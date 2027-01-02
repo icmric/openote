@@ -245,11 +245,6 @@
    "box": "auto"
   },
   {
-   "name": "server-people",
-   "golden": "server-window-people",
-   "box": "auto"
-  },
-  {
    "name": "server-roles",
    "golden": "server-roles",
    "box": "auto"
