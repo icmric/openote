@@ -26486,9 +26486,11 @@ function nextReplaces(a, w, personId) {
   return active.length >= a.setting("devices.max") ? active.find((d) => d.id !== (personId === w.person.id ? w.device.id : "")) ?? active[0] : null;
 }
 var CODES_PER_HOUR = 20;
+var SIGN_IN_CODES_PER_HOUR = 200;
 async function deviceCode(a, call, p, ttl) {
   const w = call.who;
-  a.rate("device-code", w.person.id, "hit", CODES_PER_HOUR);
+  if (ttl === DEVICE_CODE_MS) a.rate("device-code", w.person.id, "hit", CODES_PER_HOUR);
+  else a.rate("sign-in-code", w.person.id, "hit", SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id);
   const m = await makeCode(a, call.origin, { scope: "device", personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? "device.code" : "person.sign-in-code", `person:${p.id}`, { code: m.row.id });

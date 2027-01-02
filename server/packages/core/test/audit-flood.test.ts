@@ -16,6 +16,13 @@ describe('the log cannot be filled by one person', () => {
     expect((await ask(d, 'POST', '/api/v1/me/devices', {})).status).toBe(201);
   });
 
+  it('lets an admin make sign-in codes for a whole class in an hour', async () => {
+    const { ask, member } = await server();
+    const sam = await member('Sam', 'member');
+    const admin = await member('Kim', 'admin');
+    for (let i = 0; i < 40; i++) expect((await ask(admin, 'POST', `/api/v1/org/people/${sam.person!.id}/sign-in-code`, {})).status).toBe(201);
+  });
+
   it('renames at most 30 times in an hour, and a repeat of the same name costs nothing', async () => {
     const { ask, member } = await server();
     const d = await member('Sam', 'member');

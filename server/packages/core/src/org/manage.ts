@@ -468,10 +468,13 @@ export function nextReplaces(a: OrgActor, w: Who, personId: string): DeviceRow |
 
 /** Codes one person may make in an hour. Each is a row and a line in the log, which is never trimmed, so anyone who is signed in (a web viewer too) must not make them without end. */
 const CODES_PER_HOUR = 20;
+/** Sign-in codes made for other people (a lead or admin getting a class back in): only trusted people reach them, so far more. */
+const SIGN_IN_CODES_PER_HOUR = 200;
 
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
-  a.rate('device-code', w.person.id, 'hit', CODES_PER_HOUR);
+  if (ttl === DEVICE_CODE_MS) a.rate('device-code', w.person.id, 'hit', CODES_PER_HOUR);
+  else a.rate('sign-in-code', w.person.id, 'hit', SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id); // said first
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? 'device.code' : 'person.sign-in-code', `person:${p.id}`, { code: m.row.id });
