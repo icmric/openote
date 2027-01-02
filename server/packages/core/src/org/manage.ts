@@ -289,6 +289,8 @@ export function renameMe(a: OrgActor, call: Call): Response {
   const name = typeof b.name === 'string' ? b.name.trim() : '';
   if (!name) fail('bad_request', 'name');
   if (name !== w.person.name) {
+    // Every change is a line in the log, which is never trimmed.
+    a.rate('rename', w.person.id, 'hit', 30);
     a.env.sql.tx(() => {
       a.env.sql.run(Q.personSetName, name, now(a), w.person.id);
       touch(a, notebooksOfPerson(a, w.person.id));
@@ -464,8 +466,15 @@ export function nextReplaces(a: OrgActor, w: Who, personId: string): DeviceRow |
   return active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (personId === w.person.id ? w.device.id : '')) ?? active[0]! : null;
 }
 
+/** Codes one person may make in an hour. Each is a row and a line in the log, which is never trimmed, so anyone who is signed in (a web viewer too) must not make them without end. */
+const CODES_PER_HOUR = 20;
+/** Sign-in codes made for other people (a lead or admin getting a class back in): only trusted people reach them, so far more. */
+const SIGN_IN_CODES_PER_HOUR = 200;
+
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
+  if (ttl === DEVICE_CODE_MS) a.rate('device-code', w.person.id, 'hit', CODES_PER_HOUR);
+  else a.rate('sign-in-code', w.person.id, 'hit', SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id); // said first
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? 'device.code' : 'person.sign-in-code', `person:${p.id}`, { code: m.row.id });
