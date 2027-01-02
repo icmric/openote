@@ -27,6 +27,7 @@ import 'package:openote/store/repository.dart';
 import 'package:openote/sync/server_account.dart' show JoinState;
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
+import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/server_window.dart';
 
 import 'support/fonts.dart';
@@ -390,6 +391,120 @@ void main() {
     }
     await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_m2_member_account.png'));
     await tester.pumpWidget(const SizedBox());
+    // sleep-ok: the real server answers in real time
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(seconds: 16));
+  }, skip: skip != null);
+
+  testWidgets('a refused person, one who is paused while the window is open, and one who leaves',
+      (tester) async {
+    await loadTestFonts();
+    HttpOverrides.global = null;
+    tester.view.physicalSize = const Size(1280, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final root = Directory.systemTemp.createTempSync('onote_walk_r_');
+    addTearDown(() {
+      try {
+        root.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    late AppState refused, paused;
+    late dynamic refusedAccount, pausedAccount;
+    await tester.runAsync(() async {
+      final setup = await _post('/setup', {
+        'code': _setup,
+        'kind': 'school',
+        'name': 'Riverside',
+        'timeZone': 'Australia/Sydney',
+        'updatesTime': '00:00',
+        'adminName': 'Alex',
+        'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+        'saved': true,
+      });
+      final a = AppState(await Repository.openAt(Directory('${root.path}/A')..createSync()))
+        ..spellCheckEnabled = false;
+      addTearDown(() {
+        a.cancelPendingSave();
+        a.dispose();
+      });
+      final admin = await a.joinServer(
+          address: _server!, code: setup['code'] as String, name: 'Alex');
+      final codes = await admin.manage('POST', '/api/v1/org/codes', body: {'scope': 'staff'});
+      refused = AppState(await Repository.openAt(Directory('${root.path}/R')..createSync()))
+        ..spellCheckEnabled = false;
+      refusedAccount = await refused.joinServer(
+          address: _server!, code: codes['short'] as String, name: 'Robin');
+      paused = AppState(await Repository.openAt(Directory('${root.path}/P')..createSync()))
+        ..spellCheckEnabled = false;
+      pausedAccount = await paused.joinServer(
+          address: _server!, code: codes['short'] as String, name: 'Pat');
+      final asked = await admin.manage('GET', '/api/v1/org/requests');
+      final items = (asked['items'] as List).cast<Map>();
+      final robin = items.firstWhere((r) => '${r['name']}' == 'Robin');
+      final pat = items.firstWhere((r) => '${r['name']}' == 'Pat');
+      await admin.manage('POST', '/api/v1/org/requests/${robin['id']}/decline', body: {});
+      await admin.manage('POST', '/api/v1/org/requests/${pat['id']}/approve', body: {});
+      expect(await refusedAccount.waitForAnswer(), JoinState.declined);
+      expect(await pausedAccount.waitForAnswer(), JoinState.approved);
+      await pausedAccount.manage('GET', '/api/v1/spaces'); // signs in
+      final people = await admin.manage('GET', '/api/v1/org/people');
+      final patRow = (people['items'] as List).cast<Map>().firstWhere((p) => '${p['name']}' == 'Pat');
+      await admin.manage('POST', '/api/v1/org/people/${patRow['id']}/suspend', body: {});
+    });
+    var disposed = false;
+    addTearDown(() {
+      if (disposed) return;
+      for (final x in [refused, paused]) {
+        x.cancelPendingSave();
+        x.dispose();
+      }
+    });
+    final key = GlobalKey();
+    Widget host(AppState app, Widget child) => RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            localizationsDelegates: kOnoteLocalizations,
+            supportedLocales: kOnoteLocales,
+            theme: onoteTheme(Brightness.light),
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(body: child),
+          ),
+        );
+    Future<void> settle([int n = 12]) async {
+      for (var i = 0; i < n; i++) {
+        // sleep-ok: the real server answers in real time
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+    }
+
+    // 1. The refused person opens their list of servers.
+    await tester.pumpWidget(host(refused, ServersDialog(app: refused)));
+    await settle();
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_r1_refused_servers.png'));
+
+    // 2. The paused person has the window open when they are paused.
+    await tester.pumpWidget(host(paused, ServerWindow(app: paused, account: pausedAccount)));
+    await settle(20);
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_r2_paused_window.png'));
+
+    // 3. Leaving: forget the server from the list and confirm.
+    await tester.pumpWidget(host(paused, ServersDialog(app: paused)));
+    await settle();
+    await tester.tap(find.text('Forget'));
+    await settle(4);
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_r3_forget_asks.png'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Forget'));
+    await settle(6);
+    expect(paused.serverAccounts(), isEmpty);
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_r4_forgotten.png'));
+    await tester.pumpWidget(const SizedBox());
+    for (final x in [refused, paused]) {
+      x.cancelPendingSave();
+      x.dispose();
+    }
+    disposed = true;
     // sleep-ok: the real server answers in real time
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump(const Duration(seconds: 16));

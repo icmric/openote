@@ -149,9 +149,13 @@ class _ServersDialogState extends State<ServersDialog> {
     // the open notebook keeps a connection, so a server none of whose
     // notebooks is open says when it syncs instead of guessing.
     final link = widget.app.serverAccountLinkState(a);
-    final (SyncState dot, String status) = a.state == JoinState.pending
-        ? (SyncState.connecting, l.serverWaiting)
-        : switch (link) {
+    final shown = a.orgName.isEmpty ? shownAddress(a.origin) : a.orgName;
+    final (SyncState dot, String status) = switch (a.state) {
+      JoinState.pending => (SyncState.connecting, l.serverWaiting),
+      // A refused or lapsed request never syncs: say so, not "syncs when open".
+      JoinState.declined => (SyncState.serverTrouble, l.serverDeclined(shown)),
+      JoinState.expired => (SyncState.serverTrouble, l.serverExpired(shown)),
+      _ => switch (link) {
             ServerLinkState.connected => (SyncState.synced, l.serversConnected),
             ServerLinkState.connecting => (
                 SyncState.connecting,
@@ -162,7 +166,8 @@ class _ServersDialogState extends State<ServersDialog> {
                 l.serverNotConnected
               ),
             _ => (SyncState.local, l.serversWhenOpen),
-          };
+          },
+    };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
