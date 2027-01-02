@@ -94,7 +94,7 @@ school's old NAS to a university's rack. So:
 
 The tools are in `server/tools/load`: `seed.ts` writes a year of an organisation of 2,000 people into a new
 data folder, `drive.ts` plays people using it (a class, a morning rush, admin pages, a long run, a kill
-and a check that nothing confirmed was lost) and `cloudflare/meter.ts` counts what each thing uses of
+and a check that nothing confirmed was lost) and `cloudflare/meter.ts` (with `measure.ts` to drive it) counts what each thing uses of
 what Cloudflare counts, in the local runtime. Only ever against a local copy.
 
 Memory per piece, which is what lets the server size itself: an idle notebook costs nothing (closed

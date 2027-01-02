@@ -34,6 +34,27 @@ export const publicSocket = (data: string, i: number) => path.join(runDir(data),
 /** Where process `i` takes calls for the actors it owns. */
 export const actorSocket = (data: string, i: number) => path.join(runDir(data), `a${i}.sock`);
 
+/** How long a full local socket is tried again. */
+const LOCAL_WAIT_MS = 15_000;
+
+/**
+ * Connects to another process of this server. A local socket whose queue is full refuses at once (`EAGAIN`) where
+ * one on the network would wait, so the wait is here: a school coming back in the same second is let in a little
+ * later and not turned away.
+ */
+function connectLocal(socketPath: string, done: (e: Error | null, s?: net.Socket) => void, until = Date.now() + LOCAL_WAIT_MS): void {
+  const s = net.connect(socketPath);
+  const failed = (e: NodeJS.ErrnoException) => {
+    if (e.code === 'EAGAIN' && Date.now() < until) setTimeout(() => connectLocal(socketPath, done, until), 20 + Math.random() * 80);
+    else done(e);
+  };
+  s.once('error', failed);
+  s.once('connect', () => {
+    s.off('error', failed);
+    done(null, s);
+  });
+}
+
 /** A call to an actor in another process of this server, the request and the answer streamed. */
 export function callActor(socketPath: string, kind: ActorKind, id: string, request: Request): Promise<Response> {
   return new Promise((resolve, reject) => {
@@ -44,7 +65,7 @@ export function callActor(socketPath: string, kind: ActorKind, id: string, reque
     headers[KIND] = kind;
     headers[ID] = id;
     headers[TARGET] = request.url;
-    const out = http.request({ socketPath, method: request.method, path: '/', headers }, (res) => {
+    const out = http.request({ socketPath, method: request.method, path: '/', headers, createConnection: (_o, done) => void connectLocal(socketPath, done as never) }, (res) => {
       const h = new Headers();
       for (let i = 0; i < res.rawHeaders.length; i += 2) {
         const k = res.rawHeaders[i]!;
@@ -70,7 +91,7 @@ export async function listenLocal(server: http.Server, socketPath: string): Prom
   fs.rmSync(socketPath, { force: true });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(socketPath, () => resolve());
+    server.listen({ path: socketPath, backlog: 4096 }, () => resolve());
   });
   fs.chmodSync(socketPath, 0o600);
 }
@@ -115,22 +136,19 @@ export function passUpgrade(socketPath: string, req: IncomingMessage, socket: Du
     if (req.rawHeaders[i]!.toLowerCase() !== PEER_HEADER) lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
   }
   if (peer) lines.push(`${PEER_HEADER}: ${peer}`);
-  let connected = false;
-  const up = net.connect(socketPath);
-  up.on('connect', () => {
-    connected = true;
+  // Gone before it was passed on: nothing to pass.
+  socket.on('error', () => socket.destroy());
+  connectLocal(socketPath, (_e, up) => {
+    if (!up) return plainRefusal(socket, 503, 'try again');
+    if (socket.destroyed) return void up.destroy();
+    up.on('error', () => socket.destroy());
+    up.on('close', () => socket.destroy());
+    socket.on('close', () => up.destroy());
     up.write(lines.join('\r\n') + '\r\n\r\n');
     if (head.length) up.write(head);
     socket.pipe(up);
     up.pipe(socket);
   });
-  up.on('error', () => {
-    if (!connected) plainRefusal(socket, 503, 'try again');
-    else socket.destroy();
-  });
-  up.on('close', () => socket.destroy());
-  socket.on('error', () => up.destroy());
-  socket.on('close', () => up.destroy());
 }
 
 /** What process `i` of `n` needs on top of the server's own settings. */

@@ -324,10 +324,11 @@ whose person may see this person named (the same rule as `welcome.people`), at m
 each device (extra ones are dropped, the latest wins on the next). `gone` on close, or after 30
 seconds without anything, found by an alarm that runs only while someone is present.
 
-**Write grouping is left out of this step** (spec §7.4 makes it optional). Each push writes about four
-rows; the free plan allows 100,000 a day, which is about 25,000 pushes: hours of steady writing for
-the owner's tests. It is measured with the test kit before it is built, because holding answers back
-adds a way to lose work if done wrong.
+**Write grouping is left out** (spec §7.4 makes it optional). Each push writes about four rows, and the
+free plan allows 100,000 a day. The app saves every 5 seconds while nobody else has the notebook open
+(Pace, above), which takes nine in ten of them away with nothing held back. Passing an edit on before it
+is stored would save the rest, but a position is given out as an edit is stored, so a server that
+stopped in between would leave others with an edit it never had.
 
 **Telling other admins** (10 §3.3) needs a socket on the Org actor too. It is not in spec 15 yet and no
 app screen uses it, so it waits for the app's admin screens; audit rows are already written.

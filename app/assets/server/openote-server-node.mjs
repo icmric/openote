@@ -35155,6 +35155,19 @@ function ownerOf(kind, id, processes) {
 }
 var publicSocket = (data, i) => path2.join(runDir(data), `p${i}.sock`);
 var actorSocket = (data, i) => path2.join(runDir(data), `a${i}.sock`);
+var LOCAL_WAIT_MS = 15e3;
+function connectLocal(socketPath, done2, until = Date.now() + LOCAL_WAIT_MS) {
+  const s = net.connect(socketPath);
+  const failed = (e) => {
+    if (e.code === "EAGAIN" && Date.now() < until) setTimeout(() => connectLocal(socketPath, done2, until), 20 + Math.random() * 80);
+    else done2(e);
+  };
+  s.once("error", failed);
+  s.once("connect", () => {
+    s.off("error", failed);
+    done2(null, s);
+  });
+}
 function callActor(socketPath, kind, id, request) {
   return new Promise((resolve2, reject) => {
     const headers = {};
@@ -35164,7 +35177,7 @@ function callActor(socketPath, kind, id, request) {
     headers[KIND] = kind;
     headers[ID] = id;
     headers[TARGET] = request.url;
-    const out8 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
+    const out8 = http2.request({ socketPath, method: request.method, path: "/", headers, createConnection: (_o, done2) => void connectLocal(socketPath, done2) }, (res) => {
       const h = new Headers();
       for (let i = 0; i < res.rawHeaders.length; i += 2) {
         const k = res.rawHeaders[i];
@@ -35188,7 +35201,7 @@ async function listenLocal(server, socketPath) {
   fs.rmSync(socketPath, { force: true });
   await new Promise((resolve2, reject) => {
     server.once("error", reject);
-    server.listen(socketPath, () => resolve2());
+    server.listen({ path: socketPath, backlog: 4096 }, () => resolve2());
   });
   fs.chmodSync(socketPath, 384);
 }
@@ -35229,22 +35242,18 @@ function passUpgrade(socketPath, req, socket, head, peer) {
     if (req.rawHeaders[i].toLowerCase() !== PEER_HEADER) lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
   }
   if (peer) lines.push(`${PEER_HEADER}: ${peer}`);
-  let connected = false;
-  const up = net.connect(socketPath);
-  up.on("connect", () => {
-    connected = true;
+  socket.on("error", () => socket.destroy());
+  connectLocal(socketPath, (_e, up) => {
+    if (!up) return plainRefusal(socket, 503, "try again");
+    if (socket.destroyed) return void up.destroy();
+    up.on("error", () => socket.destroy());
+    up.on("close", () => socket.destroy());
+    socket.on("close", () => up.destroy());
     up.write(lines.join("\r\n") + "\r\n\r\n");
     if (head.length) up.write(head);
     socket.pipe(up);
     up.pipe(socket);
   });
-  up.on("error", () => {
-    if (!connected) plainRefusal(socket, 503, "try again");
-    else socket.destroy();
-  });
-  up.on("close", () => socket.destroy());
-  socket.on("error", () => up.destroy());
-  socket.on("close", () => up.destroy());
 }
 function roleOf2(data, i, n) {
   if (n <= 1) return null;
