@@ -276,6 +276,8 @@ describe('Node host: HTTP', () => {
     await a.req('POST', '/api/v1/org/backups/now', {});
     await a.push(mine, new TextEncoder().encode('{"op":"after"}\n'), { firstSeq: 2 });
     expect((await a.req('POST', `/api/v1/org/people/${kim.person!.id}/suspend`, {})).status).toBe(200);
+    // Browsers turned off after the backup stay off when it comes back.
+    expect((await a.req('PATCH', '/api/v1/org/settings', { 'web.allowed': false })).status).toBe(200);
     const listed = await body(await a.req('GET', '/api/v1/org/backups'));
     expect(listed.list).toHaveLength(1);
     const name = listed.list[0].name as string;
@@ -303,6 +305,8 @@ describe('Node host: HTTP', () => {
     expect((await a.readAll(mine)).batches.map((b) => new TextDecoder().decode(b.body))).toEqual(['{"op":"before"}\n']);
     (kim as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
     expect((await kim.signIn().catch(() => kim.signIn())).status).not.toBe(200);
+    const settings = await body(await a.req('GET', '/api/v1/org/settings'));
+    expect(settings['web.allowed'].value).toBe(false);
   });
   it('restoring an older backup and then a newer one is refused, and a newer one made after is fine', async () => {
     const port = await freePort();

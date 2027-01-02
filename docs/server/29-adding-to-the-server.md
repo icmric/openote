@@ -89,6 +89,7 @@ A rule can never give admin. A new place that makes a person fails `extending.te
 2. If an admin may change it, its check in `EDITABLE`. If it is only right together with another, `TOGETHER`.
 3. Read it with `a.setting('…')`. `extending.test.ts` fails for a setting nothing reads, and for a check that refuses the default.
 4. If changing it must do something at once, such as closing what is open, that goes in `settingsPatch` (`org/manage.ts`).
+5. Say what going back in time or restoring does to it on the `SIDES` list in `org/kept-rules.ts`: what an admin tightened stays tightened. A new table goes on `TABLES` there. A test fails for one that is missing.
 5. Its switch in the app, on the page it belongs to.
 
 Seven settings are stored and read by nothing. They keep their names for the feature each was meant for (`02-data-model.md`), and

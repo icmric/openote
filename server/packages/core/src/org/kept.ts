@@ -13,6 +13,7 @@ import { append as appendAudit, carryIn, carryOut } from './audit.js';
 import { SETTLE_MS } from '../util/history.js';
 import { b64url, fromB64url } from '../auth/bytes.js';
 import { touch } from './access.js';
+import { holdRules, keepRules, type Rules } from './kept-rules.js';
 import * as panel from './panel.js';
 import { Q } from './queries.js';
 import type { OrgActor } from './actor.js';
@@ -49,6 +50,8 @@ export interface Kept {
   recovery: string | null;
   /** `space|person|added_at` of the people who left a team, with when. */
   left: Record<string, number>;
+  /** Settings and sign-in that decide who gets in (kept-rules.ts). A state written before this was there has none. */
+  rules?: Rules;
 }
 
 const GRANT_RANK: Record<string, number> = { read: 0, write: 1, manage: 2 };
@@ -132,6 +135,7 @@ export function keep(a: OrgActor, forward = false): Kept {
     place: sql.one<{ tag: string }>('SELECT tag FROM copy_place')?.tag ?? null,
     recovery: ((h) => (h ? b64url(h.hash) : null))(sql.one<{ hash: Uint8Array }>(Q.secretHashGet, 'recovery')),
     left,
+    rules: keepRules(sql, a.org().kind),
   };
 }
 
@@ -273,13 +277,14 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
     sql.run('UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?', ended, m.space_id, m.person_id, m.added_at);
     held.left++;
   }
+  const rules = k.rules ? holdRules(sql, a.org().kind, k.rules, who.person, at) : { held: 0, named: [] as string[], notCarried: [] as string[] };
   // Nobody who can sign in would be left (only a suspended admin came back, say): not done, and the caller goes forward again.
   if (who.strict && !sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
 
-  const total = held.devices.length + held.people.length + held.roles.length + held.passkeys.length + held.codes.length + held.grants + held.left;
-  if (total + skipped.devices.length + skipped.people.length === 0) return;
+  const total = held.devices.length + held.people.length + held.roles.length + held.passkeys.length + held.codes.length + held.grants + held.left + rules.held;
+  if (total + skipped.devices.length + skipped.people.length + rules.notCarried.length === 0) return;
   const named = (l: string[]) => [...new Set(l)].slice(0, NAMED);
   appendAudit(
     a,
@@ -296,7 +301,10 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
       grants: held.grants,
       namedGrants: namedGrants.slice(0, NAMED),
       left: held.left,
+      rules: rules.held,
+      namedRules: rules.named,
       named: { devices: named(held.devices), people: named(held.people), passkeys: named(held.passkeys), codes: named(held.codes) },
+      ...(rules.notCarried.length ? { notCarriedRules: rules.notCarried } : {}),
       ...(skipped.devices.length + skipped.people.length ? { notCarried: { devices: named(skipped.devices), people: named(skipped.people) } } : {}),
     }),
   );

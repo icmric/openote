@@ -35,7 +35,8 @@ describe('a setting', () => {
   /** Kept for later: stored and listed, and nothing reads them. An admin is never offered one. */
   const NOT_READ_YET = ['ai.allowedByDefault', 'keepCopiesOnDelete', 'links.allowed', 'retention.deletedDays', 'retention.inactiveSpaceDays', 'spaces.cursors', 'spaces.submitting'];
   // `webAllowed` and `panelAllowed` read theirs in settings.ts itself.
-  const reads = (k: string) => code.some((c) => (c.file === 'settings.ts' ? c.text.includes(`a.setting('${k}')`) : quoted(c.text, k)));
+  // kept-rules.ts names every setting, to say what going back does to it, which is not using it.
+  const reads = (k: string) => code.filter((c) => c.file !== 'kept-rules.ts').some((c) => (c.file === 'settings.ts' ? c.text.includes(`a.setting('${k}')`) : quoted(c.text, k)));
 
   it('is read by something, or is on the list of those that are not yet', () => {
     expect(Object.keys(SETTINGS).filter((k) => !reads(k)).sort()).toEqual(NOT_READ_YET);
