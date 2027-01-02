@@ -72,13 +72,13 @@ var require_buffer_util = __commonJS({
     } = __require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
-    function concat2(list3, totalLength) {
-      if (list3.length === 0) return EMPTY_BUFFER;
-      if (list3.length === 1) return list3[0];
+    function concat2(list4, totalLength) {
+      if (list4.length === 0) return EMPTY_BUFFER;
+      if (list4.length === 1) return list4[0];
       const target2 = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i = 0; i < list3.length; i++) {
-        const buf = list3[i];
+      for (let i = 0; i < list4.length; i++) {
+        const buf = list4[i];
         target2.set(buf, offset);
         offset += buf.length;
       }
@@ -87,10 +87,10 @@ var require_buffer_util = __commonJS({
       }
       return target2;
     }
-    function concatSlow(list3, totalLength) {
-      if (list3.length === 0) return EMPTY_BUFFER;
-      if (list3.length === 1) {
-        const buf = list3[0];
+    function concatSlow(list4, totalLength) {
+      if (list4.length === 0) return EMPTY_BUFFER;
+      if (list4.length === 1) {
+        const buf = list4[0];
         if (buf.length === buf.buffer.byteLength) return buf;
         const target3 = Buffer.allocUnsafeSlow(buf.length);
         target3.set(buf);
@@ -98,8 +98,8 @@ var require_buffer_util = __commonJS({
       }
       const target2 = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
-      for (let i = 0; i < list3.length; i++) {
-        const buf = list3[i];
+      for (let i = 0; i < list4.length; i++) {
+        const buf = list4[i];
         target2.set(buf, offset);
         offset += buf.length;
       }
@@ -1949,14 +1949,14 @@ var require_sender = __commonJS({
        * @param {Function} [cb] Callback
        * @private
        */
-      sendFrame(list3, cb) {
-        if (list3.length === 2) {
+      sendFrame(list4, cb) {
+        if (list4.length === 2) {
           this._socket.cork();
-          this._socket.write(list3[0]);
-          this._socket.write(list3[1], cb);
+          this._socket.write(list4[0]);
+          this._socket.write(list4[1], cb);
           this._socket.uncork();
         } else {
-          this._socket.write(list3[0], cb);
+          this._socket.write(list4[0], cb);
         }
       }
     };
@@ -24834,11 +24834,11 @@ function copyOf(a, nb) {
   };
 }
 async function flush(a, ids = a.dirty) {
-  const list3 = [...ids];
+  const list4 = [...ids];
   if (ids === a.dirty) a.dirty.clear();
   let ok = true;
   await Promise.all(
-    list3.map(async (id) => {
+    list4.map(async (id) => {
       const nb = a.env.sql.one(Q.notebookGet, id);
       if (!nb) return;
       const copy = copyOf(a, nb);
@@ -27962,9 +27962,9 @@ async function archiveImport(a, call) {
     if (rec.t === "head") continue;
     if (typeof rec.nb === "string") {
       if (!UUID.test(rec.nb)) fail("bad_request", "This archive is damaged.");
-      const list3 = forNotebooks.get(rec.nb) ?? [];
-      list3.push(rec);
-      forNotebooks.set(rec.nb, list3);
+      const list4 = forNotebooks.get(rec.nb) ?? [];
+      list4.push(rec);
+      forNotebooks.set(rec.nb, list4);
     } else if (rec.t === "rows") {
       sql.tx(() => {
         if (rec.table === "org") {
@@ -29846,6 +29846,177 @@ async function bookmarkFor(h, to, now6) {
   }
 }
 
+// packages/core/src/org/kept-rules.ts
+var OFF = { is: "off" };
+var ON = { is: "on" };
+var NONE = (why) => ({ is: "none", why });
+var SIDES = {
+  "spaces.whoCreates": { is: "order", order: ["admins", "leads"] },
+  "spaces.membersSeeEachOther": OFF,
+  "spaces.cursors": { is: "order", order: ["leads", "everyone"] },
+  "spaces.submitting": NONE("a class feature, not who gets in"),
+  "join.staffApproval": ON,
+  "join.requireMemberId": ON,
+  "join.memberIdPattern": { is: "set" },
+  "join.requireEmail": ON,
+  "devices.max": { is: "lower" },
+  "devices.selfAdd": OFF,
+  "permissions.lead.editMemberPages": OFF,
+  "personal.allowed": OFF,
+  "personal.othersMayAdd": OFF,
+  "storage.limit.personal": { is: "lower" },
+  "web.allowed": OFF,
+  "panel.allowed": OFF,
+  "personal.membersMayShare": OFF,
+  "links.allowed": OFF,
+  "roles.default": { is: "role" },
+  "ai.allowedByDefault": OFF,
+  "storage.limit.member": { is: "lower" },
+  "storage.limit.lead": { is: "lower" },
+  "storage.maxFile": { is: "lower" },
+  "retention.deletedDays": NONE("how long deleted things stay, not who may reach them"),
+  "retention.inactiveSpaceDays": NONE("how long deleted things stay, not who may reach them"),
+  keepCopiesOnDelete: NONE("keeps more, never gives access"),
+  "updates.auto": NONE("when the server updates"),
+  "updates.time": NONE("when the server updates"),
+  "backup.time": NONE("when the server is copied"),
+  "backup.keep": NONE("how many copies stay")
+};
+var orderOf = (side, v) => {
+  const i = side.order.indexOf(String(v));
+  return i < 0 ? Infinity : i;
+};
+function stricter(side, now6, earlier) {
+  if (now6 === earlier) return earlier;
+  switch (side.is) {
+    case "on":
+      return now6 === true || earlier === true;
+    case "off":
+      return now6 === false || earlier === false ? false : earlier;
+    case "lower": {
+      if (now6 === null || now6 === void 0) return earlier;
+      if (earlier === null || earlier === void 0) return now6;
+      return Math.min(Number(now6), Number(earlier));
+    }
+    case "order":
+      return orderOf(side, now6) <= orderOf(side, earlier) ? now6 : earlier;
+    case "set":
+      return earlier === "" || earlier === null ? now6 : earlier;
+    case "role":
+    case "none":
+      return earlier;
+  }
+}
+var list3 = (s) => {
+  try {
+    const v = JSON.parse(s);
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+var ticksOf2 = (can2) => can2 === null ? null : list3(can2);
+function keepRules(sql, kind) {
+  const settings = {};
+  for (const [k, side] of Object.entries(SIDES)) if (side.is !== "none") settings[k] = setting(sql, kind, k);
+  const cfg = sql.one("SELECT provider, tenant, client_id, domains FROM signin_config");
+  const cus = sql.one("SELECT issuer, client_id, domains FROM signin_custom");
+  return {
+    settings,
+    config: cfg ? { provider: cfg.provider, tenant: cfg.tenant, client_id: cfg.client_id, domains: list3(cfg.domains) } : null,
+    custom: cus ? { issuer: cus.issuer, client_id: cus.client_id, domains: list3(cus.domains) } : null,
+    tenants: sql.all("SELECT provider, tenant FROM signin_org").map((r) => `${r.provider}|${r.tenant}`),
+    roleDomains: Object.fromEntries(sql.all("SELECT domain, role_id FROM role_domain").map((r) => [r.domain, r.role_id])),
+    roles: Object.fromEntries(sql.all("SELECT id, can FROM role").map((r) => [r.id, ticksOf2(r.can)])),
+    roleOpens: Object.fromEntries(sql.all("SELECT collection_id, role_id, level FROM role_collection").map((r) => [`${r.collection_id}|${r.role_id}`, r.level])),
+    roleAgreed: Object.fromEntries(sql.all("SELECT notebook_id, role_id, level FROM role_agreed").map((r) => [`${r.notebook_id}|${r.role_id}`, r.level]))
+  };
+}
+var LEVEL = { read: 0, write: 1 };
+function holdRules(sql, kind, r, by, now6) {
+  let held2 = 0;
+  const named2 = [];
+  const notCarried = [];
+  const did = (what) => {
+    held2++;
+    named2.push(what);
+  };
+  const roleKnown = (id) => id === "member" || id === "lead" || typeof id === "string" && !!sql.one("SELECT 1 FROM role WHERE id = ?", id);
+  for (const [k, side] of Object.entries(SIDES)) {
+    if (side.is === "none" || !(k in r.settings)) continue;
+    const earlier = setting(sql, kind, k);
+    const was = r.settings[k];
+    let pick = stricter(side, was, earlier);
+    if (side.is === "role") pick = earlier === was ? earlier : earlier === "member" || was === "member" ? "member" : roleKnown(was) ? was : "member";
+    if (pick === earlier || JSON.stringify(pick) === JSON.stringify(earlier)) continue;
+    putSetting(sql, k, pick, by, now6);
+    did(`setting:${k}`);
+  }
+  const emailsOfAdmins = () => sql.all("SELECT i.email FROM identity i JOIN person p ON p.id = i.person_id WHERE p.role = 'admin' AND p.status = 'active'").map((x) => x.email);
+  const tighten = (table2, cur, nowRow, same, required) => {
+    const drop3 = () => {
+      if (table2 === "signin_config") sql.run("DELETE FROM signin_config");
+      else sql.run("DELETE FROM signin_custom");
+      did(table2);
+    };
+    if (!nowRow || !same) return drop3();
+    const earlier = list3(cur.domains);
+    if (nowRow.domains.length === 0) return;
+    const both = earlier.filter((d) => nowRow.domains.includes(d));
+    if (both.length === earlier.length && earlier.length > 0) return;
+    if (both.length === 0) return drop3();
+    if (required && !emailsOfAdmins().some((e) => emailInDomains(e, both))) {
+      notCarried.push(table2);
+      return;
+    }
+    if (table2 === "signin_config") sql.run("UPDATE signin_config SET domains = ?, updated_at = ?", JSON.stringify(both), now6);
+    else sql.run("UPDATE signin_custom SET domains = ?, updated_at = ?", JSON.stringify(both), now6);
+    did(table2);
+  };
+  const cfg = sql.one("SELECT provider, tenant, client_id, domains, required FROM signin_config");
+  if (cfg) tighten("signin_config", cfg, r.config, !!r.config && r.config.provider === cfg.provider && r.config.tenant === cfg.tenant && r.config.client_id === cfg.client_id, cfg.required === 1);
+  const cus = sql.one("SELECT issuer, client_id, domains FROM signin_custom");
+  if (cus) tighten("signin_custom", cus, r.custom, !!r.custom && r.custom.issuer === cus.issuer && r.custom.client_id === cus.client_id, false);
+  for (const t of sql.all("SELECT provider, tenant FROM signin_org")) {
+    if (r.tenants.includes(`${t.provider}|${t.tenant}`)) continue;
+    sql.run("DELETE FROM signin_org WHERE provider = ? AND tenant = ?", t.provider, t.tenant);
+    did("signin_org");
+  }
+  for (const d of sql.all("SELECT domain, role_id FROM role_domain")) {
+    if (r.roleDomains[d.domain] === d.role_id) continue;
+    sql.run("DELETE FROM role_domain WHERE domain = ?", d.domain);
+    did("role_domain");
+  }
+  for (const x of sql.all("SELECT id, can FROM role")) {
+    const was = r.roles[x.id];
+    const earlier = ticksOf2(x.can);
+    if (!was || !earlier) continue;
+    const both = earlier.filter((t) => was.includes(t));
+    if (both.length === earlier.length) continue;
+    sql.run("UPDATE role SET can = ?, updated_at = ? WHERE id = ?", JSON.stringify(both), now6, x.id);
+    did("role");
+  }
+  for (const c of sql.all("SELECT collection_id, role_id, level FROM role_collection")) {
+    const key = `${c.collection_id}|${c.role_id}`;
+    const nowLevel = r.roleOpens[key];
+    if (nowLevel === c.level) continue;
+    if (nowLevel === void 0) sql.run("DELETE FROM role_collection WHERE collection_id = ? AND role_id = ?", c.collection_id, c.role_id);
+    else if ((LEVEL[nowLevel] ?? 0) < (LEVEL[c.level] ?? 0)) sql.run("UPDATE role_collection SET level = ? WHERE collection_id = ? AND role_id = ?", nowLevel, c.collection_id, c.role_id);
+    else continue;
+    did("role_collection");
+  }
+  for (const c of sql.all("SELECT notebook_id, role_id, level FROM role_agreed")) {
+    const key = `${c.notebook_id}|${c.role_id}`;
+    const nowLevel = r.roleAgreed[key];
+    if (nowLevel === c.level) continue;
+    if (nowLevel === void 0) sql.run("DELETE FROM role_agreed WHERE notebook_id = ? AND role_id = ?", c.notebook_id, c.role_id);
+    else if ((LEVEL[nowLevel] ?? 0) < (LEVEL[c.level] ?? 0)) sql.run("UPDATE role_agreed SET level = ? WHERE notebook_id = ? AND role_id = ?", nowLevel, c.notebook_id, c.role_id);
+    else continue;
+    did("role_agreed");
+  }
+  return { held: held2, named: [...new Set(named2)], notCarried };
+}
+
 // packages/core/src/org/kept.ts
 var GRANT_RANK = { read: 0, write: 1, manage: 2 };
 function abandoned(a, t) {
@@ -29906,7 +30077,8 @@ function keep(a, forward = false) {
     links: sql.all("SELECT provider, subject FROM identity").map((r) => `${r.provider}|${r.subject}`),
     place: sql.one("SELECT tag FROM copy_place")?.tag ?? null,
     recovery: ((h) => h ? b64url(h.hash) : null)(sql.one(Q.secretHashGet, "recovery")),
-    left
+    left,
+    rules: keepRules(sql, a.org().kind)
   };
 }
 var NobodyStands = class extends Error {
@@ -30021,11 +30193,12 @@ function hold(a, k, who, at) {
     sql.run("UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?", ended, m.space_id, m.person_id, m.added_at);
     held2.left++;
   }
+  const rules = k.rules ? holdRules(sql, a.org().kind, k.rules, who.person, at) : { held: 0, named: [], notCarried: [] };
   if (who.strict && !sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
-  const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left;
-  if (total + skipped.devices.length + skipped.people.length === 0) return;
+  const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left + rules.held;
+  if (total + skipped.devices.length + skipped.people.length + rules.notCarried.length === 0) return;
   const named2 = (l) => [...new Set(l)].slice(0, NAMED);
   append(
     a,
@@ -30042,7 +30215,10 @@ function hold(a, k, who, at) {
       grants: held2.grants,
       namedGrants: namedGrants.slice(0, NAMED),
       left: held2.left,
+      rules: rules.held,
+      namedRules: rules.named,
       named: { devices: named2(held2.devices), people: named2(held2.people), passkeys: named2(held2.passkeys), codes: named2(held2.codes) },
+      ...rules.notCarried.length ? { notCarriedRules: rules.notCarried } : {},
       ...skipped.devices.length + skipped.people.length ? { notCarried: { devices: named2(skipped.devices), people: named2(skipped.people) } } : {}
     })
   );
@@ -33346,13 +33522,13 @@ function recent(store2, a, key, windowMs, max2) {
   let m = store2.get(a);
   if (!m) store2.set(a, m = /* @__PURE__ */ new Map());
   const now6 = a.env.clock.now();
-  const list3 = (m.get(key) ?? []).filter((t) => now6 - t < windowMs);
-  if (list3.length >= max2) {
-    m.set(key, list3);
+  const list4 = (m.get(key) ?? []).filter((t) => now6 - t < windowMs);
+  if (list4.length >= max2) {
+    m.set(key, list4);
     return false;
   }
-  list3.push(now6);
-  m.set(key, list3);
+  list4.push(now6);
+  m.set(key, list4);
   return true;
 }
 var MAX_SOCKETS_PER_DEVICE = 4;
@@ -34492,8 +34668,8 @@ function clientAddress(req, rule) {
   }
   if (rule.trustProxy) {
     const xff = req.headers["x-forwarded-for"];
-    const list3 = (Array.isArray(xff) ? xff.join(",") : xff ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (list3.length) return list3.at(-1);
+    const list4 = (Array.isArray(xff) ? xff.join(",") : xff ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (list4.length) return list4.at(-1);
   }
   return req.socket.remoteAddress ?? void 0;
 }
@@ -34812,11 +34988,11 @@ function guardedLookup(resolve2 = dns.lookup) {
     resolve2(
       host,
       { ...opts, all: true },
-      (err, list3) => {
+      (err, list4) => {
         if (err) return done2(err);
-        if (!list3.length || list3.some((a) => isPrivateAddress(a.address))) return done2(Object.assign(new Error("private address"), { code: "EPRIVATE" }));
-        if (opts.all) return done2(null, list3);
-        done2(null, list3[0].address, list3[0].family);
+        if (!list4.length || list4.some((a) => isPrivateAddress(a.address))) return done2(Object.assign(new Error("private address"), { code: "EPRIVATE" }));
+        if (opts.all) return done2(null, list4);
+        done2(null, list4[0].address, list4[0].family);
       }
     );
   });
