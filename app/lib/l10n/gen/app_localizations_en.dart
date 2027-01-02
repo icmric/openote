@@ -12191,4 +12191,26 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'The server is limiting requests. Try again in $_temp0.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'The server is limiting requests. Try again in $_temp0.';
+  }
 }

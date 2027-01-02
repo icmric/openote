@@ -12334,4 +12334,26 @@ class LDe extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes Minuten',
+      one: '1 Minute',
+    );
+    return 'Der Server begrenzt gerade Anfragen. Versuche es in $_temp0 erneut.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours Stunden',
+      one: '1 Stunde',
+    );
+    return 'Der Server begrenzt gerade Anfragen. Versuche es in $_temp0 erneut.';
+  }
 }

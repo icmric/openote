@@ -12310,4 +12310,26 @@ class LIt extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minuti',
+      one: '1 minuto',
+    );
+    return 'Il server sta limitando le richieste. Riprova tra $_temp0.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ore',
+      one: '1 ora',
+    );
+    return 'Il server sta limitando le richieste. Riprova tra $_temp0.';
+  }
 }

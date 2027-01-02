@@ -12344,4 +12344,26 @@ class LFr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Le serveur limite les demandes. Réessayez dans $_temp0.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours heures',
+      one: '1 heure',
+    );
+    return 'Le serveur limite les demandes. Réessayez dans $_temp0.';
+  }
 }

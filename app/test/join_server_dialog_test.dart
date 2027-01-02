@@ -57,6 +57,21 @@ void main() {
     }
   });
 
+  test('a limit says the real wait the server gave, in every language', () async {
+    for (final locale in kOnoteLocales) {
+      final l = await L.delegate.load(locale);
+      String say(int? after) => serverProblemText(
+          l,
+          ServerProblem('rate_limited',
+              extra: {if (after != null) 'retryAfter': after}));
+      expect(say(1200), contains('20'), reason: '$locale 20 minutes');
+      expect(say(7200), contains('2'), reason: '$locale 2 hours');
+      expect(say(1200), isNot(say(null)), reason: '$locale');
+      // No wait given, or no more than a minute: the short words.
+      expect(say(60), say(null), reason: '$locale');
+    }
+  });
+
   test('a copied invite pasted whole gives the address and the code, in any '
       'language, and nothing is guessed', () {
     final l10n = {

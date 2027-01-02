@@ -15598,5 +15598,23 @@
         "type": "int"
       }
     }
+  },
+  "serverErrBusyMinutes": "The server is limiting requests. Try again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.",
+  "@serverErrBusyMinutes": {
+    "description": "Error: the server is limiting requests and said how long to wait, in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "serverErrBusyHours": "The server is limiting requests. Try again in {hours, plural, one{1 hour} other{{hours} hours}}.",
+  "@serverErrBusyHours": {
+    "description": "Error: the server is limiting requests and said how long to wait, in hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   }
 }

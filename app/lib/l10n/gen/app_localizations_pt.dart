@@ -12284,4 +12284,26 @@ class LPt extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutos',
+      one: '1 minuto',
+    );
+    return 'O servidor está limitando as solicitações. Tente de novo em $_temp0.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours horas',
+      one: '1 hora',
+    );
+    return 'O servidor está limitando as solicitações. Tente de novo em $_temp0.';
+  }
 }

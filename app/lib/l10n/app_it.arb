@@ -3200,5 +3200,7 @@
   "serverActSigninOrgs": "{who} ha cambiato quali organizzazioni entrano accedendo",
   "serverBackupFirst": "Il primo backup parte alle {time}.",
   "serverInviteHeading": "Invita persone",
-  "serverOverviewPeople": "{count, plural, one{Persona} other{Persone}}"
+  "serverOverviewPeople": "{count, plural, one{Persona} other{Persone}}",
+  "serverErrBusyMinutes": "Il server sta limitando le richieste. Riprova tra {minutes, plural, one{1 minuto} other{{minutes} minuti}}.",
+  "serverErrBusyHours": "Il server sta limitando le richieste. Riprova tra {hours, plural, one{1 ora} other{{hours} ore}}."
 }

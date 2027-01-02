@@ -12304,4 +12304,26 @@ class LEs extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutos',
+      one: '1 minuto',
+    );
+    return 'El servidor está limitando las solicitudes. Inténtalo de nuevo dentro de $_temp0.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours horas',
+      one: '1 hora',
+    );
+    return 'El servidor está limitando las solicitudes. Inténtalo de nuevo dentro de $_temp0.';
+  }
 }

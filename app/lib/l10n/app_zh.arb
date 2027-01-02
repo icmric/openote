@@ -3200,5 +3200,7 @@
   "serverActSigninOrgs": "{who} 更改了哪些组织可以通过登录加入",
   "serverBackupFirst": "第一次备份将在 {time} 进行。",
   "serverInviteHeading": "邀请成员",
-  "serverOverviewPeople": "{count, plural, other{成员}}"
+  "serverOverviewPeople": "{count, plural, other{成员}}",
+  "serverErrBusyMinutes": "服务器正在限制请求。请在{minutes, plural, other{{minutes} 分钟}}后重试。",
+  "serverErrBusyHours": "服务器正在限制请求。请在{hours, plural, other{{hours} 小时}}后重试。"
 }

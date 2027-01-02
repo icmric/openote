@@ -19271,6 +19271,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, one{Person} other{People}}'**
   String serverOverviewPeople(int count);
+
+  /// Error: the server is limiting requests and said how long to wait, in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is limiting requests. Try again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.'**
+  String serverErrBusyMinutes(int minutes);
+
+  /// Error: the server is limiting requests and said how long to wait, in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is limiting requests. Try again in {hours, plural, one{1 hour} other{{hours} hours}}.'**
+  String serverErrBusyHours(int hours);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
