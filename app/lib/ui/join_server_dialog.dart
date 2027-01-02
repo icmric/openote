@@ -939,14 +939,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 hintStyle: _codeStyle.copyWith(color: s.textDisabled),
                 contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 14),
-                errorMaxLines: 3,
                 errorText: switch (joinCodeProblem(_code.text)) {
                   JoinCodeProblem.badLetters => l.serverCodeBadLetters,
                   JoinCodeProblem.tooLong => l.serverCodeTooLong,
                   JoinCodeProblem.mistyped => l.serverCodeMistyped,
                   JoinCodeProblem.short || null => null,
                 },
-                helperMaxLines: 3,
                 helperText:
                     joinCodeProblem(_code.text) == JoinCodeProblem.short
                         ? l.serverCodeShort
@@ -1076,8 +1074,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               labelText: l.serverYourName,
               // A share code makes a new person: the owner's own other
               // device joined this way would only be able to view.
-              helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
-              helperMaxLines: 2),
+              helperText: found.isNotebook ? l.serverOwnNotebookHint : null),
           onChanged: (_) => setState(() {}),
         ),
       ],
