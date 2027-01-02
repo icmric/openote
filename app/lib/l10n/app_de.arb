@@ -2006,6 +2006,7 @@
   "serverRestoreButton": "Wiederherstellen",
   "serverRestoreTitle": "Aus einem Archiv wiederherstellen",
   "serverRestoreBody": "Dieser Server ist neu und leer, es wird also nichts ersetzt. Wähle die Archivdatei und gib den Schlüssel ein, der beim Speichern angezeigt wurde.",
+  "serverRestoreCheckPeople": "Personen und Geräte, die du nach dem Speichern dieses Archivs entfernt hast, haben vielleicht wieder Zugang. Prüfe die Personen.",
   "serverRestoreChoose": "Archiv wählen",
   "serverRestoreKey": "Archivschlüssel",
   "serverRestoreWorking": "Wird wiederhergestellt. Lass dieses Fenster geöffnet.",

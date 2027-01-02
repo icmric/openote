@@ -12137,6 +12137,12 @@ abstract class L {
   /// **'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.'**
   String get serverRestoreBody;
 
+  /// Shown after restoring an archive on a new server: the old server's later removals are not known.
+  ///
+  /// In en, this message translates to:
+  /// **'People and devices you removed after this archive was saved may have access again. Check People.'**
+  String get serverRestoreCheckPeople;
+
   /// Restore window: button that chooses the archive file.
   ///
   /// In en, this message translates to:

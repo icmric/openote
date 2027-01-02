@@ -7964,6 +7964,10 @@ class LIt extends L {
       'Questo server è nuovo e vuoto, quindi non viene sostituito nulla. Scegli il file dell’archivio e digita la chiave mostrata al salvataggio.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Le persone e i dispositivi che hai rimosso dopo il salvataggio di questo archivio potrebbero avere di nuovo accesso. Controlla Persone.';
+
+  @override
   String get serverRestoreChoose => 'Scegli archivio';
 
   @override

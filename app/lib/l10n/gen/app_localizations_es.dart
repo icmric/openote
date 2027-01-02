@@ -7951,6 +7951,10 @@ class LEs extends L {
       'Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo de la copia completa y escribe la clave que se mostró al guardarla.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Las personas y los dispositivos que quitaste después de guardar este archivo pueden tener acceso otra vez. Revisa Personas.';
+
+  @override
   String get serverRestoreChoose => 'Elegir copia';
 
   @override

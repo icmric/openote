@@ -7534,6 +7534,9 @@ class LZh extends L {
   String get serverRestoreBody => '此服务器是全新的空服务器，不会替换任何内容。请选择存档文件，并输入保存时显示的密钥。';
 
   @override
+  String get serverRestoreCheckPeople => '在保存此归档之后你移除的人员和设备可能重新获得访问权限。请检查“人员”。';
+
+  @override
   String get serverRestoreChoose => '选择存档';
 
   @override

@@ -2006,6 +2006,7 @@
   "serverRestoreButton": "Restaurer",
   "serverRestoreTitle": "Restaurer depuis une archive",
   "serverRestoreBody": "Ce serveur est neuf et vide : rien n’est remplacé. Choisissez le fichier d’archive et saisissez la clé affichée lors de l’enregistrement.",
+  "serverRestoreCheckPeople": "Les personnes et les appareils que vous avez retirés après l’enregistrement de cette archive peuvent avoir de nouveau accès. Vérifiez Personnes.",
   "serverRestoreChoose": "Choisir l’archive",
   "serverRestoreKey": "Clé d’archive",
   "serverRestoreWorking": "Restauration en cours. Gardez cette fenêtre ouverte.",

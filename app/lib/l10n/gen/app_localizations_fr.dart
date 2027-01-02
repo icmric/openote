@@ -7985,6 +7985,10 @@ class LFr extends L {
       'Ce serveur est neuf et vide : rien n’est remplacé. Choisissez le fichier d’archive et saisissez la clé affichée lors de l’enregistrement.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Les personnes et les appareils que vous avez retirés après l’enregistrement de cette archive peuvent avoir de nouveau accès. Vérifiez Personnes.';
+
+  @override
   String get serverRestoreChoose => 'Choisir l’archive';
 
   @override

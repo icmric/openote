@@ -2006,6 +2006,7 @@
   "serverRestoreButton": "Restaurar",
   "serverRestoreTitle": "Restaurar desde una copia completa",
   "serverRestoreBody": "Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo de la copia completa y escribe la clave que se mostró al guardarla.",
+  "serverRestoreCheckPeople": "Las personas y los dispositivos que quitaste después de guardar este archivo pueden tener acceso otra vez. Revisa Personas.",
   "serverRestoreChoose": "Elegir copia",
   "serverRestoreKey": "Clave de la copia completa",
   "serverRestoreWorking": "Restaurando. Mantén esta ventana abierta.",

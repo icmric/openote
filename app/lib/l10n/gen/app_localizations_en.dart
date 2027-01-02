@@ -7880,6 +7880,10 @@ class LEn extends L {
       'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'People and devices you removed after this archive was saved may have access again. Check People.';
+
+  @override
   String get serverRestoreChoose => 'Choose archive';
 
   @override

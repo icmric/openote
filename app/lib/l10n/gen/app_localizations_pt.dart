@@ -7942,6 +7942,10 @@ class LPt extends L {
       'Este servidor é novo e está vazio, então nada é substituído. Escolha o arquivo da cópia completa e digite a chave mostrada quando ele foi salvo.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'As pessoas e os dispositivos que você removeu depois que este arquivo foi salvo podem ter acesso outra vez. Confira Pessoas.';
+
+  @override
   String get serverRestoreChoose => 'Escolher cópia';
 
   @override

@@ -7977,6 +7977,10 @@ class LDe extends L {
       'Dieser Server ist neu und leer, es wird also nichts ersetzt. Wähle die Archivdatei und gib den Schlüssel ein, der beim Speichern angezeigt wurde.';
 
   @override
+  String get serverRestoreCheckPeople =>
+      'Personen und Geräte, die du nach dem Speichern dieses Archivs entfernt hast, haben vielleicht wieder Zugang. Prüfe die Personen.';
+
+  @override
   String get serverRestoreChoose => 'Archiv wählen';
 
   @override
