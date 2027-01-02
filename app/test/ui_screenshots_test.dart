@@ -3074,6 +3074,16 @@ ServerLookup _recipesLookup() =>
 FakeServerAccount _windowAccount({required bool school}) {
   int at(int day, int hour) =>
       DateTime(2027, 1, day, hour).millisecondsSinceEpoch;
+  final updates = {
+    'auto': true,
+    'time': '03:00',
+    'version': '1.1.6',
+    'available': null,
+    'history': const [],
+    'state': {'phase': 'idle', 'checkedAt': at(2, 3)},
+    'canInstall': null,
+    'viewer': true,
+  };
   return FakeServerAccount(
       kind: school ? 'school' : 'personal',
       orgName: school ? 'Riverside High School' : "Eric's notebooks",
@@ -3085,16 +3095,8 @@ FakeServerAccount _windowAccount({required bool school}) {
             ]
           : const [],
       answers: {
-        '/api/v1/org/updates': {
-          'auto': true,
-          'time': '03:00',
-          'version': '1.1.6',
-          'available': null,
-          'history': const [],
-          'state': {'phase': 'idle', 'checkedAt': at(2, 3)},
-          'canInstall': null,
-          'viewer': true,
-        },
+        '/api/v1/org/updates': updates,
+        '/api/v1/org/updates/check': updates,
         '/api/v1/org/backups': {
           'supported': true,
           'time': '02:00',
