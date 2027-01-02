@@ -11863,7 +11863,7 @@ class LPt extends L {
   String get roleEverything => 'Pode fazer tudo';
 
   @override
-  String get roleNewGet => 'Pessoas novas recebem';
+  String get roleNewGet => 'Função das pessoas novas';
 
   @override
   String get roleAnyoneElse => 'Qualquer outra pessoa';

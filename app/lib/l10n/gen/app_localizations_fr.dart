@@ -11922,7 +11922,7 @@ class LFr extends L {
   String get roleEverything => 'Peut tout faire';
 
   @override
-  String get roleNewGet => 'Les nouvelles personnes reçoivent';
+  String get roleNewGet => 'Rôle des nouvelles personnes';
 
   @override
   String get roleAnyoneElse => 'Toute autre personne';

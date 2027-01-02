@@ -11769,7 +11769,7 @@ class LEn extends L {
   String get roleEverything => 'Can do everything';
 
   @override
-  String get roleNewGet => 'New people get';
+  String get roleNewGet => 'Role for new people';
 
   @override
   String get roleAnyoneElse => 'Anyone else';

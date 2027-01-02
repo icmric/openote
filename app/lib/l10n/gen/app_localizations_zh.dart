@@ -11206,7 +11206,7 @@ class LZh extends L {
   String get roleEverything => '可以执行所有操作';
 
   @override
-  String get roleNewGet => '新成员获得';
+  String get roleNewGet => '新成员的角色';
 
   @override
   String get roleAnyoneElse => '其他人';

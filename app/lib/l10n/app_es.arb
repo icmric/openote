@@ -3126,7 +3126,7 @@
   "roleNoCollections": "Las colecciones se crean en Cuadernos.",
   "roleOwnNote": "El cuaderno propio de alguien solo se abre cuando esa persona acepta.",
   "roleEverything": "Puede hacer todo",
-  "roleNewGet": "Las personas nuevas reciben",
+  "roleNewGet": "Rol de las personas nuevas",
   "roleAnyoneElse": "Cualquier otra persona",
   "roleAddAddress": "Añadir dominio de correo",
   "roleAfterAt": "Lo que va después de la @",

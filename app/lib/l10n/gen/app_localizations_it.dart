@@ -11889,7 +11889,7 @@ class LIt extends L {
   String get roleEverything => 'Può fare tutto';
 
   @override
-  String get roleNewGet => 'Le nuove persone ricevono';
+  String get roleNewGet => 'Ruolo delle nuove persone';
 
   @override
   String get roleAnyoneElse => 'Chiunque altro';

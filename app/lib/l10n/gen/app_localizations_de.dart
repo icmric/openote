@@ -11914,7 +11914,7 @@ class LDe extends L {
   String get roleEverything => 'Darf alles';
 
   @override
-  String get roleNewGet => 'Neue Personen bekommen';
+  String get roleNewGet => 'Rolle für neue Personen';
 
   @override
   String get roleAnyoneElse => 'Alle anderen';

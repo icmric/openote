@@ -18717,7 +18717,7 @@ abstract class L {
   /// Heading over which role new people on the server get.
   ///
   /// In en, this message translates to:
-  /// **'New people get'**
+  /// **'Role for new people'**
   String get roleNewGet;
 
   /// Which role new people get when no email address rule matches.

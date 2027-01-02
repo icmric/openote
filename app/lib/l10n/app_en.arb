@@ -15413,7 +15413,7 @@
   "@roleEverything": {
     "description": "What the Admin role can do."
   },
-  "roleNewGet": "New people get",
+  "roleNewGet": "Role for new people",
   "@roleNewGet": {
     "description": "Heading over which role new people on the server get."
   },

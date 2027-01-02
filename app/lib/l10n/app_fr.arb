@@ -3126,7 +3126,7 @@
   "roleNoCollections": "Les collections se créent dans Carnets.",
   "roleOwnNote": "Le carnet personnel de quelqu’un ne s’ouvre qu’avec son accord.",
   "roleEverything": "Peut tout faire",
-  "roleNewGet": "Les nouvelles personnes reçoivent",
+  "roleNewGet": "Rôle des nouvelles personnes",
   "roleAnyoneElse": "Toute autre personne",
   "roleAddAddress": "Ajouter un domaine e-mail",
   "roleAfterAt": "Ce qui vient après le @",

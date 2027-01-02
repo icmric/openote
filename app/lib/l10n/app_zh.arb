@@ -3126,7 +3126,7 @@
   "roleNoCollections": "合集在“笔记本”中创建。",
   "roleOwnNote": "个人自己的笔记本需本人同意后才会打开。",
   "roleEverything": "可以执行所有操作",
-  "roleNewGet": "新成员获得",
+  "roleNewGet": "新成员的角色",
   "roleAnyoneElse": "其他人",
   "roleAddAddress": "添加邮箱后缀",
   "roleAfterAt": "@ 后面的部分",

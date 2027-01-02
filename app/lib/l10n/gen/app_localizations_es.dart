@@ -11882,7 +11882,7 @@ class LEs extends L {
   String get roleEverything => 'Puede hacer todo';
 
   @override
-  String get roleNewGet => 'Las personas nuevas reciben';
+  String get roleNewGet => 'Rol de las personas nuevas';
 
   @override
   String get roleAnyoneElse => 'Cualquier otra persona';

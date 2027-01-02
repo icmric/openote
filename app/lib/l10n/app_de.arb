@@ -3126,7 +3126,7 @@
   "roleNoCollections": "Sammlungen werden unter Notizbücher erstellt.",
   "roleOwnNote": "Ein eigenes Notizbuch öffnet sich erst, wenn die Person zustimmt.",
   "roleEverything": "Darf alles",
-  "roleNewGet": "Neue Personen bekommen",
+  "roleNewGet": "Rolle für neue Personen",
   "roleAnyoneElse": "Alle anderen",
   "roleAddAddress": "E-Mail-Endung hinzufügen",
   "roleAfterAt": "Was nach dem @ steht",

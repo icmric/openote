@@ -11,6 +11,10 @@ library;
 //   ONOTE_TEST_SERVER=http://127.0.0.1:8788 \
 //     ONOTE_TEST_SETUP=e2e-setup-token-not-secret flutter test test/server_e2e_test.dart
 //
+// Easiest: server/tools/live-server-tests.sh starts a fresh server for every
+// test, with class features on (OPENOTE_CLASS_FEATURES=1, which the class tests
+// need: without it "set up, join" fails with bad_request on class teams).
+//
 // The Node host (Docker) works the same: start
 // server/packages/host-node/dist/openote-server.mjs with OPENOTE_ADDRESS,
 // OPENOTE_PORT, OPENOTE_DATA (an empty temp folder), OPENOTE_SETUP_TOKEN and
