@@ -11812,6 +11812,10 @@ class LFr extends L {
       'Ce compte ne peut pas faire cela sur ce serveur.';
 
   @override
+  String get serverErrLimit =>
+      'Tu as atteint le maximum que ce serveur permet à une personne. Demande à un admin.';
+
+  @override
   String get serverErrSignedOut =>
       'Openote n’a pas pu se connecter au serveur. Fermez cette fenêtre et rouvrez-la.';
 

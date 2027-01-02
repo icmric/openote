@@ -11753,6 +11753,10 @@ class LPt extends L {
       'Esta conta não pode fazer isso neste servidor.';
 
   @override
+  String get serverErrLimit =>
+      'Você atingiu o máximo que este servidor permite a uma pessoa. Pergunte a um admin.';
+
+  @override
   String get serverErrSignedOut =>
       'O Openote não conseguiu entrar no servidor. Feche esta janela e abra de novo.';
 

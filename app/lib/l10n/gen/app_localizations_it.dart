@@ -11779,6 +11779,10 @@ class LIt extends L {
       'Questo account non può farlo su questo server.';
 
   @override
+  String get serverErrLimit =>
+      'Hai raggiunto il massimo che questo server consente a una persona. Chiedi a un admin.';
+
+  @override
   String get serverErrSignedOut =>
       'Openote non è riuscito ad accedere al server. Chiudi questa finestra e riaprila.';
 

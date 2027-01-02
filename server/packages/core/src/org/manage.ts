@@ -470,10 +470,14 @@ export function nextReplaces(a: OrgActor, w: Who, personId: string): DeviceRow |
 const CODES_PER_HOUR = 20;
 /** Sign-in codes made for other people (a lead or admin getting a class back in): only trusted people reach them, so far more. */
 const SIGN_IN_CODES_PER_HOUR = 200;
+/** A class or an office opening one link, each then adding the app, all from one address. */
+const VIEWER_CODES_PER_NETWORK_HOUR = 5000;
 
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
-  if (ttl === DEVICE_CODE_MS) a.rate('device-code', w.person.id, 'hit', CODES_PER_HOUR);
+  // Everyone who opened a view link is one person on the server, so each is counted by network instead.
+  const viewer = !!w.person.member_id?.startsWith('link:');
+  if (ttl === DEVICE_CODE_MS) viewer ? a.rate('viewer-device-code', call.ip, 'hit', VIEWER_CODES_PER_NETWORK_HOUR) : a.rate('device-code', w.person.id, 'hit', CODES_PER_HOUR);
   else a.rate('sign-in-code', w.person.id, 'hit', SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id); // said first
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });

@@ -12,6 +12,7 @@ import type { OrgActor } from './actor.js';
 import { linkEnded } from './identity.js';
 import * as panel from './panel.js';
 import * as passkeys from './passkeys.js';
+import { managesServer } from './permissions.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -55,6 +56,12 @@ export function bodyOf<T>(call: Call, schema: 'http' | 'management', def: string
 /** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */
 const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
 const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
+
+/** Management changes one person may send in an hour (page edits go to the notebook and are not counted): an everyday member, and anyone who looks after people or teams. */
+const WRITES_PLAIN_PER_HOUR = 300;
+const WRITES_PER_HOUR = 3000;
+/** All who opened view links from one address, counted together. */
+const WRITES_VIEWERS_PER_HOUR = 5000;
 
 /** The only organisation routes a browser's session may use. */
 const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
@@ -141,6 +148,13 @@ async function session(actor: OrgActor, req: Request, route: string, call: Call)
   // A browser reads notebooks and nothing else here: no management, no sharing, no settings (docs/server/27).
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
   // A browser signed in to manage the server is the other kind, with its own list (docs/server/31).
+  // Each change is a row and usually a line in the log, which is never trimmed: one person, or one network for those who
+  // opened a view link (all one person here), may make only so many in an hour. Far more than the app makes in use.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const plain = person.role === 'member' && !managesServer(actor, person);
+    const viewer = !!person.member_id?.startsWith('link:');
+    actor.rate('writes', viewer ? (req.headers.get(`${INTERNAL_PREFIX}ip`) ?? 'unknown') : person.id, 'hit', viewer ? WRITES_VIEWERS_PER_HOUR : plain ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
+  }
   const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
   const confirm = managing !== undefined && panel.check(actor, managing, person, route, call);
   if (!managing && device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });

@@ -11772,6 +11772,10 @@ class LEs extends L {
       'Esta cuenta no puede hacer eso en este servidor.';
 
   @override
+  String get serverErrLimit =>
+      'Has llegado al máximo que este servidor permite a una persona. Pregunta a un admin.';
+
+  @override
   String get serverErrSignedOut =>
       'Openote no pudo iniciar sesión en el servidor. Cierra esta ventana y ábrela de nuevo.';
 

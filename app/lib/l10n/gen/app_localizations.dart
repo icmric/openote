@@ -18522,6 +18522,12 @@ abstract class L {
   /// **'This account can’t do that on this server.'**
   String get serverErrNotAllowed;
 
+  /// Shown when a person has made as many notebooks or teams as the server allows.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve reached the most this server allows one person. Ask an admin.'**
+  String get serverErrLimit;
+
   /// The server did not accept Openote's signed request, or there was none.
   ///
   /// In en, this message translates to:
