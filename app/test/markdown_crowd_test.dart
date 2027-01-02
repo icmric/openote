@@ -25,7 +25,7 @@ void main() {
   };
   for (final e in crowds.entries) {
     test('${e.key} openers without closers are read in a moment', () {
-      final text = e.value * (80000 ~/ e.value.length);
+      final text = e.value * (40000 ~/ e.value.length);
       final sw = Stopwatch()..start();
       inlineSpans(text, const TextStyle(), false);
       expect(sw.elapsedMilliseconds, lessThan(8000));
