@@ -2922,6 +2922,71 @@ void main() {
     }
   }
 
+  // Keyboard only: Tab must reach something in every server dialog, must not
+  // get stuck on one control, and Escape must close it (a dialog that is busy
+  // working is left out). Each focused control must have a size to draw a
+  // focus ring on.
+  for (final d in dialogs.entries.where((d) => d.key.startsWith('server') &&
+      !d.key.contains('window') && !d.key.contains('working') &&
+      !d.key.contains('signing-in'))) {
+    testWidgets('keyboard ${d.key}', (t) async {
+      final shows = d.key == 'server-join-chosen' || d.key == 'server-setup-about';
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await device(t, 'kbd_${d.key}', const Size(1100, 760), touch: false,
+          act: (t, app, c) async {
+        await d.value(t, app, c);
+        await t.pump(const Duration(milliseconds: 400));
+        final seen = <FocusNode>{};
+        for (var i = 0; i < 40; i++) {
+          await t.sendKeyEvent(LogicalKeyboardKey.tab);
+          await t.pump(const Duration(milliseconds: 50));
+          final f = FocusManager.instance.primaryFocus;
+          if (f != null) {
+            seen.add(f);
+            final box = f.context?.findRenderObject();
+            if (box is RenderBox && f.context != null && f.canRequestFocus) {
+              expect(box.size.isEmpty, isFalse, reason: '${d.key}: focused a zero-size thing');
+            }
+          }
+        }
+        final controls = [
+          FilledButton,
+          TextButton,
+          OutlinedButton,
+          TextField,
+        ].fold<int>(0, (n, type) {
+          final inside = find.descendant(
+              of: find.byType(Dialog).last, matching: find.byType(type));
+          return n +
+              inside.evaluate().where((e) {
+                final w = e.widget;
+                return w is ButtonStyleButton ? w.onPressed != null : true;
+              }).length;
+        });
+        expect(seen.length, greaterThanOrEqualTo(controls == 0 ? 0 : controls == 1 ? 1 : 2),
+            reason: '${d.key}: Tab goes nowhere or is trapped ($controls controls)');
+        if (shows) {
+          // A picture of where focus sits after a few Tabs.
+          await t.sendKeyEvent(LogicalKeyboardKey.tab);
+          await t.pump(const Duration(milliseconds: 100));
+          return;
+        }
+        // A tooltip a focused control is showing takes the first Escape, as
+        // it should; the second closes the dialog.
+        final open = find.byType(Dialog).evaluate().length;
+        for (var i = 0; i < open + 1 && find.byType(Dialog).evaluate().isNotEmpty; i++) {
+          await t.sendKeyEvent(LogicalKeyboardKey.escape);
+          await t.pump(const Duration(milliseconds: 1200));
+        }
+        // The copy-to-another-place windows are made so that a stray key or
+        // click cannot close them halfway; they have a Cancel to Tab to.
+        if (!d.key.startsWith('server-copy')) expect(find.byType(Dialog).evaluate().length, lessThanOrEqualTo(open - 1),
+            reason: '${d.key}: Escape did not close it');
+      });
+    });
+  }
+
   // ── The marker under a word the app corrected ──────────────────────────────
   for (final b in [Brightness.light, Brightness.dark]) {
     testWidgets('autocorrect marker ${b.name}', (t) async {
