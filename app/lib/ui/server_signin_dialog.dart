@@ -63,13 +63,8 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   bool _linking = false;
   bool _closed = false;
 
-  String _provider = 'google';
-  bool _require = false;
-  final _tenant = TextEditingController();
-  final _clientId = TextEditingController();
-  final _secret = TextEditingController();
-  final _domains = TextEditingController();
-  final _orgs = TextEditingController();
+  /// The organisations whose people join by signing in, as the server said.
+  List<Map<String, String>> _orgList = const [];
 
   /// The organisation's own sign-in, as the server said; null until it has.
   Map<String, dynamic>? _custom;
@@ -87,27 +82,10 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   @override
   void dispose() {
     _closed = true;
-    for (final c in [
-      _tenant,
-      _clientId,
-      _secret,
-      _domains,
-      _orgs,
-    ]) {
-      c.dispose();
-    }
     super.dispose();
   }
 
-  void _fill(Map<String, dynamic> c) {
-    _cfg = c;
-    _provider = c['provider'] == 'microsoft' ? 'microsoft' : 'google';
-    _require = c['required'] == true;
-    _tenant.text = c['tenant'] as String? ?? '';
-    _clientId.text = c['clientId'] as String? ?? '';
-    _domains.text = _domainsIn(c);
-    _secret.clear();
-  }
+  void _fill(Map<String, dynamic> c) => _cfg = c;
 
   Future<void> _load() => run(() async {
         final c = await widget.call('GET', _path);
@@ -120,47 +98,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
         }
       });
 
-  /// The organisations whose people join by signing in with Microsoft: a
-  /// directory ID per line, and its name after it.
-  void _fillOrgs(Map<String, dynamic> o) {
-    _orgs.text = [
-      for (final x in (o['orgs'] as List? ?? const []))
-        if (x is Map)
-          '${x['tenant']}${(x['label'] as String? ?? '').isEmpty ? '' : ' ${x['label']}'}'
-    ].join('\n');
-  }
-
-  /// **Add my organisation**: the admin signs in at Microsoft and the server
-  /// adds the organisation the signed token names. Nobody types an ID.
-  Future<void> _addMine() => run(() async {
-        final st = await widget.call('POST', '$_path/orgs/start', body: {});
-        final id = st['id'];
-        final nonce = st['nonce'];
-        if (id is! String || nonce is! String) {
-          throw ServerProblem('bad_answer');
-        }
-        final String token;
-        try {
-          token = widget.debugSignIn != null
-              ? await widget.debugSignIn!(nonce)
-              : await ServerAccount.microsoftIdToken(nonce);
-        } on GraphAuthException catch (e) {
-          if (mounted) {
-            setState(() => error = graphProblemIn(L.of(context), e.message,
-                details: e.details));
-          }
-          return;
-        }
-        // Checked now; adding it is a big action, so a new admin's goes to
-        // the others to approve (which [ServerCalls.run] then says).
-        await widget.call('POST', '$_path/orgs/verify',
-            body: {'id': id, 'idToken': token});
-        final o = await widget.call('POST', '$_path/orgs/add', body: {'id': id});
-        if (!mounted) return;
-        setState(() {
-          _fillOrgs(o);
-        });
-      });
+  void _fillOrgs(Map<String, dynamic> o) => _orgList = _orgsIn(o);
 
   /// The organisation's own sign-in, in a window of its own: one row says
   /// whether it is set up, and most servers never open it.
@@ -171,64 +109,28 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
     if (saved != null && mounted) setState(() => _custom = saved);
   }
 
-  Future<void> _saveOrgs() => run(() async {
-        final orgs = <Map<String, String>>[];
-        for (final line in _orgs.text.split('\n')) {
-          final t = line.trim();
-          if (t.isEmpty) continue;
-          final i = t.indexOf(RegExp(r'\s'));
-          orgs.add({
-            'tenant': i < 0 ? t : t.substring(0, i),
-            if (i >= 0) 'label': t.substring(i).trim(),
-          });
-        }
-        // stays-english: an HTTP method, never shown
-        final o = await widget.call('PUT', '$_path/orgs',
-            body: {'provider': 'microsoft', 'orgs': orgs});
-        if (mounted) setState(() => _fillOrgs(o));
-      });
+  /// The organisations, in a window of their own.
+  Future<void> _openOrgs() async {
+    final saved = await showOnoteDialog<List<Map<String, String>>>(
+        context: context,
+        builder: (_) => _OrgsDialog(
+            call: widget.call, orgs: _orgList, signIn: widget.debugSignIn));
+    if (saved != null && mounted) setState(() => _orgList = saved);
+  }
+
+  /// The server's own Google or Microsoft app, in a window of its own.
+  Future<void> _openApp() async {
+    final saved = await showOnoteDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _AppSignInDialog(call: widget.call, cfg: _cfg!));
+    if (saved != null && mounted) setState(() => _fill(saved));
+  }
 
   bool get _on => _cfg?['provider'] != null;
-  bool get _hasSecret => _cfg?['hasSecret'] == true && _on;
   List<Map<String, dynamic>> get _linked => [
         for (final x in (_cfg?['linked'] as List? ?? const []))
           if (x is Map) x.cast<String, dynamic>()
       ];
-
-  /// Whether what is typed can be sent: a client ID, a secret (typed, or the
-  /// one saved for this same provider) and, for Microsoft, its directory.
-  bool get _canSave =>
-      _clientId.text.trim().isNotEmpty &&
-      (_secret.text.isNotEmpty ||
-          (_hasSecret && _cfg?['provider'] == _provider)) &&
-      (_provider != 'microsoft' || _tenant.text.trim().isNotEmpty);
-
-  Future<void> _save() => run(() async {
-        // stays-english: an HTTP method, never shown
-        final c = await widget.call('PUT', _path, body: {
-          'provider': _provider,
-          if (_provider == 'microsoft') 'tenant': _tenant.text.trim(),
-          'clientId': _clientId.text.trim(),
-          if (_secret.text.isNotEmpty) 'clientSecret': _secret.text,
-          'domains': _domainsOf(_domains.text),
-          'required': _require,
-        });
-        if (mounted) setState(() => _fill(c));
-      });
-
-  Future<void> _turnOff() async {
-    final l = L.of(context);
-    final ok = await confirmAction(context,
-        title: l.serverSignInTurnOff,
-        body: l.serverSignInTurnOffBody,
-        confirm: l.serverSignInTurnOff);
-    if (!ok || !mounted) return;
-    await run(() async {
-      // stays-english: an HTTP method, never shown
-      final c = await widget.call('DELETE', _path);
-      if (mounted) setState(() => _fill(c));
-    });
-  }
 
   /// Link this person's own account: the browser opens at the server's page,
   /// and the answer is asked for until they have finished there.
@@ -308,7 +210,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                           ? null
                           : () => _unlink(
                               linked.first['provider'] as String? ??
-                                  _provider),
+                                  '${_cfg?['provider'] ?? 'google'}'),
                       child: Text(l.serverSignInUnlink)),
               ]),
               if (_linking) ...[
@@ -325,33 +227,16 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               Text(l.serverSignInNotSetUp, style: prose),
             ],
             if (widget.isAdmin) ...[
-              DialogHeading(l.serverSignInOrgs),
-              TextField(
-                controller: _orgs,
-                enabled: !isBusy(),
-                minLines: 2,
-                maxLines: 5,
-                autocorrect: false,
-                enableSuggestions: false,
-                style: OnoteType.mono.copyWith(fontSize: 12),
-                decoration: InputDecoration(
-                    isDense: true,
-                    helperText: l.serverSignInOrgsHelp),
-              ),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  OutlinedButton(
-                      onPressed: isBusy() ? null : _addMine,
-                      child: Text(l.serverSignInOrgsAdd)),
-                  OutlinedButton(
-                      onPressed: isBusy() ? null : _saveOrgs,
-                      child: Text(l.serverSignInOrgsSave)),
-                ],
-              ),
               const SizedBox(height: 12),
+              PageRow(l.serverSignInOrgs,
+                  hint: _orgList.isEmpty
+                      ? l.serverSignInOrgsNone
+                      : [
+                          for (final o in _orgList)
+                            (o['label'] ?? '').isEmpty ? o['tenant']! : o['label']!
+                        ].join(', '),
+                  action:
+                      rowButton(l.commonOpen, isBusy() ? null : _openOrgs)),
               if (_custom case final own?)
                 PageRow(l.serverSignInCustomTitle,
                     hint: _domainsIn(own).isEmpty
@@ -359,106 +244,373 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                         : _domainsIn(own),
                     action: rowButton(
                         l.commonOpen, isBusy() ? null : _openCustom)),
-              const SizedBox(height: 20),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  // stays-english: product names
-                  ButtonSegment(value: 'google', label: Text('Google')),
-                  ButtonSegment(
-                      value: 'microsoft',
-                      label: Text('Microsoft')), // stays-english: a product name
-                ],
-                selected: {_provider},
-                onSelectionChanged: isBusy()
-                    ? null
-                    : (v) => setState(() => _provider = v.first),
-              ),
-              if (_provider == 'microsoft') ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _tenant,
-                  enabled: !isBusy(),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                      isDense: true,
-                      labelText: l.serverSignInTenant,
-                      helperText: l.serverSignInTenantHelp),
-                ),
-              ],
-              const SizedBox(height: 12),
-              TextField(
-                controller: _clientId,
-                enabled: !isBusy(),
-                style: OnoteType.mono.copyWith(fontSize: 12),
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                    isDense: true, labelText: l.serverSignInClientId),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _secret,
-                enabled: !isBusy(),
-                obscureText: true,
-                onChanged: (_) => setState(() {}),
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l.serverSignInSecret,
-                    helperText:
-                        _hasSecret ? l.serverSignInSecretSaved : null),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _domains,
-                enabled: !isBusy(),
-                autocorrect: false,
-                decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l.serverSignInDomains,
-                    helperText: l.serverSignInDomainsHelp),
-              ),
-              const SizedBox(height: 4),
-              DialogSwitch(
-                title: l.serverSignInRequire,
-                hint: l.serverSignInRequireHint,
-                value: _require,
-                onChanged:
-                    isBusy() ? null : (v) => setState(() => _require = v),
-              ),
-              const SizedBox(height: 8),
-              Text(l.serverSignInRedirect, style: small),
-              const SizedBox(height: 4),
-              Row(children: [
-                Expanded(
-                  child: SelectableText(cfg['redirect'] as String? ?? '',
-                      style: OnoteType.mono.copyWith(fontSize: 12)),
-                ),
-                TextButton(
-                    onPressed: () => Clipboard.setData(ClipboardData(
-                        text: cfg['redirect'] as String? ?? '')),
-                    child: Text(l.commonCopy)),
-              ]),
+              PageRow(l.serverSignInApp,
+                  hint: !_on
+                      ? l.serverSignInAppOff
+                      : [
+                          // stays-english: a product name
+                          _cfg!['provider'] == 'microsoft' ? 'Microsoft' : 'Google',
+                          if (_domainsIn(_cfg!).isNotEmpty) _domainsIn(_cfg!),
+                        ].join(' · '),
+                  action: rowButton(l.commonOpen, isBusy() ? null : _openApp)),
             ],
           ],
         ],
       ),
       actions: [
-        if (widget.isAdmin && _on)
-          TextButton(
-              onPressed: isBusy() ? null : _turnOff,
-              child: Text(l.serverSignInTurnOff)),
         if (!InPage.of(context))
-          TextButton(
+          FilledButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(widget.isAdmin ? l.commonCancel : l.commonDone)),
-        if (widget.isAdmin)
-          mainAction(context,
-              onPressed: isBusy() || cfg == null || !_canSave ? null : _save,
-              child: Text(l.serverSignInSave)),
+              child: Text(l.commonDone)),
       ],
     );
+  }
+}
+
+/// The organisations in a server's answer: a directory ID, and a name if it
+/// has one.
+List<Map<String, String>> _orgsIn(Map<String, dynamic> o) => [
+      for (final x in (o['orgs'] as List? ?? const []))
+        if (x is Map)
+          {
+            'tenant': '${x['tenant']}',
+            if ('${x['label'] ?? ''}'.isNotEmpty) 'label': '${x['label']}',
+          }
+    ];
+
+/// **The organisations that join by signing in**: the ones added so far, a
+/// button that adds the admin's own (they sign in at Microsoft, nobody types
+/// an ID), and **Add by ID** for one that is not theirs. Every change is sent
+/// as the whole list, and the window answers with what the server saved.
+class _OrgsDialog extends StatefulWidget {
+  const _OrgsDialog({required this.call, required this.orgs, this.signIn});
+  final ManageCall call;
+  final List<Map<String, String>> orgs;
+  final Future<String> Function(String nonce)? signIn;
+
+  @override
+  State<_OrgsDialog> createState() => _OrgsDialogState();
+}
+
+class _OrgsDialogState extends State<_OrgsDialog> with ServerCalls {
+  late List<Map<String, String>> _orgs = [...widget.orgs];
+  final _id = TextEditingController();
+  final _name = TextEditingController();
+  bool _byId = false;
+
+  @override
+  void dispose() {
+    _id.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _put(List<Map<String, String>> orgs) => run(() async {
+        // stays-english: an HTTP method, never shown
+        final o = await widget.call('PUT', '$_path/orgs',
+            body: {'provider': 'microsoft', 'orgs': orgs});
+        if (mounted) setState(() => _orgs = _orgsIn(o));
+      });
+
+  Future<void> _addById() async {
+    final id = _id.text.trim();
+    if (id.isEmpty) return;
+    final name = _name.text.trim();
+    await _put([
+      ..._orgs,
+      {'tenant': id, if (name.isNotEmpty) 'label': name},
+    ]);
+    if (error == null && mounted) {
+      setState(() {
+        _id.clear();
+        _name.clear();
+        _byId = false;
+      });
+    }
+  }
+
+  /// **Add my organisation**: the admin signs in at Microsoft and the server
+  /// adds the organisation the signed token names. Nobody types an ID.
+  Future<void> _addMine() => run(() async {
+        final st = await widget.call('POST', '$_path/orgs/start', body: {});
+        final id = st['id'];
+        final nonce = st['nonce'];
+        if (id is! String || nonce is! String) {
+          throw ServerProblem('bad_answer');
+        }
+        final String token;
+        try {
+          token = widget.signIn != null
+              ? await widget.signIn!(nonce)
+              : await ServerAccount.microsoftIdToken(nonce);
+        } on GraphAuthException catch (e) {
+          if (mounted) {
+            setState(() => error = graphProblemIn(L.of(context), e.message,
+                details: e.details));
+          }
+          return;
+        }
+        // Checked now; adding it is a big action, so a new admin's goes to
+        // the others to approve (which [ServerCalls.run] then says).
+        await widget.call('POST', '$_path/orgs/verify',
+            body: {'id': id, 'idToken': token});
+        final o = await widget.call('POST', '$_path/orgs/add', body: {'id': id});
+        if (mounted) setState(() => _orgs = _orgsIn(o));
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    return dialogOrPage(context,
+        title: Text(l.serverSignInOrgs),
+        content: DialogBody(width: 440, error: error, children: [
+          Text(l.serverSignInOrgsHelp,
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
+          const SizedBox(height: 8),
+          if (_orgs.isEmpty)
+            Text(l.serverSignInOrgsNone,
+                style: OnoteType.ui.copyWith(color: s.textSecondary)),
+          for (final o in _orgs)
+            Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((o['label'] ?? '').isEmpty ? o['tenant']! : o['label']!,
+                          style: OnoteType.uiStrong),
+                      if ((o['label'] ?? '').isNotEmpty)
+                        Text(o['tenant']!,
+                            style: OnoteType.mono.copyWith(
+                                fontSize: 11, color: s.textSecondary)),
+                    ]),
+              ),
+              TextButton(
+                  onPressed: isBusy()
+                      ? null
+                      : () => _put([
+                            for (final x in _orgs)
+                              if (!identical(x, o)) x
+                          ]),
+                  child: Text(l.serverSignInOrgsRemove)),
+            ]),
+          const SizedBox(height: 8),
+          if (!_byId)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: isBusy() ? null : () => setState(() => _byId = true),
+                  child: Text(l.serverSignInOrgsById)),
+            )
+          else ...[
+            TextField(
+              controller: _id,
+              enabled: !isBusy(),
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (_) => setState(() {}),
+              style: OnoteType.mono.copyWith(fontSize: 12),
+              decoration: InputDecoration(
+                  isDense: true, labelText: l.serverSignInOrgsIdLabel),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _name,
+              enabled: !isBusy(),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                  isDense: true, labelText: l.serverSignInOrgsNameLabel),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                    onPressed:
+                        isBusy() || _id.text.trim().isEmpty ? null : _addById,
+                    child: Text(l.serverSignInOrgsAddId)),
+              ),
+            ),
+          ],
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, _orgs),
+              child: Text(l.commonDone)),
+          FilledButton(
+              onPressed: isBusy() ? null : _addMine,
+              child: Text(l.serverSignInOrgsAdd)),
+        ]);
+  }
+}
+
+/// **Your own Google or Microsoft app**: the client ID and secret of an app
+/// the organisation registered itself, the email domains that may join, and
+/// whether signing in is required. Answers with what the server saved.
+class _AppSignInDialog extends StatefulWidget {
+  const _AppSignInDialog({required this.call, required this.cfg});
+  final ManageCall call;
+  final Map<String, dynamic> cfg;
+
+  @override
+  State<_AppSignInDialog> createState() => _AppSignInDialogState();
+}
+
+class _AppSignInDialogState extends State<_AppSignInDialog> with ServerCalls {
+  late final Map<String, dynamic> _cfg = widget.cfg;
+  late String _provider = _cfg['provider'] == 'microsoft' ? 'microsoft' : 'google';
+  late bool _require = _cfg['required'] == true;
+  late final _tenant = TextEditingController(text: _cfg['tenant'] as String? ?? '');
+  late final _clientId =
+      TextEditingController(text: _cfg['clientId'] as String? ?? '');
+  final _secret = TextEditingController();
+  late final _domains = TextEditingController(text: _domainsIn(_cfg));
+
+  @override
+  void dispose() {
+    for (final c in [_tenant, _clientId, _secret, _domains]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _on => _cfg['provider'] != null;
+  bool get _hasSecret => _cfg['hasSecret'] == true && _on;
+
+  /// Whether what is typed can be sent: a client ID, a secret (typed, or the
+  /// one saved for this same provider) and, for Microsoft, its directory.
+  bool get _canSave =>
+      _clientId.text.trim().isNotEmpty &&
+      (_secret.text.isNotEmpty ||
+          (_hasSecret && _cfg['provider'] == _provider)) &&
+      (_provider != 'microsoft' || _tenant.text.trim().isNotEmpty);
+
+  Future<void> _save() => run(() async {
+        // stays-english: an HTTP method, never shown
+        final c = await widget.call('PUT', _path, body: {
+          'provider': _provider,
+          if (_provider == 'microsoft') 'tenant': _tenant.text.trim(),
+          'clientId': _clientId.text.trim(),
+          if (_secret.text.isNotEmpty) 'clientSecret': _secret.text,
+          'domains': _domainsOf(_domains.text),
+          'required': _require,
+        });
+        if (mounted) Navigator.pop(context, c);
+      });
+
+  Future<void> _turnOff() async {
+    final l = L.of(context);
+    final ok = await confirmAction(context,
+        title: l.serverSignInTurnOff,
+        body: l.serverSignInTurnOffBody,
+        confirm: l.serverSignInTurnOff);
+    if (!ok || !mounted) return;
+    await run(() async {
+      // stays-english: an HTTP method, never shown
+      final c = await widget.call('DELETE', _path);
+      if (mounted) Navigator.pop(context, c);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final small = OnoteType.caption.copyWith(color: s.textSecondary);
+    return dialogOrPage(context,
+        title: Text(l.serverSignInApp),
+        content: DialogBody(width: 460, error: error, children: [
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              // stays-english: product names
+              ButtonSegment(value: 'google', label: Text('Google')),
+              ButtonSegment(
+                  value: 'microsoft',
+                  label: Text('Microsoft')), // stays-english: a product name
+            ],
+            selected: {_provider},
+            onSelectionChanged:
+                isBusy() ? null : (v) => setState(() => _provider = v.first),
+          ),
+          if (_provider == 'microsoft') ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _tenant,
+              enabled: !isBusy(),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.serverSignInTenant,
+                  helperText: l.serverSignInTenantHelp),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _clientId,
+            enabled: !isBusy(),
+            style: OnoteType.mono.copyWith(fontSize: 12),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+                isDense: true, labelText: l.serverSignInClientId),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _secret,
+            enabled: !isBusy(),
+            obscureText: true,
+            onChanged: (_) => setState(() {}),
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l.serverSignInSecret,
+                helperText: _hasSecret ? l.serverSignInSecretSaved : null),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _domains,
+            enabled: !isBusy(),
+            autocorrect: false,
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l.serverSignInDomains,
+                helperText: l.serverSignInDomainsHelp),
+          ),
+          const SizedBox(height: 4),
+          DialogSwitch(
+            title: l.serverSignInRequire,
+            hint: l.serverSignInRequireHint,
+            value: _require,
+            onChanged: isBusy() ? null : (v) => setState(() => _require = v),
+          ),
+          const SizedBox(height: 8),
+          Text(l.serverSignInRedirect, style: small),
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(
+              child: SelectableText(_cfg['redirect'] as String? ?? '',
+                  style: OnoteType.mono.copyWith(fontSize: 12)),
+            ),
+            TextButton(
+                onPressed: () => Clipboard.setData(
+                    ClipboardData(text: _cfg['redirect'] as String? ?? '')),
+                child: Text(l.commonCopy)),
+          ]),
+        ]),
+        actions: [
+          if (_on)
+            TextButton(
+                onPressed: isBusy() ? null : _turnOff,
+                child: Text(l.serverSignInTurnOff)),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonCancel)),
+          mainAction(context,
+              onPressed: isBusy() || !_canSave ? null : _save,
+              child: Text(l.serverSignInSave)),
+        ]);
   }
 }
 

@@ -48,6 +48,16 @@ export function updateRow(a: OrgActor): UpdateRow {
   return a.env.sql.one<UpdateRow>(Q.updateGet)!;
 }
 
+/** Minutes the clock in `timeZone` is ahead of UTC at `now`. */
+export function zoneOffsetMinutes(now: number, timeZone: string): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+      .formatToParts(now)
+      .map((x) => [x.type, Number(x.value)]),
+  ) as Record<string, number>;
+  return Math.round((Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!) - Math.floor(now / 1000) * 1000) / 60000);
+}
+
 /** The next time the clock in `timeZone` reads `hhmm`, after `now`. */
 export function nextLocalTime(now: number, timeZone: string, hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number) as [number, number];
@@ -307,6 +317,9 @@ async function backupsOut(a: OrgActor, b: Backups) {
   return {
     supported: true,
     time: a.setting<string>('backup.time'),
+    // The zone that time is in, and its offset now, so the app can say "2am Sydney time" when the reader's clock differs.
+    timeZone: a.org().time_zone,
+    zoneOffset: zoneOffsetMinutes(a.env.clock.now(), a.org().time_zone),
     keep: a.setting<number>('backup.keep'),
     last,
     firstDue,

@@ -2687,8 +2687,7 @@
   "handoutUpdateNote": "Seuls les membres qui n’ont pas commencé reçoivent la nouvelle version.",
   "handoutProgress": "{done} sur {total} rendus",
   "serverSignInOrgs": "Organisations qui rejoignent en se connectant",
-  "serverSignInOrgsHelp": "Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d’annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu’elles se connectent avec Microsoft.",
-  "serverSignInOrgsSave": "Enregistrer les organisations",
+  "serverSignInOrgsHelp": "Les personnes de ces organisations rejoignent comme membres dès qu’elles se connectent avec Microsoft.",
   "serverSignInOrgsAdd": "Ajouter mon organisation",
   "viewerOpenApp": "Ouvrir dans Openote",
   "viewerGetApp": "Télécharger Openote",
@@ -3200,5 +3199,16 @@
   "serverActSigninOrgs": "{who} a changé les organisations qui rejoignent en se connectant",
   "serverBackupFirst": "La première sauvegarde aura lieu à {time}.",
   "serverInviteHeading": "Inviter des personnes",
-  "serverOverviewPeople": "{count, plural, one{Personne} other{Personnes}}"
+  "serverOverviewPeople": "{count, plural, one{Personne} other{Personnes}}",
+  "serverErrBusyMinutes": "Le serveur limite les demandes. Réessayez dans {minutes, plural, one{1 minute} other{{minutes} minutes}}.",
+  "serverErrBusyHours": "Le serveur limite les demandes. Réessayez dans {hours, plural, one{1 heure} other{{hours} heures}}.",
+  "serverSignInOrgsNone": "Aucune pour l’instant",
+  "serverSignInOrgsById": "Ajouter par ID",
+  "serverSignInOrgsIdLabel": "ID du répertoire",
+  "serverSignInOrgsNameLabel": "Nom, si vous voulez",
+  "serverSignInOrgsRemove": "Retirer",
+  "serverSignInApp": "Votre propre application Google ou Microsoft",
+  "serverSignInAppOff": "Non configurée",
+  "serverSignInOrgsAddId": "Ajouter",
+  "serverTimeIn": "{time}, heure de {place}"
 }

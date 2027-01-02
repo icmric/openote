@@ -29,6 +29,7 @@ import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/server_window.dart';
+import 'package:openote/ui/server_window_pages.dart' show PageRow;
 
 import 'support/fonts.dart';
 import 'support/sqlite.dart';
@@ -161,6 +162,29 @@ void main() {
     expect(find.text('New code'), findsOneWidget,
         reason: 'the code was not made');
     await shot('2_people_code');
+
+    // The sign-in part of People: one row for each, and the boxes stay inside.
+    await tester.dragUntilVisible(find.text('Organisations that join by signing in'),
+        find.byType(Scrollable).last, const Offset(0, -200));
+    await settle();
+    await shot('2b_people_sign_in');
+    await tester.tap(find.descendant(
+        of: find.widgetWithText(PageRow, 'Organisations that join by signing in'),
+        matching: find.text('Open')));
+    await settle();
+    await shot('2c_sign_in_organisations');
+    await tester.tap(find.text('Add by ID'));
+    await settle();
+    await shot('2d_sign_in_add_by_id');
+    await tester.tap(find.widgetWithText(TextButton, 'Done').last);
+    await settle();
+    await tester.tap(find.descendant(
+        of: find.widgetWithText(PageRow, 'Your own Google or Microsoft app'),
+        matching: find.text('Open')));
+    await settle();
+    await shot('2e_sign_in_own_app');
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel').last);
+    await settle();
 
     // 3. Someone joins with it and is waiting; the admin sees who.
     await tester.runAsync(() async {

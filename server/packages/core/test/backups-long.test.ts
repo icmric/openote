@@ -80,7 +80,7 @@ describe('long backups', () => {
     const host = slow();
     s.backups = host.b;
     const { admin } = await s.setUp('Sam', 'Home', 'personal');
-    const got = (await j(await admin.req('GET', '/api/v1/org/backups'))).body as { time: string; firstDue: number | null };
+    const got = (await j(await admin.req('GET', '/api/v1/org/backups'))).body as { time: string; firstDue: number | null; timeZone: string; zoneOffset: number };
     // Due at the set time of day, after the server was set up and within a day of it.
     expect(got.time).toBe('02:00');
     expect(got.firstDue).toBeGreaterThan(s.clock.now());
@@ -88,5 +88,11 @@ describe('long backups', () => {
     const zone = (s.sqlOf('org', 'org').one('SELECT time_zone AS z FROM org') as { z: string }).z;
     const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(got.firstDue!);
     expect(clock).toBe('02:00');
+    // It names the zone and how far ahead of UTC it is now, for "2am Sydney time".
+    expect(got.timeZone).toBe(zone);
+    const wall = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: 'numeric', minute: 'numeric' }).formatToParts(s.clock.now());
+    const local = Number(wall.find((x) => x.type === 'hour')!.value) * 60 + Number(wall.find((x) => x.type === 'minute')!.value);
+    const utc = new Date(s.clock.now()).getUTCHours() * 60 + new Date(s.clock.now()).getUTCMinutes();
+    expect((((local - utc - got.zoneOffset) % 1440) + 1440) % 1440).toBe(0);
   });
 });

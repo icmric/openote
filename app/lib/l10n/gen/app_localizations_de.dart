@@ -10460,10 +10460,7 @@ class LDe extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Melde dich mit Microsoft an, um deine eigene Organisation hinzuzufügen, oder tippe Verzeichnis-IDs ein, eine pro Zeile, auf Wunsch mit Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.';
-
-  @override
-  String get serverSignInOrgsSave => 'Organisationen speichern';
+      'Personen aus diesen Organisationen werden als Mitglieder aufgenommen, sobald sie sich mit Microsoft anmelden.';
 
   @override
   String get serverSignInOrgsAdd => 'Meine Organisation hinzufügen';
@@ -12333,5 +12330,56 @@ class LDe extends L {
       one: 'Person',
     );
     return '$_temp0';
+  }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes Minuten',
+      one: '1 Minute',
+    );
+    return 'Der Server begrenzt gerade Anfragen. Versuche es in $_temp0 erneut.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours Stunden',
+      one: '1 Stunde',
+    );
+    return 'Der Server begrenzt gerade Anfragen. Versuche es in $_temp0 erneut.';
+  }
+
+  @override
+  String get serverSignInOrgsNone => 'Noch keine';
+
+  @override
+  String get serverSignInOrgsById => 'Per ID hinzufügen';
+
+  @override
+  String get serverSignInOrgsIdLabel => 'Verzeichnis-ID';
+
+  @override
+  String get serverSignInOrgsNameLabel => 'Name, wenn du magst';
+
+  @override
+  String get serverSignInOrgsRemove => 'Entfernen';
+
+  @override
+  String get serverSignInApp => 'Deine eigene Google- oder Microsoft-App';
+
+  @override
+  String get serverSignInAppOff => 'Nicht eingerichtet';
+
+  @override
+  String get serverSignInOrgsAddId => 'Hinzufügen';
+
+  @override
+  String serverTimeIn(String time, String place) {
+    return '$time, $place-Zeit';
   }
 }

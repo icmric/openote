@@ -13755,13 +13755,9 @@
   "@serverSignInOrgs": {
     "description": "Server sign-in page, admin: heading of the list of organisations that join by signing in."
   },
-  "serverSignInOrgsHelp": "Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.",
+  "serverSignInOrgsHelp": "People from these organisations join as members as soon as they sign in with Microsoft.",
   "@serverSignInOrgsHelp": {
     "description": "Server sign-in page, admin: how to fill in the organisations list."
-  },
-  "serverSignInOrgsSave": "Save organisations",
-  "@serverSignInOrgsSave": {
-    "description": "Server sign-in page, admin: saves the organisations list."
   },
   "serverSignInOrgsAdd": "Add my organisation",
   "@serverSignInOrgsAdd": {
@@ -15596,6 +15592,68 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "serverErrBusyMinutes": "The server is limiting requests. Try again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.",
+  "@serverErrBusyMinutes": {
+    "description": "Error: the server is limiting requests and said how long to wait, in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "serverErrBusyHours": "The server is limiting requests. Try again in {hours, plural, one{1 hour} other{{hours} hours}}.",
+  "@serverErrBusyHours": {
+    "description": "Error: the server is limiting requests and said how long to wait, in hours.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "serverSignInOrgsNone": "None yet",
+  "@serverSignInOrgsNone": {
+    "description": "Server sign-in page, admin: said when no organisation has been added yet."
+  },
+  "serverSignInOrgsById": "Add by ID",
+  "@serverSignInOrgsById": {
+    "description": "Organisations window, admin: button that shows the boxes for adding an organisation by its directory ID."
+  },
+  "serverSignInOrgsIdLabel": "Directory ID",
+  "@serverSignInOrgsIdLabel": {
+    "description": "Organisations window, admin: label of the box for a Microsoft directory ID."
+  },
+  "serverSignInOrgsNameLabel": "Name, if you like",
+  "@serverSignInOrgsNameLabel": {
+    "description": "Organisations window, admin: label of the optional name box for an organisation."
+  },
+  "serverSignInOrgsRemove": "Remove",
+  "@serverSignInOrgsRemove": {
+    "description": "Organisations window, admin: removes an organisation from the list."
+  },
+  "serverSignInApp": "Your own Google or Microsoft app",
+  "@serverSignInApp": {
+    "description": "Server sign-in page, admin: row for connecting the server to the organisation's own Google or Microsoft app."
+  },
+  "serverSignInAppOff": "Not set up",
+  "@serverSignInAppOff": {
+    "description": "Server sign-in page, admin: said when no Google or Microsoft app is connected."
+  },
+  "serverSignInOrgsAddId": "Add",
+  "@serverSignInOrgsAddId": {
+    "description": "Organisations window, admin: adds the organisation whose directory ID was typed."
+  },
+  "serverTimeIn": "{time} {place} time",
+  "@serverTimeIn": {
+    "description": "A clock time in the server's own time zone, said when the reader's clock is in another zone: 2am Sydney time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
       }
     }
   }

@@ -46,6 +46,23 @@ class ArchiveCopies {
   final void Function() stop;
 }
 
+/// When the nightly backup runs, as the server's own clock reads it: "2am".
+/// When the reader's clock is in another zone it says whose ("2am Sydney
+/// time"), so this page and the Overview never disagree.
+String backupAt(L l, Map<String, dynamic> b) {
+  final raw = b['time'] as String? ?? '';
+  final m = RegExp(r'^(\d\d):(\d\d)$').firstMatch(raw);
+  if (m == null) return raw;
+  final at = clockIn(
+      l, DateTime(2000, 1, 1, int.parse(m.group(1)!), int.parse(m.group(2)!)));
+  final zone = b['timeZone'] as String?;
+  final offset = b['zoneOffset'];
+  if (zone == null || zone.isEmpty || offset is! num) return at;
+  if (offset.round() == DateTime.now().timeZoneOffset.inMinutes) return at;
+  final place = zone.split('/').last.replaceAll('_', ' ');
+  return l.serverTimeIn(at, place);
+}
+
 class ServerBackupsDialog extends StatefulWidget {
   const ServerBackupsDialog(
       {super.key, required this.orgName, required this.call, this.copies});
@@ -158,12 +175,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     final b = _b;
     if (b == null || b['supported'] != true) return const [];
     final last = b['last'] as Map?;
-    final time =
-        RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
-    final at = time == null
-        ? (b['time'] as String? ?? '')
-        : clockIn(l, DateTime(2000, 1, 1, int.parse(time.group(1)!),
-            int.parse(time.group(2)!)));
+    final at = backupAt(l, b);
     final worked = last?['ok'] == true;
     final running = b['running'];
     final idle = !isBusy() && running == null;

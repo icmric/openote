@@ -2687,8 +2687,7 @@
   "handoutUpdateNote": "只有尚未开始的成员会收到新版本。",
   "handoutProgress": "{total} 人中 {done} 人已提交",
   "serverSignInOrgs": "通过登录加入的组织",
-  "serverSignInOrgsHelp": "使用 Microsoft 登录即可添加你自己的组织，也可以输入目录 ID，每行一个，可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。",
-  "serverSignInOrgsSave": "保存组织",
+  "serverSignInOrgsHelp": "这些组织的成员用 Microsoft 登录后，会立即作为成员加入。",
   "serverSignInOrgsAdd": "添加我的组织",
   "viewerOpenApp": "在 Openote 中打开",
   "viewerGetApp": "下载 Openote",
@@ -3200,5 +3199,16 @@
   "serverActSigninOrgs": "{who} 更改了哪些组织可以通过登录加入",
   "serverBackupFirst": "第一次备份将在 {time} 进行。",
   "serverInviteHeading": "邀请成员",
-  "serverOverviewPeople": "{count, plural, other{成员}}"
+  "serverOverviewPeople": "{count, plural, other{成员}}",
+  "serverErrBusyMinutes": "服务器正在限制请求。请在{minutes, plural, other{{minutes} 分钟}}后重试。",
+  "serverErrBusyHours": "服务器正在限制请求。请在{hours, plural, other{{hours} 小时}}后重试。",
+  "serverSignInOrgsNone": "还没有",
+  "serverSignInOrgsById": "按 ID 添加",
+  "serverSignInOrgsIdLabel": "目录 ID",
+  "serverSignInOrgsNameLabel": "名称（可选）",
+  "serverSignInOrgsRemove": "移除",
+  "serverSignInApp": "你自己的 Google 或 Microsoft 应用",
+  "serverSignInAppOff": "未设置",
+  "serverSignInOrgsAddId": "添加",
+  "serverTimeIn": "{place}时间 {time}"
 }

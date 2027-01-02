@@ -2687,8 +2687,7 @@
   "handoutUpdateNote": "Nur Mitglieder, die noch nicht begonnen haben, bekommen die neue Version.",
   "handoutProgress": "{done} von {total} abgegeben",
   "serverSignInOrgs": "Organisationen, die per Anmeldung beitreten",
-  "serverSignInOrgsHelp": "Melde dich mit Microsoft an, um deine eigene Organisation hinzuzufügen, oder tippe Verzeichnis-IDs ein, eine pro Zeile, auf Wunsch mit Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.",
-  "serverSignInOrgsSave": "Organisationen speichern",
+  "serverSignInOrgsHelp": "Personen aus diesen Organisationen werden als Mitglieder aufgenommen, sobald sie sich mit Microsoft anmelden.",
   "serverSignInOrgsAdd": "Meine Organisation hinzufügen",
   "viewerOpenApp": "In Openote öffnen",
   "viewerGetApp": "Openote herunterladen",
@@ -3200,5 +3199,16 @@
   "serverActSigninOrgs": "{who} hat geändert, welche Organisationen per Anmeldung beitreten",
   "serverBackupFirst": "Die erste Sicherung läuft um {time}.",
   "serverInviteHeading": "Personen einladen",
-  "serverOverviewPeople": "{count, plural, one{Person} other{Personen}}"
+  "serverOverviewPeople": "{count, plural, one{Person} other{Personen}}",
+  "serverErrBusyMinutes": "Der Server begrenzt gerade Anfragen. Versuche es in {minutes, plural, one{1 Minute} other{{minutes} Minuten}} erneut.",
+  "serverErrBusyHours": "Der Server begrenzt gerade Anfragen. Versuche es in {hours, plural, one{1 Stunde} other{{hours} Stunden}} erneut.",
+  "serverSignInOrgsNone": "Noch keine",
+  "serverSignInOrgsById": "Per ID hinzufügen",
+  "serverSignInOrgsIdLabel": "Verzeichnis-ID",
+  "serverSignInOrgsNameLabel": "Name, wenn du magst",
+  "serverSignInOrgsRemove": "Entfernen",
+  "serverSignInApp": "Deine eigene Google- oder Microsoft-App",
+  "serverSignInAppOff": "Nicht eingerichtet",
+  "serverSignInOrgsAddId": "Hinzufügen",
+  "serverTimeIn": "{time}, {place}-Zeit"
 }

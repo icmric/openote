@@ -10475,10 +10475,7 @@ class LFr extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d’annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu’elles se connectent avec Microsoft.';
-
-  @override
-  String get serverSignInOrgsSave => 'Enregistrer les organisations';
+      'Les personnes de ces organisations rejoignent comme membres dès qu’elles se connectent avec Microsoft.';
 
   @override
   String get serverSignInOrgsAdd => 'Ajouter mon organisation';
@@ -12343,5 +12340,56 @@ class LFr extends L {
       one: 'Personne',
     );
     return '$_temp0';
+  }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Le serveur limite les demandes. Réessayez dans $_temp0.';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours heures',
+      one: '1 heure',
+    );
+    return 'Le serveur limite les demandes. Réessayez dans $_temp0.';
+  }
+
+  @override
+  String get serverSignInOrgsNone => 'Aucune pour l’instant';
+
+  @override
+  String get serverSignInOrgsById => 'Ajouter par ID';
+
+  @override
+  String get serverSignInOrgsIdLabel => 'ID du répertoire';
+
+  @override
+  String get serverSignInOrgsNameLabel => 'Nom, si vous voulez';
+
+  @override
+  String get serverSignInOrgsRemove => 'Retirer';
+
+  @override
+  String get serverSignInApp => 'Votre propre application Google ou Microsoft';
+
+  @override
+  String get serverSignInAppOff => 'Non configurée';
+
+  @override
+  String get serverSignInOrgsAddId => 'Ajouter';
+
+  @override
+  String serverTimeIn(String time, String place) {
+    return '$time, heure de $place';
   }
 }

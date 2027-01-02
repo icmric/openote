@@ -32702,6 +32702,12 @@ function updateRow(a) {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one(Q.updateGet);
 }
+function zoneOffsetMinutes(now6, timeZone) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(now6).map((x) => [x.type, Number(x.value)])
+  );
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(now6 / 1e3) * 1e3) / 6e4);
+}
 function nextLocalTime(now6, timeZone, hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   const parts2 = (t) => {
@@ -32907,6 +32913,9 @@ async function backupsOut(a, b) {
   return {
     supported: true,
     time: a.setting("backup.time"),
+    // The zone that time is in, and its offset now, so the app can say "2am Sydney time" when the reader's clock differs.
+    timeZone: a.org().time_zone,
+    zoneOffset: zoneOffsetMinutes(a.env.clock.now(), a.org().time_zone),
     keep: a.setting("backup.keep"),
     last,
     firstDue,

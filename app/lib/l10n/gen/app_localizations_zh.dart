@@ -9855,11 +9855,7 @@ class LZh extends L {
   String get serverSignInOrgs => '通过登录加入的组织';
 
   @override
-  String get serverSignInOrgsHelp =>
-      '使用 Microsoft 登录即可添加你自己的组织，也可以输入目录 ID，每行一个，可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。';
-
-  @override
-  String get serverSignInOrgsSave => '保存组织';
+  String get serverSignInOrgsHelp => '这些组织的成员用 Microsoft 登录后，会立即作为成员加入。';
 
   @override
   String get serverSignInOrgsAdd => '添加我的组织';
@@ -11604,5 +11600,54 @@ class LZh extends L {
       other: '成员',
     );
     return '$_temp0';
+  }
+
+  @override
+  String serverErrBusyMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟',
+    );
+    return '服务器正在限制请求。请在$_temp0后重试。';
+  }
+
+  @override
+  String serverErrBusyHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时',
+    );
+    return '服务器正在限制请求。请在$_temp0后重试。';
+  }
+
+  @override
+  String get serverSignInOrgsNone => '还没有';
+
+  @override
+  String get serverSignInOrgsById => '按 ID 添加';
+
+  @override
+  String get serverSignInOrgsIdLabel => '目录 ID';
+
+  @override
+  String get serverSignInOrgsNameLabel => '名称（可选）';
+
+  @override
+  String get serverSignInOrgsRemove => '移除';
+
+  @override
+  String get serverSignInApp => '你自己的 Google 或 Microsoft 应用';
+
+  @override
+  String get serverSignInAppOff => '未设置';
+
+  @override
+  String get serverSignInOrgsAddId => '添加';
+
+  @override
+  String serverTimeIn(String time, String place) {
+    return '$place时间 $time';
   }
 }

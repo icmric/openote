@@ -236,6 +236,12 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'rate_limited' when e.extra['reason'] == 'device' =>
         l.serverErrGuessesDevice(((e.retryAfter ?? 86400) / 3600).ceil()),
       'busy' when e.unreadable => l.serverErrBroken,
+      // The real wait when the server gave one; "a minute" only when it did
+      // not, or asked for no more than that.
+      'rate_limited' || 'busy' when (e.retryAfter ?? 0) > 60 =>
+        e.retryAfter! <= 90 * 60
+            ? l.serverErrBusyMinutes((e.retryAfter! / 60).ceil())
+            : l.serverErrBusyHours((e.retryAfter! / 3600).ceil()),
       'rate_limited' || 'busy' => l.serverErrBusy,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
