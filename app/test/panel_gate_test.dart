@@ -12,6 +12,7 @@ import 'package:openote/core/secret_store.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/sync/passkeys.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_http.dart';
@@ -29,6 +30,9 @@ const _org = '11111111-2222-3333-4444-555555555555';
 class _Fake implements ServerHttp {
   final asked = <(String, Map<String, dynamic>)>[];
 
+  /// The word of a passkey, as each call carried it.
+  final passkeys = <String>[];
+
   /// Answers by `METHOD path`, over the ordinary ones.
   final answers = <String, (int, Map<String, dynamic>)>{};
 
@@ -40,6 +44,7 @@ class _Fake implements ServerHttp {
   Future<HttpAnswer> send(String method, Uri url, Map<String, String> headers,
       List<int> body, Duration timeout) async {
     final key = '$method ${url.path}';
+    if (headers['Openote-Passkey'] case final w?) passkeys.add(w);
     asked.add((
       key,
       body.isEmpty
@@ -86,6 +91,22 @@ class _Fake implements ServerHttp {
       asked.where((a) => a.$1 == key).map((a) => a.$2);
 }
 
+class _Keys implements Passkeys {
+  /// Each challenge a passkey was asked for.
+  final used = <String>[];
+  bool cancel = false;
+  @override
+  Future<Map<String, String>> use(String challenge, List<String> ids) async {
+    if (cancel) throw PasskeyNotUsed();
+    used.add(challenge);
+    return {'id': 'k', 'authData': 'a', 'clientData': 'c', 'signature': 's'};
+  }
+
+  @override
+  Future<Map<String, String>> make(Map<String, dynamic> start) async =>
+      {'authData': 'a', 'clientData': 'c', 'publicKey': 'p'};
+}
+
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
@@ -93,7 +114,8 @@ void main() {
   late AppState app;
   late _Fake http;
 
-  Future<void> start(WidgetTester tester, {String? token}) async {
+  Future<void> start(WidgetTester tester,
+      {String? token, Passkeys? passkeys}) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -118,6 +140,7 @@ void main() {
         app: app,
         address: 'https://notes.example',
         token: token,
+        passkeys: passkeys,
         browser: 'Firefox',
         clientFor: (o) => ServerClient(o, http: http))));
     await pumpUntil(
@@ -227,5 +250,82 @@ void main() {
     expect(find.text(l(tester).commonOpen), findsOneWidget);
     expect(find.text('Firefox'), findsOneWidget);
     expect(find.text(l(tester).serverSignOut), findsOneWidget);
+  });
+
+  testWidgets('a passkey signs in, and its word goes with a big change',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final keys = _Keys();
+    await start(tester, passkeys: keys);
+    await tester.tap(find.text(l(tester).passkeyUse));
+    await tester.pumpAndSettle();
+    expect(http.bodies('POST /api/v1/join').single['passkey'],
+        {'id': 'k', 'authData': 'a', 'clientData': 'c', 'signature': 's'});
+    expect(keys.used, ['n']);
+    final a = ServerAccount.all(app.workspacePath).single
+      ..client = ServerClient('https://notes.example', http: http)
+      ..passkeys = keys;
+    http.answers['PATCH /api/v1/org/settings'] = (
+      403,
+      {
+        'error': 'forbidden',
+        'reason': 'passkey_required',
+        'challenge': 'for-this',
+        'passkeys': ['k']
+      }
+    );
+    // Once, never round and round when the server will not have it.
+    await expectLater(
+        a.manage('PATCH', '/api/v1/org/settings', body: {'devices.max': 3}),
+        throwsA(isA<ServerProblem>()));
+    expect(keys.used, ['n', 'for-this']);
+    expect(http.bodies('PATCH /api/v1/org/settings'), hasLength(2));
+    expect(http.passkeys, ['k.a.c.s']);
+    keys.cancel = true;
+    await expectLater(
+        a.manage('PATCH', '/api/v1/org/settings', body: {'devices.max': 3}),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'passkey_not_used')));
+    expect(http.bodies('PATCH /api/v1/org/settings'), hasLength(3));
+  });
+
+  testWidgets('Account adds a passkey in the browser, and says when it cannot',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester, token: 'a' * 43, passkeys: _Keys());
+    http.answers['GET /api/v1/org/panels'] = (
+      200,
+      {
+        'can': true,
+        'allowed': true,
+        'items': [
+          {'device': 'd', 'person': 'p', 'label': 'Firefox', 'this': true},
+          {'device': 'e', 'person': 'q', 'label': 'Somebody else'},
+        ],
+        'passkeys': <Object>[],
+      }
+    );
+    await tester.tap(find.text(l(tester).serverPageAccount).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Somebody else'), findsNothing);
+    await tester.tap(find.text(l(tester).passkeyAdd));
+    await tester.pumpAndSettle();
+    expect(http.bodies('POST /api/v1/me/passkeys').single, {
+      'authData': 'a',
+      'clientData': 'c',
+      'publicKey': 'p',
+      'label': 'Firefox'
+    });
+    http.answers['POST /api/v1/me/passkeys'] = (
+      403,
+      {
+        'error': 'forbidden',
+        'reason': 'passkey_required',
+        'passkeys': <Object>[]
+      }
+    );
+    await tester.tap(find.text(l(tester).passkeyAdd));
+    await tester.pumpAndSettle();
+    expect(find.text(l(tester).passkeyNeedsCode), findsOneWidget);
   });
 }

@@ -287,6 +287,25 @@ describe('nobody acts on someone who can do more than they can', () => {
     expect((await as(teacher, 'POST', `/api/v1/org/people/${kim.person!.id}/sign-in-code`)).body).toMatchObject({ reason: 'outranked' });
   });
 
+  it('a sign-in code made before someone could do more does not open what they can do now', async () => {
+    const { s, admin, ok, team, into, role, give } = await org();
+    const t = await team('Maths');
+    const kim = await into(t.code, 'Kim');
+    await give(kim, await role('Helper', ['people.manage', 'notebooks.make']));
+    const log = await role('Log', ['activity.see']);
+    const use = async (by: TestDevice, name: string, then: (id: string) => Promise<unknown>) => {
+      const id = (await into(t.code, name)).person!.id;
+      const { code } = await ok(by, 'POST', `/api/v1/org/people/${id}/sign-in-code`);
+      await then(id);
+      return j(await (await s.device()).join(code, name));
+    };
+    expect((await use(kim, 'Ann', async () => {})).body.state).toBe('approved');
+    expect((await use(kim, 'Bob', (id) => ok(admin, 'PUT', `/api/v1/org/people/${id}/roles`, { roles: [log] }))).body).toMatchObject({ error: 'code_closed' });
+    expect((await use(kim, 'Cat', (id) => ok(admin, 'PATCH', `/api/v1/org/people/${id}`, { role: 'admin', confirm: 'Cat' }))).body).toMatchObject({ error: 'code_closed' });
+    // Nor once whoever made it may no longer look after people.
+    expect((await use(kim, 'Dan', () => give(kim, 'member'))).body).toMatchObject({ error: 'code_closed' });
+  });
+
   it('running every team does not let someone put themselves in one, take it over or delete it', async () => {
     const { s, as, team, into, role, give, books } = await org();
     const t = await team('Maths');
@@ -298,9 +317,14 @@ describe('nobody acts on someone who can do more than they can', () => {
     expect((await as(kim, 'POST', `/api/v1/spaces/${art.id}/handover`, { to: me, confirm: 'Art' })).status).toBe(403);
     expect((await as(kim, 'PATCH', `/api/v1/spaces/${t.id}/members/${me}`, { spaceRole: 'lead' })).status).toBe(403);
     expect((await as(kim, 'DELETE', `/api/v1/spaces/${art.id}`)).status).toBe(403);
+    // Nor by opening it to everyone and using its code: they wait, where someone with no say in teams is let in.
+    await as(kim, 'PATCH', `/api/v1/spaces/${art.id}`, { joinMode: 'open' });
+    const code = (await as(kim, 'POST', '/api/v1/org/codes', { scope: 'space', space: art.id })).body.short;
+    expect((await j(await kim.join(code, 'Kim'))).body.state).toBe('pending');
+    const lee = await into(t.code, 'Lee');
+    expect((await j(await lee.join(code, 'Lee'))).body.state).toBe('approved');
     // Their own request to join is somebody else's to answer.
     await as(kim, 'PATCH', `/api/v1/spaces/${art.id}`, { joinMode: 'approve' });
-    await kim.join(art.code, 'Kim');
     const wait = (await as(kim, 'GET', '/api/v1/org/requests')).body.items[0];
     expect((await as(kim, 'POST', `/api/v1/org/requests/${wait.id}/approve`)).status).toBe(403);
     expect(Object.keys(await books(kim))).not.toContain(s.sqlOf('org', 'org').one<{ id: string }>("SELECT id FROM notebook WHERE space_id = ? AND kind = 'shared'", art.id)!.id);
@@ -452,6 +476,48 @@ describe('sharing a notebook with a role', () => {
     await ok(admin, 'DELETE', `/api/v1/org/roles/${r}`);
     expect(await books(lee)).not.toHaveProperty(nb);
     expect((await ok(owner, 'GET', `/api/v1/notebooks/${nb}/sharing`)).roles).toEqual([]);
+    settled(s);
+  });
+
+  it('the Share window adds, changes and removes a person or a role by name, and Stop sharing takes back every role', async () => {
+    const { s, admin, as, ok, team, into, role, give, collection, notebook, books } = await org('business');
+    const t = await team('Team');
+    const [kim, lou, mo] = [await into(t.code, 'Kim'), await into(t.code, 'Lou'), await into(t.code, 'Mo')];
+    const maths = await role('Maths staff');
+    await give(lou, maths);
+    const nb = await notebook(kim);
+    const at = (x = '') => `/api/v1/notebooks/${nb}/people${x}`;
+    expect((await as(mo, 'POST', at(), { role: maths, level: 'write' })).status).toBe(404);
+    expect((await as(kim, 'POST', at(), { role: 'admin', level: 'read' })).status).toBe(404);
+    expect((await as(kim, 'POST', at(), { role: 'nope', level: 'read' })).status).toBe(404);
+    expect((await as(kim, 'POST', at(), { role: maths, level: 'manage' })).status).toBe(400);
+    await ok(kim, 'POST', at(), { role: maths, level: 'read' });
+    await ok(kim, 'POST', at(), { person: mo.person!.id, level: 'read' });
+    expect((await books(lou))[nb]).toBe('read');
+    expect((await books(mo))[nb]).toBe('read');
+    await ok(kim, 'PATCH', at(`/${encodeURIComponent(`role:${maths}`)}`), { level: 'write' });
+    expect((await books(lou))[nb]).toBe('write');
+    expect((await as(kim, 'PATCH', at(`/role:${maths}`), { level: 'manage' })).status).toBe(403);
+    await ok(kim, 'DELETE', at(`/role:${maths}`));
+    expect((await books(lou))[nb]).toBeUndefined();
+
+    // Stop sharing also takes back what the owner agreed to for the collection it is in.
+    const c = await collection('Resources');
+    await ok(admin, 'PATCH', `/api/v1/org/roles/${maths}`, { opens: [{ collection: c, level: 'read' }] });
+    await ok(admin, 'PUT', `/api/v1/notebooks/${nb}/collection`, { collection: c });
+    await ok(kim, 'PUT', `/api/v1/notebooks/${nb}/collection/agree`, { roles: [{ role: maths, level: 'read' }] });
+    expect((await books(lou))[nb]).toBe('read');
+    await ok(kim, 'POST', `/api/v1/notebooks/${nb}/stop-sharing`, {});
+    expect((await books(lou))[nb]).toBeUndefined();
+    expect((await books(mo))[nb]).toBeUndefined();
+
+    // Once its owner may not share, nobody can do it for them, and links stay with personal servers. Less is still fine.
+    await ok(kim, 'POST', at(), { person: mo.person!.id, level: 'write' });
+    await ok(admin, 'PATCH', '/api/v1/org/roles/member', { can: ['notebooks.make'] });
+    expect((await as(kim, 'POST', at(), { role: maths, level: 'read' })).status).toBe(403);
+    await ok(kim, 'PATCH', at(`/${mo.person!.id}`), { level: 'read' });
+    expect((await as(kim, 'PATCH', at(`/${mo.person!.id}`), { level: 'write' })).status).toBe(403);
+    expect((await as(kim, 'POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' })).status).toBe(403);
     settled(s);
   });
 

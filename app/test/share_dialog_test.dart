@@ -51,6 +51,14 @@ class _Fake implements ShareActions {
   @override
   String? get me => 'p0';
   @override
+  bool get links => true;
+  @override
+  Future<List<({String id, String? name})>> roles() async => const [];
+  @override
+  Future<ShareState> addRole(String role, String level) => _say('role $role $level');
+  @override
+  Future<ShareState> agree(String role, String? level) => _say('agree $role $level');
+  @override
   Future<ShareState> load() => _say('load');
   @override
   Future<ShareState> makeCode(String level, {bool open = false}) =>

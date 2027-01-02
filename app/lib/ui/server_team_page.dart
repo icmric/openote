@@ -201,7 +201,9 @@ class _TeamPageState extends State<TeamPage> {
     final l = L.of(context);
     try {
       final team = await _a.manage('GET', '/api/v1/spaces/${widget.spaceId}');
-      final lead = _a.isAdmin || (team['leads'] as List? ?? const []).contains(_a.person);
+      final lead = _a.may('people.letIn') ||
+          _a.may('teams.run') ||
+          (team['leads'] as List? ?? const []).contains(_a.person);
       final r =
           await _a.manage('GET', '/api/v1/spaces/${widget.spaceId}/members');
       String? code;

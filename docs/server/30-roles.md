@@ -50,9 +50,12 @@ going back, moving the server, email alerts, settings, and signing everyone out.
 1. **Nobody acts on someone who can do more than they can** (`mayActOn`). Suspending, signing a device out and making
    a sign-in code are refused on an admin, on anyone with a tick the caller lacks, and on anyone whose roles open a
    collection theirs do not. A sign-in code *is* that person, so without this rule one tick would become every tick.
+   It also opens that person's notebooks, for whoever has `people.manage` as for an admin: the tick's tooltip says so.
+   Both checks are made again when the code is **used**: it lasts a day, and the person may have been given more by then.
 2. **Running every team does not open its notebooks.** With `teams.run` or `people.letIn` nobody puts themselves in a
-   team, makes themselves its lead, or answers their own request to join it. They could still let in someone else, or
-   use a team's join code; both are in the log, which they cannot change.
+   team, makes themselves its lead, or answers their own request to join it. An open team's code makes them wait as
+   well, since they could have opened it. They could still let in someone else, which is in the log and which they
+   cannot change.
 3. **Only an admin puts something where a role opens it.** `collections.arrange` alone may move things out of such a
    collection, not in, or arranging would be a way to read.
 4. **A tick the server does not know gives nothing.** A role that is gone gives nothing. A share link's viewer holds no role.
@@ -78,7 +81,10 @@ The owner's agreement names the role and the level. If the role is later given m
 collection, the notebook waits to be agreed to again and the earlier agreement still holds at its own level. Moving the
 notebook ends it. Until then the notebook's entry in the session answer carries `asks`.
 
-A notebook can also be shared with a role by name, as with a person (`role:<id>` in its grants).
+A notebook can also be shared with a role by name, as with a person (`role:<id>` in its grants). In the app this is Share:
+`POST /notebooks/:id/people` takes `{role, level}` or `{person, level}`, and `PATCH` and `DELETE …/people/role:<id>` change and
+end it. It needs the **owner's** `notebooks.share`, whoever presses the button. Links and codes stay with personal servers.
+*Stop sharing* also takes back what the owner agreed to for a collection.
 
 Nobody sees a notebook for being an admin. An admin may hold roles too, and those open what they open for anyone.
 
@@ -124,3 +130,6 @@ again every time. `features` names `roles` on a server that has them. `GET /note
 
 `test/roles.test.ts`. The last one makes 250 random changes of every kind and after each compares every notebook's own copy
 with levels worked out separately from the plain tables. Another times 2,000 people.
+
+`roles:` in `app/test/server_e2e_test.dart` uses the app's own code against a real server (`server/tools/live-server-tests.sh "roles:"`),
+and `app/test/server_roles_test.dart` has the screens.

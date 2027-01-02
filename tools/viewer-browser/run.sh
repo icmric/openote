@@ -5,7 +5,7 @@
 set -euo pipefail
 viewer="${1:?usage: run.sh <built viewer folder>}"
 here="$(cd "$(dirname "$0")" && pwd)"; root="$here/../.."
-work="$(mktemp -d)"; port="${PORT:-8795}"; origin="http://127.0.0.1:$port"
+work="$(mktemp -d)"; port="${PORT:-8795}"; origin="http://localhost:$port"
 cleanup() { kill "$pid" 2> /dev/null || true; }
 OPENOTE_ADDRESS="$origin" OPENOTE_PORT="$port" OPENOTE_DATA="$work" OPENOTE_PROCESSES=1 OPENOTE_WEB="$(cd "$viewer" && pwd)" \
   OPENOTE_SETUP_TOKEN=e2e-setup-token-not-secret OPENOTE_SESSION_KEY=k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \

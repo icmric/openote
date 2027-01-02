@@ -28,6 +28,7 @@ import '../core/secret_store.dart';
 import '../onenote/graph_auth.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';
+import 'passkeys.dart';
 import 'server_client.dart';
 import 'server_wire.dart';
 
@@ -187,6 +188,12 @@ class ServerAccount {
         state = _joinState(j['state'] as String? ?? 'pending'),
         person = j['person'] as String?,
         role = j['role'] as String?,
+        can = j['can'] is List
+            ? {
+                for (final x in j['can'] as List)
+                  if (x is String) x
+              }
+            : null,
         addNotebooks = j['addNotebooks'] as bool?,
         moreRequest = j['moreRequest'] as String?,
         seen = j['seen'] is List
@@ -230,6 +237,20 @@ class ServerAccount {
   /// Null until this device has signed in once.
   String? role;
   bool get isAdmin => role == 'admin';
+
+  /// What this person's roles let them do, as the last session said
+  /// (docs/server/30-roles.md §2). Null from a server from before roles. Only
+  /// for what is offered: the server decides again every time.
+  Set<String>? can;
+
+  /// Whether this server has roles an admin makes.
+  bool get hasRoles => can != null && kind != 'personal';
+
+  /// Whether to offer what [tick] allows. On a server from before roles that
+  /// is an admin's, and making teams a team lead's too.
+  bool may(String tick) =>
+      isAdmin ||
+      (can?.contains(tick) ?? (tick == 'teams.make' && role == 'lead'));
 
   /// Whether this person may add notebooks of their own here, as the last
   /// session said: on a personal server, the owner, or anyone once the owner
@@ -287,6 +308,7 @@ class ServerAccount {
         'state': state.name,
         'person': person,
         if (role != null) 'role': role,
+        if (can != null) 'can': can!.toList()..sort(),
         if (addNotebooks != null) 'addNotebooks': addNotebooks,
         if (moreRequest != null) 'moreRequest': moreRequest,
         if (seen != null) 'seen': seen!.toList()..sort(),
@@ -656,7 +678,8 @@ class ServerAccount {
   /// another is not the one it meant.
   ///
   /// [panel] is a browser page signing in to manage the server, which reads no
-  /// notebook (docs/server/31).
+  /// notebook (docs/server/31); [passkeys] then signs in with a saved passkey
+  /// when there is no code.
   static Future<ServerAccount> join({
     required String workspace,
     required String address,
@@ -672,6 +695,7 @@ class ServerAccount {
     String? label,
     Map<String, dynamic>? waitingFor,
     bool panel = false,
+    Passkeys? passkeys,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
@@ -723,7 +747,17 @@ class ServerAccount {
     // Already a member here: join the new space as that person.
     final again = account.state == JoinState.approved;
     if (again) await account.ensureSession();
+    Map<String, String>? passkey;
+    if (passkeys != null && c == null && token == null) {
+      try {
+        passkey = await passkeys.use(
+            await account.client.challenge(id.device), const []);
+      } on PasskeyNotUsed {
+        throw ServerProblem('passkey_not_used');
+      }
+    }
     Future<Map<String, dynamic>> ask() => account.client.join(
+        passkey: passkey,
         code: c,
         token: token,
         passcode: passcode,
@@ -839,6 +873,8 @@ class ServerAccount {
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
+    final ticks = fresh.person['can'];
+    can = ticks is List ? {...ticks.whereType<String>()} : null;
     final pn = fresh.person['name'];
     if (pn is String && pn.trim().isNotEmpty) name = pn.trim();
     addNotebooks = fresh.org['addNotebooks'] as bool? ?? addNotebooks;
@@ -912,8 +948,29 @@ class ServerAccount {
       await ensureSession();
       final id = _identity;
       if (id == null) throw ServerProblem('no_key');
-      return await client.manage(method, path, id,
-          body: body, timeout: timeout);
+      try {
+        return await client.manage(method, path, id,
+            body: body, timeout: timeout);
+      } on ServerProblem catch (e) {
+        // A big change from a browser: the same call again, with the passkey's
+        // word for it (docs/server/31).
+        final ask = e.extra['challenge'];
+        final keys = passkeys;
+        if (e.extra['reason'] != 'passkey_required' ||
+            ask is! String ||
+            keys == null) {
+          rethrow;
+        }
+        final Map<String, String> word;
+        try {
+          word = await keys.use(ask,
+              [for (final k in e.extra['passkeys'] as List? ?? const []) '$k']);
+        } on PasskeyNotUsed {
+          throw ServerProblem('passkey_not_used');
+        }
+        return await client.manage(method, path, id,
+            body: body, headers: passkeyHeader(word), timeout: timeout);
+      }
     } on ServerProblem catch (e) {
       if (e.code == 'device_revoked' ||
           e.code == 'person_suspended' ||
@@ -928,6 +985,9 @@ class ServerAccount {
   /// page that manages a server in a browser listens: it goes back to its
   /// sign-in.
   void Function(ServerProblem why)? onSignedOut;
+
+  /// The browser's passkeys, on the web page that manages a server.
+  Passkeys? passkeys;
 
   /// Lets the person's own [device] join here as them, by its [key]
   /// (docs/server/28). [replaces] is the device they were told is signed out

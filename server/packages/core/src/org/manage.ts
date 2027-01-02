@@ -5,7 +5,7 @@ import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
 import * as panel from './panel.js';
-import { can, mayActOn, requireCan, rolesOf } from './permissions.js';
+import { can, mayActOn, maySignInAs, requireCan, rolesOf } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -440,8 +440,7 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
   const w = call.who!;
   const p = personOr404(a, id);
   if (p.status !== 'active') fail('forbidden', 'not active');
-  const leads = w.person.role === 'lead' && p.role === 'member' && leadsMember(a, w, id);
-  if (!leads && !can(a, w.person, 'people.manage')) fail('forbidden');
+  if (!maySignInAs(a, w, p)) fail('forbidden');
   if (!mayActOn(a, w, p)) fail('forbidden', 'they can do more than you', { reason: 'outranked' });
   if (p.role === 'admin') confirmed(call, p.name);
   // A code that signs in as another admin needs a second admin to have agreed to it first; the
@@ -502,7 +501,7 @@ export function audit(a: OrgActor, call: Call): Response {
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; device: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail), ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, actorName: r.actor ? (a.env.sql.one<PersonRow>(Q.personGet, r.actor)?.name ?? null) : null, action: r.action, target: r.target, detail: JSON.parse(r.detail), ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) })),
     next: rows.length > limit ? String(rows[limit - 1]!.id) : null,
   });
 }

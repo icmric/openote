@@ -1,5 +1,5 @@
 // Signs in to /manage in a real browser against the local server (tools/viewer-browser/run.sh, docs/server/31): by the
-// app's link and by a code. Exits 1 on any failure. SHOTS (optional): a folder for a picture of every page.
+// app's link, by a code and by a passkey (Chromium's stand-in for a fingerprint reader), which then confirms a big change. Exits 1 on any failure. SHOTS (optional): a folder for a picture of every page.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [origin, file] = process.argv.slice(2);
@@ -74,6 +74,42 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: `$
   check(await until(typed.page, 'Sign out'), 'the code from Add device signs in');
   await typed.page.waitForTimeout(1500);
   await shot(typed.page, 'overview-dark');
+
+  const p = typed.page;
+  const press = (name) => p.getByRole('button', { name, exact: true }).first().click();
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+  const calls = (c) => typed.seen.calls.filter((x) => x === c).length;
+  const change = 'PATCH /api/v1/org/updates';
+  const flip = async () => {
+    await press('Server');
+    await p.waitForTimeout(1000);
+    await p.getByRole('switch').first().click();
+    await p.waitForTimeout(500);
+    if ((await words(p)).includes('Turn off')) await press('Turn off');
+    await p.waitForTimeout(1500);
+  };
+  await flip();
+  check(calls(`403 ${change}`) === 1 && (await until(p, 'Add a passkey')), 'a big change is refused without a passkey, and it says what to do');
+  await shot(p, 'passkey-needed');
+  await press('Account');
+  await press('Add passkey');
+  check(await until(p, 'Remove'), 'a passkey is added');
+  await p.waitForTimeout(300);
+  await shot(p, 'passkey-added');
+  await flip();
+  check(calls(`200 ${change}`) === 1, 'the passkey lets the change through');
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false });
+  await flip();
+  check(calls(`200 ${change}`) === 1 && (await until(p, 'Nothing changed')), 'without the fingerprint nothing changes');
+  await shot(p, 'passkey-cancelled');
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true });
+  await press('Sign out');
+  check(await until(p, 'Use a passkey'), 'signed out, it offers the passkey');
+  await press('Use a passkey');
+  check(await until(p, 'Sign out'), 'the passkey signs in');
+  check(typed.seen.errors.length === 0, `no page breaks with passkeys ${typed.seen.errors.join(' | ')}`);
   await b.close();
   process.exit(bad);
 })();

@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:web/web.dart' as web;
 
 import 'core/secret_store.dart';
+import 'viewer/passkeys_web.dart';
 import 'viewer/viewer_mode.dart';
 import 'l10n/l10n.dart';
 import 'main.dart' show OpenoteApp;
@@ -80,6 +81,7 @@ Future<void> _manage(String secret) async {
     home: PanelGate(
         app: app,
         address: Uri.base.origin,
+        passkeys: WebPasskeys.here(),
         token: RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(secret) ? secret : null,
         browser: app.thisComputerName),
   ));

@@ -101,6 +101,7 @@ import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/server_browser_section.dart';
 import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/server_roles.dart';
 import 'package:openote/sync/server_audit.dart';
 import 'package:openote/ui/server_activity_dialog.dart';
 import 'package:openote/ui/server_mail_dialog.dart';
@@ -2351,6 +2352,63 @@ void main() {
         }, people: 2)),
     'server-window-server': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.server),
+    'server-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => AlertDialog(
+            title: Text(app.strings.serverRoles),
+            content: RolesPage(call: _noCall, debugListing: (
+              roles: _roles,
+              collections: _collections,
+              rules: const [
+                (domain: 'staff.riverside.example', role: 'lead'),
+                (domain: 'student.riverside.example', role: 'guest'),
+              ]
+            ))))),
+    'server-role': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => RoleDialog(
+            call: _noCall,
+            ticks: _roles.ticks,
+            collections: _collections,
+            role: _roles.items.last))),
+    'server-role-new': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => RoleDialog(
+            call: _noCall, ticks: _roles.ticks, collections: const []))),
+    'server-person': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => PersonRolesDialog(
+            call: _noCall,
+            person: const {
+              'id': 'p2',
+              'name': 'Mr Okafor',
+              'email': 'okafor@staff.riverside.example',
+              'role': 'lead',
+              'roles': ['lead', 'maths'],
+              'status': 'active'
+            },
+            roles: _roles,
+            isMe: false,
+            canGive: true,
+            collections: _collections))),
+    'server-people-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerPeopleDialog(
+            kind: 'organisation',
+            origin: 'https://notes.riverside.example',
+            me: 'me',
+            call: _noCall,
+            debugListing: PeopleListing(roles: _roles, people: const [
+              {'id': 'me', 'name': 'Ms Patel', 'email': 'patel@staff.riverside.example', 'role': 'admin', 'roles': ['admin'], 'status': 'active'},
+              {'id': 'p2', 'name': 'Mr Okafor', 'email': 'okafor@staff.riverside.example', 'role': 'lead', 'roles': ['lead', 'maths'], 'status': 'active'},
+              {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'roles': ['member'], 'status': 'active'},
+              {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'roles': ['guest'], 'status': 'suspended'},
+              {'id': 'p5', 'name': 'Dev Rao', 'role': 'member', 'roles': ['maths'], 'status': 'active'},
+            ], requests: const [], staffCode: 'K7QM-2XPA')))),
+    'server-share-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) =>
+            ShareDialog(sharing: _NoOrgServer(), title: 'Fractions'))),
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerPeopleDialog(
@@ -3102,8 +3160,72 @@ class _NoServer implements ShareActions {
   @override
   String? get me => 'p0';
   @override
+  bool get links => true;
+  @override
   dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
 }
+
+/// The same on an organisation's server, which shares by name.
+class _NoOrgServer extends _NoServer {
+  @override
+  bool get links => false;
+
+  @override
+  Future<List<({String id, String? name})>> roles() async =>
+      const [(id: 'lead', name: null), (id: 'maths', name: 'Maths staff')];
+
+  @override
+  Future<List<({String id, String name})>> teams() async => const [];
+
+  @override
+  Future<ShareState> load() async => ShareState.fromJson(const {
+        'codes': [],
+        'people': [
+          {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+          {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'write', 'owner': false},
+        ],
+        'roles': [
+          {'role': 'lead', 'name': null, 'level': 'read', 'agreed': 'read', 'via': 'share', 'people': 6},
+          {'role': 'maths', 'name': 'Maths staff', 'level': 'write', 'agreed': null, 'via': 'collection', 'people': 4},
+        ],
+        'requests': [],
+      });
+}
+
+/// The roles of Riverside High School, with one it made itself.
+final _roles = ServerRoles.fromJson(const {
+  'default': 'member',
+  'admins': 2,
+  'permissions': [
+    'notebooks.make', 'notebooks.share', 'teams.make', 'teams.run',
+    'collections.arrange', 'layouts.shared', 'people.see', 'people.letIn',
+    'people.manage', 'activity.see', //
+  ],
+  'items': [
+    {'id': 'manager', 'name': null, 'people': 1, 'removable': true,
+      'can': ['notebooks.make', 'notebooks.share', 'teams.make', 'people.manage'], 'opens': []},
+    {'id': 'lead', 'name': null, 'people': 6, 'removable': false,
+      'can': ['notebooks.make', 'notebooks.share', 'teams.make'], 'opens': []},
+    {'id': 'member', 'name': null, 'people': 41, 'removable': false,
+      'can': ['notebooks.make'], 'opens': []},
+    {'id': 'guest', 'name': null, 'people': 0, 'removable': true, 'can': [], 'opens': []},
+    {'id': 'maths', 'name': 'Maths staff', 'people': 4, 'removable': true,
+      'can': ['notebooks.make', 'people.see'],
+      'opens': [
+        {'collection': 'c2', 'level': 'write'},
+        {'collection': 'c3', 'level': 'read'},
+      ]},
+  ],
+});
+
+const _collections = [
+  ServerCollection(id: 'c1', name: 'Year 9'),
+  ServerCollection(id: 'c2', name: 'Maths', parent: 'c1'),
+  ServerCollection(id: 'c3', name: 'Resources'),
+];
+
+Future<Map<String, dynamic>> _noCall(String m, String p, {Object? body}) =>
+    throw UnimplementedError();
 
 /// One server joined and one still waiting for an answer.
 void _twoServers(AppState app, {String first = 'approved'}) {

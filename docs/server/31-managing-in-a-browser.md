@@ -1,6 +1,6 @@
 # 31. Managing a server in a browser (design, 2 January 2027)
 
-**Status:** design only. Nothing is built. The owner sees the pictures and agrees before any code.
+**Status:** built on a branch, not merged (§6).
 
 Eric, 2 January 2027: the app stays the main way to manage a server. People should also be able to sign in on
 the web. This replaces the 4 December decision that all management lives in the app.
@@ -115,12 +115,22 @@ made twice, in seven languages, and drifts.
 
 ## 6. What has to be built
 
-Step 2 is built (2 Jan 2027): `org/panel.ts`, `POST` and `DELETE /api/v1/me/panel`, `GET /api/v1/org/panels`, `panel: true` on
-`POST /api/v1/join`, the setting `panel.allowed` and the page at `/manage`. Steps 1, 4 and 5 are built except
-for the passkey: `viewer/panel_gate.dart`, `ui/server_browser_section.dart`, and a run in Chromium
-(`tools/viewer-browser/panel.cjs`). Until step 3 everything in the middle column is
-refused with `passkey_required`. Step 3 must also keep a new admin's waiting request alive when the browser it came from
-runs out (`approvals.ts` voids a request whose device is signed out, which is right only when someone removed it).
+Steps 1 to 5 are built (2 Jan 2027). Passkeys rather than a Cloudflare button is a recommendation the owner has not
+answered yet. Server: `org/panel.ts` (sessions and the list of routes), `org/passkeys.ts` and `auth/passkey.ts`. App:
+`viewer/panel_gate.dart`, `viewer/passkeys_web.dart`, `ui/server_browser_section.dart`. `tools/viewer-browser/panel.cjs`
+runs all of it in Chromium, with its stand-in for a fingerprint reader.
+
+**How a big change is confirmed.** The server refuses it with `passkey_required` and a challenge it keeps with the
+method, the path, the query and a hash of the body. The page asks for the passkey and sends the same request again with
+the header `Openote-Passkey` (`id.authData.clientData.signature`, each base64url). A challenge works once, for one
+minute and for the browser it was given to.
+
+**Saving a passkey** needs a code or *Open* from the app in the last ten minutes, good for one passkey, or a passkey
+already saved. An organisation's own sign-in doesn't count. Removing a passkey signs out the browsers it signed in.
+Passkeys work only at the address they were made at.
+
+A request a new admin made in a browser still stands when that browser runs out or they sign it out, and not when
+someone else removed it.
 Signing out the device that opened a browser, or signing everyone out, ends the browser too. One person can have three
 browsers in at once.
 

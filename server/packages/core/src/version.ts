@@ -10,10 +10,11 @@
 // notebook; people already on the server can be found and added to a notebook.
 // 1.1.4: a share link can end (a time or a date) and can need a passcode.
 // 1.1.5: roles an organisation makes itself, what each opens, and the role an email address gives.
+// 1.1.6: managing the server in a browser, with passkeys.
 // ANY change to the server's code needs a new version before it is released: a server cannot tell
 // that code is newer when the number is the same. tools/fingerprint.mjs records each release, and
 // test/release-version.test.ts fails if a released version's code changed.
-export const SERVER_VERSION = '1.1.5';
+export const SERVER_VERSION = '1.1.6';
 export const PROTOCOL_MIN = 1;
 export const PROTOCOL_MAX = 1;
 export const MIN_APP = '1.1.0';

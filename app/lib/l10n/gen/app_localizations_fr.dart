@@ -11838,7 +11838,7 @@ class LFr extends L {
 
   @override
   String serverWebHint(String address) {
-    return 'Les administrateurs peuvent se connecter sur $address';
+    return 'Connectez-vous sur $address';
   }
 
   @override
@@ -11869,8 +11869,7 @@ class LFr extends L {
       'La gestion dans un navigateur est désactivée. Un administrateur peut l’activer dans Openote.';
 
   @override
-  String get panelNotAdmin =>
-      'Seuls les administrateurs peuvent se connecter ici.';
+  String get panelNotAdmin => 'Vous ne pouvez pas gérer ce serveur.';
 
   @override
   String get panelEnded => 'Vous êtes déconnecté.';
@@ -11889,5 +11888,210 @@ class LFr extends L {
   @override
   String serverActWebOut(String who) {
     return '$who s’est déconnecté';
+  }
+
+  @override
+  String get serverRoles => 'Rôles';
+
+  @override
+  String get roleNew => 'Nouveau rôle';
+
+  @override
+  String get roleManager => 'Gestionnaire';
+
+  @override
+  String get roleGuest => 'Invité';
+
+  @override
+  String get roleCan => 'Peut';
+
+  @override
+  String get roleOpens => 'Ouvre';
+
+  @override
+  String get roleAddCollection => 'Ajouter une collection';
+
+  @override
+  String get roleNoCollections => 'Les collections se créent dans Carnets.';
+
+  @override
+  String get roleOwnNote =>
+      'Le carnet personnel de quelqu’un ne s’ouvre qu’avec son accord.';
+
+  @override
+  String get roleEverything => 'Peut tout faire';
+
+  @override
+  String get roleNewGet => 'Les nouvelles personnes reçoivent';
+
+  @override
+  String get roleAnyoneElse => 'Toute autre personne';
+
+  @override
+  String get roleAddAddress => 'Ajouter un domaine e-mail';
+
+  @override
+  String get roleAfterAt => 'Ce qui vient après le @';
+
+  @override
+  String get roleAddressNote =>
+      'L’adresse e-mail compte quand quelqu’un rejoint pour la première fois en se connectant.';
+
+  @override
+  String get roleCopy => 'Copier le rôle';
+
+  @override
+  String get roleDelete => 'Supprimer le rôle';
+
+  @override
+  String get roleNameHint => 'Nom du rôle';
+
+  @override
+  String get roleMakeNotebooks => 'Créer des carnets';
+
+  @override
+  String get roleShareNotebooks => 'Partager des carnets';
+
+  @override
+  String get roleMakeTeams => 'Créer des équipes';
+
+  @override
+  String get roleRunTeams => 'Gérer toutes les équipes';
+
+  @override
+  String get roleRunTeamsTip =>
+      'Renommer les équipes et choisir leurs membres. Leurs carnets restent fermés';
+
+  @override
+  String get roleArrange => 'Organiser les collections';
+
+  @override
+  String get roleLayouts => 'Créer des modèles pour tous';
+
+  @override
+  String get roleSeePeople => 'Trouver tout le monde par nom';
+
+  @override
+  String get roleLetIn => 'Faire entrer dans les équipes';
+
+  @override
+  String get roleManagePeople => 'S’occuper des personnes';
+
+  @override
+  String get roleManagePeopleTip =>
+      'Voir les e-mails et suspendre des personnes. Créer des codes pour se connecter à leur place, ce qui ouvre leurs carnets';
+
+  @override
+  String get roleActivity => 'Voir l’activité';
+
+  @override
+  String get roleMemberPages => 'Écrire sur les pages des membres';
+
+  @override
+  String get roleErrTaken => 'Un autre rôle porte ce nom.';
+
+  @override
+  String get roleErrInUse =>
+      'Les nouvelles personnes reçoivent ce rôle. Choisissez-en d’abord un autre pour elles.';
+
+  @override
+  String get roleErrAddress =>
+      'Ce n’est pas la fin d’une adresse e-mail. Écrivez-la comme school.edu.';
+
+  @override
+  String get roleErrOutranked =>
+      'Cette personne a plus de droits que vous ici. Un administrateur doit le faire.';
+
+  @override
+  String get roleErrOpens =>
+      'Un rôle ouvre cette collection. Seul un administrateur peut y mettre quelque chose.';
+
+  @override
+  String get serverApprovalRoles => 'Modifier les rôles';
+
+  @override
+  String get shareAddPeopleRoles => 'Ajouter des personnes ou des rôles';
+
+  @override
+  String get shareRoleTag => 'Rôle';
+
+  @override
+  String get shareByCollection => 'Par sa collection';
+
+  @override
+  String rolePeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes',
+      one: '1 personne',
+      zero: 'Personne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roleDeleteTitle(String name) {
+    return 'Supprimer « $name » ?';
+  }
+
+  @override
+  String get roleDeleteBody =>
+      'Tout le monde reste sur ce serveur. Ce que seul ce rôle ouvrait se ferme pour eux.';
+
+  @override
+  String roleFrom(String role) {
+    return 'Par $role';
+  }
+
+  @override
+  String serverActRoles(String who) {
+    return '$who a modifié les rôles';
+  }
+
+  @override
+  String serverActAgree(String who) {
+    return '$who a changé les rôles qui ouvrent son carnet';
+  }
+
+  @override
+  String get serverNoOneWaiting => 'Personne n’attend.';
+
+  @override
+  String get passkeysTitle => 'Clés d’accès';
+
+  @override
+  String get passkeyAdd => 'Ajouter une clé d’accès';
+
+  @override
+  String get passkeyAddTip =>
+      'Vous connecte et approuve les changements importants';
+
+  @override
+  String get passkeyUse => 'Utiliser une clé d’accès';
+
+  @override
+  String get passkeyNeeded =>
+      'Pour faire cela, ajoutez une clé d’accès dans Compte.';
+
+  @override
+  String get passkeyNeedsCode =>
+      'Connectez-vous avec un nouveau code pour ajouter une clé d’accès.';
+
+  @override
+  String get passkeyNotUsed =>
+      'La clé d’accès n’a pas été utilisée. Rien n’a changé.';
+
+  @override
+  String get passkeyUnknown => 'Cette clé d’accès ne fonctionne pas ici.';
+
+  @override
+  String serverActPasskeyAdd(String who) {
+    return '$who a ajouté une clé d’accès';
+  }
+
+  @override
+  String serverActPasskeyRemove(String who) {
+    return '$who a retiré une clé d’accès';
   }
 }

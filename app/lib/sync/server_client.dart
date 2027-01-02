@@ -328,9 +328,11 @@ class ServerClient {
     Object? body,
     ServerIdentity? signAs,
     bool session = true,
+    Map<String, String> headers = const {},
     Duration timeout = const Duration(seconds: 60),
   }) async {
     final r = await _send(method, path,
+        headers: headers,
         body: body == null ? null : utf8.encode(jsonEncode(body)),
         contentType: body == null ? null : 'application/json',
         signAs: signAs,
@@ -541,6 +543,7 @@ class ServerClient {
           String? token,
           String? passcode,
           bool panel = false,
+          Map<String, String>? passkey,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
@@ -548,6 +551,8 @@ class ServerClient {
               'token': token
             else if (code != null)
               'code': code
+            else if (passkey != null)
+              'passkey': passkey
             else
               'grant': true,
             if (passcode != null && passcode.trim().isNotEmpty)
@@ -584,12 +589,18 @@ class ServerClient {
   Future<void> withdraw(String request, ServerIdentity as) =>
       _json('DELETE', '/api/v1/join/$request', signAs: as, session: false);
 
-  /// Challenge, then session. Keeps the token on this client.
-  Future<ServerSession> signIn(ServerIdentity as) async {
+  /// Something new for [device] to sign.
+  Future<String> challenge(String device) async {
     final c = await _json('POST', '/api/v1/session/challenge',
-        body: {'device': as.device}, session: false);
+        body: {'device': device}, session: false);
     final nonce = c['nonce'];
     if (nonce is! String) throw ServerProblem('bad_answer');
+    return nonce;
+  }
+
+  /// Challenge, then session. Keeps the token on this client.
+  Future<ServerSession> signIn(ServerIdentity as) async {
+    final nonce = await challenge(as.device);
     final sig = as.key.sign(utf8.encode(sessionText(origin, nonce)));
     final s = await _json('POST', '/api/v1/session',
         body: {'device': as.device, 'nonce': nonce, 'signature': b64url(sig)},
@@ -626,9 +637,11 @@ class ServerClient {
   /// `needs_approval` so every screen can say so (docs/server/23).
   Future<Map<String, dynamic>> manage(
       String method, String path, ServerIdentity as,
-      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
-    final r =
-        await _json(method, path, body: body, signAs: as, timeout: timeout);
+      {Object? body,
+      Map<String, String> headers = const {},
+      Duration timeout = const Duration(seconds: 60)}) async {
+    final r = await _json(method, path,
+        body: body, signAs: as, headers: headers, timeout: timeout);
     if (r['state'] == 'open' && r['request'] is String) {
       throw ServerProblem('needs_approval', status: 202);
     }

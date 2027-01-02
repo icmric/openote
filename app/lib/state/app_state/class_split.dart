@@ -398,8 +398,8 @@ extension AppLayouts on AppState {
   /// The servers this person can save a layout to, and whether they may make one for everyone there.
   List<({ServerAccount account, bool mayShare})> layoutTargets() => [
         for (final a in serverAccounts())
-          if (a.state == JoinState.approved && (a.isAdmin || a.role == 'lead'))
-            (account: a, mayShare: a.isAdmin)
+          if (a.state == JoinState.approved && (a.role == 'lead' || a.may('layouts.shared')))
+            (account: a, mayShare: a.may('layouts.shared'))
       ];
 
   /// The names of the sections at the top of notebook [nb], in order, for saving as a layout.

@@ -17,7 +17,7 @@ import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import * as panel from './panel.js';
 import type { Assertion } from '../auth/passkey.js';
-import { can, rolesOf, ticksOf } from './permissions.js';
+import { can, opensTeams, rolesOf, signInCodeStands, ticksOf } from './permissions.js';
 import { addLead, firstRole } from './roles.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
@@ -98,6 +98,7 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
   if ((code.scope === 'device' || code.scope === 'admin') && code.person_id) {
     const p = a.env.sql.one<PersonRow>(Q.personGet, code.person_id);
     if (!p || p.status !== 'active') return 'closed';
+    if (code.scope === 'device' && !signInCodeStands(a, code, p)) return 'closed';
   }
   return null;
 }
@@ -420,7 +421,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     // approve the one this replaces (pages.ts recoverFinish).
     (code.scope === 'device' && code.created_by === 'recovery') ||
     (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||
-    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open') ||
+    (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open' && !(asPerson && opensTeams(a, asPerson))) ||
     (code.scope === 'notebook' && code.mode === 'open') ||
     // The secret in a view link is the approval to view (an edit link still asks).
     (code.scope === 'notebook' && b.token !== undefined && code.level === 'read') ||

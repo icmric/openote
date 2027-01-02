@@ -11126,7 +11126,7 @@ class LZh extends L {
 
   @override
   String serverWebHint(String address) {
-    return '管理员可在 $address 登录';
+    return '在 $address 登录';
   }
 
   @override
@@ -11154,7 +11154,7 @@ class LZh extends L {
   String get panelOff => '浏览器管理已关闭。管理员可在 Openote 中开启。';
 
   @override
-  String get panelNotAdmin => '只有管理员可以在此登录。';
+  String get panelNotAdmin => '你不能管理此服务器。';
 
   @override
   String get panelEnded => '你已退出登录。';
@@ -11173,5 +11173,196 @@ class LZh extends L {
   @override
   String serverActWebOut(String who) {
     return '$who 已退出登录';
+  }
+
+  @override
+  String get serverRoles => '角色';
+
+  @override
+  String get roleNew => '新建角色';
+
+  @override
+  String get roleManager => '经理';
+
+  @override
+  String get roleGuest => '访客';
+
+  @override
+  String get roleCan => '可以';
+
+  @override
+  String get roleOpens => '可打开';
+
+  @override
+  String get roleAddCollection => '添加合集';
+
+  @override
+  String get roleNoCollections => '合集在“笔记本”中创建。';
+
+  @override
+  String get roleOwnNote => '个人自己的笔记本需本人同意后才会打开。';
+
+  @override
+  String get roleEverything => '可以执行所有操作';
+
+  @override
+  String get roleNewGet => '新成员获得';
+
+  @override
+  String get roleAnyoneElse => '其他人';
+
+  @override
+  String get roleAddAddress => '添加邮箱后缀';
+
+  @override
+  String get roleAfterAt => '@ 后面的部分';
+
+  @override
+  String get roleAddressNote => '首次通过登录加入时，邮箱地址才会生效。';
+
+  @override
+  String get roleCopy => '复制角色';
+
+  @override
+  String get roleDelete => '删除角色';
+
+  @override
+  String get roleNameHint => '角色名称';
+
+  @override
+  String get roleMakeNotebooks => '创建笔记本';
+
+  @override
+  String get roleShareNotebooks => '共享笔记本';
+
+  @override
+  String get roleMakeTeams => '创建团队';
+
+  @override
+  String get roleRunTeams => '管理所有团队';
+
+  @override
+  String get roleRunTeamsTip => '重命名团队并选择成员。其笔记本仍不可打开';
+
+  @override
+  String get roleArrange => '整理合集';
+
+  @override
+  String get roleLayouts => '为所有人创建模板';
+
+  @override
+  String get roleSeePeople => '按姓名查找所有人';
+
+  @override
+  String get roleLetIn => '允许他人加入团队';
+
+  @override
+  String get roleManagePeople => '管理人员';
+
+  @override
+  String get roleManagePeopleTip => '查看邮箱并暂停人员。生成可以其身份登录的代码，从而打开其笔记本';
+
+  @override
+  String get roleActivity => '查看活动';
+
+  @override
+  String get roleMemberPages => '在成员页面上书写';
+
+  @override
+  String get roleErrTaken => '已有同名角色。';
+
+  @override
+  String get roleErrInUse => '新成员会获得此角色。请先为他们选择其他角色。';
+
+  @override
+  String get roleErrAddress => '这不是邮箱后缀。请按 school.edu 的格式输入。';
+
+  @override
+  String get roleErrOutranked => '对方的权限比你高，需由管理员操作。';
+
+  @override
+  String get roleErrOpens => '有角色可打开该合集，只有管理员能向其中放入内容。';
+
+  @override
+  String get serverApprovalRoles => '更改角色';
+
+  @override
+  String get shareAddPeopleRoles => '添加人员或角色';
+
+  @override
+  String get shareRoleTag => '角色';
+
+  @override
+  String get shareByCollection => '通过所在合集';
+
+  @override
+  String rolePeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 人',
+      zero: '无人',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roleDeleteTitle(String name) {
+    return '删除“$name”？';
+  }
+
+  @override
+  String get roleDeleteBody => '所有人仍留在此服务器上。仅凭此角色可打开的内容将不再对他们开放。';
+
+  @override
+  String roleFrom(String role) {
+    return '来自$role';
+  }
+
+  @override
+  String serverActRoles(String who) {
+    return '$who 更改了角色';
+  }
+
+  @override
+  String serverActAgree(String who) {
+    return '$who 更改了可打开其笔记本的角色';
+  }
+
+  @override
+  String get serverNoOneWaiting => '没有人在等待。';
+
+  @override
+  String get passkeysTitle => '通行密钥';
+
+  @override
+  String get passkeyAdd => '添加通行密钥';
+
+  @override
+  String get passkeyAddTip => '用于登录和确认重要更改';
+
+  @override
+  String get passkeyUse => '使用通行密钥';
+
+  @override
+  String get passkeyNeeded => '请先在“账户”中添加通行密钥。';
+
+  @override
+  String get passkeyNeedsCode => '请使用新代码登录后再添加通行密钥。';
+
+  @override
+  String get passkeyNotUsed => '未使用通行密钥。没有任何更改。';
+
+  @override
+  String get passkeyUnknown => '此通行密钥在这里无法使用。';
+
+  @override
+  String serverActPasskeyAdd(String who) {
+    return '$who 添加了通行密钥';
+  }
+
+  @override
+  String serverActPasskeyRemove(String who) {
+    return '$who 移除了通行密钥';
   }
 }

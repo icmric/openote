@@ -11685,7 +11685,7 @@ class LEn extends L {
 
   @override
   String serverWebHint(String address) {
-    return 'Admins can sign in at $address';
+    return 'Sign in at $address';
   }
 
   @override
@@ -11716,7 +11716,7 @@ class LEn extends L {
       'Managing in a browser is off. An admin can turn it on in Openote.';
 
   @override
-  String get panelNotAdmin => 'Only admins can sign in here.';
+  String get panelNotAdmin => 'You can’t manage this server.';
 
   @override
   String get panelEnded => 'You’re signed out.';
@@ -11735,5 +11735,206 @@ class LEn extends L {
   @override
   String serverActWebOut(String who) {
     return '$who signed out';
+  }
+
+  @override
+  String get serverRoles => 'Roles';
+
+  @override
+  String get roleNew => 'New role';
+
+  @override
+  String get roleManager => 'Manager';
+
+  @override
+  String get roleGuest => 'Guest';
+
+  @override
+  String get roleCan => 'Can';
+
+  @override
+  String get roleOpens => 'Opens';
+
+  @override
+  String get roleAddCollection => 'Add collection';
+
+  @override
+  String get roleNoCollections => 'Collections are made in Notebooks.';
+
+  @override
+  String get roleOwnNote =>
+      'Someone’s own notebook opens only after they agree.';
+
+  @override
+  String get roleEverything => 'Can do everything';
+
+  @override
+  String get roleNewGet => 'New people get';
+
+  @override
+  String get roleAnyoneElse => 'Anyone else';
+
+  @override
+  String get roleAddAddress => 'Add email address';
+
+  @override
+  String get roleAfterAt => 'What comes after the @';
+
+  @override
+  String get roleAddressNote =>
+      'An email address counts when someone first joins by signing in.';
+
+  @override
+  String get roleCopy => 'Copy role';
+
+  @override
+  String get roleDelete => 'Delete role';
+
+  @override
+  String get roleNameHint => 'Role name';
+
+  @override
+  String get roleMakeNotebooks => 'Make notebooks';
+
+  @override
+  String get roleShareNotebooks => 'Share notebooks';
+
+  @override
+  String get roleMakeTeams => 'Make teams';
+
+  @override
+  String get roleRunTeams => 'Run every team';
+
+  @override
+  String get roleRunTeamsTip =>
+      'Rename teams and choose who is in them. Their notebooks stay closed';
+
+  @override
+  String get roleArrange => 'Arrange collections';
+
+  @override
+  String get roleLayouts => 'Make layouts for everyone';
+
+  @override
+  String get roleSeePeople => 'Find everyone by name';
+
+  @override
+  String get roleLetIn => 'Let people into teams';
+
+  @override
+  String get roleManagePeople => 'Look after people';
+
+  @override
+  String get roleManagePeopleTip =>
+      'See email addresses and suspend people. Make codes that sign in as them, which opens their notebooks';
+
+  @override
+  String get roleActivity => 'See activity';
+
+  @override
+  String get roleMemberPages => 'Write on members’ pages';
+
+  @override
+  String get roleErrTaken => 'Another role has this name.';
+
+  @override
+  String get roleErrInUse =>
+      'New people get this role. Choose another for them first.';
+
+  @override
+  String get roleErrAddress =>
+      'That isn’t the end of an email address. Type it like school.edu.';
+
+  @override
+  String get roleErrOutranked =>
+      'They can do more here than you can, so an admin has to do this.';
+
+  @override
+  String get roleErrOpens =>
+      'A role opens that collection, so only an admin can put something in it.';
+
+  @override
+  String get serverApprovalRoles => 'Change roles';
+
+  @override
+  String get shareAddPeopleRoles => 'Add people or roles';
+
+  @override
+  String get shareRoleTag => 'Role';
+
+  @override
+  String get shareByCollection => 'Through its collection';
+
+  @override
+  String rolePeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+      zero: 'No one',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roleDeleteTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get roleDeleteBody =>
+      'Everyone on this server stays. What only this role let them open closes for them.';
+
+  @override
+  String roleFrom(String role) {
+    return 'From $role';
+  }
+
+  @override
+  String serverActRoles(String who) {
+    return '$who changed the roles';
+  }
+
+  @override
+  String serverActAgree(String who) {
+    return '$who changed which roles open their notebook';
+  }
+
+  @override
+  String get serverNoOneWaiting => 'No one is waiting.';
+
+  @override
+  String get passkeysTitle => 'Passkeys';
+
+  @override
+  String get passkeyAdd => 'Add passkey';
+
+  @override
+  String get passkeyAddTip => 'Signs you in and approves big changes';
+
+  @override
+  String get passkeyUse => 'Use a passkey';
+
+  @override
+  String get passkeyNeeded => 'Add a passkey in Account to do this.';
+
+  @override
+  String get passkeyNeedsCode => 'Sign in with a new code to add a passkey.';
+
+  @override
+  String get passkeyNotUsed => 'The passkey wasn’t used. Nothing changed.';
+
+  @override
+  String get passkeyUnknown => 'This passkey doesn’t work here.';
+
+  @override
+  String serverActPasskeyAdd(String who) {
+    return '$who added a passkey';
+  }
+
+  @override
+  String serverActPasskeyRemove(String who) {
+    return '$who removed a passkey';
   }
 }

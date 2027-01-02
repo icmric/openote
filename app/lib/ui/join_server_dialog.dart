@@ -248,11 +248,22 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
-      'forbidden'
-          when e.extra['reason'] == 'app_only' ||
-              e.extra['reason'] == 'passkey_required' =>
-        l.serverErrAppOnly,
+      'forbidden' when e.extra['reason'] == 'app_only' => l.serverErrAppOnly,
+      // Asked and answered, and the server did not take it; or none saved.
+      'forbidden' when e.extra['reason'] == 'passkey_required' =>
+        (e.extra['passkeys'] as List? ?? const []).isEmpty
+            ? l.passkeyNeeded
+            : l.passkeyUnknown,
+      'passkey_not_used' => l.passkeyNotUsed,
+      'passkey_needs_code' => l.passkeyNeedsCode,
+      'bad_request' when e.extra['reason'] == 'passkey' => l.passkeyUnknown,
+      'forbidden' when e.extra['reason'] == 'outranked' =>
+        l.roleErrOutranked,
+      'forbidden' when e.extra['reason'] == 'role_opens' => l.roleErrOpens,
       'forbidden' => l.serverErrNotAllowed,
+      'bad_request' when e.extra['reason'] == 'taken' => l.roleErrTaken,
+      'bad_request' when e.extra['reason'] == 'in_use' => l.roleErrInUse,
+      'bad_request' when e.extra['field'] == 'domain' => l.roleErrAddress,
       'unauthorised' || 'bad_signature' || 'replayed' => l.serverErrSignedOut,
       'person_suspended' => l.serverErrPaused,
       'device_revoked' => l.serverErrDeviceOut,

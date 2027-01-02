@@ -15,6 +15,7 @@ import 'package:uuid/uuid.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/passkeys.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart';
 import '../theme/tokens.dart';
@@ -33,6 +34,7 @@ class PanelGate extends StatefulWidget {
       required this.address,
       this.token,
       this.browser,
+      this.passkeys,
       this.clientFor});
   final AppState app;
 
@@ -44,6 +46,9 @@ class PanelGate extends StatefulWidget {
 
   /// The browser's name, for the list of signed-in browsers.
   final String? browser;
+
+  /// The browser's passkeys; null where it has none.
+  final Passkeys? passkeys;
   final ServerClient Function(String origin)? clientFor;
 
   @override
@@ -88,7 +93,7 @@ class _PanelGateState extends State<PanelGate> {
 
   void _touch([Object? _]) => _touched = DateTime.now();
 
-  Future<void> _signIn({String? token}) async {
+  Future<void> _signIn({String? token, bool passkey = false}) async {
     final l = L.of(context);
     setState(() {
       _busy = true;
@@ -98,7 +103,8 @@ class _PanelGateState extends State<PanelGate> {
       final a = await ServerAccount.join(
           workspace: widget.app.workspacePath,
           address: widget.address,
-          code: token == null ? _code.text : null,
+          code: token == null && !passkey ? _code.text : null,
+          passkeys: passkey ? widget.passkeys : null,
           token: token,
           // stays-english: the server keeps the person's own name, not this.
           name: widget.browser ?? 'Browser',
@@ -110,6 +116,7 @@ class _PanelGateState extends State<PanelGate> {
       await a.ensureSession();
       if (!mounted) return;
       a.onSignedOut = (_) => _end(a);
+      a.passkeys = widget.passkeys;
       _code.clear();
       _touch();
       _idle?.cancel();
@@ -131,6 +138,7 @@ class _PanelGateState extends State<PanelGate> {
       switch (e.extra['reason']) {
         'panel_off' => l.panelOff,
         'not_admin' => l.panelNotAdmin,
+        'passkey' => l.passkeyUnknown,
         _ => switch (e.code) {
             'not_found' ||
             'code_closed' ||
@@ -193,12 +201,19 @@ class _PanelGateState extends State<PanelGate> {
           ),
           if (_error case final e?) DialogError(e),
           const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton(
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            if (widget.passkeys != null) ...[
+              Flexible(
+                child: OutlinedButton(
+                    onPressed: _busy ? null : () => _signIn(passkey: true),
+                    child: Text(l.passkeyUse)),
+              ),
+              const SizedBox(width: 8),
+            ],
+            FilledButton(
                 onPressed: ready ? _signIn : null,
                 child: Text(l.serverOffsiteSignIn)),
-          ),
+          ]),
         ]);
   }
 

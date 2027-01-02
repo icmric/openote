@@ -13,6 +13,7 @@ import '../state/app_state.dart';
 import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
+import '../sync/server_sharing.dart' show NotebookSharing;
 import '../theme/tokens.dart';
 import '../viewer/viewer_mode.dart';
 import 'add_device_dialog.dart' show showAddDeviceDialog;
@@ -26,6 +27,7 @@ import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'server_collections.dart';
 import 'server_notebooks.dart';
 import 'server_people_dialog.dart' show ServerPeopleDialog;
+import 'server_roles.dart' show RolesPage, roleName;
 import 'server_team_page.dart';
 import 'server_signin_dialog.dart' show ServerSignInDialog, showServerSignInDialog;
 import 'server_updates_dialog.dart' show ServerUpdatesDialog;
@@ -175,9 +177,10 @@ class _NotebooksPageState extends State<NotebooksPage> {
   /// The collections folded shut.
   final _folded = <String>{};
 
-  /// Whether this person arranges collections: admins of an organisation.
+  /// Whether this person arranges collections: an organisation's admins and
+  /// whoever a role lets.
   bool get _arranges =>
-      _h.account.isAdmin && _h.account.kind != 'personal';
+      _h.account.may('collections.arrange') && _h.account.kind != 'personal';
 
   ServerPageHost get _h => widget.host;
 
@@ -211,7 +214,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
   /// of an organisation (the server says no to anyone it does not allow).
   bool get _mayMakeTeams =>
       _h.account.kind != 'personal' &&
-      (_h.account.isAdmin || _h.account.role == 'lead');
+      _h.account.may('teams.make');
 
   Widget _addMenu(L l) {
     final a = _h.account;
@@ -354,6 +357,30 @@ class _NotebooksPageState extends State<NotebooksPage> {
     return null;
   }
 
+  /// This person's own notebooks that a role would open because of the
+  /// collection they are in: closed until they let it in.
+  List<Widget> _asks(L l, ServerListing list) => [
+        if (list.mine.any((n) => n.asks.isNotEmpty))
+          DialogHeading(l.shareWaiting),
+        for (final n in list.mine)
+          for (final ask in n.asks)
+            DialogRow(n.title, lines: [
+              [
+                roleName(l, ask.role, ask.name),
+                ask.level == 'write' ? l.serverCanEdit : l.serverCanView,
+              ].join(' · ')
+            ], actions: [
+              OutlinedButton(
+                  onPressed: _h.isBusy(n.id)
+                      ? null
+                      : () => _h.act(
+                          n.id,
+                          () => NotebookSharing(_h.account, n.id)
+                              .agree(ask.role, ask.level)),
+                  child: Text(l.shareLetIn)),
+            ]),
+      ];
+
   /// What sits at one place in the tree: with [col] null the top, otherwise
   /// that collection's own teams and notebooks, then the collections inside it.
   /// While searching, or on a server with none, it is one flat list.
@@ -463,6 +490,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
             child: Text(l.serverSearchNone,
                 style: OnoteType.small.copyWith(color: s.textSecondary)),
           ),
+        ..._asks(l, list),
         ..._tree(list, mine, teams),
         if (join.isNotEmpty) ...[
           DialogHeading(l.serverNotebooksToJoin),
@@ -528,6 +556,9 @@ class AccountPage extends StatelessWidget {
               host.reload();
             },
           ),
+        // An admin has these on Server in the app, with everyone else's.
+        if (inServerPanel || !a.isAdmin)
+          ServerBrowserSection(account: a, own: true),
         if (host.signInProvider != null && !a.isAdmin) ...[
           DialogHeading(l.serverSignInButton),
           PageRow(l.serverSignInButton,
@@ -595,8 +626,8 @@ class _TabbedState extends State<_Tabbed> {
 }
 
 /// **People**: who is waiting and who is here (search by name, email or
-/// member ID, filter by role), then how people sign in. **Activity** is the
-/// other view.
+/// member ID, filter by role), then how people sign in. **Roles** and
+/// **Activity** are the other views. Each shows only to whoever may use it.
 class PeoplePage extends StatelessWidget {
   const PeoplePage({super.key, required this.host});
   final ServerPageHost host;
@@ -606,7 +637,7 @@ class PeoplePage extends StatelessWidget {
     final l = L.of(context);
     final a = host.account;
     return _Tabbed(title: l.sharePeople, tabs: [
-      (
+      if (a.may('people.manage') || a.may('people.letIn')) (
         l.sharePeople,
         () => DialogScrollBody(
               child: Column(
@@ -618,8 +649,10 @@ class PeoplePage extends StatelessWidget {
                             kind: a.kind,
                             origin: a.origin,
                             me: a.person,
+                            isAdmin: a.isAdmin,
+                            looksAfter: a.may('people.manage'),
                             call: a.manage)),
-                    _Section(
+                    if (a.isAdmin) _Section(
                         l.serverSignInHeading,
                         ServerSignInDialog(
                             origin: a.origin,
@@ -628,7 +661,10 @@ class PeoplePage extends StatelessWidget {
                   ]),
             )
       ),
-      (l.serverActivityButton, () => ServerActivityDialog(a)),
+      if (a.isAdmin && a.hasRoles)
+        (l.serverRoles, () => RolesPage(call: a.manage)),
+      if (a.may('activity.see'))
+        (l.serverActivityButton, () => ServerActivityDialog(a)),
     ]);
   }
 }
