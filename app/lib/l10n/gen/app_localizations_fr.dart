@@ -11813,7 +11813,7 @@ class LFr extends L {
 
   @override
   String get serverErrLimit =>
-      'Tu as atteint le maximum que ce serveur permet à une personne. Demande à un admin.';
+      'Vous avez atteint le maximum que ce serveur permet à une personne. Demandez à un admin.';
 
   @override
   String get serverErrSignedOut =>
