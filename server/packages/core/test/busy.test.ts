@@ -180,3 +180,38 @@ describe('a device that has stopped reading', () => {
     await join(0);
   });
 });
+
+describe('a database that takes no more writes (a used-up free day, a full disk)', () => {
+  for (const [name, stops] of [['from the start', /INSERT|UPDATE/], ['part way through a save', /UPDATE log/]] as const)
+    it(`never says an edit is saved that is not, and saves it once it can: ${name}`, async () => {
+      const c = await aClass();
+      const sam = await c.student('Sam Lee');
+      const shared = (await notebooks(c.teacher)).find((n) => n.kind === 'shared')!.id;
+      expect((await sam.push(shared, line(1), { firstSeq: 1 })).status).toBe(200);
+      const sql = (c.s.actorOf('notebook', shared) as NotebookActor).env.sql;
+      const real = { one: sql.one.bind(sql), run: sql.run.bind(sql) };
+      const stop = (q: string) => {
+        if (stops.test(q)) throw new Error('no more rows today');
+      };
+      Object.assign(sql, { one: (q: string, ...p: never[]) => (stop(q), real.one(q, ...p)), run: (q: string, ...p: never[]) => (stop(q), real.run(q, ...p)) });
+      const refused = await sam.push(shared, line(2), { firstSeq: 2 }).then((r) => r.status, () => 500);
+      expect(refused).toBeGreaterThanOrEqual(500);
+      Object.assign(sql, real);
+      expect((await sam.since(shared, 0)).frames.filter((f) => f.header.t === 'batch')).toHaveLength(1);
+      expect((await j(await sam.push(shared, line(2), { firstSeq: 2 }))).body.t).toBe('ack');
+      expect((await sam.since(shared, 0)).frames.filter((f) => f.header.t === 'batch')).toHaveLength(2);
+    });
+
+  it('tells the others about a saved edit even when what comes after it fails', async () => {
+    const c = await aClass();
+    const sam = await c.student('Sam Lee');
+    const shared = (await notebooks(c.teacher)).find((n) => n.kind === 'shared')!.id;
+    const l = await sam.live(shared);
+    l.json({ t: 'hello', have: 0, epoch: null, live: true });
+    await l.until('caughtUp');
+    const nb = c.s.actorOf('notebook', shared) as NotebookActor;
+    nb.usageChanged = () => Promise.reject(new Error('no alarm today'));
+    await c.teacher.push(shared, line(1), { firstSeq: 1 }).catch(() => null);
+    expect((await l.until('batch')).at(-1)!.t).toBe('batch');
+  });
+});

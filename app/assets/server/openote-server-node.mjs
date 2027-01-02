@@ -34739,10 +34739,10 @@ var NotebookActor = class {
     });
     if (stored) {
       this.wakeWaiters();
-      await afterPush(this, stored, body.length);
-      await this.usageChanged(c.person, body.length);
       const b = sql.all(Q2.batchesAfter, stored - 1, 1)[0];
       relay(this, { pos: stored, header: batchHeader(b), body: b.bytes }, c.device);
+      await afterPush(this, stored, body.length);
+      await this.usageChanged(c.person, body.length);
     }
     return out8;
   }

@@ -517,13 +517,14 @@ export class NotebookActor {
       stored = pos;
       return { t: 'ack', ref, pos };
     });
-    // Stored and committed: now relay it (a resend relays nothing).
+    // Stored and committed: now relay it (a resend relays nothing), at once, so that nothing that comes after a
+    // wait can keep it from the others or let a later one pass it.
     if (stored) {
       this.wakeWaiters();
-      await seal.afterPush(this, stored, body.length);
-      await this.usageChanged(c.person, body.length);
       const b = sql.all<BatchRow>(Q.batchesAfter, stored - 1, 1)[0]!;
       live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
+      await seal.afterPush(this, stored, body.length);
+      await this.usageChanged(c.person, body.length);
     }
     return out;
   }
