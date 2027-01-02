@@ -2,14 +2,76 @@
 
 All notable changes to Openote. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/) with the caveat that **the file format has its own versioning** (File Format Spec §2) and format compatibility is the promise that matters most here.
 
-## [Unreleased]
+## [1.0.4] — not yet released
 
-- **Tidy up needs fewer clicks.** When a notebook has been quiet for a moment Openote now removes the older second copies of pictures and drawings (only after the same checks Tidy up makes, and never for a notebook in a cloud drive folder) and compacts a working file that is mostly empty space. Compaction no longer freezes the window, in Tidy up or on its own. The Tidy up question says roughly how much it should free.
+> Class features (behind `lib/features.dart`, off in releases), Send for review and page encryption
+> are parked on purpose and left out of this list.
 
-- **Git history clears itself.** Once Git sync is off, a `.git` folder that Openote made itself is removed when nothing in it would be lost: every commit is Openote's, nothing is waiting to be pushed, and every log file in it is still in the notebook. Anything else is kept and still shows in the breakdown.
-- **Largest files folds out everywhere.** Every file has *Go to it*, which lands on the exact box. Pages with drawings list their earlier saves with a Delete for that page. Recycle bin rows list their pages.
+### Added: Openote Server
 
-### Added
+A server keeps a notebook the same on all your devices and lets you share it. It is optional.
+Without one Openote works as before.
+
+- **Set up your own server in the app.** On Cloudflare you sign in and Openote makes the server.
+  With Docker Openote starts it and finds a web address through a Cloudflare tunnel. One
+  Cloudflare account can hold several servers. A stopped setup can be finished. A server can be
+  recovered with its recovery code.
+- **Share from one window.** Copy a link or a code and choose View or Edit. A link opens Openote
+  or a web page, so a reader needs no install. A link can end on a date and ask for a passcode.
+- **Sign in** with Cloudflare, Microsoft, Google or your organisation's own provider. Each person
+  can also use a code on a device. An organisation's own sign-in can be turned off.
+- **Roles.** Make your own roles and choose what each one can do. Starting roles are Admin,
+  Manager, Team lead, Member and Guest. Teams and collections group people and notebooks.
+- **Manage a server in a browser.** It is off until an admin turns it on. A passkey guards the
+  risky steps. It works in every browser.
+- **Admins stay in charge.** Big actions by a new admin wait for another admin to say yes. Every
+  admin action goes in a log that cannot be edited. The log is written in plain sentences.
+- **Join codes** have seven digits and a check digit. Guessing is limited. A whole school behind
+  one address can still sign in. An admin sees when joining is blocked and can lift it.
+- **Backups and going back.** Backups are locked. Copies go to a folder on this device, an
+  S3-style store, a WebDAV folder or OneDrive. On Cloudflare you can go back to an earlier time.
+  People who were removed stay removed when you go back.
+- **Updates** are checked against the release's signature. A server never goes back to an older
+  version.
+- **Your devices.** One *Add a device* window brings your notebooks onto a new device. Linking
+  across servers is built but off in releases until someone outside the project has checked it.
+- **Word and Excel files** are stored like any other file. Pages that open them are not in this
+  release.
+
+### Added: sync that cannot lose work
+
+- **A rebuilt sync.** Two devices that edit the same box end up with the same page. Conflict
+  copies in a cloud folder are merged. A log with a gap repairs itself. A late edit to a deleted
+  page goes to the recycle bin. An edit is on disk before it counts as saved.
+- **Checked on copies of real notebooks.** Replaying the log gave the same notebook each time.
+- **Safer with hostile files and servers.** Very large or odd files and very long lines no longer
+  slow or stop the app. A diagram of over 2,000 shapes stays a file and says so.
+
+### Added: notebooks and sidebar
+
+- **Icons and colours** for notebooks, sections and pages. Use Material icons or any emoji. Icons
+  can be turned off. Search covers every notebook that is not hidden.
+- **Dividers** with an optional label. **Links to files and folders**, which Openote asks about
+  and never opens if they are programs or scripts. **Copy a whole section** between notebooks.
+- **Ready-made layouts** when you make a notebook: Blank or Project.
+- **Dock panels** left, right or along the bottom, several to an edge. The PDF viewer floats,
+  resizes and docks the same way.
+- **Import a OneNote notebook from a share link.** No sign-in is needed.
+- **Much quicker.** Starting the app, opening another notebook and opening popups are faster,
+  most of all in big notebooks.
+- **Smaller notebooks.** *Files and space* shows where the room goes. Tidy up by itself removes
+  older second copies of pictures and drawings. A leftover Git folder that Openote made is
+  removed when nothing in it would be lost.
+- **Change case** with Ctrl+Shift+U or the text right-click menu.
+- **Keep running when the window closes.** Off by default, Windows first.
+- **Hints** appear rarely and only after one action.
+- **Pen size is one control.** Ink has resize and rotate handles. Scribble to erase is off by
+  default. Rough shapes you draw become neat ones when you hold still.
+- **Drag a picture** between lines or out into its own box (#121).
+- **A horizontal scroll bar** along the bottom of the page.
+- **Contact** is in Settings under Help. It opens a new email to info@openote.org.
+
+### Added: diagrams, code and more
 
 - **Space tool (#119).** On the Page tab, after Snap: press on the page and drag down or across to make room for more writing in the middle of a page, like OneNote's Insert Space. Drag back to take the room away again. One undo puts it all back.
 - **Largest files.** *Files and space* in Manage now splits what you added from
@@ -101,6 +163,12 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   symbols stay out of the install (4 MB).
 
 ### Fixed
+
+- **A OneNote link import could fail at the very end.** It now finishes, keeps the section order
+  and imports the recycle bin group too.
+- **A device taken off a server is no longer offered *Try again*,** which could never work.
+- **Words in seven languages are one set.** Portuguese is Brazilian throughout, French says *vous*
+  and German *du*. Each language has one kind of quote mark.
 
 - **Zooming with a touchpad stays on the cursor.** On Windows a pinch also slid
   the page, further the more it zoomed. What is under the cursor now stays there,
