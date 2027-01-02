@@ -13,11 +13,12 @@ import '../state/app_state.dart';
 import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
-import '../sync/server_sharing.dart' show NotebookSharing;
+import '../sync/server_sharing.dart' show NotebookSharing, ShareRequest;
 import '../theme/tokens.dart';
 import '../viewer/viewer_mode.dart';
 import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'compact_choice.dart';
+import 'join_ask_row.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show ServerActivityDialog;
@@ -38,6 +39,9 @@ import 'your_devices_dialog.dart' show showYourDevicesDialog;
 
 /// What the window shows, read from the server.
 
+/// Someone who asked for one notebook, and which (its id on the server).
+typedef NotebookAsk = ({String notebook, ShareRequest request});
+
 class ServerListing {
   const ServerListing(
       {required this.mine,
@@ -49,11 +53,24 @@ class ServerListing {
       this.maxEditable = false,
       this.selfAddSetting,
       this.collections = const [],
-      this.waiting});
+      this.waiting,
+      this.asked = const []});
   final List<ServerNotebook> mine;
 
-  /// How many people wait to be let in, for an admin; null when not known.
+  /// How many people wait on **People** to be let in; null when not known.
   final int? waiting;
+
+  /// Who asked for one of this person's notebooks. They are answered on
+  /// **Notebooks**, never on People.
+  final List<NotebookAsk> asked;
+
+  /// How many people wait for an answer on [page], so that a line or a dot
+  /// never leads to a page that does not show them.
+  int waitingOn(ServerWindowPage page) => switch (page) {
+        ServerWindowPage.people => waiting ?? 0,
+        ServerWindowPage.notebooks => asked.length,
+        _ => 0,
+      };
 
   /// The collections this person may see.
   final List<ServerCollection> collections;
@@ -367,11 +384,25 @@ class _NotebooksPageState extends State<NotebooksPage> {
     return null;
   }
 
-  /// This person's own notebooks that a role would open because of the
-  /// collection they are in: closed until they let it in.
+  /// Who waits for an answer about a notebook: people who asked for one, then
+  /// this person's own notebooks that a role would open because of the
+  /// collection they are in (closed until they let it in).
   List<Widget> _asks(L l, ServerListing list) => [
-        if (list.mine.any((n) => n.asks.isNotEmpty))
+        if (list.asked.isNotEmpty || list.mine.any((n) => n.asks.isNotEmpty))
           DialogHeading(l.shareWaiting),
+        for (final x in list.asked)
+          JoinAskRow(
+              name: x.request.name,
+              lines: [
+                list.mine.where((n) => n.id == x.notebook).firstOrNull?.title ?? '',
+                joinAskLine(l, x.request),
+              ],
+              onAnswer: _h.isBusy(x.request.id)
+                  ? null
+                  : (yes) => _h.act(
+                      x.request.id,
+                      () => NotebookSharing(_h.account, x.notebook)
+                          .answer(x.request.id, yes))),
         for (final n in list.mine)
           for (final ask in n.asks)
             DialogRow(n.title, lines: [

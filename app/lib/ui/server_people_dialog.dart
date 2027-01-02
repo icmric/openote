@@ -26,6 +26,7 @@ import '../theme/tokens.dart';
 import 'alert_popup.dart'
     show UnblockButton, blockText, blockWhen, unblockedText;
 import 'compact_choice.dart';
+import 'join_ask_row.dart';
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show approvalText;
 import 'toast.dart';
@@ -212,7 +213,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         ]..sort((a, b) => '${a['name']}'
             .toLowerCase()
             .compareTo('${b['name']}'.toLowerCase())),
-        // A share code's requests are answered in that notebook's Share.
+        // A notebook's requests are on Notebooks and in that notebook's Share.
         requests: [
           for (final r in (reqs['items'] as List? ?? const []))
             if (r is Map && r['scope'] != 'notebook')
@@ -447,31 +448,21 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
 
   Widget _request(L l, Map<String, dynamic> r) {
     final id = r['id'] as String;
-    final busy = isBusy(id);
-    final kind = DeviceLabels.kindOf(l, r['platform'] as String? ?? '');
-    return DialogRow(r['name'] as String? ?? '', lines: [[r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedTeam, kind]
-            .whereType<String>()
-            .join(' · ')], actions: [
-          OutlinedButton(
-              onPressed: busy
-                  ? null
-                  : () => _act(
-                      id,
-                      () => widget.call(
-                          'POST', '/api/v1/org/requests/$id/approve',
-                          body: const {})),
-              child: Text(l.shareLetIn)),
-          const SizedBox(width: 4),
-          TextButton(
-              onPressed: busy
-                  ? null
-                  : () => _act(
-                      id,
-                      () => widget.call(
-                          'POST', '/api/v1/org/requests/$id/decline',
-                          body: const {})),
-              child: Text(l.shareDecline)),
-        ]);
+    return JoinAskRow(
+        name: r['name'] as String? ?? '',
+        lines: [
+          [
+            r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedTeam,
+            DeviceLabels.kindOf(l, r['platform'] as String? ?? ''),
+          ].whereType<String>().join(' · ')
+        ],
+        onAnswer: isBusy(id)
+            ? null
+            : (yes) => _act(
+                id,
+                () => widget.call('POST',
+                    '/api/v1/org/requests/$id/${yes ? 'approve' : 'decline'}',
+                    body: const {})));
   }
 
   /// Who the search and the role choice leave: a name, an email or a member

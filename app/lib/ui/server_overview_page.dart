@@ -70,6 +70,16 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
   String _when(L l, int ms) =>
       dateTimeIn(l, DateTime.fromMillisecondsSinceEpoch(ms));
 
+  /// The names of the notebooks someone asked for, or null if none is known.
+  String? get _askedFor {
+    final list = widget.host.listing;
+    final names = {
+      for (final x in list?.asked ?? const <NotebookAsk>[])
+        ...?list?.mine.where((n) => n.id == x.notebook).map((n) => n.title)
+    }.join(', ');
+    return names.isEmpty ? null : names;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -80,11 +90,13 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
     final needs = <Widget>[];
     final good = <Widget>[];
 
-    final waiting = host.listing?.waiting ?? 0;
-    if (waiting > 0) {
+    for (final page in ServerWindowPage.values) {
+      final waiting = host.listing?.waitingOn(page) ?? 0;
+      if (waiting == 0) continue;
       needs.add(PageRow(l.serverWaitingStrip(waiting),
-          action: rowButton(l.serverWaitingOpen,
-              () => host.openPage(ServerWindowPage.people))));
+          // Which notebooks, so that two such rows are not the same words.
+          hint: page == ServerWindowPage.notebooks ? _askedFor : null,
+          action: rowButton(l.serverWaitingOpen, () => host.openPage(page))));
     }
 
     final version = f.updates?['version'] as String?;

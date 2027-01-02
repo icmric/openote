@@ -17,10 +17,10 @@ import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
-import '../sync/device_label.dart';
 import '../sync/server_sharing.dart';
 import '../theme/tokens.dart';
 import 'compact_choice.dart';
+import 'join_ask_row.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'server_calls.dart';
@@ -658,33 +658,12 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
     ]);
   }
 
-  Widget _requestRow(ShareRequest r) {
-    final l = L.of(context);
-    return DialogRow(
-      r.name,
-      lines: [
-        [
-          r.level == 'write'
-              ? l.shareAskedEdit(askedWhenIn(l, r.at))
-              : l.shareAskedView(askedWhenIn(l, r.at)),
-          DeviceLabels.kindOf(l, r.platform),
-        ].whereType<String>().join(' · '),
-      ],
-      actions: [
-        OutlinedButton(
-            onPressed: isBusy()
-                ? null
-                : () => _run(() => widget.sharing.answer(r.id, true)),
-            child: Text(l.shareLetIn)),
-        const SizedBox(width: 4),
-        TextButton(
-            onPressed: isBusy()
-                ? null
-                : () => _run(() => widget.sharing.answer(r.id, false)),
-            child: Text(l.shareDecline)),
-      ],
-    );
-  }
+  Widget _requestRow(ShareRequest r) => JoinAskRow(
+      name: r.name,
+      lines: [joinAskLine(L.of(context), r)],
+      onAnswer: isBusy()
+          ? null
+          : (yes) => _run(() => widget.sharing.answer(r.id, yes)));
 
   /// Whether this person owns the notebook, as the server lists it. Not
   /// known counts as not the owner.

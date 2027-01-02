@@ -18,6 +18,7 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_sharing.dart' show ShareRequest;
 import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
@@ -138,14 +139,21 @@ class _ServerWindowState extends State<ServerWindow>
       final v = (s['devices.selfAdd'] as Map?)?['value'];
       if (v is bool) selfAddSetting = v;
     }
+    // Everyone is asked this: the server tells each person only of those they
+    // may answer, and anyone can own a notebook someone asked for.
     int? waiting;
-    if (_a.isAdmin || _a.may('people.letIn') || _a.may('teams.run')) {
-      try {
-        final r = await _a.manage('GET', '/api/v1/org/requests');
-        waiting = (r['items'] as List? ?? const []).length;
-      } on ServerProblem {
-        waiting = null; // not known is not "none": nothing is shown
-      }
+    var asked = const <NotebookAsk>[];
+    try {
+      final r = await _a.manage('GET', '/api/v1/org/requests');
+      final items = (r['items'] as List? ?? const []).whereType<Map>();
+      asked = [
+        for (final x in items)
+          if (x['scope'] == 'notebook')
+            (notebook: x['notebook'] as String? ?? '', request: ShareRequest.fromJson(x))
+      ];
+      waiting = items.length - asked.length;
+    } on ServerProblem {
+      waiting = null; // not known is not "none": nothing is shown
     }
     final mineDevices = await _a.manage('GET', '/api/v1/me/devices');
     final collections =
@@ -153,6 +161,7 @@ class _ServerWindowState extends State<ServerWindow>
     return ServerListing(
         collections: collections,
         waiting: waiting,
+        asked: asked,
         mine: notebooks.mine,
         toJoin: notebooks.toJoin,
         othersMayAdd: othersMayAdd,
@@ -239,10 +248,7 @@ class _ServerWindowState extends State<ServerWindow>
         child: InkWell(
           borderRadius: OnoteRadius.mdAll,
           mouseCursor: SystemMouseCursors.click,
-          onTap: () => setState(() {
-            _page = p;
-            error = null;
-          }),
+          onTap: () => openPage(p),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(children: [
@@ -257,7 +263,7 @@ class _ServerWindowState extends State<ServerWindow>
                         color: on ? scheme.primary : null,
                         fontWeight: on ? FontWeight.w600 : null)),
               ),
-              if (p == ServerWindowPage.people && (_list?.waiting ?? 0) > 0)
+              if ((_list?.waitingOn(p) ?? 0) > 0)
                 Container(
                     width: 8,
                     height: 8,
@@ -302,10 +308,7 @@ class _ServerWindowState extends State<ServerWindow>
             ChoiceChip(
               label: Text(_name(l, p)),
               selected: p == _page,
-              onSelected: (_) => setState(() {
-                _page = p;
-                error = null;
-              }),
+              onSelected: (_) => openPage(p),
             ),
         ]),
       );
@@ -326,28 +329,26 @@ class _ServerWindowState extends State<ServerWindow>
               fontWeight: FontWeight.normal, color: s.textSecondary)),
     ]);
     final pages = LayoutBuilder(builder: (context, box) {
-      final waiting = _list?.waiting ?? 0;
       final body = Padding(
         padding: const EdgeInsets.only(left: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (waiting > 0 &&
-              _pages.contains(ServerWindowPage.people) &&
-              _page != ServerWindowPage.people &&
-              _page != ServerWindowPage.overview)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(children: [
-                Expanded(
-                    child: Text(l.serverWaitingStrip(waiting),
-                        style: OnoteType.small.copyWith(color: s.textSecondary))),
-                TextButton(
-                    onPressed: () => setState(() {
-                          _page = ServerWindowPage.people;
-                          error = null;
-                        }),
-                    child: Text(l.serverWaitingOpen)),
-              ]),
-            ),
+          // Overview says the same itself.
+          if (_page != ServerWindowPage.overview)
+            for (final p in _pages)
+              if (p != _page)
+                if (_list?.waitingOn(p) case final n? when n > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(l.serverWaitingStrip(n),
+                              style: OnoteType.small
+                                  .copyWith(color: s.textSecondary))),
+                      TextButton(
+                          onPressed: () => openPage(p),
+                          child: Text(l.serverWaitingOpen)),
+                    ]),
+                  ),
           Expanded(
             child: _list == null && error == null
                 ? const DialogLoading()
