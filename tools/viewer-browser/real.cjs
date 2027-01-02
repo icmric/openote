@@ -110,6 +110,23 @@ function builder() {
     if ((await words()).includes('Turn off')) await press('Turn off');
     await sleep(1200);
   };
+  /** What the switch on the page says now, or null while a dialog covers it. */
+  const state = async () => {
+    const v = await d.executeScript(`return document.querySelector('flt-semantics-host [role="switch"]')?.getAttribute('aria-checked') ?? null`);
+    return v === null ? null : v === 'true';
+  };
+  /** Waits until [done]. A browser that lost track of the press asks for another, on a slow server well after the first. */
+  const passkeyDone = async (done) => {
+    for (const end = Date.now() + 20000; Date.now() < end; await sleep(150)) {
+      if (await done()) return true;
+      if ((await words()).includes('It confirms')) {
+        console.log('     it asked for a fresh press');
+        await press('Use a passkey');
+        await sleep(1000);
+      }
+    }
+    return false;
+  };
   const isOn = async () => (await (await find(null, 'switch')).getAttribute('aria-checked')) === 'true';
 
   try {
@@ -157,8 +174,10 @@ function builder() {
       if (process.env.PASSKEYS === 'yes') check(false, 'this browser has one');
     }
 
+    // LATENCY=<ms>: every request takes this much longer (Chrome and Edge), to see that a slow server loses nothing.
+    if (process.env.LATENCY) await d.setNetworkConditions({ offline: false, latency: +process.env.LATENCY, download_throughput: -1, upload_throughput: -1 });
     await press('Server');
-    await sleep(1000);
+    await sleep(1000 + 2 * (+process.env.LATENCY || 0));
     const was = await isOn();
     await flip();
     if (none) {
@@ -178,21 +197,15 @@ function builder() {
       check((await isOn()) === was, 'and nothing changed');
     } else {
       await press('Add passkey');
-      await sleep(2500);
-      // A browser that lost track of the press asks for another.
-      if ((await words()).includes('It confirms')) {
-        console.log('     it asked for a fresh press');
-        await press('Use a passkey');
-        await sleep(1500);
-      }
-      if (!check((await isOn()) !== was, 'the passkey is added and the change goes through')) console.log(await words());
+      const changed = await passkeyDone(async () => ((await state()) ?? was) !== was);
+      if (!check(changed, 'the passkey is added and the change goes through')) console.log(await words());
       await shot('changed');
       await press('Account');
       check(await until('Remove'), 'Account lists the passkey');
       await press('Sign out');
       await until('signed out');
       await press('Use a passkey');
-      check(await until('Overview'), 'the passkey signs in');
+      if (!check(await passkeyDone(async () => (await words()).includes('Overview')), 'the passkey signs in')) console.log(await words());
     }
     check((await broke()).length === 0, `nothing breaks ${await broke()}`);
   } catch (e) {
