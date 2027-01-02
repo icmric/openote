@@ -1325,6 +1325,15 @@ usual answer is that nothing is wrong). *Not mine* opens **Remove device**.
 added as check boxes, says that notes on it stay, then **Remove** (danger). It
 ends in a report, one row per server, when any could not be done.
 
+### 7j-5. One owner, and calm first days *(added 2 January)*
+
+- A personal server has one owner, so its window shows nothing about organisations: no "For admins" caption, no Roles, no "How people sign in" (Okta, Keycloak and OpenID Connect are for organisations).
+- The People page opens with the heading "Invite people" above the code; the hint says people who join with it wait to be let in.
+- A brand-new server is not at fault for having no backup yet. Until the first backup is due (plus 30 minutes) the Overview says when it will run, in the time zone the admin chose. Only after that is it a "needs you" row. A server that does not say when keeps the old warning.
+- A count names the thing counted: "1 Person", "2 People".
+- A failed update check says what to do ("Try again later."). The technical reason sits behind a quiet Details button, never in the first line.
+- Setup errors say what to do next: sign out and in again, or choose another name. They never show a raw status.
+
 ## 7k-0. Corner cards *(added 25 December — normative)*
 
 Every card in the corner of the window is `CornerCard` (`ui/corner_card.dart`):
