@@ -32,6 +32,9 @@ export const WEB_DEVICES_MAX = 3;
 export const LINK_VIEWERS_MAX = 300;
 /** New browsers one network may bring in through view links in an hour. */
 const LINK_JOINS_PER_NETWORK_HOUR = 300;
+/** Requests to join one network may start in an hour (a school's whole year on one address fits), and waiting on one code: each is a row and a line in the log. */
+const JOIN_REQUESTS_PER_NETWORK_HOUR = 600;
+const JOIN_WAITING_PER_CODE = 1000;
 /** What names the stand-in for everyone who opened one link: not a person, so it is never listed. */
 export const GUEST_PREFIX = 'link:';
 export const isGuest = (p: { member_id: string | null }): boolean => p.member_id?.startsWith(GUEST_PREFIX) === true;
@@ -389,6 +392,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   }
   if (asPerson) memberId = null;
 
+  a.rate('join-request', call.ip, 'hit', JOIN_REQUESTS_PER_NETWORK_HOUR);
+  if (Number(sql.one<{ n: number }>("SELECT COUNT(*) AS n FROM join_request WHERE code_id = ? AND state = 'pending'", code.id)!.n) >= JOIN_WAITING_PER_CODE) fail('rate_limited', 'too many waiting', { retryAfter: 3600 });
   const id = crypto.randomUUID();
   sql.run(
     Q.joinInsert,

@@ -32,3 +32,46 @@ describe('the log cannot be filled by one person', () => {
     void j;
   });
 });
+
+describe('what one person or one address can pile up', () => {
+  it('a person makes at most 1000 notebooks and 300 teams in all, admins aside', async () => {
+    const { s, admin, ask, member } = await server();
+    const lead = await member('Ms Patel');
+    const sql = s.sqlOf('org', 'org');
+    const made = (table: string, by: string, n: number) => {
+      for (let i = 0; i < n; i++) sql.run(table === 'notebook' ? "INSERT INTO notebook (id, title, kind, state, created_by, created_at, updated_at) VALUES (?, 't', 'personal', 'active', ?, 1, 1)" : "INSERT INTO space (id, name, color, layout, join_mode, state, created_by, created_at, updated_at) VALUES (?, 't', 'teal', 'team', 'approve', 'active', ?, 1, 1)", crypto.randomUUID(), by);
+    };
+    made('notebook', lead.person!.id, 999);
+    expect((await ask(lead, 'POST', '/api/v1/notebooks', { id: crypto.randomUUID(), title: 'One more', kind: 'personal' })).status).toBe(201);
+    expect((await ask(lead, 'POST', '/api/v1/notebooks', { id: crypto.randomUUID(), title: 'Too many', kind: 'personal' })).status).toBe(403);
+    made('space', lead.person!.id, 300);
+    expect((await ask(lead, 'POST', '/api/v1/spaces', { name: 'Too many', color: 'teal', layout: 'team' })).status).toBe(403);
+    made('notebook', admin.person!.id, 1001);
+    expect((await ask(admin, 'POST', '/api/v1/notebooks', { id: crypto.randomUUID(), title: 'Admin', kind: 'personal' })).status).toBe(201);
+  });
+
+  it('an everyday member sends at most 300 changes an hour, a lead more, and reading is not counted', async () => {
+    const { ask, member } = await server();
+    const sam = await member('Sam', 'member');
+    const kim = await member('Kim', 'lead');
+    const put = (d: Awaited<ReturnType<typeof member>>) => ask(d, 'PATCH', '/api/v1/me', { name: 'Sam' });
+    const codes: number[] = [];
+    for (let i = 0; i < 305; i++) codes.push((await put(sam)).status);
+    expect(codes.filter((c) => c === 429).length).toBeGreaterThan(0);
+    expect((await ask(sam, 'GET', '/api/v1/me/devices')).status).toBe(200);
+    for (let i = 0; i < 305; i++) expect((await put(kim)).status).toBe(200);
+  });
+
+  it('one address starts at most 600 requests to join in an hour', async () => {
+    const { s, ask, member } = await server();
+    const lead = await member('Ms Patel');
+    const sp = await ask(lead, 'POST', '/api/v1/spaces', { name: 'Open', color: 'teal', layout: 'team' });
+    const ask1 = async () => (await s.device()).join(sp.body.code.short, 'Kid').then(async (r) => r.status);
+    const out: number[] = [];
+    for (let i = 0; i < 610; i++) out.push(await ask1());
+    const ok = out.filter((c) => c === 200).length;
+    expect(ok).toBeGreaterThan(590);
+    expect(ok).toBeLessThanOrEqual(600);
+    expect(out.slice(ok).every((c) => c === 429)).toBe(true);
+  });
+});
