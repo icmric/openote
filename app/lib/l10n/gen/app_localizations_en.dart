@@ -9716,6 +9716,10 @@ class LEn extends L {
       'Nobody who was an admin at that time can sign in now. Use the recovery code instead.';
 
   @override
+  String get serverErrPutAside =>
+      'That time is from before the last restore, so it can’t be used now. Undo the last going back first, or use the restore command on the server.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who changed where the server is copied to';
   }

@@ -2521,6 +2521,7 @@
   "serverActRollbackFailed": "Não foi possível voltar a um momento anterior",
   "serverActRollbackKept": "O acesso encerrado desde então continua encerrado",
   "serverErrNoAdminThen": "Nenhum admin daquela época pode entrar agora. Use o código de recuperação.",
+  "serverErrPutAside": "Esse momento é anterior à última restauração e não pode ser usado agora. Desfaça primeiro o último retorno no tempo ou use o comando de restauração no servidor.",
   "serverActOffsite": "{who} alterou para onde o servidor é copiado",
   "serverActOffsiteFailed": "Uma cópia para outro local não funcionou",
   "serverApprovalOffsiteOff": "Parar de copiar para outro local",

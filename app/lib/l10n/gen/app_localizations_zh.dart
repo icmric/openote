@@ -9274,6 +9274,9 @@ class LZh extends L {
   String get serverErrNoAdminThen => '当时的管理员现在都无法登录。请改用恢复码。';
 
   @override
+  String get serverErrPutAside => '该时间早于上一次恢复，现在无法使用。请先撤销上一次回退，或在服务器上使用恢复命令。';
+
+  @override
   String serverActOffsite(String who) {
     return '$who 更改了服务器的复制位置';
   }

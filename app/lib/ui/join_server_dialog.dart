@@ -260,6 +260,8 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'forbidden' when e.extra['reason'] == 'outranked' =>
         l.roleErrOutranked,
       'forbidden' when e.extra['reason'] == 'role_opens' => l.roleErrOpens,
+      'bad_request' when e.extra['reason'] == 'abandoned_time' =>
+        l.serverErrPutAside,
       'forbidden' when e.extra['reason'] == 'no_admin_then' =>
         l.serverErrNoAdminThen,
       'forbidden' => l.serverErrNotAllowed,

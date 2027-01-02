@@ -9791,6 +9791,10 @@ class LPt extends L {
       'Nenhum admin daquela época pode entrar agora. Use o código de recuperação.';
 
   @override
+  String get serverErrPutAside =>
+      'Esse momento é anterior à última restauração e não pode ser usado agora. Desfaça primeiro o último retorno no tempo ou use o comando de restauração no servidor.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who alterou para onde o servidor é copiado';
   }

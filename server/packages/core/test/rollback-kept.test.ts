@@ -1,9 +1,9 @@
 // Going back must not bring back what was taken away since: a signed-out device, a suspended person, a removed
 // passkey, an ended code. What was added since stays gone, and whoever asks is never locked out by it.
 import { describe, expect, it } from 'vitest';
-import { TestDevice, TestServer } from '@openote/testkit';
+import { TestDevice, TestServer, TEST_SECRETS } from '@openote/testkit';
 import type { OrgActor } from '../src/org/actor.js';
-import { hold, keep } from '../src/org/kept.js';
+import { hold, keep, NobodyStands } from '../src/org/kept.js';
 import { j } from './fixtures.js';
 
 const DAY = 86_400_000;
@@ -39,12 +39,20 @@ async function server(kind: 'school' | 'personal' = 'school') {
     }
     throw new Error('the rollback never finished');
   };
+  const undo = async () => {
+    s.clock.advance(1);
+    const r = await s.fetch('/api/v1/org/rollback/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: TEST_SECRETS.SETUP_TOKEN, recovery: 'ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2' }) });
+    expect(r.status).toBe(202);
+    await settle();
+    s.clock.advance(1);
+    await admin.signIn();
+  };
   const signsIn = async (d: TestDevice) => (s.clock.advance(1), (await d.signIn()).status === 200);
   const kept = () => {
     const r = sql().one<{ detail: string }>("SELECT detail FROM audit WHERE action = 'server.rollback-kept' ORDER BY id DESC");
     return r ? (JSON.parse(r.detail) as Record<string, unknown>) : null;
   };
-  return { s, admin, ask, member, sql, back, settle, signsIn, kept };
+  return { s, admin, ask, member, sql, back, settle, signsIn, kept, undo };
 }
 
 describe('going back keeps off what was taken away since', () => {
@@ -160,6 +168,11 @@ describe('going back, more than once and across machines', () => {
     expect((await back(admin, far)).status).toBe(202);
     await settle();
     expect(grants()).toBe(before - 1);
+    // A time from the stretch that was put aside is refused; undo the first, then go back to the time wanted.
+    const refused = await back(admin, near);
+    expect(refused).toMatchObject({ status: 400, body: { reason: 'abandoned_time' } });
+    await x.undo();
+    expect(grants()).toBe(before);
     expect((await back(admin, near)).status).toBe(202);
     await settle();
     expect(grants()).toBe(before);
@@ -239,10 +252,40 @@ describe('going back, more than once and across machines', () => {
     expect((await ask(admin, 'DELETE', `/api/v1/org/people/${bad2.person!.id}/devices/${bad2.id}`)).status).toBe(200);
     expect((await back(admin, t1)).status).toBe(202);
     await settle();
+    expect((await back(admin, t2)).status).toBe(400);
+    await x.undo();
     expect((await back(admin, t2)).status).toBe(202);
     await settle();
     expect(await signsIn(bad)).toBe(false);
     expect(await signsIn(bad2)).toBe(false);
     void sql;
+  });
+
+  it('is not done when the only admin there would be is a suspended one', async () => {
+    const x = await server();
+    const { s, admin, sql } = x;
+    const a = s.actorOf('org', 'org') as OrgActor;
+    const k = keep(a);
+    // The state that came back has its only admin suspended.
+    sql().run("UPDATE person SET status = 'suspended' WHERE id = ?", admin.person!.id);
+    s.clock.advance(1);
+    expect(() => hold(a, k, { person: null, device: null }, s.clock.now())).toThrow(NobodyStands);
+    expect(sql().one<{ status: string }>('SELECT status FROM person WHERE id = ?', admin.person!.id)!.status).toBe('suspended');
+  });
+
+  it('a time from a stretch that a going back put aside is refused, with the way out', async () => {
+    const x = await server();
+    const { s, admin, back, settle, undo } = x;
+    s.clock.advance(DAY);
+    const t1 = s.clock.now();
+    s.clock.advance(DAY);
+    const t2 = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    expect((await back(admin, t1)).status).toBe(202);
+    await settle();
+    expect(await back(admin, t2)).toMatchObject({ status: 400, body: { reason: 'abandoned_time' } });
+    await undo();
+    expect((await back(admin, t2)).status).toBe(202);
   });
 });

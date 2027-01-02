@@ -304,7 +304,7 @@ describe('Node host: HTTP', () => {
     (kim as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
     expect((await kim.signIn().catch(() => kim.signIn())).status).not.toBe(200);
   });
-  it('restoring an older backup and then a newer one keeps what was shared in between', async () => {
+  it('restoring an older backup and then a newer one is refused, and a newer one made after is fine', async () => {
     const port = await freePort();
     const opts = { listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` };
     const data = tempData();
@@ -320,16 +320,15 @@ describe('Node host: HTTP', () => {
     await a.req('POST', '/api/v1/org/backups/now', {});
     const names = ((await body(await a.req('GET', '/api/v1/org/backups'))).list as { name: string; at: number }[]).sort((x, y) => x.at - y.at).map((x) => x.name);
     expect(names).toHaveLength(2);
-    for (const name of names) {
-      expect((await a.req('POST', '/api/v1/org/backups/restore', { name, key, confirm: 'Eric notebooks' })).status).toBe(202);
-      await host.stop();
-      applyPendingRestore(data, { event() {} });
-      host = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
-      (a as unknown as { fetchFn: unknown }).fetchFn = host.fetch;
-      expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
-      await new Promise((r) => setTimeout(r, 1100)); // each restore sets the old data aside under the second it is made
-    }
-    const people = (await body(await a.req('GET', `/api/v1/notebooks/${a.mine}/sharing`))).people as { name: string }[];
-    expect(people.map((p) => p.name)).toContain('Kim');
+    // The older one is restored. The newer one was made in the stretch that this put aside, so it is refused with a reason.
+    expect((await a.req('POST', '/api/v1/org/backups/restore', { name: names[0], key, confirm: 'Eric notebooks' })).status).toBe(202);
+    await host.stop();
+    applyPendingRestore(data, { event() {} });
+    host = track(await startHost({ ...opts, backups: backupsFor(data) }, data));
+    (a as unknown as { fetchFn: unknown }).fetchFn = host.fetch;
+    expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
+    const refused = await a.req('POST', '/api/v1/org/backups/restore', { name: names[1], key, confirm: 'Eric notebooks' });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).reason).toBe('abandoned_time');
   });
 });

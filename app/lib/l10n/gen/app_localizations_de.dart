@@ -9835,6 +9835,10 @@ class LDe extends L {
       'Niemand, der damals Admin war, kann sich jetzt anmelden. Nutze stattdessen den Wiederherstellungscode.';
 
   @override
+  String get serverErrPutAside =>
+      'Dieser Zeitpunkt liegt vor der letzten Wiederherstellung und kann jetzt nicht gewählt werden. Mach zuerst das letzte Zurücksetzen rückgängig oder nutze den Wiederherstellungsbefehl auf dem Server.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who hat geändert, wohin der Server kopiert wird';
   }

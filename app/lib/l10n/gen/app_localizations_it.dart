@@ -9818,6 +9818,10 @@ class LIt extends L {
       'Nessun admin di quel momento può accedere ora. Usa il codice di recupero.';
 
   @override
+  String get serverErrPutAside =>
+      'Quel momento è precedente all’ultimo ripristino e ora non si può usare. Annulla prima l’ultimo ritorno indietro oppure usa il comando di ripristino sul server.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who ha cambiato dove viene copiato il server';
   }

@@ -2521,6 +2521,7 @@
   "serverActRollbackFailed": "Das Zurücksetzen auf einen früheren Zeitpunkt hat nicht geklappt",
   "serverActRollbackKept": "Zugriffe, die seitdem beendet wurden, bleiben beendet",
   "serverErrNoAdminThen": "Niemand, der damals Admin war, kann sich jetzt anmelden. Nutze stattdessen den Wiederherstellungscode.",
+  "serverErrPutAside": "Dieser Zeitpunkt liegt vor der letzten Wiederherstellung und kann jetzt nicht gewählt werden. Mach zuerst das letzte Zurücksetzen rückgängig oder nutze den Wiederherstellungsbefehl auf dem Server.",
   "serverActOffsite": "{who} hat geändert, wohin der Server kopiert wird",
   "serverActOffsiteFailed": "Eine Kopie an einen anderen Ort hat nicht geklappt",
   "serverApprovalOffsiteOff": "Kopieren an einen anderen Ort beenden",

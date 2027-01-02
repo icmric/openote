@@ -9849,6 +9849,10 @@ class LFr extends L {
       'Aucun admin de cette époque ne peut se connecter maintenant. Utilisez le code de récupération.';
 
   @override
+  String get serverErrPutAside =>
+      'Ce moment précède la dernière restauration et ne peut pas être utilisé maintenant. Annulez d’abord le dernier retour en arrière ou utilisez la commande de restauration sur le serveur.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who a changé l’endroit où le serveur est copié';
   }

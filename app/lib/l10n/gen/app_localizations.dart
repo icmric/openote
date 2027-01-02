@@ -15228,6 +15228,12 @@ abstract class L {
   /// **'Nobody who was an admin at that time can sign in now. Use the recovery code instead.'**
   String get serverErrNoAdminThen;
 
+  /// Shown when a time or a copy is from before the last restore or going back and cannot be chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'That time is from before the last restore, so it can’t be used now. Undo the last going back first, or use the restore command on the server.'**
+  String get serverErrPutAside;
+
   /// Activity log. {who} is an admin.
   ///
   /// In en, this message translates to:

@@ -28,7 +28,7 @@ import type { OrgActor } from './actor.js';
 import { requireAdmin, type Call } from './gate.js';
 import { SETTLE_MS } from '../util/history.js';
 import { touch } from './access.js';
-import { hold, keep, type Kept } from './kept.js';
+import { abandoned, hold, keep, NobodyStands, type Kept } from './kept.js';
 
 const DAY = 86_400_000;
 /** Cloudflare keeps 30 days; a day less, so the earliest offered is still there when it is used. */
@@ -328,6 +328,8 @@ export async function rollbackStart(a: OrgActor, call: Call): Promise<Response> 
   const h = a.env.history!;
   const now = a.env.clock.now();
   if (!Number.isFinite(to) || to >= now || to < earliest(a, now)) fail('bad_request', 'at', { field: 'at' });
+  // A time from before the last going back, between the time it went back to and the going back itself: undo that first.
+  if (abandoned(a, to)) fail('bad_request', 'that time was put aside by the last going back', { field: 'at', reason: 'abandoned_time' });
   // Someone who was not an admin then, with no admin of then still in good standing: they would be the only one left out, and a suspended admin the only one in.
   const was = (p: { created_at: number; admin_since: number | null }) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
   if (!was(w.person) && !a.env.sql.all<{ created_at: number; admin_since: number | null; id: string }>("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one('SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL AND created_at <= ?', p.id, to))) fail('forbidden', 'no admin of that time is left', { reason: 'no_admin_then' });
@@ -405,12 +407,25 @@ export async function afterStart(a: OrgActor): Promise<void> {
       h.restart();
       return;
     }
-    sql.tx(() => {
-      carryIn(a, JSON.stringify(rec.audit));
-      appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
-      // What had been taken away since stays taken away, and nobody who asked for this is cut off by it.
-      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, to: rec.to }, a.env.clock.now());
-    });
+    try {
+      sql.tx(() => {
+        carryIn(a, JSON.stringify(rec.audit));
+        appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, at: rec.at, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks, ...(rec.asOf === undefined ? {} : { undo: true }) }));
+        // What had been taken away since stays taken away, and nobody who asked for this is cut off by it.
+        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
+      });
+    } catch (e) {
+      if (!(e instanceof NobodyStands)) throw e;
+      // What is kept off would leave nobody who can sign in: forward again, and the going back is given up (the log says it did not work).
+      a.env.log.event('rollback.nobody-stands', { to: rec.to });
+      rec.kept = undefined;
+      rec.orgMark = rec.undo.org;
+      rec.tries = 4;
+      await writeRecord(a, PENDING, rec);
+      await h.restoreOnNextStart(rec.undo.org);
+      h.restart();
+      return;
+    }
     rec.kept = undefined;
     // Kept where `undo` finds it. The rest is only the notebooks' new epochs.
     await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: 'renew' });

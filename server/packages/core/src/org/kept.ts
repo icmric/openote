@@ -20,8 +20,6 @@ import type { OrgActor } from './actor.js';
 export interface Kept {
   /** Whose state it is: nothing is held on a server that is not this one. */
   org: string;
-  /** Spans of time whose rows an earlier going back dropped: what the state coming back holds from them was not taken away. */
-  gaps: [number, number][];
   /** `notebook|subject` to level, of everyone who may open a notebook. */
   /** When it was written down. */
   at: number;
@@ -53,33 +51,40 @@ export interface Kept {
 }
 
 const GRANT_RANK: Record<string, number> = { read: 0, write: 1, manage: 2 };
+/**
+ * Whether a time is from a stretch of history that went back on itself: after a going back (or a restore of a backup) to
+ * a time T at R, the times between T and R belong to what was put aside. Going back to one of those would judge what was
+ * ended by what the first going back dropped, and cannot be done right, so it is refused; undo the first one, then go
+ * back to the time wanted. Read from the log, which is never cut, so it survives every going back and restore.
+ */
+export function abandoned(a: OrgActor, t: number): boolean {
+  const spans: { from: number; at: number; key: number }[] = [];
+  for (const r of a.env.sql.all<{ at: number; action: string; detail: string }>("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed') ORDER BY id")) {
+    let d: { to?: number; at?: number; undo?: boolean; backupAt?: number };
+    try {
+      d = JSON.parse(r.detail) as typeof d;
+    } catch {
+      continue;
+    }
+    if (r.action === 'server.restore-failed') {
+      spans.pop();
+    } else if (r.action === 'server.restore') {
+      if (typeof d.backupAt === 'number') spans.push({ from: d.backupAt, at: r.at, key: r.at });
+    } else if (typeof d.to === 'number' && typeof d.at === 'number') {
+      if (d.undo) {
+        // Going forward again: what it undoes is not put aside any more, what came between is.
+        const i = spans.findIndex((x) => x.key === d.to);
+        if (i >= 0) spans.splice(i, 1);
+      }
+      spans.push({ from: d.to, at: d.at, key: d.at });
+    }
+  }
+  return spans.some((x) => t > x.from && t < x.at);
+}
+
 const RANK: Record<string, number> = { member: 0, lead: 1, admin: 2 };
 /** How many ids the log line names; the count is always complete. */
 const NAMED = 40;
-
-const GAPS = 'rollback.gaps';
-const MARKS = 'rollback.marks';
-interface Marks {
-  devices: string[];
-  suspended: string[];
-  codes: Record<string, string>;
-}
-/** What an earlier going back noted as ended, for those who are not in this state at all (they came after the time it went back to). */
-const marksOf = (a: OrgActor): Marks => {
-  try {
-    return { devices: [], suspended: [], codes: {}, ...(JSON.parse(a.env.sql.one<{ value: string }>('SELECT value FROM setting WHERE key = ?', MARKS)?.value ?? '{}') as Partial<Marks>) };
-  } catch {
-    return { devices: [], suspended: [], codes: {} };
-  }
-};
-const put = (a: OrgActor, key: string, value: unknown, at: number): void => void a.env.sql.run('INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', key, JSON.stringify(value), at);
-const gapsOf = (a: OrgActor): [number, number][] => {
-  try {
-    return JSON.parse(a.env.sql.one<{ value: string }>('SELECT value FROM setting WHERE key = ?', GAPS)?.value ?? '[]') as [number, number][];
-  } catch {
-    return [];
-  }
-};
 
 /** The state that is about to be replaced, as far as it says who has lost access. */
 export function keep(a: OrgActor, forward = false): Kept {
@@ -90,16 +95,10 @@ export function keep(a: OrgActor, forward = false): Kept {
   for (const c of sql.all<{ id: string; state: string }>("SELECT id, state FROM code WHERE state <> 'active'")) codes[c.id] = c.state;
   const left: Record<string, number> = {};
   for (const m of a.env.sql.all<{ space_id: string; person_id: string; added_at: number; ended_at: number }>('SELECT space_id, person_id, added_at, ended_at FROM space_member WHERE ended_at IS NOT NULL')) left[`${m.space_id}|${m.person_id}|${m.added_at}`] = m.ended_at;
-  // What an earlier going back noted, for those that are not here now (the going back dropped them): still ended.
-  const old = marksOf(a);
   const devices = sql.all<{ id: string }>('SELECT id FROM device WHERE revoked_at IS NOT NULL').map((r) => r.id);
-  for (const id of old.devices) if (!sql.one('SELECT 1 FROM device WHERE id = ?', id)) devices.push(id);
   const suspended = sql.all<{ id: string }>("SELECT id FROM person WHERE status = 'suspended'").map((r) => r.id);
-  for (const id of old.suspended) if (!sql.one('SELECT 1 FROM person WHERE id = ?', id)) suspended.push(id);
-  for (const [id, state] of Object.entries(old.codes)) if (!sql.one('SELECT 1 FROM code WHERE id = ?', id)) codes[id] = state;
   return {
     org: a.org().id,
-    gaps: gapsOf(a),
     at: a.env.clock.now(),
     forward,
     generation: a.org().generation,
@@ -118,12 +117,16 @@ export function keep(a: OrgActor, forward = false): Kept {
   };
 }
 
+export class NobodyStands extends Error {
+  constructor() {
+    super('no admin could sign in after this');
+  }
+}
+
 interface Who {
   /** The person who asked for it, when there is one, and the device they asked from: neither is ever cut off. */
   person: string | null;
   device: string | null;
-  /** The time going back to, when it is a going back (not a restore of a backup): what the earlier state holds after it is nothing. */
-  to?: number;
 }
 
 /** Everyone signs in again: a browser, or a token that was made before, does not carry over. Every notebook learns the new number. */
@@ -146,7 +149,7 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
   const sql = a.env.sql;
   if (k.org !== a.org().id) return;
   if (k.forward) return undone(a, k, who, at);
-  const inGap = (t: number): boolean => t > k.at || k.gaps.some(([from, to]) => t > from && t <= to);
+  const inGap = (t: number): boolean => t > k.at; // made after this was written down: not something that was taken away
   const held = { devices: [] as string[], people: [] as string[], roles: [] as string[], passkeys: [] as string[], codes: [] as string[], grants: 0, left: 0 };
   const skipped = { devices: [] as string[], people: [] as string[] };
 
@@ -248,10 +251,10 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
     sql.run('UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?', ended, m.space_id, m.person_id, m.added_at);
     held.left++;
   }
+  // Nobody who can sign in would be left (only a suspended admin came back, say): not done, and the caller goes forward again.
+  if (!sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
-  if (who.to !== undefined) put(a, GAPS, [...k.gaps, [who.to, at]].slice(-20), at);
-  put(a, MARKS, { devices: k.devices, suspended: k.suspended, codes: k.codes } satisfies Marks, at);
 
   const total = held.devices.length + held.people.length + held.roles.length + held.passkeys.length + held.codes.length + held.grants + held.left;
   if (total + skipped.devices.length + skipped.people.length === 0) return;
@@ -291,8 +294,15 @@ export function carryBack(a: OrgActor, carried: string): void {
     return;
   }
   if (Array.isArray(got) || typeof got.audit !== 'string') return carryIn(a, carried);
-  a.env.sql.tx(() => {
+  try {
+    a.env.sql.tx(() => {
+      carryIn(a, got.audit as string);
+      if (got.kept && got.who) hold(a, got.kept, got.who, a.env.clock.now());
+    });
+  } catch (e) {
+    if (!(e instanceof NobodyStands)) throw e;
+    // Holding would leave nobody who can sign in: the backup is taken as it is, and the log says so.
     carryIn(a, got.audit as string);
-    if (got.kept && got.who) hold(a, got.kept, got.who, a.env.clock.now());
-  });
+    a.audit(null, null, 'server.rollback-kept', `org:${a.org().id}`, { refused: true });
+  }
 }

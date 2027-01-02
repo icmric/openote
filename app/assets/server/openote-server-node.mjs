@@ -29821,25 +29821,31 @@ function carryIn(a, carried) {
 
 // packages/core/src/org/kept.ts
 var GRANT_RANK = { read: 0, write: 1, manage: 2 };
+function abandoned(a, t) {
+  const spans = [];
+  for (const r of a.env.sql.all("SELECT at, action, detail FROM audit WHERE action IN ('server.rollback', 'server.restore', 'server.restore-failed') ORDER BY id")) {
+    let d;
+    try {
+      d = JSON.parse(r.detail);
+    } catch {
+      continue;
+    }
+    if (r.action === "server.restore-failed") {
+      spans.pop();
+    } else if (r.action === "server.restore") {
+      if (typeof d.backupAt === "number") spans.push({ from: d.backupAt, at: r.at, key: r.at });
+    } else if (typeof d.to === "number" && typeof d.at === "number") {
+      if (d.undo) {
+        const i = spans.findIndex((x) => x.key === d.to);
+        if (i >= 0) spans.splice(i, 1);
+      }
+      spans.push({ from: d.to, at: d.at, key: d.at });
+    }
+  }
+  return spans.some((x) => t > x.from && t < x.at);
+}
 var RANK2 = { member: 0, lead: 1, admin: 2 };
 var NAMED = 40;
-var GAPS = "rollback.gaps";
-var MARKS = "rollback.marks";
-var marksOf = (a) => {
-  try {
-    return { devices: [], suspended: [], codes: {}, ...JSON.parse(a.env.sql.one("SELECT value FROM setting WHERE key = ?", MARKS)?.value ?? "{}") };
-  } catch {
-    return { devices: [], suspended: [], codes: {} };
-  }
-};
-var put = (a, key, value, at) => void a.env.sql.run("INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at", key, JSON.stringify(value), at);
-var gapsOf = (a) => {
-  try {
-    return JSON.parse(a.env.sql.one("SELECT value FROM setting WHERE key = ?", GAPS)?.value ?? "[]");
-  } catch {
-    return [];
-  }
-};
 function keep(a, forward = false) {
   const sql = a.env.sql;
   const roles = {};
@@ -29848,15 +29854,10 @@ function keep(a, forward = false) {
   for (const c of sql.all("SELECT id, state FROM code WHERE state <> 'active'")) codes2[c.id] = c.state;
   const left = {};
   for (const m of a.env.sql.all("SELECT space_id, person_id, added_at, ended_at FROM space_member WHERE ended_at IS NOT NULL")) left[`${m.space_id}|${m.person_id}|${m.added_at}`] = m.ended_at;
-  const old = marksOf(a);
   const devices = sql.all("SELECT id FROM device WHERE revoked_at IS NOT NULL").map((r) => r.id);
-  for (const id of old.devices) if (!sql.one("SELECT 1 FROM device WHERE id = ?", id)) devices.push(id);
   const suspended = sql.all("SELECT id FROM person WHERE status = 'suspended'").map((r) => r.id);
-  for (const id of old.suspended) if (!sql.one("SELECT 1 FROM person WHERE id = ?", id)) suspended.push(id);
-  for (const [id, state2] of Object.entries(old.codes)) if (!sql.one("SELECT 1 FROM code WHERE id = ?", id)) codes2[id] = state2;
   return {
     org: a.org().id,
-    gaps: gapsOf(a),
     at: a.env.clock.now(),
     forward,
     generation: a.org().generation,
@@ -29874,6 +29875,11 @@ function keep(a, forward = false) {
     left
   };
 }
+var NobodyStands = class extends Error {
+  constructor() {
+    super("no admin could sign in after this");
+  }
+};
 function signOutAll(a, k, at) {
   const sql = a.env.sql;
   sql.run("UPDATE org SET generation = ?, updated_at = ?", Math.max(sql.one("SELECT generation AS g FROM org").g, k.generation) + 1, at);
@@ -29889,7 +29895,7 @@ function hold(a, k, who, at) {
   const sql = a.env.sql;
   if (k.org !== a.org().id) return;
   if (k.forward) return undone(a, k, who, at);
-  const inGap = (t) => t > k.at || k.gaps.some(([from, to]) => t > from && t <= to);
+  const inGap = (t) => t > k.at;
   const held2 = { devices: [], people: [], roles: [], passkeys: [], codes: [], grants: 0, left: 0 };
   const skipped = { devices: [], people: [] };
   const admins = new Set(sql.all("SELECT id FROM person WHERE role = 'admin' AND status = 'active'").map((r) => r.id));
@@ -29980,10 +29986,9 @@ function hold(a, k, who, at) {
     sql.run("UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?", ended, m.space_id, m.person_id, m.added_at);
     held2.left++;
   }
+  if (!sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
-  if (who.to !== void 0) put(a, GAPS, [...k.gaps, [who.to, at]].slice(-20), at);
-  put(a, MARKS, { devices: k.devices, suspended: k.suspended, codes: k.codes }, at);
   const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left;
   if (total + skipped.devices.length + skipped.people.length === 0) return;
   const named2 = (l) => [...new Set(l)].slice(0, NAMED);
@@ -30018,10 +30023,16 @@ function carryBack(a, carried) {
     return;
   }
   if (Array.isArray(got) || typeof got.audit !== "string") return carryIn(a, carried);
-  a.env.sql.tx(() => {
+  try {
+    a.env.sql.tx(() => {
+      carryIn(a, got.audit);
+      if (got.kept && got.who) hold(a, got.kept, got.who, a.env.clock.now());
+    });
+  } catch (e) {
+    if (!(e instanceof NobodyStands)) throw e;
     carryIn(a, got.audit);
-    if (got.kept && got.who) hold(a, got.kept, got.who, a.env.clock.now());
-  });
+    a.audit(null, null, "server.rollback-kept", `org:${a.org().id}`, { refused: true });
+  }
 }
 
 // packages/core/src/org/handouts.ts
@@ -30845,6 +30856,7 @@ async function rollbackStart(a, call) {
   const h = a.env.history;
   const now6 = a.env.clock.now();
   if (!Number.isFinite(to) || to >= now6 || to < earliest(a, now6)) fail("bad_request", "at", { field: "at" });
+  if (abandoned(a, to)) fail("bad_request", "that time was put aside by the last going back", { field: "at", reason: "abandoned_time" });
   const was = (p) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
   if (!was(w.person) && !a.env.sql.all("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one("SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL AND created_at <= ?", p.id, to))) fail("forbidden", "no admin of that time is left", { reason: "no_admin_then" });
   await notRunning(a);
@@ -30906,11 +30918,23 @@ async function afterStart(a) {
       h.restart();
       return;
     }
-    sql.tx(() => {
-      carryIn(a, JSON.stringify(rec.audit));
-      append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
-      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, to: rec.to }, a.env.clock.now());
-    });
+    try {
+      sql.tx(() => {
+        carryIn(a, JSON.stringify(rec.audit));
+        append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, at: rec.at, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks, ...rec.asOf === void 0 ? {} : { undo: true } }));
+        if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
+      });
+    } catch (e) {
+      if (!(e instanceof NobodyStands)) throw e;
+      a.env.log.event("rollback.nobody-stands", { to: rec.to });
+      rec.kept = void 0;
+      rec.orgMark = rec.undo.org;
+      rec.tries = 4;
+      await writeRecord(a, PENDING, rec);
+      await h.restoreOnNextStart(rec.undo.org);
+      h.restart();
+      return;
+    }
     rec.kept = void 0;
     await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: "renew" });
     rec.phase = "renew";
@@ -32613,7 +32637,8 @@ async function backupsRestore(a, call) {
   const key = typeof body.key === "string" && body.key.trim() ? body.key.trim() : void 0;
   if (jobs.get(a)?.state === "running" || await b.busy?.()) fail("busy", "a backup is already being made or opened", { retryAfter: 30 });
   const backupAt = (await b.list().catch(() => [])).find((x) => x.name === body.name)?.at;
-  a.audit(w.person, w.device.id, "server.restore", `server:${SERVER_VERSION}`, { backup: body.name });
+  if (backupAt !== void 0 && abandoned(a, backupAt)) fail("bad_request", "that copy is from before the last restore", { field: "name", reason: "abandoned_time" });
+  a.audit(w.person, w.device.id, "server.restore", `server:${SERVER_VERSION}`, { backup: body.name, ...backupAt === void 0 ? {} : { backupAt } });
   await b.keepAudit(carryWithKept(a, { person: w.person.id, device: w.device.id, ...backupAt === void 0 ? {} : { to: backupAt } }));
   jobs.set(a, { kind: "restore", state: "running" });
   const work = b.restore(body.name, key).then(
@@ -36018,7 +36043,7 @@ function clearLeftovers(data) {
   }
 }
 function copyStored(from, to, before, dk) {
-  const put2 = (src, dst, had) => {
+  const put = (src, dst, had) => {
     if (fs8.existsSync(dst)) return;
     if (had && fs8.existsSync(had)) {
       try {
@@ -36042,7 +36067,7 @@ function copyStored(from, to, before, dk) {
     }
     if (e.name.includes(".tmp") || VERSION3.test(e.name)) continue;
     if (!e.name.endsWith(".json")) {
-      put2(src, dst, had);
+      put(src, dst, had);
       continue;
     }
     for (let i = 0; ; i++) {
@@ -36050,12 +36075,12 @@ function copyStored(from, to, before, dk) {
         const note = fs8.readFileSync(src);
         const ver = `${e.name.slice(0, -"json".length)}${JSON.parse(note.toString("utf8")).ver}`;
         const hadVer = before && fs8.existsSync(path7.join(before.dir, ver)) ? path7.join(before.dir, ver) : null;
-        put2(path7.join(from, ver), path7.join(to, ver), hadVer);
-        if (hadVer && before.notes) put2(src, dst, had);
+        put(path7.join(from, ver), path7.join(to, ver), hadVer);
+        if (hadVer && before.notes) put(src, dst, had);
         else {
           const plain3 = `${dst}.plain`;
           fs8.writeFileSync(plain3, note, { mode: 384 });
-          put2(plain3, dst, null);
+          put(plain3, dst, null);
           fs8.rmSync(plain3, { force: true });
         }
         break;

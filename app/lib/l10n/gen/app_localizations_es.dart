@@ -9807,6 +9807,10 @@ class LEs extends L {
       'Nadie que fuera admin en ese momento puede entrar ahora. Usa el código de recuperación.';
 
   @override
+  String get serverErrPutAside =>
+      'Ese momento es anterior a la última restauración y no se puede usar ahora. Deshaz primero la última vuelta atrás o usa el comando de restauración en el servidor.';
+
+  @override
   String serverActOffsite(String who) {
     return '$who cambió adónde se copia el servidor';
   }
