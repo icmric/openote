@@ -29,6 +29,8 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
+import 'dart:ui' show CheckedState, Tristate;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -2984,6 +2986,67 @@ void main() {
         if (!d.key.startsWith('server-copy')) expect(find.byType(Dialog).evaluate().length, lessThanOrEqualTo(open - 1),
             reason: '${d.key}: Escape did not close it');
       });
+    });
+  }
+
+  // Screen readers: every button, switch and text box in the server screens
+  // has a spoken name (its label, its tooltip or, for a box, its label or
+  // hint), in every language. An icon-only button without a tooltip is the
+  // usual way to fail.
+  for (final lang in const ['en', 'de', 'es', 'fr', 'it', 'pt', 'zh']) {
+    testWidgets('spoken names $lang', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final missing = <String>[];
+      for (final d in dialogs.entries.where((d) =>
+          d.key.startsWith('server') &&
+          !d.key.contains('working') &&
+          !d.key.contains('signing-in'))) {
+        await device(t, 'names_${d.key}', const Size(1100, 760),
+            touch: false, lang: lang, act: (t, app, c) async {
+          final handle = t.ensureSemantics();
+          await d.value(t, app, c);
+          await t.pump(const Duration(milliseconds: 600));
+          final root = t.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+          void walk(SemanticsNode n) {
+            final data = n.getSemanticsData();
+            final hidden = data.flagsCollection.isHidden;
+            final named = data.label.trim().isNotEmpty ||
+                data.tooltip.trim().isNotEmpty ||
+                (data.flagsCollection.isTextField &&
+                    (data.hint.trim().isNotEmpty || data.value.trim().isNotEmpty));
+            final f = data.flagsCollection;
+            final interactive = f.isButton ||
+                f.isTextField ||
+                f.isToggled != Tristate.none ||
+                f.isChecked != CheckedState.none;
+            // The round radio inside a choice tile is read as the tile, which
+            // carries the name: a named ancestor that is itself a control.
+            var inNamedControl = false;
+            for (var a = n.parent; a != null; a = a.parent) {
+              final ad = a.getSemanticsData();
+              final af = ad.flagsCollection;
+              if (ad.label.trim().isNotEmpty &&
+                  (af.isButton ||
+                      af.isChecked != CheckedState.none ||
+                      af.isToggled != Tristate.none)) {
+                inNamedControl = true;
+              }
+            }
+            if (!hidden && interactive && !named && !inNamedControl) {
+              missing.add('$lang ${d.key}: ${n.rect.size} ${f.isTextField ? 'text box' : f.isButton ? 'button' : 'switch'}');
+            }
+            n.visitChildren((k) {
+              walk(k);
+              return true;
+            });
+          }
+          if (root != null) walk(root);
+          handle.dispose();
+        });
+      }
+      expect(missing.toSet().toList(), isEmpty,
+          reason: 'controls without a spoken name:\n${missing.toSet().join('\n')}');
     });
   }
 
