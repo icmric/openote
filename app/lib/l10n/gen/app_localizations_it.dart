@@ -11799,4 +11799,61 @@ class LIt extends L {
 
   @override
   String get serverRunsOn => 'Funziona su';
+
+  @override
+  String get serverWebTitle => 'Gestisci da un browser';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Gli amministratori possono accedere da $address';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Apre il browser con l’accesso già effettuato';
+
+  @override
+  String get serverWebSignedIn => 'Browser connessi';
+
+  @override
+  String get serverWebThis => 'Questo browser';
+
+  @override
+  String get panelTitle => 'Gestisci questo server';
+
+  @override
+  String get panelCode => 'Codice da «Aggiungi dispositivo»';
+
+  @override
+  String get panelCodeWrong =>
+      'Questo codice non funziona. Creane uno nuovo in Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'Questo link è già stato usato o è troppo vecchio. Premi di nuovo «Apri» in Openote.';
+
+  @override
+  String get panelOff =>
+      'La gestione da browser è disattivata. Un amministratore può attivarla in Openote.';
+
+  @override
+  String get panelNotAdmin => 'Solo gli amministratori possono accedere qui.';
+
+  @override
+  String get panelEnded => 'Sei disconnesso.';
+
+  @override
+  String get serverErrAppOnly => 'Fallo nell’app Openote.';
+
+  @override
+  String get serverActInBrowser => 'Da un browser';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who ha effettuato l’accesso per gestire il server';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who si è disconnesso';
+  }
 }

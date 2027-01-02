@@ -113,7 +113,9 @@ made twice, in seven languages, and drifts.
 ## 6. What has to be built
 
 Step 2 is built (2 Jan 2027): `org/panel.ts`, `POST` and `DELETE /api/v1/me/panel`, `GET /api/v1/org/panels`, `panel: true` on
-`POST /api/v1/join`, the setting `panel.allowed` and the page at `/manage`. Until step 3 everything in the middle column is
+`POST /api/v1/join`, the setting `panel.allowed` and the page at `/manage`. Steps 1, 4 and 5 are built except
+for the passkey: `viewer/panel_gate.dart`, `ui/server_browser_section.dart`, and a run in Chromium
+(`tools/viewer-browser/panel.cjs`). Until step 3 everything in the middle column is
 refused with `passkey_required`. Step 3 must also keep a new admin's waiting request alive when the browser it came from
 runs out (`approvals.ts` voids a request whose device is signed out, which is right only when someone removed it).
 Signing out the device that opened a browser, or signing everyone out, ends the browser too. One person can have three

@@ -25,6 +25,7 @@ import '../sync/server_archive_auto.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
+import '../viewer/viewer_mode.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'code_from_file.dart';
@@ -232,7 +233,8 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
           style: body),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        OutlinedButton(
+        if (!inServerPanel)
+          OutlinedButton(
             onPressed: idle ? _makeKey : null,
             child: Text((b['key'] as Map?)?['set'] == true
                 ? l.serverBackupKeyNew
@@ -242,7 +244,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
                 ? null
                 : _backUpNow,
             child: Text(l.serverBackupNow)),
-        if (((b['list'] as List?) ?? const []).isNotEmpty)
+        if (!inServerPanel && ((b['list'] as List?) ?? const []).isNotEmpty)
           OutlinedButton(
               onPressed: idle ? _restoreBackup : null,
               child: Text(l.serverRestoreButton)),
@@ -529,7 +531,8 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
             : [
                 ..._backups(l, body),
                 ..._goBack(l, body),
-                ..._archive(l, body),
+                // A file with everything on it is saved in the app only.
+                if (!inServerPanel) ..._archive(l, body),
               ],
       ),
       actions: [

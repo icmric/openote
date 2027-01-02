@@ -213,7 +213,6 @@ export async function openLink(a: OrgActor, call: Call): Promise<Response> {
   if (!panelAllowed(a)) fail('forbidden', 'managing in a browser is off', { reason: 'panel_off' });
   const m = await makeCode(a, call.origin, { scope: 'device', personId: w.person.id, ttl: OPEN_MS, by: w.person.id });
   a.env.sql.run(Q.codeForPanel, m.row.id);
-  a.audit(w.person, w.device.id, 'panel.open', `person:${w.person.id}`, { code: m.row.id });
   // After the #, which a browser never sends: the secret is in nobody's logs.
   return json({ link: `${call.origin}/manage#${m.link.slice(m.link.lastIndexOf('/') + 1)}`, expires: m.row.expires_at }, 201);
 }
@@ -257,6 +256,8 @@ export function list(a: OrgActor, call: Call): Response {
   if (!mayManage(w.person)) fail('forbidden', 'admins only');
   const open = a.env.sql.all<PanelRow & { label: string; name: string }>(Q.panelsOpen).filter((p) => !over(a, p));
   return json({
+    // Whether this host carries the pages at all, and whether an admin turned it on.
+    can: a.env.viewer === true,
     allowed: panelAllowed(a),
     items: open.map((p) => ({ device: p.device_id, person: p.person_id, name: p.name, label: p.label, created: p.created_at, lastSeen: p.seen_at, expires: p.expires_at, this: p.device_id === w.device.id })),
   });

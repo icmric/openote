@@ -92,6 +92,8 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
       l.serverActDeclined(who),
     'admin.trust' => l.serverActTrust(who),
     'org.settings' => l.serverActSettings(who),
+    'panel.sign-in' => l.serverActWebIn(who),
+    'panel.sign-out' => l.serverActWebOut(who),
     'join.blocked' when d['what'] == 'recovery' => l.serverActBlockedRecovery,
     'join.blocked' when d['what'] == 'device' => l.serverActBlockedDevice,
     'join.blocked' => l.serverActBlocked,
@@ -241,7 +243,10 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
                                 children: [
                                   Text(activityText(l, e, _names),
                                       style: OnoteType.ui),
-                                  Text(when,
+                                  Text(
+                                      e.inBrowser
+                                          ? '$when · ${l.serverActInBrowser}'
+                                          : when,
                                       style: OnoteType.caption.copyWith(
                                               color: s.textSecondary)),
                                 ]),

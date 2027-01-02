@@ -248,6 +248,10 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
+      'forbidden'
+          when e.extra['reason'] == 'app_only' ||
+              e.extra['reason'] == 'passkey_required' =>
+        l.serverErrAppOnly,
       'forbidden' => l.serverErrNotAllowed,
       'unauthorised' || 'bad_signature' || 'replayed' => l.serverErrSignedOut,
       'person_suspended' => l.serverErrPaused,

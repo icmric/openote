@@ -11120,4 +11120,58 @@ class LZh extends L {
 
   @override
   String get serverRunsOn => '运行于';
+
+  @override
+  String get serverWebTitle => '在浏览器中管理';
+
+  @override
+  String serverWebHint(String address) {
+    return '管理员可在 $address 登录';
+  }
+
+  @override
+  String get serverWebOpenTip => '打开浏览器并自动登录';
+
+  @override
+  String get serverWebSignedIn => '已登录的浏览器';
+
+  @override
+  String get serverWebThis => '此浏览器';
+
+  @override
+  String get panelTitle => '管理此服务器';
+
+  @override
+  String get panelCode => '“添加设备”中的代码';
+
+  @override
+  String get panelCodeWrong => '此代码无效。请在 Openote 中生成新的代码。';
+
+  @override
+  String get panelLinkUsed => '此链接已使用或已过期。请在 Openote 中再次按“打开”。';
+
+  @override
+  String get panelOff => '浏览器管理已关闭。管理员可在 Openote 中开启。';
+
+  @override
+  String get panelNotAdmin => '只有管理员可以在此登录。';
+
+  @override
+  String get panelEnded => '你已退出登录。';
+
+  @override
+  String get serverErrAppOnly => '请在 Openote 应用中执行此操作。';
+
+  @override
+  String get serverActInBrowser => '通过浏览器';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who 已登录以管理服务器';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who 已退出登录';
+  }
 }

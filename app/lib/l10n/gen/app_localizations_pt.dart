@@ -11773,4 +11773,62 @@ class LPt extends L {
 
   @override
   String get serverRunsOn => 'Roda em';
+
+  @override
+  String get serverWebTitle => 'Gerir num navegador';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Os administradores podem iniciar sessão em $address';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Abre o navegador com a sessão iniciada';
+
+  @override
+  String get serverWebSignedIn => 'Navegadores com sessão iniciada';
+
+  @override
+  String get serverWebThis => 'Este navegador';
+
+  @override
+  String get panelTitle => 'Gerir este servidor';
+
+  @override
+  String get panelCode => 'Código de «Adicionar dispositivo»';
+
+  @override
+  String get panelCodeWrong =>
+      'Este código não funciona. Crie um novo no Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'Esta ligação já foi usada ou é demasiado antiga. Prima «Abrir» outra vez no Openote.';
+
+  @override
+  String get panelOff =>
+      'A gestão num navegador está desativada. Um administrador pode ativá-la no Openote.';
+
+  @override
+  String get panelNotAdmin =>
+      'Só os administradores podem iniciar sessão aqui.';
+
+  @override
+  String get panelEnded => 'A sessão terminou.';
+
+  @override
+  String get serverErrAppOnly => 'Faça isto na aplicação Openote.';
+
+  @override
+  String get serverActInBrowser => 'Num navegador';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who iniciou sessão para gerir o servidor';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who terminou a sessão';
+  }
 }

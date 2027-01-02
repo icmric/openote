@@ -11792,4 +11792,62 @@ class LEs extends L {
 
   @override
   String get serverRunsOn => 'Funciona en';
+
+  @override
+  String get serverWebTitle => 'Administrar en un navegador';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Los administradores pueden iniciar sesión en $address';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Abre tu navegador con la sesión iniciada';
+
+  @override
+  String get serverWebSignedIn => 'Navegadores con sesión iniciada';
+
+  @override
+  String get serverWebThis => 'Este navegador';
+
+  @override
+  String get panelTitle => 'Administrar este servidor';
+
+  @override
+  String get panelCode => 'Código de «Añadir dispositivo»';
+
+  @override
+  String get panelCodeWrong =>
+      'Este código no funciona. Crea uno nuevo en Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'Este enlace ya se usó o es demasiado antiguo. Pulsa «Abrir» otra vez en Openote.';
+
+  @override
+  String get panelOff =>
+      'La administración en un navegador está desactivada. Un administrador puede activarla en Openote.';
+
+  @override
+  String get panelNotAdmin =>
+      'Solo los administradores pueden iniciar sesión aquí.';
+
+  @override
+  String get panelEnded => 'Has cerrado la sesión.';
+
+  @override
+  String get serverErrAppOnly => 'Haz esto en la aplicación Openote.';
+
+  @override
+  String get serverActInBrowser => 'En un navegador';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who inició sesión para administrar el servidor';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who cerró la sesión';
+  }
 }

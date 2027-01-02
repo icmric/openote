@@ -11832,4 +11832,62 @@ class LFr extends L {
 
   @override
   String get serverRunsOn => 'Fonctionne sur';
+
+  @override
+  String get serverWebTitle => 'Gérer dans un navigateur';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Les administrateurs peuvent se connecter sur $address';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Ouvre votre navigateur, déjà connecté';
+
+  @override
+  String get serverWebSignedIn => 'Navigateurs connectés';
+
+  @override
+  String get serverWebThis => 'Ce navigateur';
+
+  @override
+  String get panelTitle => 'Gérer ce serveur';
+
+  @override
+  String get panelCode => 'Code de « Ajouter un appareil »';
+
+  @override
+  String get panelCodeWrong =>
+      'Ce code ne marche pas. Créez-en un autre dans Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'Ce lien a déjà servi ou est trop ancien. Appuyez encore sur « Ouvrir » dans Openote.';
+
+  @override
+  String get panelOff =>
+      'La gestion dans un navigateur est désactivée. Un administrateur peut l’activer dans Openote.';
+
+  @override
+  String get panelNotAdmin =>
+      'Seuls les administrateurs peuvent se connecter ici.';
+
+  @override
+  String get panelEnded => 'Vous êtes déconnecté.';
+
+  @override
+  String get serverErrAppOnly => 'Faites-le dans l’application Openote.';
+
+  @override
+  String get serverActInBrowser => 'Dans un navigateur';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who s’est connecté pour gérer le serveur';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who s’est déconnecté';
+  }
 }

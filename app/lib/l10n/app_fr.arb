@@ -3099,5 +3099,21 @@
   "serverErrDeviceOut": "Cet appareil a été déconnecté du serveur. Rejoignez-le à nouveau pour l’utiliser.",
   "serverErrUpdating": "Le serveur se met à jour. Réessayez dans une minute.",
   "serverErrTooBig": "C’est plus que ce que ce serveur autorise.",
-  "serverRunsOn": "Fonctionne sur"
+  "serverRunsOn": "Fonctionne sur",
+  "serverWebTitle": "Gérer dans un navigateur",
+  "serverWebHint": "Les administrateurs peuvent se connecter sur {address}",
+  "serverWebOpenTip": "Ouvre votre navigateur, déjà connecté",
+  "serverWebSignedIn": "Navigateurs connectés",
+  "serverWebThis": "Ce navigateur",
+  "panelTitle": "Gérer ce serveur",
+  "panelCode": "Code de « Ajouter un appareil »",
+  "panelCodeWrong": "Ce code ne marche pas. Créez-en un autre dans Openote.",
+  "panelLinkUsed": "Ce lien a déjà servi ou est trop ancien. Appuyez encore sur « Ouvrir » dans Openote.",
+  "panelOff": "La gestion dans un navigateur est désactivée. Un administrateur peut l’activer dans Openote.",
+  "panelNotAdmin": "Seuls les administrateurs peuvent se connecter ici.",
+  "panelEnded": "Vous êtes déconnecté.",
+  "serverErrAppOnly": "Faites-le dans l’application Openote.",
+  "serverActInBrowser": "Dans un navigateur",
+  "serverActWebIn": "{who} s’est connecté pour gérer le serveur",
+  "serverActWebOut": "{who} s’est déconnecté"
 }

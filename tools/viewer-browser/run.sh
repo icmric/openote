@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The view link in a real browser (docs/server/27): opens with no name, a wrong secret and a stopped link are refused.
+# The view link in a real browser (docs/server/27): opens with no name, a wrong secret and a stopped link are refused. Then /manage (docs/server/31).
 #   tools/viewer-browser/run.sh <built viewer folder>
 # Needs the built server (cd server && npm run bundle:node), `playwright` for node, and esbuild (server/node_modules).
 set -euo pipefail
@@ -16,6 +16,8 @@ for _ in $(seq 1 50); do curl -fs "$origin/.well-known/openote" > /dev/null && b
 node "$work/ctl.mjs" seed "$origin" "$work/seed.json"
 cd "$work"
 node "$here/browser.cjs" "$origin" "$work/seed.json" before
+node "$work/ctl.mjs" panel "$origin" "$work/seed.json"
+node "$here/panel.cjs" "$origin" "$work/seed.json"
 node "$work/ctl.mjs" stop "$origin" "$work/seed.json"
 node "$here/browser.cjs" "$origin" "$work/seed.json" after
 [ -n "${SCREENSHOTS:-}" ] && cp "$work/viewer-opened.png" "$SCREENSHOTS" || true

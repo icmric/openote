@@ -540,6 +540,7 @@ class ServerClient {
           String? label,
           String? token,
           String? passcode,
+          bool panel = false,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
@@ -551,6 +552,8 @@ class ServerClient {
               'grant': true,
             if (passcode != null && passcode.trim().isNotEmpty)
               'passcode': passcode.trim(),
+            // A browser that manages the server (docs/server/31).
+            if (panel) 'panel': true,
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,

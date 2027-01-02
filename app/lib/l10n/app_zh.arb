@@ -3099,5 +3099,21 @@
   "serverErrDeviceOut": "此设备已从服务器退出登录。请重新加入后再使用。",
   "serverErrUpdating": "服务器正在更新。请一分钟后再试。",
   "serverErrTooBig": "这超出了此服务器允许的范围。",
-  "serverRunsOn": "运行于"
+  "serverRunsOn": "运行于",
+  "serverWebTitle": "在浏览器中管理",
+  "serverWebHint": "管理员可在 {address} 登录",
+  "serverWebOpenTip": "打开浏览器并自动登录",
+  "serverWebSignedIn": "已登录的浏览器",
+  "serverWebThis": "此浏览器",
+  "panelTitle": "管理此服务器",
+  "panelCode": "“添加设备”中的代码",
+  "panelCodeWrong": "此代码无效。请在 Openote 中生成新的代码。",
+  "panelLinkUsed": "此链接已使用或已过期。请在 Openote 中再次按“打开”。",
+  "panelOff": "浏览器管理已关闭。管理员可在 Openote 中开启。",
+  "panelNotAdmin": "只有管理员可以在此登录。",
+  "panelEnded": "你已退出登录。",
+  "serverErrAppOnly": "请在 Openote 应用中执行此操作。",
+  "serverActInBrowser": "通过浏览器",
+  "serverActWebIn": "{who} 已登录以管理服务器",
+  "serverActWebOut": "{who} 已退出登录"
 }

@@ -3099,5 +3099,21 @@
   "serverErrDeviceOut": "Dieses Gerät wurde vom Server abgemeldet. Tritt erneut bei, um ihn zu nutzen.",
   "serverErrUpdating": "Der Server wird gerade aktualisiert. Versuche es in einer Minute erneut.",
   "serverErrTooBig": "Das ist mehr, als dieser Server erlaubt.",
-  "serverRunsOn": "Läuft auf"
+  "serverRunsOn": "Läuft auf",
+  "serverWebTitle": "Im Browser verwalten",
+  "serverWebHint": "Admins können sich unter {address} anmelden",
+  "serverWebOpenTip": "Öffnet deinen Browser, schon angemeldet",
+  "serverWebSignedIn": "Angemeldete Browser",
+  "serverWebThis": "Dieser Browser",
+  "panelTitle": "Diesen Server verwalten",
+  "panelCode": "Code aus „Gerät hinzufügen“",
+  "panelCodeWrong": "Dieser Code funktioniert nicht. Erstelle einen neuen in Openote.",
+  "panelLinkUsed": "Dieser Link wurde schon benutzt oder ist zu alt. Drücke in Openote noch einmal auf „Öffnen“.",
+  "panelOff": "Das Verwalten im Browser ist aus. Ein Admin kann es in Openote einschalten.",
+  "panelNotAdmin": "Nur Admins können sich hier anmelden.",
+  "panelEnded": "Du bist abgemeldet.",
+  "serverErrAppOnly": "Das geht nur in der Openote-App.",
+  "serverActInBrowser": "Im Browser",
+  "serverActWebIn": "{who} hat sich angemeldet, um den Server zu verwalten",
+  "serverActWebOut": "{who} hat sich abgemeldet"
 }

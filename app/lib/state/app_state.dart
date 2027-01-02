@@ -149,6 +149,7 @@ import '../sync/cloud_files.dart';
 import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
 import '../sync/version_choices.dart';
+import '../viewer/viewer_mode.dart';
 
 part 'app_state/class_split.dart';
 part 'app_state/drive_folder.dart';

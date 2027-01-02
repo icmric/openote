@@ -32,6 +32,9 @@ class AuditEntry {
   String get prev => (json['prev'] as String?) ?? genesis;
   String? get hash => json['hash'] as String?;
 
+  /// Done on the web page that manages the server (docs/server/31).
+  bool get inBrowser => json['browser'] == true;
+
   /// The facts kept with it (never note content).
   Map<String, dynamic> get detail {
     try {

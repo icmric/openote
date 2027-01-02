@@ -18557,6 +18557,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'It runs on'**
   String get serverRunsOn;
+
+  /// Server page: the switch that lets admins manage this server in a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in a browser'**
+  String get serverWebTitle;
+
+  /// Under the switch above: the web address where admins sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins can sign in at {address}'**
+  String serverWebHint(String address);
+
+  /// Tooltip of the Open button beside Manage in a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens your browser, already signed in'**
+  String get serverWebOpenTip;
+
+  /// Heading over the list of browsers that are signed in to manage this server.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in browsers'**
+  String get serverWebSignedIn;
+
+  /// In that list: the browser the page is open in.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser'**
+  String get serverWebThis;
+
+  /// Web page for managing a server: its title before signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage this server'**
+  String get panelTitle;
+
+  /// Web page for managing a server: the box for the code. Add device is the button in the app that makes one.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from Add device'**
+  String get panelCode;
+
+  /// Web page for managing a server: the code is wrong, used or too old.
+  ///
+  /// In en, this message translates to:
+  /// **'This code doesn’t work. Make a new one in Openote.'**
+  String get panelCodeWrong;
+
+  /// Web page for managing a server: the one-time link from the app no longer works. Open is the button in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'This link was already used or is too old. Press Open in Openote again.'**
+  String get panelLinkUsed;
+
+  /// Web page for managing a server: it is turned off on this server.
+  ///
+  /// In en, this message translates to:
+  /// **'Managing in a browser is off. An admin can turn it on in Openote.'**
+  String get panelOff;
+
+  /// Web page for managing a server: the code belongs to someone who is not an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins can sign in here.'**
+  String get panelNotAdmin;
+
+  /// Web page for managing a server: after signing out, or after half an hour without use.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re signed out.'**
+  String get panelEnded;
+
+  /// Error on the web page for managing a server: this can only be done in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this in the Openote app.'**
+  String get serverErrAppOnly;
+
+  /// Activity: beside the time of something done on the web page for managing the server.
+  ///
+  /// In en, this message translates to:
+  /// **'In a browser'**
+  String get serverActInBrowser;
+
+  /// An activity line: an admin signed in on the web page for managing the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed in to manage the server'**
+  String serverActWebIn(String who);
+
+  /// An activity line: an admin signed out of the web page for managing the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed out'**
+  String serverActWebOut(String who);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

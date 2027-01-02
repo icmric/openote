@@ -3099,5 +3099,21 @@
   "serverErrDeviceOut": "Questo dispositivo è stato disconnesso dal server. Unisciti di nuovo per usarlo.",
   "serverErrUpdating": "Il server si sta aggiornando. Riprova tra un minuto.",
   "serverErrTooBig": "È più di quanto questo server consenta.",
-  "serverRunsOn": "Funziona su"
+  "serverRunsOn": "Funziona su",
+  "serverWebTitle": "Gestisci da un browser",
+  "serverWebHint": "Gli amministratori possono accedere da {address}",
+  "serverWebOpenTip": "Apre il browser con l’accesso già effettuato",
+  "serverWebSignedIn": "Browser connessi",
+  "serverWebThis": "Questo browser",
+  "panelTitle": "Gestisci questo server",
+  "panelCode": "Codice da «Aggiungi dispositivo»",
+  "panelCodeWrong": "Questo codice non funziona. Creane uno nuovo in Openote.",
+  "panelLinkUsed": "Questo link è già stato usato o è troppo vecchio. Premi di nuovo «Apri» in Openote.",
+  "panelOff": "La gestione da browser è disattivata. Un amministratore può attivarla in Openote.",
+  "panelNotAdmin": "Solo gli amministratori possono accedere qui.",
+  "panelEnded": "Sei disconnesso.",
+  "serverErrAppOnly": "Fallo nell’app Openote.",
+  "serverActInBrowser": "Da un browser",
+  "serverActWebIn": "{who} ha effettuato l’accesso per gestire il server",
+  "serverActWebOut": "{who} si è disconnesso"
 }

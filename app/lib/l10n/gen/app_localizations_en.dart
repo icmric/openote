@@ -11679,4 +11679,61 @@ class LEn extends L {
 
   @override
   String get serverRunsOn => 'It runs on';
+
+  @override
+  String get serverWebTitle => 'Manage in a browser';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Admins can sign in at $address';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Opens your browser, already signed in';
+
+  @override
+  String get serverWebSignedIn => 'Signed-in browsers';
+
+  @override
+  String get serverWebThis => 'This browser';
+
+  @override
+  String get panelTitle => 'Manage this server';
+
+  @override
+  String get panelCode => 'Code from Add device';
+
+  @override
+  String get panelCodeWrong =>
+      'This code doesn’t work. Make a new one in Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'This link was already used or is too old. Press Open in Openote again.';
+
+  @override
+  String get panelOff =>
+      'Managing in a browser is off. An admin can turn it on in Openote.';
+
+  @override
+  String get panelNotAdmin => 'Only admins can sign in here.';
+
+  @override
+  String get panelEnded => 'You’re signed out.';
+
+  @override
+  String get serverErrAppOnly => 'Do this in the Openote app.';
+
+  @override
+  String get serverActInBrowser => 'In a browser';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who signed in to manage the server';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who signed out';
+  }
 }

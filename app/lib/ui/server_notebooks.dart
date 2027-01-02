@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
+import '../viewer/viewer_mode.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'server_calls.dart';
@@ -184,7 +185,10 @@ class ServerNotebookRow extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 8),
-          if (state != null)
+          // The page that manages a server brings no notebook anywhere.
+          if (inServerPanel)
+            const SizedBox.shrink()
+          else if (state != null)
             narrow
                 ? SizedBox(
                     width: 40,

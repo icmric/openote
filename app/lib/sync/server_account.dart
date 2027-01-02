@@ -654,6 +654,9 @@ class ServerAccount {
   /// in there (docs/server/28). [orgKey] is then the server's own key as that
   /// device knows it, and [onlyOrg] its organisation: a server that shows
   /// another is not the one it meant.
+  ///
+  /// [panel] is a browser page signing in to manage the server, which reads no
+  /// notebook (docs/server/31).
   static Future<ServerAccount> join({
     required String workspace,
     required String address,
@@ -668,6 +671,7 @@ class ServerAccount {
     String? email,
     String? label,
     Map<String, dynamic>? waitingFor,
+    bool panel = false,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
@@ -728,6 +732,7 @@ class ServerAccount {
         memberId: memberId,
         email: email,
         label: label,
+        panel: panel,
         withSession: again);
     Map<String, dynamic> answer;
     try {
@@ -738,7 +743,7 @@ class ServerAccount {
       // Sign it out now, then ask again as a device never seen (owner, 18 Dec
       // 2026: "they should be able to join it as if they have never joined it
       // before").
-      if (e.code != 'forbidden' || again || known != null) rethrow;
+      if (e.code != 'forbidden' || again || known != null || panel) rethrow;
       await account.client.signIn(id);
       await account.client.manage('DELETE', '/api/v1/me/devices/$device', id);
       account.client.token = null;
@@ -903,11 +908,26 @@ class ServerAccount {
   /// A management call as this device (spec 15 §11, §12), signed in first.
   Future<Map<String, dynamic>> manage(String method, String path,
       {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
-    await ensureSession();
-    final id = _identity;
-    if (id == null) throw ServerProblem('no_key');
-    return client.manage(method, path, id, body: body, timeout: timeout);
+    try {
+      await ensureSession();
+      final id = _identity;
+      if (id == null) throw ServerProblem('no_key');
+      return await client.manage(method, path, id,
+          body: body, timeout: timeout);
+    } on ServerProblem catch (e) {
+      if (e.code == 'device_revoked' ||
+          e.code == 'person_suspended' ||
+          e.extra['reason'] == 'panel_off') {
+        onSignedOut?.call(e);
+      }
+      rethrow;
+    }
   }
+
+  /// Told when the server says this device is no longer signed in. Only the
+  /// page that manages a server in a browser listens: it goes back to its
+  /// sign-in.
+  void Function(ServerProblem why)? onSignedOut;
 
   /// Lets the person's own [device] join here as them, by its [key]
   /// (docs/server/28). [replaces] is the device they were told is signed out

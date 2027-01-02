@@ -177,12 +177,12 @@ describe('a browser that reads notebooks and one that manages never mix', () => 
     const r = await ask(v, 'POST', '/api/v1/join', { token: l.body.link.split('#')[1], device: v.id, publicKey: v.publicKey, name: 'X', platform: 'web', appVersion: '1.1.0', panel: true });
     expect(r.status).toBeGreaterThanOrEqual(400);
 
-    // The browser that manages is told of no notebook, and no notebook lets it in, even the admin's own open one.
+    // The browser that manages is told the notebook's name, and is not let in, even to the admin's own open one.
     const l2 = await ask(admin, 'POST', '/api/v1/me/panel', {});
     const p = await s.device();
     s.clock.advance(1);
     expect((await j(await p.req('POST', '/api/v1/join', { token: l2.body.link.split('#')[1], device: p.id, publicKey: p.publicKey, name: 'X', platform: 'web', appVersion: '1.1.0', panel: true }))).status).toBe(200);
-    expect((await j(await p.signIn())).body.notebooks).toEqual([]);
+    expect((await j(await p.signIn())).body.notebooks).toMatchObject([{ id: nb, title: 'Recipes' }]);
     expect((await admin.since(nb)).status).toBe(200);
     const read = await p.since(nb);
     expect(read.status).toBeGreaterThanOrEqual(401);
@@ -268,7 +268,7 @@ describe('everyone can see it', () => {
     const { admin, ask, panel } = await server();
     const d = await panel();
     const l = await ask(admin, 'GET', '/api/v1/org/panels');
-    expect(l.body).toMatchObject({ allowed: true, items: [{ device: d.id, name: 'Alex', label: 'Firefox', this: false }] });
+    expect(l.body).toMatchObject({ can: true, allowed: true, items: [{ device: d.id, name: 'Alex', label: 'Firefox', this: false }] });
     expect((await ask(admin, 'GET', '/api/v1/me/devices')).body.items.find((x: { id: string }) => x.id === d.id)).toMatchObject({ platform: 'web', panel: true });
     expect((await ask(admin, 'DELETE', `/api/v1/me/devices/${d.id}`)).status).toBe(200);
     expect((await ask(d, 'GET', '/api/v1/org/people')).body.error).toBe('device_revoked');

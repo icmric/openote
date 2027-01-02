@@ -11823,4 +11823,61 @@ class LDe extends L {
 
   @override
   String get serverRunsOn => 'Läuft auf';
+
+  @override
+  String get serverWebTitle => 'Im Browser verwalten';
+
+  @override
+  String serverWebHint(String address) {
+    return 'Admins können sich unter $address anmelden';
+  }
+
+  @override
+  String get serverWebOpenTip => 'Öffnet deinen Browser, schon angemeldet';
+
+  @override
+  String get serverWebSignedIn => 'Angemeldete Browser';
+
+  @override
+  String get serverWebThis => 'Dieser Browser';
+
+  @override
+  String get panelTitle => 'Diesen Server verwalten';
+
+  @override
+  String get panelCode => 'Code aus „Gerät hinzufügen“';
+
+  @override
+  String get panelCodeWrong =>
+      'Dieser Code funktioniert nicht. Erstelle einen neuen in Openote.';
+
+  @override
+  String get panelLinkUsed =>
+      'Dieser Link wurde schon benutzt oder ist zu alt. Drücke in Openote noch einmal auf „Öffnen“.';
+
+  @override
+  String get panelOff =>
+      'Das Verwalten im Browser ist aus. Ein Admin kann es in Openote einschalten.';
+
+  @override
+  String get panelNotAdmin => 'Nur Admins können sich hier anmelden.';
+
+  @override
+  String get panelEnded => 'Du bist abgemeldet.';
+
+  @override
+  String get serverErrAppOnly => 'Das geht nur in der Openote-App.';
+
+  @override
+  String get serverActInBrowser => 'Im Browser';
+
+  @override
+  String serverActWebIn(String who) {
+    return '$who hat sich angemeldet, um den Server zu verwalten';
+  }
+
+  @override
+  String serverActWebOut(String who) {
+    return '$who hat sich abgemeldet';
+  }
 }

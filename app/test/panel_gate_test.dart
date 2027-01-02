@@ -1,0 +1,231 @@
+// The web page that manages a server (docs/server/31), and the part of the app
+// that turns it on: signing in by link and by code, what is not offered in a
+// browser, and going back to the sign-in when it ends.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/core/secret_store.dart';
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_client.dart';
+import 'package:openote/sync/server_http.dart';
+import 'package:openote/ui/server_browser_section.dart';
+import 'package:openote/viewer/panel_gate.dart';
+import 'package:openote/viewer/viewer_mode.dart';
+
+import 'support/app.dart';
+import 'support/sqlite.dart';
+import 'support/wait.dart';
+
+const _org = '11111111-2222-3333-4444-555555555555';
+
+/// A server that answers from a table, and keeps what it was asked.
+class _Fake implements ServerHttp {
+  final asked = <(String, Map<String, dynamic>)>[];
+
+  /// Answers by `METHOD path`, over the ordinary ones.
+  final answers = <String, (int, Map<String, dynamic>)>{};
+
+  @override
+  String get platform => 'web';
+  @override
+  bool get hasSockets => false;
+  @override
+  Future<HttpAnswer> send(String method, Uri url, Map<String, String> headers,
+      List<int> body, Duration timeout) async {
+    final key = '$method ${url.path}';
+    asked.add((
+      key,
+      body.isEmpty
+          ? const {}
+          : (jsonDecode(utf8.decode(body)) as Map).cast<String, dynamic>()
+    ));
+    final (status, j) = answers[key] ??
+        switch (key) {
+          'GET /.well-known/openote' => (
+              200,
+              {'org': _org, 'name': 'Riverside', 'kind': 'organisation'}
+            ),
+          'POST /api/v1/join' => (
+              200,
+              {'request': _org, 'state': 'approved', 'as': 'Alex'}
+            ),
+          'POST /api/v1/session/challenge' => (200, {'nonce': 'n'}),
+          'POST /api/v1/session' => (
+              200,
+              {
+                'token': 't',
+                'expires': DateTime.now().millisecondsSinceEpoch + 3600000,
+                'person': {'id': 'p', 'name': 'Alex', 'role': 'admin'},
+                'org': {'id': _org, 'name': 'Riverside'},
+              }
+            ),
+          _ => (200, <String, dynamic>{'items': <Object>[]}),
+        };
+    return (
+      status: status,
+      headers: const <String, String>{},
+      body: Uint8List.fromList(utf8.encode(jsonEncode(j)))
+    );
+  }
+
+  @override
+  Future<LiveChannel> openLive(
+          Uri url, List<String> protocols, Map<String, String> headers) =>
+      throw StateError('not used');
+  @override
+  void close() {}
+
+  Iterable<Map<String, dynamic>> bodies(String key) =>
+      asked.where((a) => a.$1 == key).map((a) => a.$2);
+}
+
+void main() {
+  var haveSqlite = false;
+  setUpAll(() => haveSqlite = initSqliteForTests());
+  late Directory tmp;
+  late AppState app;
+  late _Fake http;
+
+  Future<void> start(WidgetTester tester, {String? token}) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tmp = Directory.systemTemp.createTempSync('onote_panel_');
+    SecretStore.debugBackend = {};
+    inServerPanel = true;
+    http = _Fake();
+    await tester.runAsync(() async {
+      app = AppState(await Repository.openAt(tmp));
+    });
+    addTearDown(() {
+      inServerPanel = false;
+      SecretStore.debugBackend = null;
+      app.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } on FileSystemException {
+        /* the workspace may still be letting go on Windows */
+      }
+    });
+    await tester.pumpWidget(testApp(PanelGate(
+        app: app,
+        address: 'https://notes.example',
+        token: token,
+        browser: 'Firefox',
+        clientFor: (o) => ServerClient(o, http: http))));
+    await pumpUntil(
+        tester,
+        () => token == null
+            ? find.byType(TextField).evaluate().isNotEmpty
+            : find.text('Riverside').evaluate().isNotEmpty,
+        what: 'the page to be ready');
+    await tester.pumpAndSettle();
+  }
+
+  L l(WidgetTester t) => L.of(t.element(find.byType(Scaffold).first));
+
+  testWidgets('the link signs in, fills the page and offers no notebook',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester, token: 'a' * 43);
+    final join = http.bodies('POST /api/v1/join').single;
+    expect(join['panel'], true);
+    expect(join['token'], 'a' * 43);
+    expect(join.containsKey('code'), false);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Riverside'), findsOneWidget);
+    await tester.tap(find.text(l(tester).nbTitle).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l(tester).serverAddMenu));
+    await tester.pumpAndSettle();
+    expect(find.text(l(tester).nbmNewEmpty), findsNothing);
+    expect(find.text(l(tester).serverJoinTitle), findsNothing);
+    expect(find.text(l(tester).serverNewCollection), findsOneWidget);
+  });
+
+  testWidgets('a code signs in, and each sign-in is a new device',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.enterText(find.byType(TextField), 'ABCD-EFGH');
+      await tester.pump();
+      await tester.tap(find.text(l(tester).serverOffsiteSignIn));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l(tester).serverSignOut));
+      await tester.pumpAndSettle();
+      expect(find.text(l(tester).panelEnded), findsOneWidget);
+    }
+    expect(http.bodies('DELETE /api/v1/me/panel'), hasLength(2));
+    final joins = http.bodies('POST /api/v1/join').toList();
+    expect({for (final j in joins) j['device']}, hasLength(2));
+    expect({for (final j in joins) j['publicKey']}, hasLength(2));
+    expect(ServerAccount.all(app.workspacePath), isEmpty);
+  });
+
+  testWidgets('a page the server has signed out goes back to the sign-in',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester, token: 'a' * 43);
+    http.answers['GET /api/v1/org/people'] =
+        (403, {'error': 'device_revoked', 'reason': 'panel_ended'});
+    await tester.tap(find.text(l(tester).sharePeople).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l(tester).panelEnded), findsOneWidget);
+    expect(find.text('Riverside'), findsNothing);
+  });
+
+  testWidgets('says why it cannot sign in', (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester);
+    Future<void> attempt(Map<String, dynamic> body, int status) async {
+      http.answers['POST /api/v1/join'] = (status, body);
+      await tester.enterText(find.byType(TextField), 'ABCD-EFGH');
+      await tester.pump();
+      await tester.tap(find.text(l(tester).serverOffsiteSignIn));
+      await tester.pumpAndSettle();
+    }
+
+    await attempt({'error': 'forbidden', 'reason': 'panel_off'}, 403);
+    expect(find.text(l(tester).panelOff), findsOneWidget);
+    await attempt({'error': 'forbidden', 'reason': 'not_admin'}, 403);
+    expect(find.text(l(tester).panelNotAdmin), findsOneWidget);
+    await attempt({'error': 'code_closed', 'reason': 'closed'}, 409);
+    expect(find.text(l(tester).panelCodeWrong), findsOneWidget);
+  });
+
+  testWidgets('in the app: nothing for a server that cannot, else the switch',
+      (tester) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await start(tester, token: 'a' * 43);
+    final a = ServerAccount.all(app.workspacePath).single;
+    inServerPanel = false;
+    Future<void> show(Map<String, dynamic> answer) =>
+        tester.pumpWidget(testApp(Scaffold(
+            body: ServerBrowserSection(
+                key: UniqueKey(), account: a, debugAnswer: answer))));
+
+    await show({'can': false, 'allowed': false, 'items': <Object>[]});
+    expect(find.byType(Switch), findsNothing);
+    await show({'can': true, 'allowed': false, 'items': <Object>[]});
+    expect(tester.widget<Switch>(find.byType(Switch)).value, false);
+    expect(find.text(l(tester).commonOpen), findsNothing);
+    await show({
+      'can': true,
+      'allowed': true,
+      'items': [
+        {'device': 'd', 'person': 'p', 'name': 'Alex', 'label': 'Firefox'}
+      ]
+    });
+    expect(find.text(l(tester).commonOpen), findsOneWidget);
+    expect(find.text('Firefox'), findsOneWidget);
+    expect(find.text(l(tester).serverSignOut), findsOneWidget);
+  });
+}

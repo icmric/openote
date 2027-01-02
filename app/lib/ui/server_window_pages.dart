@@ -14,12 +14,14 @@ import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
 import '../theme/tokens.dart';
+import '../viewer/viewer_mode.dart';
 import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'compact_choice.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show ServerActivityDialog;
 import 'server_backups_dialog.dart' show ArchiveCopies, ServerBackupsDialog;
+import 'server_browser_section.dart';
 import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'server_collections.dart';
 import 'server_notebooks.dart';
@@ -221,7 +223,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
         label: Text(l.serverAddMenu),
       ),
       menuChildren: [
-        if (a.mayAddNotebooks)
+        if (a.mayAddNotebooks && !inServerPanel)
           MenuItemButton(
               leadingIcon: const Icon(Icons.note_add_outlined, size: OnoteIcon.sm),
               onPressed: _h.isBusy('new') ? null : _newNotebook,
@@ -243,7 +245,8 @@ class _NotebooksPageState extends State<NotebooksPage> {
                 }
               },
               child: Text(l.serverNewTeam)),
-        MenuItemButton(
+        if (!inServerPanel)
+          MenuItemButton(
             leadingIcon: const Icon(Icons.vpn_key_outlined, size: OnoteIcon.sm),
             onPressed: () async {
               await showJoinServerDialog(context, _h.app,
@@ -501,6 +504,7 @@ class AccountPage extends StatelessWidget {
                 : Text(l.serverDevicesUsed(list.devicesUsed, list.maxDevices!),
                     style: OnoteType.ui),
           ),
+          if (!inServerPanel) ...[
           rowButton(l.commonOpen, () async {
             await showYourDevicesDialog(context, host.app);
             await host.reload();
@@ -512,8 +516,9 @@ class AccountPage extends StatelessWidget {
                 await host.reload();
               },
               child: Text(l.serversAddDevice)),
+          ],
         ]),
-        if (OwnDevicesState.crossServer)
+        if (OwnDevicesState.crossServer && !inServerPanel)
           DialogSwitch(
             title: l.yourDevicesHide,
             hint: l.yourDevicesHideHint,
@@ -656,7 +661,7 @@ class _ServerPageState extends State<ServerPage> {
                 orgName: a.orgName,
                 origin: a.origin,
                 call: a.manage,
-                onSetUpAgain: () => showSetupServerDialog(context, app,
+                onSetUpAgain: inServerPanel ? null : () => showSetupServerDialog(context, app,
                     updateName: workerNameOfAddress(a.origin),
                     updateHost: workerNameOfAddress(a.origin) == null
                         ? Uri.tryParse(a.origin)?.host
@@ -675,6 +680,7 @@ class _ServerPageState extends State<ServerPage> {
             hint: l.serverMailTip,
             action: rowButton(
                 l.commonOpen, () => showServerMailDialog(context, a))),
+        ServerBrowserSection(account: a),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,

@@ -45,6 +45,7 @@ class ServerWindow extends StatefulWidget {
       required this.account,
       this.debugListing,
       this.debugOverview,
+      this.onSignOut,
       this.page});
   final AppState app;
   final ServerAccount account;
@@ -52,6 +53,10 @@ class ServerWindow extends StatefulWidget {
   /// For the screenshots: show this instead of asking the server.
   final ServerListing? debugListing;
   final OverviewFacts? debugOverview;
+
+  /// Given on the web page that manages a server (docs/server/31): the window
+  /// then fills the page, with *Sign out* in place of *Done*.
+  final VoidCallback? onSignOut;
 
   /// The page it opens on: an admin's first page is Overview, anyone else's
   /// Notebooks.
@@ -300,63 +305,88 @@ class _ServerWindowState extends State<ServerWindow>
     final l = L.of(context);
     final s = context.surfaces;
     final name = _a.orgName.isEmpty ? shownAddress(_a.origin) : _a.orgName;
-    final width = math.min(760.0, MediaQuery.sizeOf(context).width - 96);
-    final height = math.min(480.0, MediaQuery.sizeOf(context).height * .6);
+    final words = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(name, overflow: TextOverflow.ellipsis),
+      Text(
+          [
+            shownAddress(_a.origin),
+            if (serverRoleName(l, _a) != null) serverRoleName(l, _a)!,
+          ].join(' · '),
+          style: OnoteType.small.copyWith(
+              fontWeight: FontWeight.normal, color: s.textSecondary)),
+    ]);
+    final pages = LayoutBuilder(builder: (context, box) {
+      final waiting = _list?.waiting ?? 0;
+      final body = Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (waiting > 0 &&
+              _page != ServerWindowPage.people &&
+              _page != ServerWindowPage.overview)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                Expanded(
+                    child: Text(l.serverWaitingStrip(waiting),
+                        style: OnoteType.small.copyWith(color: s.textSecondary))),
+                TextButton(
+                    onPressed: () => setState(() {
+                          _page = ServerWindowPage.people;
+                          error = null;
+                        }),
+                    child: Text(l.serverWaitingOpen)),
+              ]),
+            ),
+          Expanded(
+            child: _list == null && error == null
+                ? const DialogLoading()
+                : _body(),
+          ),
+        ]),
+      );
+      if (box.maxWidth < 600) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _strip(l),
+          Expanded(child: body),
+        ]);
+      }
+      return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _rail(l),
+        VerticalDivider(width: 24, color: s.border),
+        Expanded(child: body),
+      ]);
+    });
+    if (widget.onSignOut case final out?) {
+      return Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1040),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child:
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                      child: DefaultTextStyle.merge(
+                          style: Theme.of(context).textTheme.titleLarge,
+                          child: words)),
+                  const SizedBox(width: 16),
+                  OutlinedButton(onPressed: out, child: Text(l.serverSignOut)),
+                ]),
+                const SizedBox(height: 24),
+                Expanded(child: pages),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
     return AlertDialog(
-      title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(name),
-        Text(
-            [
-              shownAddress(_a.origin),
-              if (serverRoleName(l, _a) != null) serverRoleName(l, _a)!,
-            ].join(' · '),
-            style: OnoteType.small.copyWith(
-                fontWeight: FontWeight.normal, color: s.textSecondary)),
-      ]),
+      title: words,
       content: SizedBox(
-        width: width,
-        height: height,
-        child: LayoutBuilder(builder: (context, box) {
-          final waiting = _list?.waiting ?? 0;
-          final body = Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (waiting > 0 &&
-                  _page != ServerWindowPage.people &&
-                  _page != ServerWindowPage.overview)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(children: [
-                    Expanded(
-                        child: Text(l.serverWaitingStrip(waiting),
-                            style: OnoteType.small.copyWith(color: s.textSecondary))),
-                    TextButton(
-                        onPressed: () => setState(() {
-                              _page = ServerWindowPage.people;
-                              error = null;
-                            }),
-                        child: Text(l.serverWaitingOpen)),
-                  ]),
-                ),
-              Expanded(
-                child: _list == null && error == null
-                    ? const DialogLoading()
-                    : _body(),
-              ),
-            ]),
-          );
-          if (box.maxWidth < 600) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _strip(l),
-              Expanded(child: body),
-            ]);
-          }
-          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _rail(l),
-            VerticalDivider(width: 24, color: s.border),
-            Expanded(child: body),
-          ]);
-        }),
+        width: math.min(760.0, MediaQuery.sizeOf(context).width - 96),
+        height: math.min(480.0, MediaQuery.sizeOf(context).height * .6),
+        child: pages,
       ),
       actions: [
         FilledButton(

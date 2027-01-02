@@ -3099,5 +3099,21 @@
   "serverErrDeviceOut": "Este dispositivo foi desconectado do servidor. Entre de novo para usá-lo.",
   "serverErrUpdating": "O servidor está atualizando. Tente de novo em um minuto.",
   "serverErrTooBig": "Isso é mais do que este servidor permite.",
-  "serverRunsOn": "Roda em"
+  "serverRunsOn": "Roda em",
+  "serverWebTitle": "Gerir num navegador",
+  "serverWebHint": "Os administradores podem iniciar sessão em {address}",
+  "serverWebOpenTip": "Abre o navegador com a sessão iniciada",
+  "serverWebSignedIn": "Navegadores com sessão iniciada",
+  "serverWebThis": "Este navegador",
+  "panelTitle": "Gerir este servidor",
+  "panelCode": "Código de «Adicionar dispositivo»",
+  "panelCodeWrong": "Este código não funciona. Crie um novo no Openote.",
+  "panelLinkUsed": "Esta ligação já foi usada ou é demasiado antiga. Prima «Abrir» outra vez no Openote.",
+  "panelOff": "A gestão num navegador está desativada. Um administrador pode ativá-la no Openote.",
+  "panelNotAdmin": "Só os administradores podem iniciar sessão aqui.",
+  "panelEnded": "A sessão terminou.",
+  "serverErrAppOnly": "Faça isto na aplicação Openote.",
+  "serverActInBrowser": "Num navegador",
+  "serverActWebIn": "{who} iniciou sessão para gerir o servidor",
+  "serverActWebOut": "{who} terminou a sessão"
 }
