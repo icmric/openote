@@ -235,6 +235,21 @@ describe('how often a device saves', () => {
     const again = await joinLive(c, sam, nb);
     expect((await again.until('caughtUp'))[0]).toMatchObject({ sendEvery: 5000, alone: true });
   });
+
+  it('one person with the notebook open on two of their own devices sees typing at once', async () => {
+    const c = await aClass();
+    const sam = await c.student('Sam Lee');
+    const nb = (await notebooks(sam)).find((n) => n.kind === 'shared')!.id;
+    const code = await j(await sam.req('POST', '/api/v1/me/devices', {}));
+    const phone = await c.s.device();
+    expect((await j(await phone.join(code.body.code, 'x'))).body.state).toBe('approved');
+    await phone.signIn();
+    const one = await joinLive(c, sam, nb);
+    expect((await one.until('caughtUp'))[0]).toMatchObject({ sendEvery: 5000 });
+    const two = await joinLive(c, phone, nb);
+    expect((await two.until('caughtUp'))[0]).toMatchObject({ sendEvery: 500 });
+    expect((await one.until('pace')).at(-1)).toMatchObject({ sendEvery: 500 });
+  });
 });
 
 describe('a long catch-up, sent in parts as the connection takes them', () => {
