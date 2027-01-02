@@ -1,6 +1,7 @@
 /// The pages of a server's window (style guide §7h-3, docs/server window
 /// design, 25 December 2026): **Notebooks** and **Account** for everyone;
-/// **People**, **Sign-in**, **Server** and **Advanced** for admins.
+/// **Overview**, **People** and **Server** for admins, and People for whoever a
+/// role lets look after people.
 ///
 /// Each page is a column of rows: a name and one line on the left, what can be
 /// done on the right. Everything shown is what the server answered just now.
@@ -128,6 +129,16 @@ abstract interface class ServerPageHost {
   Future<void> reload();
 }
 
+/// The name at the top of a page.
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: OnoteType.uiStrong.copyWith(fontSize: 15));
+}
+
 /// A row on a page: [title], one line under it, and what can be done.
 class PageRow extends StatelessWidget {
   const PageRow(this.title, {super.key, this.hint, this.action});
@@ -171,7 +182,7 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+          PageTitle(title),
           ...children,
           if (error case final e?) DialogError(e),
           if (error != null && onRetry != null)
@@ -601,7 +612,7 @@ class AccountPage extends StatelessWidget {
         if (inServerPanel || !a.isAdmin)
           ServerBrowserSection(account: a, own: true),
         if (host.signInProvider != null && !a.isAdmin) ...[
-          DialogHeading(l.serverSignInButton),
+          const SizedBox(height: 8),
           PageRow(l.serverSignInButton,
               hint: l.serverSignInButtonTip,
               action: rowButton(l.commonOpen,
@@ -648,7 +659,7 @@ class _TabbedState extends State<_Tabbed> {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(widget.title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        PageTitle(widget.title),
         const SizedBox(height: 8),
         Wrap(spacing: 6, children: [
           for (var i = 0; i < widget.tabs.length; i++)
@@ -733,7 +744,7 @@ class _ServerPageState extends State<ServerPage> {
     final app = host.app;
     return DialogScrollBody(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(l.serverHeading, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        PageTitle(l.serverHeading),
         _Section(
             l.serverUpdatesButton,
             ServerUpdatesDialog(
@@ -783,21 +794,14 @@ List<Widget> advancedRows(BuildContext context, ServerPageHost host) {
   return [
     Text(l.serverAdvancedLead, style: OnoteType.small.quiet(context)),
     if (list.maxDevices != null && list.maxEditable)
-      DialogSplit(
-        wide: true,
-        words: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l.serverDevicesMaxTitle, style: OnoteType.uiStrong),
-          Text(l.serverDevicesMaxTip, style: OnoteType.caption.quiet(context)),
-        ]),
-        actions: [
-          compactChoice<int>(
+      PageRow(l.serverDevicesMaxTitle,
+          hint: l.serverDevicesMaxTip,
+          action: compactChoice<int>(
               context,
               {1, 2, 3, 5, 10, 15, 20, list.maxDevices!}.toList()..sort(),
               list.maxDevices!,
               (v) => host.setting('devices.max', v),
-              (v) => l.serverDevicesEach(v)),
-        ],
-      ),
+              (v) => l.serverDevicesEach(v))),
     // The number above is the whole control. This switch shows only where
     // it is off today, so its admin can still see it and turn it on.
     if (list.selfAddSetting == false)

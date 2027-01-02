@@ -67,6 +67,15 @@ String roleName(L l, String id, String? name) =>
       _ => '',
     };
 
+/// What someone with [role] is called on a [kind] of server. A personal server
+/// has only its owner and their guests.
+String roleNameOn(L l, String? kind, String role) => switch ((kind, role)) {
+      ('personal', 'admin') => l.serverRoleOwner,
+      ('personal', _) => l.serverRoleGuest,
+      (_, 'admin' || 'lead') => roleName(l, role, null),
+      _ => l.serverRoleMember,
+    };
+
 /// Every role on a server.
 class ServerRoles {
   ServerRoles.fromJson(Map<String, dynamic> j)

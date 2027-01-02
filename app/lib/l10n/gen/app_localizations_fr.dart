@@ -5467,9 +5467,6 @@ class LFr extends L {
   String get linkTryAgain => 'Réessayer';
 
   @override
-  String get pictureMissing => 'Image manquante';
-
-  @override
   String get pictureMissingWhy => 'Cette image n’est pas dans le fichier.';
 
   @override
@@ -5482,11 +5479,6 @@ class LFr extends L {
   @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft a répondu : $reason';
-  }
-
-  @override
-  String pdfViewerKeys(String keys) {
-    return 'Page préc. et Page suiv. tournent les pages. Faites glisser pour sélectionner, $keys pour copier.';
   }
 
   @override
@@ -6007,6 +5999,9 @@ class LFr extends L {
   @override
   String get pdfNotHereYet =>
       'Pas encore là. La synchronisation est peut-être en cours.';
+
+  @override
+  String get pictureMissing => 'Image manquante';
 
   @override
   String get videoDefaultName => 'Enregistrement';
@@ -7413,9 +7408,6 @@ class LFr extends L {
   }
 
   @override
-  String get shareWithCode => 'Partager avec un code';
-
-  @override
   String get shareAskEach => 'Vous faites entrer chaque personne';
 
   @override
@@ -7669,19 +7661,6 @@ class LFr extends L {
   String get cfConnectTitle => 'Connecter votre compte Cloudflare';
 
   @override
-  String get cfMakeKey => 'Créer un jeton d’API';
-
-  @override
-  String get cfMakeKeyBody =>
-      'Cloudflare s’ouvre avec les bonnes autorisations déjà cochées. Créez le jeton, puis copiez-le.';
-
-  @override
-  String get cfOpen => 'Ouvrir Cloudflare';
-
-  @override
-  String get cfPasteKey => 'Collez-le ici';
-
-  @override
   String get cfKey => 'Jeton d’API';
 
   @override
@@ -7693,18 +7672,11 @@ class LFr extends L {
   String get cfAccount => 'Compte';
 
   @override
-  String get cfKeyNote =>
-      'Openote utilise le jeton pour configurer le serveur et le confie au serveur pour ses propres mises à jour. Openote le garde dans le stockage de mots de passe de cet appareil : inutile de le coller à nouveau.';
-
-  @override
   String get cfFree =>
       'Le forfait et les limites de Cloudflare s’appliquent à ce serveur. Avec le forfait gratuit, dépasser une limite quotidienne le met en pause jusqu’au lendemain.';
 
   @override
   String get cfWorkingTitle => 'Configuration de votre serveur';
-
-  @override
-  String get cfStepCheck => 'Jeton et compte vérifiés';
 
   @override
   String get cfStepName => 'Vérifié que le nom est libre';
@@ -7827,10 +7799,6 @@ class LFr extends L {
   String get serverUpdatesButton => 'Mises à jour';
 
   @override
-  String get serverUpdatesTip =>
-      'Installer une version plus récente du serveur';
-
-  @override
   String get serverUpdatesTitle => 'Mises à jour du serveur';
 
   @override
@@ -7863,10 +7831,6 @@ class LFr extends L {
 
   @override
   String get serverBackupsTitle => 'Sauvegardes du serveur';
-
-  @override
-  String get serverBackupsTip =>
-      'Garder des copies du serveur ou revenir à l’une d’elles';
 
   @override
   String serverBackupNightly(String time) {
@@ -8293,9 +8257,6 @@ class LFr extends L {
   String get serverOpenTip => 'Voir ses carnets et réglages';
 
   @override
-  String get serverNotebooksHere => 'Vos carnets sur ce serveur';
-
-  @override
   String get serverNotebooksToJoin => 'Carnets que vous pouvez rejoindre';
 
   @override
@@ -8303,9 +8264,6 @@ class LFr extends L {
 
   @override
   String get serverRailAdmins => 'Pour les administrateurs';
-
-  @override
-  String get serverPageSignIn => 'Connexion';
 
   @override
   String get serverPageAccount => 'Compte';
@@ -8469,9 +8427,6 @@ class LFr extends L {
   @override
   String get serverDevicesMaxTip =>
       'Combien d’appareils chaque personne peut utiliser. Baisser ce nombre ne déconnecte personne.';
-
-  @override
-  String get serverPeopleTip => 'Qui est sur ce serveur, et qui attend';
 
   @override
   String get serverAskedStaff => 'A demandé à rejoindre en tant que personnel';
@@ -8780,9 +8735,6 @@ class LFr extends L {
   String get serverActivityButton => 'Activité';
 
   @override
-  String get serverActivityTip => 'Qui a fait quoi sur ce serveur';
-
-  @override
   String get serverActivityTitle => 'Activité';
 
   @override
@@ -8932,44 +8884,15 @@ class LFr extends L {
       'Utilisez seulement des lettres, des chiffres et des tirets. Il ne peut ni commencer ni finir par un tiret.';
 
   @override
-  String get cfServerTitle => 'Serveurs de ce compte';
-
-  @override
-  String get cfServerBody =>
-      'Ce compte Cloudflare a déjà un serveur Openote. Créez-en un autre ou mettez à jour l’un d’eux.';
-
-  @override
-  String get cfMakeNewServer => 'Créer un nouveau serveur';
-
-  @override
-  String get cfMakeNewHint =>
-      'Avec sa propre adresse, ses carnets et ses personnes. Les autres ne changent pas.';
-
-  @override
-  String cfUpdateServer(String name) {
-    return 'Mettre à jour « $name »';
-  }
-
-  @override
-  String get cfAddressName => 'Nom de l’adresse';
-
-  @override
   String cfAddressIs(String address) {
     return 'Son adresse sera $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      'Ce jeton peut modifier tous les serveurs de ce compte : les personnes qui en gèrent un pourraient modifier les autres. Si d’autres personnes gèrent le nouveau serveur, utilisez un autre jeton.';
 
   @override
   String get cfDifferentToken => 'Utiliser un autre jeton';
 
   @override
   String get serverMoveChoose => 'Choisissez sur quel serveur le mettre.';
-
-  @override
-  String get cfForgetToken => 'Oublier le jeton enregistré';
 
   @override
   String get cfSignIn => 'Se connecter avec Cloudflare';
@@ -9152,9 +9075,6 @@ class LFr extends L {
   @override
   String get dkNoZones =>
       'Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare, puis collez de nouveau le jeton.';
-
-  @override
-  String get dkKeyNote => 'Utilisée une fois. Non conservée sur cet appareil.';
 
   @override
   String get dkStepDocker => 'Docker en marche';
@@ -10176,11 +10096,6 @@ class LFr extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '$address est déjà un serveur Openote de ce compte. Mettez-le à jour, ou revenez en arrière et choisissez une autre adresse.';
-  }
-
-  @override
   String get addDeviceHow =>
       'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez ceci.';
 
@@ -10652,9 +10567,6 @@ class LFr extends L {
   String get shareCopyInvite => 'Copier l’invitation';
 
   @override
-  String get shareMoreTip => 'Autres façons de partager';
-
-  @override
   String get shareCodeCopied => 'Code copié';
 
   @override
@@ -10917,9 +10829,6 @@ class LFr extends L {
 
   @override
   String get markingDraft => 'Brouillon';
-
-  @override
-  String get markingEmpty => 'Aucune zone de cette page n’a encore de valeur.';
 
   @override
   String get markingQuestion => 'Question';

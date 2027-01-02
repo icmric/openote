@@ -5447,9 +5447,6 @@ class LPt extends L {
   String get linkTryAgain => 'Tentar novamente';
 
   @override
-  String get pictureMissing => 'Imagem faltando';
-
-  @override
   String get pictureMissingWhy => 'Esta imagem não está no arquivo.';
 
   @override
@@ -5462,11 +5459,6 @@ class LPt extends L {
   @override
   String graphMicrosoftSaid(String reason) {
     return 'A Microsoft disse: $reason';
-  }
-
-  @override
-  String pdfViewerKeys(String keys) {
-    return 'Page Up e Page Down passam as páginas. Arraste para selecionar, $keys para copiar.';
   }
 
   @override
@@ -5980,6 +5972,9 @@ class LPt extends L {
 
   @override
   String get pdfNotHereYet => 'Ainda não chegou. Pode estar sincronizando.';
+
+  @override
+  String get pictureMissing => 'Imagem faltando';
 
   @override
   String get videoDefaultName => 'Gravação';
@@ -7374,9 +7369,6 @@ class LPt extends L {
   }
 
   @override
-  String get shareWithCode => 'Compartilhar com um código';
-
-  @override
   String get shareAskEach => 'Você deixa cada pessoa entrar';
 
   @override
@@ -7627,19 +7619,6 @@ class LPt extends L {
   String get cfConnectTitle => 'Conectar sua conta da Cloudflare';
 
   @override
-  String get cfMakeKey => 'Criar um token de API';
-
-  @override
-  String get cfMakeKeyBody =>
-      'A Cloudflare abre com as permissões certas já marcadas. Crie o token e depois copie-o.';
-
-  @override
-  String get cfOpen => 'Abrir a Cloudflare';
-
-  @override
-  String get cfPasteKey => 'Cole aqui';
-
-  @override
   String get cfKey => 'Token de API';
 
   @override
@@ -7651,18 +7630,11 @@ class LPt extends L {
   String get cfAccount => 'Conta';
 
   @override
-  String get cfKeyNote =>
-      'O Openote usa o token para configurar o servidor e o entrega ao servidor para as próprias atualizações dele. O Openote o guarda no cofre de senhas deste dispositivo, então você não precisa colá-lo de novo.';
-
-  @override
   String get cfFree =>
       'O plano e os limites do Cloudflare valem para este servidor. No plano gratuito, passar de um limite diário o pausa até o dia seguinte.';
 
   @override
   String get cfWorkingTitle => 'Configurando seu servidor';
-
-  @override
-  String get cfStepCheck => 'Token e conta verificados';
 
   @override
   String get cfStepName => 'Confirmado que o nome está livre';
@@ -7785,9 +7757,6 @@ class LPt extends L {
   String get serverUpdatesButton => 'Atualizações';
 
   @override
-  String get serverUpdatesTip => 'Instalar uma versão mais recente do servidor';
-
-  @override
   String get serverUpdatesTitle => 'Atualizações do servidor';
 
   @override
@@ -7820,10 +7789,6 @@ class LPt extends L {
 
   @override
   String get serverBackupsTitle => 'Backups do servidor';
-
-  @override
-  String get serverBackupsTip =>
-      'Guardar cópias do servidor ou voltar para uma delas';
 
   @override
   String serverBackupNightly(String time) {
@@ -8245,9 +8210,6 @@ class LPt extends L {
   String get serverOpenTip => 'Ver os cadernos e as configurações';
 
   @override
-  String get serverNotebooksHere => 'Seus cadernos neste servidor';
-
-  @override
   String get serverNotebooksToJoin => 'Cadernos em que você pode entrar';
 
   @override
@@ -8255,9 +8217,6 @@ class LPt extends L {
 
   @override
   String get serverRailAdmins => 'Para administradores';
-
-  @override
-  String get serverPageSignIn => 'Login';
 
   @override
   String get serverPageAccount => 'Conta';
@@ -8420,10 +8379,6 @@ class LPt extends L {
   @override
   String get serverDevicesMaxTip =>
       'Quantos dispositivos cada pessoa pode usar. Diminuir o número não desconecta ninguém.';
-
-  @override
-  String get serverPeopleTip =>
-      'Quem está neste servidor e quem está aguardando';
 
   @override
   String get serverAskedStaff => 'Pediu para entrar como funcionário';
@@ -8726,9 +8681,6 @@ class LPt extends L {
   String get serverActivityButton => 'Atividade';
 
   @override
-  String get serverActivityTip => 'Quem fez o quê neste servidor';
-
-  @override
   String get serverActivityTitle => 'Atividade';
 
   @override
@@ -8878,44 +8830,15 @@ class LPt extends L {
       'Use só letras, números e hifens. Não pode começar nem terminar com hífen.';
 
   @override
-  String get cfServerTitle => 'Servidores desta conta';
-
-  @override
-  String get cfServerBody =>
-      'Esta conta da Cloudflare já tem um servidor Openote. Crie outro ou atualize um deles.';
-
-  @override
-  String get cfMakeNewServer => 'Criar um servidor novo';
-
-  @override
-  String get cfMakeNewHint =>
-      'Com endereço, cadernos e pessoas próprios. Os outros não mudam.';
-
-  @override
-  String cfUpdateServer(String name) {
-    return 'Atualizar “$name”';
-  }
-
-  @override
-  String get cfAddressName => 'Nome do endereço';
-
-  @override
   String cfAddressIs(String address) {
     return 'O endereço será $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      'Este token pode alterar todos os servidores desta conta, então quem cuida de um poderia alterar os outros. Se outras pessoas forem cuidar do servidor novo, use outro token.';
 
   @override
   String get cfDifferentToken => 'Usar outro token';
 
   @override
   String get serverMoveChoose => 'Escolha em qual servidor colocá-lo.';
-
-  @override
-  String get cfForgetToken => 'Esquecer o token salvo';
 
   @override
   String get cfSignIn => 'Entrar com a Cloudflare';
@@ -9098,9 +9021,6 @@ class LPt extends L {
   @override
   String get dkNoZones =>
       'Esta conta ainda não tem um endereço web. Adicione um na Cloudflare e cole o token de novo.';
-
-  @override
-  String get dkKeyNote => 'Usada uma vez. Não fica guardada neste dispositivo.';
 
   @override
   String get dkStepDocker => 'Docker em execução';
@@ -10116,11 +10036,6 @@ class LPt extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '$address já é um servidor Openote desta conta. Atualize-o ou volte e escolha outro endereço.';
-  }
-
-  @override
   String get addDeviceHow =>
       'No novo dispositivo, escolha Adicionar caderno, depois Entrar com um código ou link, e digite isto.';
 
@@ -10591,9 +10506,6 @@ class LPt extends L {
   String get shareCopyInvite => 'Copiar convite';
 
   @override
-  String get shareMoreTip => 'Mais formas de compartilhar';
-
-  @override
   String get shareCodeCopied => 'Código copiado';
 
   @override
@@ -10856,9 +10768,6 @@ class LPt extends L {
 
   @override
   String get markingDraft => 'Rascunho';
-
-  @override
-  String get markingEmpty => 'Nenhuma caixa desta página tem valor ainda.';
 
   @override
   String get markingQuestion => 'Pergunta';

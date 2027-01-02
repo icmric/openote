@@ -20,7 +20,6 @@ import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
-import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
 import 'alert_popup.dart'
@@ -33,19 +32,6 @@ import 'toast.dart';
 import 'server_calls.dart';
 import 'server_collections.dart';
 import 'server_roles.dart';
-
-Future<void> showServerPeopleDialog(
-        BuildContext context, ServerAccount account) =>
-    showOnoteDialog<void>(
-      context: context,
-      builder: (_) => ServerPeopleDialog(
-          kind: account.kind,
-          origin: account.origin,
-          me: account.person,
-          call: account.manage,
-          isAdmin: account.isAdmin,
-          looksAfter: account.may('people.manage')),
-    );
 
 /// What the dialog shows, read from the server.
 @visibleForTesting
@@ -237,13 +223,22 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         await _load();
       });
 
-  String _roleName(L l, String role) => switch ((widget.kind, role)) {
-        ('personal', 'admin') => l.serverRoleOwner,
-        ('personal', _) => l.serverRoleGuest,
-        (_, 'admin') => l.serverRoleAdmin,
-        (_, 'lead') => l.serverRoleLead,
-        _ => l.serverRoleMember,
-      };
+  String _roleName(L l, String role) => roleNameOn(l, widget.kind, role);
+
+  /// A change to [person] that, for an admin on a server with two or more,
+  /// another admin must agree to first: says so when that is what happened.
+  Future<void> _actOnAdmin(
+      String person, Future<Map<String, dynamic>> Function() change) async {
+    final l = L.of(context);
+    var waiting = false;
+    await _act(person, () async {
+      waiting = (await change())['proposal'] != null;
+    });
+    if (waiting && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
+    }
+  }
 
   Future<void> _setRole(Map<String, dynamic> p, String role) async {
     final l = L.of(context);
@@ -259,22 +254,14 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
           confirm: l.serverChangeRole);
       if (!ok || !mounted) return;
     }
-    var waiting = false;
-    await _act(p['id'] as String, () async {
-      final got =
-          // stays-english: an HTTP method, never shown
-          await widget.call('PATCH', '/api/v1/org/people/${p['id']}', body: {
-        'role': role,
-        // The server asks for the name when an admin is made or unmade.
-        if (adminChange) 'confirm': name,
-      });
-      // With two or more admins, another must agree before it happens.
-      waiting = got['proposal'] != null;
-    });
-    if (waiting && mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
-    }
+    await _actOnAdmin(
+        p['id'] as String,
+        // stays-english: an HTTP method, never shown
+        () => widget.call('PATCH', '/api/v1/org/people/${p['id']}', body: {
+              'role': role,
+              // The server asks for the name when an admin is made or unmade.
+              if (adminChange) 'confirm': name,
+            }));
   }
 
   Widget _proposal(L l, Map<String, dynamic> x) {
@@ -282,6 +269,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final busy = isBusy(id);
     final name = x['name'] as String? ?? '';
     final mine = x['mine'] == true;
+    void answer(String how) => _act(
+        id,
+        () => widget.call('POST', '/api/v1/org/proposals/$id/$how',
+            body: const {}));
     return DialogRow(// The confirm window's question, as a statement.
         (x['role'] == 'suspend'
                 ? l.serverSuspendTitle(name)
@@ -289,37 +280,15 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
                     ? l.serverMakeAdminTitle(name)
                     : l.serverUnmakeAdminTitle(name))
             .replaceAll(RegExp(r'[?？]$'), ''), lines: [l.serverProposalBy(x['by'] as String? ?? '')], actions: [
-          if (mine)
-            TextButton(
-                onPressed: busy
-                    ? null
-                    : () => _act(
-                        id,
-                        () => widget.call(
-                            'POST', '/api/v1/org/proposals/$id/decline',
-                            body: const {})),
-                child: Text(l.serverProposalWithdraw))
-          else ...[
+          if (!mine) ...[
             OutlinedButton(
-                onPressed: busy
-                    ? null
-                    : () => _act(
-                        id,
-                        () => widget.call(
-                            'POST', '/api/v1/org/proposals/$id/agree',
-                            body: const {})),
+                onPressed: busy ? null : () => answer('agree'),
                 child: Text(l.serverProposalAgree)),
             const SizedBox(width: 4),
-            TextButton(
-                onPressed: busy
-                    ? null
-                    : () => _act(
-                        id,
-                        () => widget.call(
-                            'POST', '/api/v1/org/proposals/$id/decline',
-                            body: const {})),
-                child: Text(l.shareDecline)),
           ],
+          TextButton(
+              onPressed: busy ? null : () => answer('decline'),
+              child: Text(mine ? l.serverProposalWithdraw : l.shareDecline)),
         ]);
   }
 
@@ -387,18 +356,11 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
           danger: true);
       if (!ok || !mounted) return;
     }
-    var waiting = false;
-    await _act(p['id'] as String, () async {
-      final got = await widget.call('POST',
-          '/api/v1/org/people/${p['id']}/${suspended ? 'resume' : 'suspend'}',
-          body: const {});
-      // Suspending an admin waits for another admin when there are two or more.
-      waiting = got['proposal'] != null;
-    });
-    if (waiting && mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
-    }
+    await _actOnAdmin(
+        p['id'] as String,
+        () => widget.call('POST',
+            '/api/v1/org/people/${p['id']}/${suspended ? 'resume' : 'suspend'}',
+            body: const {}));
   }
 
   Future<void> _newStaffCode() => _act(

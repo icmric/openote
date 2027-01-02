@@ -5155,9 +5155,6 @@ class LZh extends L {
   String get linkTryAgain => '重试';
 
   @override
-  String get pictureMissing => '图片缺失';
-
-  @override
   String get pictureMissingWhy => '文件中没有这张图片。';
 
   @override
@@ -5170,11 +5167,6 @@ class LZh extends L {
   @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft 回复：$reason';
-  }
-
-  @override
-  String pdfViewerKeys(String keys) {
-    return 'Page Up 和 Page Down 翻页。拖动以选择，$keys 复制。';
   }
 
   @override
@@ -5671,6 +5663,9 @@ class LZh extends L {
 
   @override
   String get pdfNotHereYet => '还没到。可能仍在同步。';
+
+  @override
+  String get pictureMissing => '图片缺失';
 
   @override
   String get videoDefaultName => '录像';
@@ -6999,9 +6994,6 @@ class LZh extends L {
   }
 
   @override
-  String get shareWithCode => '用代码共享';
-
-  @override
   String get shareAskEach => '由你逐一放行';
 
   @override
@@ -7239,18 +7231,6 @@ class LZh extends L {
   String get cfConnectTitle => '连接你的 Cloudflare 账户';
 
   @override
-  String get cfMakeKey => '创建 API 令牌';
-
-  @override
-  String get cfMakeKeyBody => 'Cloudflare 会打开并已勾选所需权限。创建令牌，然后复制它。';
-
-  @override
-  String get cfOpen => '打开 Cloudflare';
-
-  @override
-  String get cfPasteKey => '粘贴到这里';
-
-  @override
   String get cfKey => 'API 令牌';
 
   @override
@@ -7262,17 +7242,10 @@ class LZh extends L {
   String get cfAccount => '账户';
 
   @override
-  String get cfKeyNote =>
-      'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。Openote 把它保存在此设备的密码存储中，无需再次粘贴。';
-
-  @override
   String get cfFree => '此服务器适用 Cloudflare 的套餐和限额。在免费套餐下，超过每日限额会让它暂停到第二天。';
 
   @override
   String get cfWorkingTitle => '正在设置你的服务器';
-
-  @override
-  String get cfStepCheck => '已检查令牌和账户';
 
   @override
   String get cfStepName => '已确认名称可用';
@@ -7387,9 +7360,6 @@ class LZh extends L {
   String get serverUpdatesButton => '更新';
 
   @override
-  String get serverUpdatesTip => '安装更新的服务器版本';
-
-  @override
   String get serverUpdatesTitle => '服务器更新';
 
   @override
@@ -7422,9 +7392,6 @@ class LZh extends L {
 
   @override
   String get serverBackupsTitle => '服务器备份';
-
-  @override
-  String get serverBackupsTip => '保留服务器的副本，或恢复到某个副本';
 
   @override
   String serverBackupNightly(String time) {
@@ -7818,9 +7785,6 @@ class LZh extends L {
   String get serverOpenTip => '查看其笔记本和设置';
 
   @override
-  String get serverNotebooksHere => '你在此服务器上的笔记本';
-
-  @override
   String get serverNotebooksToJoin => '你可以加入的笔记本';
 
   @override
@@ -7828,9 +7792,6 @@ class LZh extends L {
 
   @override
   String get serverRailAdmins => '管理员专用';
-
-  @override
-  String get serverPageSignIn => '登录';
 
   @override
   String get serverPageAccount => '账户';
@@ -7985,9 +7946,6 @@ class LZh extends L {
 
   @override
   String get serverDevicesMaxTip => '每人可使用的设备数量。调低不会让任何人退出登录。';
-
-  @override
-  String get serverPeopleTip => '谁在此服务器上，谁在等待';
 
   @override
   String get serverAskedStaff => '申请以员工身份加入';
@@ -8263,9 +8221,6 @@ class LZh extends L {
   String get serverActivityButton => '活动';
 
   @override
-  String get serverActivityTip => '谁在这个服务器上做了什么';
-
-  @override
   String get serverActivityTitle => '活动';
 
   @override
@@ -8411,42 +8366,15 @@ class LZh extends L {
   String get cfErrNameBad => '只能使用字母、数字和连字符，且不能以连字符开头或结尾。';
 
   @override
-  String get cfServerTitle => '此账户上的服务器';
-
-  @override
-  String get cfServerBody => '此 Cloudflare 账户已有 Openote 服务器。可以再建一个，或更新其中一个。';
-
-  @override
-  String get cfMakeNewServer => '创建新服务器';
-
-  @override
-  String get cfMakeNewHint => '有自己的地址、笔记本和成员，其他服务器不受影响。';
-
-  @override
-  String cfUpdateServer(String name) {
-    return '更新“$name”';
-  }
-
-  @override
-  String get cfAddressName => '地址名称';
-
-  @override
   String cfAddressIs(String address) {
     return '其地址将是 $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      '此令牌可以更改此账户上的每台服务器，因此管理其中一台的人也可能更改其他服务器。如果新服务器由其他人管理，请使用另一个令牌。';
 
   @override
   String get cfDifferentToken => '使用另一个令牌';
 
   @override
   String get serverMoveChoose => '选择要放到哪台服务器上。';
-
-  @override
-  String get cfForgetToken => '忘记已保存的令牌';
 
   @override
   String get cfSignIn => '使用 Cloudflare 登录';
@@ -8622,9 +8550,6 @@ class LZh extends L {
 
   @override
   String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个，然后重新粘贴令牌。';
-
-  @override
-  String get dkKeyNote => '只使用一次，不会保存在此设备上。';
 
   @override
   String get dkStepDocker => 'Docker 已运行';
@@ -9576,11 +9501,6 @@ class LZh extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '此账户中的 $address 已经是一个 Openote 服务器。可以更新它，或返回选择其他地址。';
-  }
-
-  @override
   String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码或链接加入”，并输入以下内容。';
 
   @override
@@ -10026,9 +9946,6 @@ class LZh extends L {
   String get shareCopyInvite => '复制邀请';
 
   @override
-  String get shareMoreTip => '更多分享方式';
-
-  @override
   String get shareCodeCopied => '已复制代码';
 
   @override
@@ -10289,9 +10206,6 @@ class LZh extends L {
 
   @override
   String get markingDraft => '草稿';
-
-  @override
-  String get markingEmpty => '这一页还没有设置分值的框。';
 
   @override
   String get markingQuestion => '题目';

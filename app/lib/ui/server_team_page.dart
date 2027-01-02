@@ -23,7 +23,7 @@ import 'notebook_details.dart' show detailsHeading;
 import 'onote_dialog.dart';
 import 'server_handouts.dart';
 import 'server_notebooks.dart';
-import 'server_window_pages.dart' show PageRow, ServerPageHost, rowButton;
+import 'server_window_pages.dart' show PageRow, PageTitle, ServerPageHost, rowButton;
 import 'toast.dart';
 
 /// Asks for a team's name and makes it. True when it was made.
@@ -258,7 +258,7 @@ class _TeamPageState extends State<TeamPage> {
               icon: const Icon(Icons.chevron_left, size: OnoteIcon.sm),
               label: Text(l.nbTitle)),
         ),
-        Text(widget.name, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        PageTitle(widget.name),
         DialogHeading(l.nbTitle),
         ...widget.notebooks.map(widget.row),
         if (Features.classes && _lead) HandoutBoard(app: widget.host.app, account: _a, spaceId: widget.spaceId),

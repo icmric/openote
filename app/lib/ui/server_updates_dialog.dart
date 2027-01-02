@@ -16,28 +16,12 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/cloudflare_setup.dart' show builtInServer;
-import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerClient, ServerProblem;
 import '../sync/viewer_bundle.dart' show devViewerCommand;
 import '../theme/tokens.dart';
 import '../update/app_update.dart' show compareVersions;
 import 'onote_dialog.dart';
 import 'server_calls.dart';
-
-/// [onSetUpAgain] runs Set up a server again (for a server on Cloudflare);
-/// this dialog closes first.
-Future<void> showServerUpdatesDialog(
-        BuildContext context, ServerAccount account,
-        {VoidCallback? onSetUpAgain}) =>
-    showOnoteDialog<void>(
-      context: context,
-      builder: (_) => ServerUpdatesDialog(
-        orgName: account.orgName,
-        origin: account.origin,
-        call: account.manage,
-        onSetUpAgain: onSetUpAgain,
-      ),
-    );
 
 class ServerUpdatesDialog extends StatefulWidget {
   const ServerUpdatesDialog(

@@ -5450,9 +5450,6 @@ class LEs extends L {
   String get linkTryAgain => 'Reintentar';
 
   @override
-  String get pictureMissing => 'Falta la imagen';
-
-  @override
   String get pictureMissingWhy => 'Esta imagen no está en el archivo.';
 
   @override
@@ -5465,11 +5462,6 @@ class LEs extends L {
   @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft dijo: $reason';
-  }
-
-  @override
-  String pdfViewerKeys(String keys) {
-    return 'Re Pág y Av Pág pasan las páginas. Arrastra para seleccionar, $keys para copiar.';
   }
 
   @override
@@ -5985,6 +5977,9 @@ class LEs extends L {
   @override
   String get pdfNotHereYet =>
       'Aún no está aquí. Puede que se esté sincronizando.';
+
+  @override
+  String get pictureMissing => 'Falta la imagen';
 
   @override
   String get videoDefaultName => 'Grabación';
@@ -7382,9 +7377,6 @@ class LEs extends L {
   }
 
   @override
-  String get shareWithCode => 'Compartir con un código';
-
-  @override
   String get shareAskEach => 'Tú dejas entrar a cada persona';
 
   @override
@@ -7637,19 +7629,6 @@ class LEs extends L {
   String get cfConnectTitle => 'Conecta tu cuenta de Cloudflare';
 
   @override
-  String get cfMakeKey => 'Crea un token de API';
-
-  @override
-  String get cfMakeKeyBody =>
-      'Cloudflare se abre con los permisos correctos ya marcados. Crea el token y luego cópialo.';
-
-  @override
-  String get cfOpen => 'Abrir Cloudflare';
-
-  @override
-  String get cfPasteKey => 'Pégalo aquí';
-
-  @override
   String get cfKey => 'Token de API';
 
   @override
@@ -7661,18 +7640,11 @@ class LEs extends L {
   String get cfAccount => 'Cuenta';
 
   @override
-  String get cfKeyNote =>
-      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. Openote lo guarda en el almacén de contraseñas de este dispositivo, así que no tendrás que pegarlo de nuevo.';
-
-  @override
   String get cfFree =>
       'A este servidor se aplican el plan y los límites de Cloudflare. En el plan gratuito, superar un límite diario lo pausa hasta el día siguiente.';
 
   @override
   String get cfWorkingTitle => 'Configurando tu servidor';
-
-  @override
-  String get cfStepCheck => 'Token y cuenta comprobados';
 
   @override
   String get cfStepName => 'Comprobado que el nombre está libre';
@@ -7794,10 +7766,6 @@ class LEs extends L {
   String get serverUpdatesButton => 'Actualizaciones';
 
   @override
-  String get serverUpdatesTip =>
-      'Instalar una versión más reciente del servidor';
-
-  @override
   String get serverUpdatesTitle => 'Actualizaciones del servidor';
 
   @override
@@ -7830,9 +7798,6 @@ class LEs extends L {
 
   @override
   String get serverBackupsTitle => 'Copias de seguridad del servidor';
-
-  @override
-  String get serverBackupsTip => 'Guardar copias del servidor o volver a una';
 
   @override
   String serverBackupNightly(String time) {
@@ -8255,9 +8220,6 @@ class LEs extends L {
   String get serverOpenTip => 'Ver sus cuadernos y ajustes';
 
   @override
-  String get serverNotebooksHere => 'Tus cuadernos en este servidor';
-
-  @override
   String get serverNotebooksToJoin => 'Cuadernos a los que puedes unirte';
 
   @override
@@ -8265,9 +8227,6 @@ class LEs extends L {
 
   @override
   String get serverRailAdmins => 'Para administradores';
-
-  @override
-  String get serverPageSignIn => 'Inicio de sesión';
 
   @override
   String get serverPageAccount => 'Cuenta';
@@ -8429,9 +8388,6 @@ class LEs extends L {
   @override
   String get serverDevicesMaxTip =>
       'Cuántos dispositivos puede usar cada persona. Bajarlo no cierra la sesión de nadie.';
-
-  @override
-  String get serverPeopleTip => 'Quién está en este servidor y quién espera';
 
   @override
   String get serverAskedStaff => 'Pidió unirse como personal';
@@ -8740,9 +8696,6 @@ class LEs extends L {
   String get serverActivityButton => 'Actividad';
 
   @override
-  String get serverActivityTip => 'Quién hizo qué en este servidor';
-
-  @override
   String get serverActivityTitle => 'Actividad';
 
   @override
@@ -8892,44 +8845,15 @@ class LEs extends L {
       'Usa solo letras, números y guiones. No puede empezar ni acabar con guion.';
 
   @override
-  String get cfServerTitle => 'Servidores de esta cuenta';
-
-  @override
-  String get cfServerBody =>
-      'Esta cuenta de Cloudflare ya tiene un servidor de Openote. Crea otro o actualiza uno de ellos.';
-
-  @override
-  String get cfMakeNewServer => 'Crear un servidor nuevo';
-
-  @override
-  String get cfMakeNewHint =>
-      'Con su propia dirección, cuadernos y personas. Los demás no cambian.';
-
-  @override
-  String cfUpdateServer(String name) {
-    return 'Actualizar «$name»';
-  }
-
-  @override
-  String get cfAddressName => 'Nombre de la dirección';
-
-  @override
   String cfAddressIs(String address) {
     return 'Su dirección será $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      'Este token puede cambiar todos los servidores de esta cuenta, así que quien administre uno podría cambiar los demás. Si otras personas administrarán el servidor nuevo, usa otro token.';
 
   @override
   String get cfDifferentToken => 'Usar otro token';
 
   @override
   String get serverMoveChoose => 'Elige en qué servidor ponerlo.';
-
-  @override
-  String get cfForgetToken => 'Olvidar el token guardado';
 
   @override
   String get cfSignIn => 'Iniciar sesión con Cloudflare';
@@ -9113,9 +9037,6 @@ class LEs extends L {
   @override
   String get dkNoZones =>
       'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare y pega el token de nuevo.';
-
-  @override
-  String get dkKeyNote => 'Se usa una vez. No se guarda en este dispositivo.';
 
   @override
   String get dkStepDocker => 'Docker en marcha';
@@ -10132,11 +10053,6 @@ class LEs extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '$address ya es un servidor de Openote en esta cuenta. Actualízalo o vuelve y elige otra dirección.';
-  }
-
-  @override
   String get addDeviceHow =>
       'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código o enlace, y escribe esto.';
 
@@ -10608,9 +10524,6 @@ class LEs extends L {
   String get shareCopyInvite => 'Copiar invitación';
 
   @override
-  String get shareMoreTip => 'Más formas de compartir';
-
-  @override
   String get shareCodeCopied => 'Código copiado';
 
   @override
@@ -10874,10 +10787,6 @@ class LEs extends L {
 
   @override
   String get markingDraft => 'Borrador';
-
-  @override
-  String get markingEmpty =>
-      'Ningún cuadro de esta página tiene valor todavía.';
 
   @override
   String get markingQuestion => 'Pregunta';

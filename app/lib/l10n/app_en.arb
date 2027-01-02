@@ -7168,10 +7168,6 @@
   "@linkTryAgain": {
     "description": "Quiet button under a failed link import: start it again with the same link."
   },
-  "pictureMissing": "Picture missing",
-  "@pictureMissing": {
-    "description": "Shown where a picture was on the page but the file holds no picture data."
-  },
   "pictureMissingWhy": "This picture is not in the file.",
   "@pictureMissingWhy": {
     "description": "Second line of the card shown in place of a picture the file does not hold."
@@ -7190,16 +7186,6 @@
     "placeholders": {
       "reason": {
         "type": "String"
-      }
-    }
-  },
-  "pdfViewerKeys": "Page Up and Page Down turn pages. Drag to select, {keys} to copy.",
-  "@pdfViewerKeys": {
-    "description": "The PDF viewer’s hint at the top. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).",
-    "placeholders": {
-      "keys": {
-        "type": "String",
-        "example": "Ctrl+B"
       }
     }
   },
@@ -9607,10 +9593,6 @@
       }
     }
   },
-  "shareWithCode": "Share with a code",
-  "@shareWithCode": {
-    "description": "Small heading above the two share codes."
-  },
   "shareAskEach": "You let each person in",
   "@shareAskEach": {
     "description": "Caption under a share code that needs the owner to let each person in."
@@ -9967,22 +9949,6 @@
   "@cfConnectTitle": {
     "description": "Title of the step where the person connects their Cloudflare account."
   },
-  "cfMakeKey": "Make an API token",
-  "@cfMakeKey": {
-    "description": "Numbered step: make an API token on Cloudflare (Cloudflare’s own name for it)."
-  },
-  "cfMakeKeyBody": "Cloudflare opens with the right permissions already ticked. Create the token, then copy it.",
-  "@cfMakeKeyBody": {
-    "description": "How to make the API token on Cloudflare."
-  },
-  "cfOpen": "Open Cloudflare",
-  "@cfOpen": {
-    "description": "Button: open Cloudflare in the browser to make the token."
-  },
-  "cfPasteKey": "Paste it here",
-  "@cfPasteKey": {
-    "description": "Numbered step: paste the token into Openote."
-  },
   "cfKey": "API token",
   "@cfKey": {
     "description": "Field label: the Cloudflare API token, named as Cloudflare names it."
@@ -10000,10 +9966,6 @@
   "@cfAccount": {
     "description": "Field label: which Cloudflare account, when the token reaches more than one."
   },
-  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.",
-  "@cfKeyNote": {
-    "description": "Small print about what happens to the token."
-  },
   "cfFree": "Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.",
   "@cfFree": {
     "description": "Small print about cost before setting up on Cloudflare."
@@ -10011,10 +9973,6 @@
   "cfWorkingTitle": "Setting up your server",
   "@cfWorkingTitle": {
     "description": "Title while the server is being set up on Cloudflare."
-  },
-  "cfStepCheck": "Checked the token and the account",
-  "@cfStepCheck": {
-    "description": "A step of setting up on Cloudflare."
   },
   "cfStepName": "Made sure the name is free",
   "@cfStepName": {
@@ -10174,10 +10132,6 @@
   "@serverUpdatesButton": {
     "description": "Servers: button on a server the person is an admin of; opens Server updates."
   },
-  "serverUpdatesTip": "Install a newer server version",
-  "@serverUpdatesTip": {
-    "description": "Tooltip on the Updates button in Servers."
-  },
   "serverUpdatesTitle": "Server updates",
   "@serverUpdatesTitle": {
     "description": "Title of the dialog where an admin updates their server."
@@ -10227,10 +10181,6 @@
   "serverBackupsTitle": "Server backups",
   "@serverBackupsTitle": {
     "description": "Title of the window where an admin keeps copies of the server and goes back to one."
-  },
-  "serverBackupsTip": "Keep copies of the server, or go back to one",
-  "@serverBackupsTip": {
-    "description": "Tooltip on the Backups button in a server's window."
   },
   "serverBackupNightly": "Every night at {time}",
   "@serverBackupNightly": {
@@ -10800,10 +10750,6 @@
   "@serverOpenTip": {
     "description": "Tooltip on Open, on a server in Servers: opens the server window."
   },
-  "serverNotebooksHere": "Your notebooks on this server",
-  "@serverNotebooksHere": {
-    "description": "Server window: heading over the notebooks on this server the person can open."
-  },
   "serverNotebooksToJoin": "Notebooks you can join",
   "@serverNotebooksToJoin": {
     "description": "Server window: heading over notebooks anyone on the server can find and join."
@@ -10812,10 +10758,6 @@
   "serverRailAdmins": "For admins",
   "@serverRailAdmins": {
     "description": "Small heading over the pages only a server's admins see, in the server window."
-  },
-  "serverPageSignIn": "Sign-in",
-  "@serverPageSignIn": {
-    "description": "Name of the server window page where admins choose the ways people sign in."
   },
   "serverPageAccount": "Account",
   "@serverPageAccount": {
@@ -11051,10 +10993,6 @@
   "serverDevicesMaxTip": "How many devices each person can use. Lowering it signs nobody out.",
   "@serverDevicesMaxTip": {
     "description": "Tooltip on the devices-per-person choice."
-  },
-  "serverPeopleTip": "Who is on this server, and who is waiting",
-  "@serverPeopleTip": {
-    "description": "Tooltip on People in the server window, for admins."
   },
   "serverAskedStaff": "Asked to join as staff",
   "@serverAskedStaff": {
@@ -11445,10 +11383,6 @@
   "@serverActivityButton": {
     "description": "Button in the server window: opens the admin log."
   },
-  "serverActivityTip": "Who did what on this server",
-  "@serverActivityTip": {
-    "description": "Tooltip of Activity."
-  },
   "serverActivityTitle": "Activity",
   "@serverActivityTitle": {
     "description": "Title of the admin log window."
@@ -11705,35 +11639,6 @@
   "@cfErrNameBad": {
     "description": "Error under the address name field: characters a Cloudflare name can't have."
   },
-  "cfServerTitle": "Servers on this account",
-  "@cfServerTitle": {
-    "description": "Title: the Cloudflare account already has Openote servers; choose to update one or make a new one."
-  },
-  "cfServerBody": "This Cloudflare account already has an Openote server. Make another, or update one of them.",
-  "@cfServerBody": {
-    "description": "Body of the choice between making a new server and updating one on a Cloudflare account."
-  },
-  "cfMakeNewServer": "Make a new server",
-  "@cfMakeNewServer": {
-    "description": "Choice: make another server on the Cloudflare account."
-  },
-  "cfMakeNewHint": "Its own address, notebooks and people. The others aren’t changed.",
-  "@cfMakeNewHint": {
-    "description": "One line under Make a new server."
-  },
-  "cfUpdateServer": "Update “{name}”",
-  "@cfUpdateServer": {
-    "description": "Choice: update the Openote server with this name on the Cloudflare account.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "cfAddressName": "Address name",
-  "@cfAddressName": {
-    "description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."
-  },
   "cfAddressIs": "Its address will be {address}",
   "@cfAddressIs": {
     "description": "Under the address name field: the full web address that results.",
@@ -11743,10 +11648,6 @@
       }
     }
   },
-  "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
-  "@cfSameTokenNote": {
-    "description": "Note when making a second server: the API token reaches every server on the account."
-  },
   "cfDifferentToken": "Use a different token",
   "@cfDifferentToken": {
     "description": "Quiet button: go back and paste another API token for the new server."
@@ -11754,10 +11655,6 @@
   "serverMoveChoose": "Choose which server to put it on.",
   "@serverMoveChoose": {
     "description": "Move to my server: shown above the list when this person has more than one Personal server."
-  },
-  "cfForgetToken": "Forget the saved token",
-  "@cfForgetToken": {
-    "description": "Quiet button under the API token field when one is saved on this device: forgets it."
   },
   "cfSignIn": "Sign in with Cloudflare",
   "@cfSignIn": {
@@ -11984,10 +11881,6 @@
   "dkNoZones": "This account has no web address yet. Add one to Cloudflare, then paste the token again.",
   "@dkNoZones": {
     "description": "The Cloudflare account has no web address (zone) to put the server under."
-  },
-  "dkKeyNote": "Used once. Not kept on this device.",
-  "@dkKeyNote": {
-    "description": "Small print under the Cloudflare key for a Docker server."
   },
   "dkStepDocker": "Docker running",
   "@dkStepDocker": {
@@ -13351,15 +13244,6 @@
       }
     }
   },
-  "addrExistingServer": "{address} is already an Openote server on this account. Update it, or go back and choose another address.",
-  "@addrExistingServer": {
-    "description": "Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.",
-    "placeholders": {
-      "address": {
-        "type": "String"
-      }
-    }
-  },
   "addDeviceHow": "On the new device, choose Add notebook, then Join with a code or link, and type this.",
   "@addDeviceHow": {
     "description": "Add device: what to do on the other device with the code below it."
@@ -13945,8 +13829,6 @@
   "@shareCopyLink": {"description": "Share window: copies the join link only."},
   "shareCopyInvite": "Copy invitation",
   "@shareCopyInvite": {"description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."},
-  "shareMoreTip": "More ways to share",
-  "@shareMoreTip": {"description": "Share window: tooltip on the button that opens more ways to copy."},
   "shareCodeCopied": "Copied the code",
   "@shareCodeCopied": {"description": "Share window: toast after the code was copied."},
   "shareInviteCopied": "Copied the invitation",
@@ -14269,8 +14151,6 @@
   "@markingSent": {"description": "Marking panel: markingSent"},
   "markingDraft": "Draft",
   "@markingDraft": {"description": "Marking panel: markingDraft"},
-  "markingEmpty": "No box on this page has a worth yet.",
-  "@markingEmpty": {"description": "Marking panel: markingEmpty"},
   "markingQuestion": "Question",
   "@markingQuestion": {"description": "Marking panel: markingQuestion"},
   "markingOutOf": "out of",
@@ -14285,38 +14165,6 @@
   "@markingSendAll": {"description": "Marking panel: markingSendAll"},
   "markingBack": "Your marks and feedback are back",
   "@markingBack": {"description": "Marking panel: markingBack"},
-  "markingNotSent": "Not sent yet",
-  "@markingNotSent": {"description": "Marking panel: markingNotSent"},
-  "markingShow": "Show",
-  "@markingShow": {"description": "Marking panel: markingShow"},
-  "feedbackTitle": "Feedback",
-  "@feedbackTitle": {"description": "Marking panel: feedbackTitle"},
-  "feedbackEmpty": "No feedback on this page yet.",
-  "@feedbackEmpty": {"description": "Marking panel: feedbackEmpty"},
-  "feedbackNote": "Note",
-  "@feedbackNote": {"description": "Marking panel: feedbackNote"},
-  "feedbackAdd": "Add",
-  "@feedbackAdd": {"description": "Marking panel: feedbackAdd"},
-  "feedbackWords": "Words",
-  "@feedbackWords": {"description": "Marking panel: feedbackWords"},
-  "feedbackInstead": "Use instead",
-  "@feedbackInstead": {"description": "Marking panel: feedbackInstead"},
-  "feedbackUse": "Use this",
-  "@feedbackUse": {"description": "Marking panel: feedbackUse"},
-  "feedbackUsed": "Used",
-  "@feedbackUsed": {"description": "Marking panel: feedbackUsed"},
-  "feedbackOpen": "Open",
-  "@feedbackOpen": {"description": "Marking panel: feedbackOpen"},
-  "feedbackResubmit": "Resubmit",
-  "@feedbackResubmit": {"description": "Marking panel: feedbackResubmit"},
-  "decisionPending": "Pending",
-  "@decisionPending": {"description": "Marking panel: decisionPending"},
-  "decisionApproved": "Approved",
-  "@decisionApproved": {"description": "Marking panel: decisionApproved"},
-  "decisionChanges": "Changes needed",
-  "@decisionChanges": {"description": "Marking panel: decisionChanges"},
-  "decisionRejected": "Rejected",
-  "@decisionRejected": {"description": "Marking panel: decisionRejected"},
   "markingNotSent": "Not sent yet",
   "@markingNotSent": {"description": "Marking panel: markingNotSent"},
   "markingShow": "Show",

@@ -16,6 +16,7 @@ import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'change_address_dialog.dart';
+import 'server_roles.dart' show roleNameOn;
 import 'server_window.dart' show showServerWindow;
 import 'server_add_menu.dart';
 import 'setup_server_dialog.dart' show showSetupServerDialog;
@@ -34,13 +35,9 @@ String shownAddress(String origin) =>
 
 /// What this person is on [a]'s server, in that kind of server's words, or
 /// null before this device has signed in there.
-String? serverRoleName(L l, ServerAccount a) => switch ((a.kind, a.role)) {
-      (_, null) => null,
-      ('personal', 'admin') => l.serverRoleOwner,
-      ('personal', _) => l.serverRoleGuest,
-      (_, 'admin') => l.serverRoleAdmin,
-      (_, 'lead') => l.serverRoleLead,
-      _ => l.serverRoleMember,
+String? serverRoleName(L l, ServerAccount a) => switch (a.role) {
+      null => null,
+      final role => roleNameOn(l, a.kind, role),
     };
 
 /// Forget [account] on this device, after asking. True when it was forgotten.

@@ -143,7 +143,7 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
 
     return DialogScrollBody(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        PageTitle(title),
         const SizedBox(height: 4),
         ...needs,
         if (good.isNotEmpty) ...[DialogHeading(l.serverOverviewWell), ...good],

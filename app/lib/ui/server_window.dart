@@ -3,8 +3,7 @@
 ///
 /// One window with a list of pages down its left (style guide §7h-3):
 /// **Notebooks** and **Account** for everyone, then, under *For admins*,
-/// **People**, **Sign-in**, **Server** and **Advanced**. The bottom bar is
-/// only **Done**. Notebooks are brought onto a device only when asked for
+/// **Overview**, **People** and **Server**. The bottom bar is only **Done**. Notebooks are brought onto a device only when asked for
 /// here, or when this device joins them (owner, 19 December 2026).
 ///
 /// Everything shown is what the server answered just now; nothing is guessed.

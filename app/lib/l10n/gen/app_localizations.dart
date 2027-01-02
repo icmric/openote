@@ -8291,12 +8291,6 @@ abstract class L {
   /// **'Try again'**
   String get linkTryAgain;
 
-  /// A picture box on the page.
-  ///
-  /// In en, this message translates to:
-  /// **'Picture missing'**
-  String get pictureMissing;
-
   /// Second line of the card shown in place of a picture the file does not hold.
   ///
   /// In en, this message translates to:
@@ -8320,12 +8314,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Microsoft said: {reason}'**
   String graphMicrosoftSaid(String reason);
-
-  /// The PDF viewer’s hint at the top. {keys} is the keyboard shortcut, already written the way this device shows keys (Ctrl+B, or ⌘B on a Mac).
-  ///
-  /// In en, this message translates to:
-  /// **'Page Up and Page Down turn pages. Drag to select, {keys} to copy.'**
-  String pdfViewerKeys(String keys);
 
   /// The update’s download did not finish or did not match its checksum.
   ///
@@ -9250,6 +9238,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not here yet. It may still be syncing.'**
   String get pdfNotHereYet;
+
+  /// A picture box on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture missing'**
+  String get pictureMissing;
 
   /// The name of a video that has none.
   ///
@@ -11213,12 +11207,6 @@ abstract class L {
   /// **'Share “{name}”'**
   String shareTitle(String name);
 
-  /// Small heading above the two share codes.
-  ///
-  /// In en, this message translates to:
-  /// **'Share with a code'**
-  String get shareWithCode;
-
   /// Caption under a share code that needs the owner to let each person in.
   ///
   /// In en, this message translates to:
@@ -11627,30 +11615,6 @@ abstract class L {
   /// **'Connect your Cloudflare account'**
   String get cfConnectTitle;
 
-  /// Numbered step: make an API token on Cloudflare (Cloudflare’s own name for it).
-  ///
-  /// In en, this message translates to:
-  /// **'Make an API token'**
-  String get cfMakeKey;
-
-  /// How to make the API token on Cloudflare.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloudflare opens with the right permissions already ticked. Create the token, then copy it.'**
-  String get cfMakeKeyBody;
-
-  /// Button: open Cloudflare in the browser to make the token.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Cloudflare'**
-  String get cfOpen;
-
-  /// Numbered step: paste the token into Openote.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste it here'**
-  String get cfPasteKey;
-
   /// Field label: the Cloudflare API token, named as Cloudflare names it.
   ///
   /// In en, this message translates to:
@@ -11669,12 +11633,6 @@ abstract class L {
   /// **'Account'**
   String get cfAccount;
 
-  /// Small print about what happens to the token.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.'**
-  String get cfKeyNote;
-
   /// Small print about cost before setting up on Cloudflare.
   ///
   /// In en, this message translates to:
@@ -11686,12 +11644,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Setting up your server'**
   String get cfWorkingTitle;
-
-  /// A step of setting up on Cloudflare.
-  ///
-  /// In en, this message translates to:
-  /// **'Checked the token and the account'**
-  String get cfStepCheck;
 
   /// A step of setting up on Cloudflare.
   ///
@@ -11903,12 +11855,6 @@ abstract class L {
   /// **'Updates'**
   String get serverUpdatesButton;
 
-  /// Tooltip on the Updates button in Servers.
-  ///
-  /// In en, this message translates to:
-  /// **'Install a newer server version'**
-  String get serverUpdatesTip;
-
   /// Title of the dialog where an admin updates their server.
   ///
   /// In en, this message translates to:
@@ -11950,12 +11896,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Server backups'**
   String get serverBackupsTitle;
-
-  /// Tooltip on the Backups button in a server's window.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep copies of the server, or go back to one'**
-  String get serverBackupsTip;
 
   /// Server updates window: when the nightly backup runs.
   ///
@@ -12635,12 +12575,6 @@ abstract class L {
   /// **'See its notebooks and settings'**
   String get serverOpenTip;
 
-  /// Server window: heading over the notebooks on this server the person can open.
-  ///
-  /// In en, this message translates to:
-  /// **'Your notebooks on this server'**
-  String get serverNotebooksHere;
-
   /// Server window: heading over notebooks anyone on the server can find and join.
   ///
   /// In en, this message translates to:
@@ -12658,12 +12592,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'For admins'**
   String get serverRailAdmins;
-
-  /// Name of the server window page where admins choose the ways people sign in.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in'**
-  String get serverPageSignIn;
 
   /// Name of the server window page with the person's own name, devices and sign-in.
   ///
@@ -12940,12 +12868,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'How many devices each person can use. Lowering it signs nobody out.'**
   String get serverDevicesMaxTip;
-
-  /// Tooltip on People in the server window, for admins.
-  ///
-  /// In en, this message translates to:
-  /// **'Who is on this server, and who is waiting'**
-  String get serverPeopleTip;
 
   /// People, a request: someone asked to join as staff.
   ///
@@ -13457,12 +13379,6 @@ abstract class L {
   /// **'Activity'**
   String get serverActivityButton;
 
-  /// Tooltip of Activity.
-  ///
-  /// In en, this message translates to:
-  /// **'Who did what on this server'**
-  String get serverActivityTip;
-
   /// Title of the admin log window.
   ///
   /// In en, this message translates to:
@@ -13661,53 +13577,11 @@ abstract class L {
   /// **'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.'**
   String get cfErrNameBad;
 
-  /// Title: the Cloudflare account already has Openote servers; choose to update one or make a new one.
-  ///
-  /// In en, this message translates to:
-  /// **'Servers on this account'**
-  String get cfServerTitle;
-
-  /// Body of the choice between making a new server and updating one on a Cloudflare account.
-  ///
-  /// In en, this message translates to:
-  /// **'This Cloudflare account already has an Openote server. Make another, or update one of them.'**
-  String get cfServerBody;
-
-  /// Choice: make another server on the Cloudflare account.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a new server'**
-  String get cfMakeNewServer;
-
-  /// One line under Make a new server.
-  ///
-  /// In en, this message translates to:
-  /// **'Its own address, notebooks and people. The others aren’t changed.'**
-  String get cfMakeNewHint;
-
-  /// Choice: update the Openote server with this name on the Cloudflare account.
-  ///
-  /// In en, this message translates to:
-  /// **'Update “{name}”'**
-  String cfUpdateServer(String name);
-
-  /// Field: the first part of the new server's web address (its Cloudflare Worker's name).
-  ///
-  /// In en, this message translates to:
-  /// **'Address name'**
-  String get cfAddressName;
-
   /// Under the address name field: the full web address that results.
   ///
   /// In en, this message translates to:
   /// **'Its address will be {address}'**
   String cfAddressIs(String address);
-
-  /// Note when making a second server: the API token reaches every server on the account.
-  ///
-  /// In en, this message translates to:
-  /// **'This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.'**
-  String get cfSameTokenNote;
 
   /// Quiet button: go back and paste another API token for the new server.
   ///
@@ -13720,12 +13594,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Choose which server to put it on.'**
   String get serverMoveChoose;
-
-  /// Quiet button under the API token field when one is saved on this device: forgets it.
-  ///
-  /// In en, this message translates to:
-  /// **'Forget the saved token'**
-  String get cfForgetToken;
 
   /// Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token.
   ///
@@ -14062,12 +13930,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This account has no web address yet. Add one to Cloudflare, then paste the token again.'**
   String get dkNoZones;
-
-  /// Small print under the Cloudflare key for a Docker server.
-  ///
-  /// In en, this message translates to:
-  /// **'Used once. Not kept on this device.'**
-  String get dkKeyNote;
 
   /// A step of setting up on Docker.
   ///
@@ -15792,12 +15654,6 @@ abstract class L {
   /// **'That address is already used by something in this account. Nothing was changed. Try {address}.'**
   String addrTakenTry(String address);
 
-  /// Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.
-  ///
-  /// In en, this message translates to:
-  /// **'{address} is already an Openote server on this account. Update it, or go back and choose another address.'**
-  String addrExistingServer(String address);
-
   /// Add device: what to do on the other device with the code below it.
   ///
   /// In en, this message translates to:
@@ -16536,12 +16392,6 @@ abstract class L {
   /// **'Copy invitation'**
   String get shareCopyInvite;
 
-  /// Share window: tooltip on the button that opens more ways to copy.
-  ///
-  /// In en, this message translates to:
-  /// **'More ways to share'**
-  String get shareMoreTip;
-
   /// Share window: toast after the code was copied.
   ///
   /// In en, this message translates to:
@@ -17057,12 +16907,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Draft'**
   String get markingDraft;
-
-  /// Marking panel: markingEmpty
-  ///
-  /// In en, this message translates to:
-  /// **'No box on this page has a worth yet.'**
-  String get markingEmpty;
 
   /// Marking panel: markingQuestion
   ///

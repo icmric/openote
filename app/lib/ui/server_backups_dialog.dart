@@ -19,7 +19,6 @@ import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../store/fs.dart' as fsx;
-import '../sync/server_account.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_archive_auto.dart';
 import '../sync/server_client.dart' show ServerProblem;
@@ -35,15 +34,6 @@ import 'pick_when.dart';
 import 'server_calls.dart';
 import 'server_offsite_dialog.dart';
 import 'toast.dart';
-
-Future<void> showServerBackupsDialog(
-        BuildContext context, ServerAccount account,
-        {ArchiveCopies? copies}) =>
-    showOnoteDialog<void>(
-      context: context,
-      builder: (_) => ServerBackupsDialog(
-          orgName: account.orgName, call: account.manage, copies: copies),
-    );
 
 /// The copy kept in a folder on this device (docs/server/05 §8b), as this
 /// window sees it: what is set, turning it on (which returns the key to show
@@ -178,10 +168,6 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     final running = b['running'];
     final idle = !isBusy() && running == null;
     return [
-      const SizedBox(height: 16),
-      Text(l.serverBackupsHeading,
-          style: OnoteType.uiStrong),
-      const SizedBox(height: 4),
       Text(
           '${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
           style: body),

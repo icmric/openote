@@ -5473,9 +5473,6 @@ class LDe extends L {
   String get linkTryAgain => 'Erneut versuchen';
 
   @override
-  String get pictureMissing => 'Bild fehlt';
-
-  @override
   String get pictureMissingWhy => 'Dieses Bild ist nicht in der Datei.';
 
   @override
@@ -5488,11 +5485,6 @@ class LDe extends L {
   @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft meldet: $reason';
-  }
-
-  @override
-  String pdfViewerKeys(String keys) {
-    return 'Bild auf und Bild ab blättern. Zum Auswählen ziehen, $keys zum Kopieren.';
   }
 
   @override
@@ -6010,6 +6002,9 @@ class LDe extends L {
   @override
   String get pdfNotHereYet =>
       'Noch nicht da. Vielleicht wird noch synchronisiert.';
+
+  @override
+  String get pictureMissing => 'Bild fehlt';
 
   @override
   String get videoDefaultName => 'Aufnahme';
@@ -7410,9 +7405,6 @@ class LDe extends L {
   }
 
   @override
-  String get shareWithCode => 'Mit einem Code teilen';
-
-  @override
   String get shareAskEach => 'Du lässt jede Person einzeln herein';
 
   @override
@@ -7663,19 +7655,6 @@ class LDe extends L {
   String get cfConnectTitle => 'Dein Cloudflare-Konto verbinden';
 
   @override
-  String get cfMakeKey => 'API-Token erstellen';
-
-  @override
-  String get cfMakeKeyBody =>
-      'Cloudflare öffnet sich mit den richtigen Berechtigungen schon angehakt. Erstelle das Token und kopiere es dann.';
-
-  @override
-  String get cfOpen => 'Cloudflare öffnen';
-
-  @override
-  String get cfPasteKey => 'Hier einfügen';
-
-  @override
   String get cfKey => 'API-Token';
 
   @override
@@ -7687,18 +7666,11 @@ class LDe extends L {
   String get cfAccount => 'Konto';
 
   @override
-  String get cfKeyNote =>
-      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Openote bewahrt es im Passwortspeicher dieses Geräts auf, du musst es nicht erneut einfügen.';
-
-  @override
   String get cfFree =>
       'Für diesen Server gelten der Tarif und die Grenzen von Cloudflare. Im kostenlosen Tarif pausiert eine überschrittene Tagesgrenze ihn bis zum nächsten Tag.';
 
   @override
   String get cfWorkingTitle => 'Dein Server wird eingerichtet';
-
-  @override
-  String get cfStepCheck => 'Token und Konto geprüft';
 
   @override
   String get cfStepName => 'Geprüft, dass der Name frei ist';
@@ -7821,9 +7793,6 @@ class LDe extends L {
   String get serverUpdatesButton => 'Updates';
 
   @override
-  String get serverUpdatesTip => 'Eine neuere Serverversion installieren';
-
-  @override
   String get serverUpdatesTitle => 'Server-Updates';
 
   @override
@@ -7856,10 +7825,6 @@ class LDe extends L {
 
   @override
   String get serverBackupsTitle => 'Sicherungen des Servers';
-
-  @override
-  String get serverBackupsTip =>
-      'Kopien des Servers behalten oder zu einer zurückkehren';
 
   @override
   String serverBackupNightly(String time) {
@@ -8284,9 +8249,6 @@ class LDe extends L {
   String get serverOpenTip => 'Notizbücher und Einstellungen ansehen';
 
   @override
-  String get serverNotebooksHere => 'Deine Notizbücher auf diesem Server';
-
-  @override
   String get serverNotebooksToJoin => 'Notizbücher, denen du beitreten kannst';
 
   @override
@@ -8294,9 +8256,6 @@ class LDe extends L {
 
   @override
   String get serverRailAdmins => 'Für Admins';
-
-  @override
-  String get serverPageSignIn => 'Anmeldung';
 
   @override
   String get serverPageAccount => 'Konto';
@@ -8458,9 +8417,6 @@ class LDe extends L {
   @override
   String get serverDevicesMaxTip =>
       'Wie viele Geräte jede Person nutzen kann. Ein niedrigerer Wert meldet niemanden ab.';
-
-  @override
-  String get serverPeopleTip => 'Wer auf diesem Server ist und wer wartet';
 
   @override
   String get serverAskedStaff => 'Möchte als Personal beitreten';
@@ -8764,9 +8720,6 @@ class LDe extends L {
   String get serverActivityButton => 'Aktivität';
 
   @override
-  String get serverActivityTip => 'Wer was auf diesem Server getan hat';
-
-  @override
   String get serverActivityTitle => 'Aktivität';
 
   @override
@@ -8916,44 +8869,15 @@ class LDe extends L {
       'Nur Buchstaben, Zahlen und Bindestriche. Am Anfang und Ende ist kein Bindestrich erlaubt.';
 
   @override
-  String get cfServerTitle => 'Server in diesem Konto';
-
-  @override
-  String get cfServerBody =>
-      'Dieses Cloudflare-Konto hat bereits einen Openote-Server. Erstelle einen weiteren oder aktualisiere einen davon.';
-
-  @override
-  String get cfMakeNewServer => 'Neuen Server erstellen';
-
-  @override
-  String get cfMakeNewHint =>
-      'Eigene Adresse, eigene Notizbücher und eigene Personen. Die anderen bleiben unverändert.';
-
-  @override
-  String cfUpdateServer(String name) {
-    return '„$name“ aktualisieren';
-  }
-
-  @override
-  String get cfAddressName => 'Adressname';
-
-  @override
   String cfAddressIs(String address) {
     return 'Die Adresse wird $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      'Dieses Token kann jeden Server in diesem Konto ändern. Wer einen davon betreibt, könnte also die anderen ändern. Wenn andere Personen den neuen Server betreiben, nimm ein anderes Token.';
 
   @override
   String get cfDifferentToken => 'Anderes Token verwenden';
 
   @override
   String get serverMoveChoose => 'Wähle den Server, auf den es kommt.';
-
-  @override
-  String get cfForgetToken => 'Gespeichertes Token vergessen';
 
   @override
   String get cfSignIn => 'Mit Cloudflare anmelden';
@@ -9136,10 +9060,6 @@ class LDe extends L {
   @override
   String get dkNoZones =>
       'Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu und füge das Token dann erneut ein.';
-
-  @override
-  String get dkKeyNote =>
-      'Wird einmal verwendet. Nicht auf diesem Gerät gespeichert.';
 
   @override
   String get dkStepDocker => 'Docker läuft';
@@ -10162,11 +10082,6 @@ class LDe extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '$address ist in diesem Konto bereits ein Openote-Server. Aktualisiere ihn oder gehe zurück und wähle eine andere Adresse.';
-  }
-
-  @override
   String get addDeviceHow =>
       'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code oder Link beitreten, und gib das hier ein.';
 
@@ -10636,9 +10551,6 @@ class LDe extends L {
   String get shareCopyInvite => 'Einladung kopieren';
 
   @override
-  String get shareMoreTip => 'Weitere Möglichkeiten zum Teilen';
-
-  @override
   String get shareCodeCopied => 'Code kopiert';
 
   @override
@@ -10902,10 +10814,6 @@ class LDe extends L {
 
   @override
   String get markingDraft => 'Entwurf';
-
-  @override
-  String get markingEmpty =>
-      'Noch kein Feld auf dieser Seite hat eine Punktzahl.';
 
   @override
   String get markingQuestion => 'Frage';

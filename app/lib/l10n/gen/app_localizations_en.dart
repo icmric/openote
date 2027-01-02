@@ -5406,9 +5406,6 @@ class LEn extends L {
   String get linkTryAgain => 'Try again';
 
   @override
-  String get pictureMissing => 'Picture missing';
-
-  @override
   String get pictureMissingWhy => 'This picture is not in the file.';
 
   @override
@@ -5421,11 +5418,6 @@ class LEn extends L {
   @override
   String graphMicrosoftSaid(String reason) {
     return 'Microsoft said: $reason';
-  }
-
-  @override
-  String pdfViewerKeys(String keys) {
-    return 'Page Up and Page Down turn pages. Drag to select, $keys to copy.';
   }
 
   @override
@@ -5933,6 +5925,9 @@ class LEn extends L {
 
   @override
   String get pdfNotHereYet => 'Not here yet. It may still be syncing.';
+
+  @override
+  String get pictureMissing => 'Picture missing';
 
   @override
   String get videoDefaultName => 'Recording';
@@ -7319,9 +7314,6 @@ class LEn extends L {
   }
 
   @override
-  String get shareWithCode => 'Share with a code';
-
-  @override
   String get shareAskEach => 'You let each person in';
 
   @override
@@ -7568,19 +7560,6 @@ class LEn extends L {
   String get cfConnectTitle => 'Connect your Cloudflare account';
 
   @override
-  String get cfMakeKey => 'Make an API token';
-
-  @override
-  String get cfMakeKeyBody =>
-      'Cloudflare opens with the right permissions already ticked. Create the token, then copy it.';
-
-  @override
-  String get cfOpen => 'Open Cloudflare';
-
-  @override
-  String get cfPasteKey => 'Paste it here';
-
-  @override
   String get cfKey => 'API token';
 
   @override
@@ -7592,18 +7571,11 @@ class LEn extends L {
   String get cfAccount => 'Account';
 
   @override
-  String get cfKeyNote =>
-      'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.';
-
-  @override
   String get cfFree =>
       'Cloudflare’s plan and limits apply to this server. On the free plan, going over a daily limit pauses it until the next day.';
 
   @override
   String get cfWorkingTitle => 'Setting up your server';
-
-  @override
-  String get cfStepCheck => 'Checked the token and the account';
 
   @override
   String get cfStepName => 'Made sure the name is free';
@@ -7725,9 +7697,6 @@ class LEn extends L {
   String get serverUpdatesButton => 'Updates';
 
   @override
-  String get serverUpdatesTip => 'Install a newer server version';
-
-  @override
   String get serverUpdatesTitle => 'Server updates';
 
   @override
@@ -7760,9 +7729,6 @@ class LEn extends L {
 
   @override
   String get serverBackupsTitle => 'Server backups';
-
-  @override
-  String get serverBackupsTip => 'Keep copies of the server, or go back to one';
 
   @override
   String serverBackupNightly(String time) {
@@ -8183,9 +8149,6 @@ class LEn extends L {
   String get serverOpenTip => 'See its notebooks and settings';
 
   @override
-  String get serverNotebooksHere => 'Your notebooks on this server';
-
-  @override
   String get serverNotebooksToJoin => 'Notebooks you can join';
 
   @override
@@ -8193,9 +8156,6 @@ class LEn extends L {
 
   @override
   String get serverRailAdmins => 'For admins';
-
-  @override
-  String get serverPageSignIn => 'Sign-in';
 
   @override
   String get serverPageAccount => 'Account';
@@ -8355,9 +8315,6 @@ class LEn extends L {
   @override
   String get serverDevicesMaxTip =>
       'How many devices each person can use. Lowering it signs nobody out.';
-
-  @override
-  String get serverPeopleTip => 'Who is on this server, and who is waiting';
 
   @override
   String get serverAskedStaff => 'Asked to join as staff';
@@ -8657,9 +8614,6 @@ class LEn extends L {
   String get serverActivityButton => 'Activity';
 
   @override
-  String get serverActivityTip => 'Who did what on this server';
-
-  @override
   String get serverActivityTitle => 'Activity';
 
   @override
@@ -8809,44 +8763,15 @@ class LEn extends L {
       'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.';
 
   @override
-  String get cfServerTitle => 'Servers on this account';
-
-  @override
-  String get cfServerBody =>
-      'This Cloudflare account already has an Openote server. Make another, or update one of them.';
-
-  @override
-  String get cfMakeNewServer => 'Make a new server';
-
-  @override
-  String get cfMakeNewHint =>
-      'Its own address, notebooks and people. The others aren’t changed.';
-
-  @override
-  String cfUpdateServer(String name) {
-    return 'Update “$name”';
-  }
-
-  @override
-  String get cfAddressName => 'Address name';
-
-  @override
   String cfAddressIs(String address) {
     return 'Its address will be $address';
   }
-
-  @override
-  String get cfSameTokenNote =>
-      'This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.';
 
   @override
   String get cfDifferentToken => 'Use a different token';
 
   @override
   String get serverMoveChoose => 'Choose which server to put it on.';
-
-  @override
-  String get cfForgetToken => 'Forget the saved token';
 
   @override
   String get cfSignIn => 'Sign in with Cloudflare';
@@ -9029,9 +8954,6 @@ class LEn extends L {
   @override
   String get dkNoZones =>
       'This account has no web address yet. Add one to Cloudflare, then paste the token again.';
-
-  @override
-  String get dkKeyNote => 'Used once. Not kept on this device.';
 
   @override
   String get dkStepDocker => 'Docker running';
@@ -10038,11 +9960,6 @@ class LEn extends L {
   }
 
   @override
-  String addrExistingServer(String address) {
-    return '$address is already an Openote server on this account. Update it, or go back and choose another address.';
-  }
-
-  @override
   String get addDeviceHow =>
       'On the new device, choose Add notebook, then Join with a code or link, and type this.';
 
@@ -10507,9 +10424,6 @@ class LEn extends L {
   String get shareCopyInvite => 'Copy invitation';
 
   @override
-  String get shareMoreTip => 'More ways to share';
-
-  @override
   String get shareCodeCopied => 'Copied the code';
 
   @override
@@ -10773,9 +10687,6 @@ class LEn extends L {
 
   @override
   String get markingDraft => 'Draft';
-
-  @override
-  String get markingEmpty => 'No box on this page has a worth yet.';
 
   @override
   String get markingQuestion => 'Question';
