@@ -10892,7 +10892,7 @@ class LDe extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwende den Wiederherstellungscode aus der gespeicherten Datei.';
+      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwende den Wiederherstellungscode aus der gespeicherten Datei. Kam die Einrichtung nie so weit, ist der Server leer. Was schon in deinem Hosting-Konto erstellt wurde, bleibt dort.';
 
   @override
   String get markingTitle => 'Bewerten';

@@ -2821,7 +2821,7 @@
   "serverNotFinishedRemove": "Retirer",
   "serverNotFinishedRemoveTitle": "Retirer ce serveur de la liste ?",
   "serverNotFinishedRemoveBody": "Ce qui a déjà été créé dans votre compte d’hébergement y reste. Openote oublie seulement qu’il a commencé celui-ci.",
-  "serverNotFinishedLost": "Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.",
+  "serverNotFinishedLost": "Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré. Si la configuration n’est jamais allée aussi loin, le serveur est vide. Ce qui est déjà créé dans votre compte d’hébergement y reste.",
   "markingTitle": "Notation",
   "markingFull": "Tout",
   "markingHalf": "Moitié",

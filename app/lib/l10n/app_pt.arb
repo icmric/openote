@@ -2821,7 +2821,7 @@
   "serverNotFinishedRemove": "Remover",
   "serverNotFinishedRemoveTitle": "Remover este servidor da lista?",
   "serverNotFinishedRemoveBody": "O que já foi criado na sua conta de hospedagem fica lá. O Openote só esquece que começou este.",
-  "serverNotFinishedLost": "Esta configuração não pode continuar neste dispositivo. Os códigos dela não foram guardados. Use o código de recuperação do arquivo que você salvou.",
+  "serverNotFinishedLost": "Esta configuração não pode continuar neste dispositivo. Os códigos dela não foram guardados. Use o código de recuperação do arquivo que você salvou. Se a configuração nunca chegou tão longe, o servidor está vazio. O que já foi criado na sua conta de hospedagem continua lá.",
   "markingTitle": "Avaliação",
   "markingFull": "Tudo",
   "markingHalf": "Metade",

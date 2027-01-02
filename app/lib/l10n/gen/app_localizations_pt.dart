@@ -10847,7 +10847,7 @@ class LPt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Esta configuração não pode continuar neste dispositivo. Os códigos dela não foram guardados. Use o código de recuperação do arquivo que você salvou.';
+      'Esta configuração não pode continuar neste dispositivo. Os códigos dela não foram guardados. Use o código de recuperação do arquivo que você salvou. Se a configuração nunca chegou tão longe, o servidor está vazio. O que já foi criado na sua conta de hospedagem continua lá.';
 
   @override
   String get markingTitle => 'Avaliação';

@@ -10873,7 +10873,7 @@ class LIt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di recupero del file che hai salvato.';
+      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di recupero del file che hai salvato. Se la configurazione non è mai arrivata fin lì, il server è vuoto. Ciò che è già stato creato nel tuo account di hosting resta lì.';
 
   @override
   String get markingTitle => 'Valutazione';

@@ -10762,7 +10762,7 @@ class LEn extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.';
+      'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved. If setup never got that far the server is empty. Anything already made in your hosting account stays there.';
 
   @override
   String get markingTitle => 'Marking';

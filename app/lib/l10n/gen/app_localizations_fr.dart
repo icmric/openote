@@ -10907,7 +10907,7 @@ class LFr extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+      'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré. Si la configuration n’est jamais allée aussi loin, le serveur est vide. Ce qui est déjà créé dans votre compte d’hébergement y reste.';
 
   @override
   String get markingTitle => 'Notation';

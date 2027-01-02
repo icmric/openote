@@ -17031,7 +17031,7 @@ abstract class L {
   /// Error when an unfinished server’s codes are missing on this device.
   ///
   /// In en, this message translates to:
-  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
+  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved. If setup never got that far the server is empty. Anything already made in your hosting account stays there.'**
   String get serverNotFinishedLost;
 
   /// Marking panel: markingTitle

@@ -28,6 +28,7 @@ import '../sync/cloudflare_oauth.dart';
 import '../sync/cloudflare_setup.dart';
 import '../sync/docker_setup.dart';
 import '../sync/pending_server.dart';
+import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import '../sync/server_account.dart' show JoinState, ServerAccount;
 import '../sync/server_carry_on.dart';
 import '../sync/server_address.dart';
@@ -168,6 +169,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   bool _busy = false;
   String? _error;
   String? _errorCode;
+
+  /// Set when a stopped setup kept no codes: offers the recovery code.
+  String? _lostAddress;
 
   // Cloudflare (docs/server/16). The key lives only in this field and in the
   // server's own secret: never saved on this device.
@@ -539,6 +543,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             setState(() {
               _step = _Step.where;
               _error = L.of(context).serverNotFinishedLost;
+              _lostAddress = origin;
             });
           }
           return;
@@ -1386,6 +1391,21 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final body = <Widget>[
       Text(l.serverWhereBody, style: prose),
       const SizedBox(height: 16),
+      if (_lostAddress != null) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+              onPressed: () {
+                final nav = Navigator.of(context);
+                final address = _lostAddress;
+                nav.pop();
+                showRecoverServerDialog(nav.context, widget.app,
+                    address: address);
+              },
+              child: Text(l.serversRecoverCodeTitle)),
+        ),
+        const SizedBox(height: 16),
+      ],
       RadioGroup<_Where>(
         groupValue: _where,
         onChanged: (v) {

@@ -10865,7 +10865,7 @@ class LEs extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.';
+      'Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste. Si la configuración nunca llegó tan lejos, el servidor está vacío. Lo que ya se creó en tu cuenta de alojamiento sigue allí.';
 
   @override
   String get markingTitle => 'Calificar';

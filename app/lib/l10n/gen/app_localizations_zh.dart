@@ -10277,7 +10277,7 @@ class LZh extends L {
 
   @override
   String get serverNotFinishedLost =>
-      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。如果设置从未进行到那一步，服务器就是空的。你的托管账户里已创建的内容会保留在那里。';
 
   @override
   String get markingTitle => '评分';
