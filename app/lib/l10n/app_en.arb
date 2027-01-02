@@ -15336,5 +15336,9 @@
   "serverErrTooBig": "That’s more than this server allows.",
   "@serverErrTooBig": {
     "description": "What was sent is more than the server's limits allow."
+  },
+  "serverRunsOn": "It runs on",
+  "@serverRunsOn": {
+    "description": "First setup screen: the label over the choice of where the new server runs (Cloudflare or Docker)."
   }
 }

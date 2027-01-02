@@ -11829,4 +11829,7 @@ class LFr extends L {
 
   @override
   String get serverErrTooBig => 'C’est plus que ce que ce serveur autorise.';
+
+  @override
+  String get serverRunsOn => 'Fonctionne sur';
 }

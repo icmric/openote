@@ -3098,5 +3098,6 @@
   "serverErrPaused": "Dein Zugang zu diesem Server ist pausiert. Frag einen Admin.",
   "serverErrDeviceOut": "Dieses Gerät wurde vom Server abgemeldet. Tritt erneut bei, um ihn zu nutzen.",
   "serverErrUpdating": "Der Server wird gerade aktualisiert. Versuche es in einer Minute erneut.",
-  "serverErrTooBig": "Das ist mehr, als dieser Server erlaubt."
+  "serverErrTooBig": "Das ist mehr, als dieser Server erlaubt.",
+  "serverRunsOn": "Läuft auf"
 }

@@ -2191,6 +2191,9 @@ void main() {
     'server-setup-docker-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 12))),
+    'server-setup-first': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 14))),
     'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 2))),

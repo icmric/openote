@@ -11789,4 +11789,7 @@ class LEs extends L {
 
   @override
   String get serverErrTooBig => 'Eso supera lo que permite este servidor.';
+
+  @override
+  String get serverRunsOn => 'Funciona en';
 }

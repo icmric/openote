@@ -1174,14 +1174,17 @@ now belongs to another organisation* before setup starts, with **Forget the old
 server** (Quiet) under it.
 
 **Set up on Cloudflare** *(added 5 December, docs/server/16; mockups D1 to
-D3)*. Set up a server opens on a first step, *Set up a server*: one line of
-prose, then two choice cards (§7a), **Cloudflare** (*Easiest. Free for one
-person or a small school. You need a Cloudflare account*) and *A server I
-already have* (*You have its address and setup code*), then small print in
-`textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever
-runs a server can read what is on it; *Cancel*, **Next**. A build without the
-server inside it leaves the Cloudflare card out and opens on the address step.
-*Connect your Cloudflare account* has two numbered steps (a 22 px circle with
+D3)*. Set up a server opens on one first step, *Set up a server*: who it is for (two
+choice cards (§7a), **Personal** and *Organisation*), *Server name*, *Your name*,
+and under them *It runs on*, two choice chips, **Cloudflare** (hint *You need a
+Cloudflare account*) and *Docker* (hint *On a device you own*), then small print in
+`textSecondary` 11 px that Openote isn't part of Cloudflare and that whoever runs a
+server can read what is on it; *Cancel*, **Next**. A build with only one kind of
+server inside it leaves the chips out. A build with neither opens on the address
+step (*Where*, the only place that still has its own step). Every later step
+starts with a thin step bar at the top: five segments for Cloudflare, six for
+Docker, filled up to the current step (`ink`, the rest `border`). Back on a
+later step always goes one step back, and on the first step it is *Cancel*. *Connect your Cloudflare account* has two numbered steps (a 22 px circle with
 the number, a 13 px semibold heading, the body under it): *Make an API token*
 (prose, then *Open Cloudflare* (Standard, with the open-in-new icon), which
 opens Cloudflare's API token page with the permissions ticked) and *Paste it here*

@@ -18551,6 +18551,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That’s more than this server allows.'**
   String get serverErrTooBig;
+
+  /// First setup screen: the label over the choice of where the new server runs (Cloudflare or Docker).
+  ///
+  /// In en, this message translates to:
+  /// **'It runs on'**
+  String get serverRunsOn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

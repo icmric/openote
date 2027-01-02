@@ -210,8 +210,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       10 || 13 => _Step.dkCheck,
       11 => _Step.dkKey,
       12 => _Step.dkWorking,
-      _ => widget.finish ? _Step.code : _Step.where,
+      14 => _Step.about,
+      // A new server opens on its questions: who it is for, its name, yours,
+      // and where it runs (style guide §7h, 2 January 2027).
+      _ => widget.finish ? _Step.code : _Step.about,
     };
+    // (For the screenshots, the steps a new server goes through, as in use.)
+    if (!widget.finish &&
+        !_updating &&
+        !const {2, 5, 8}.contains(widget.debugStep)) {
+      _aboutFirst = true;
+    }
     // The name given on another server here, so it is typed once.
     _you.text = widget.app.serverPersonName;
     if (widget.debugStep == 4) {
@@ -240,7 +249,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _built = (module: Uint8List(0), version: '1.0.0');
       _dkBuilt = (module: Uint8List(0), version: '1.0.0');
       _builtLoaded = true;
-      if (widget.debugStep! >= 10) _debugDocker();
+      if (widget.debugStep! >= 10 && widget.debugStep! != 14) _debugDocker();
       if (widget.debugStep! >= 6 && widget.debugStep! < 10) _debugCloudflare();
       return;
     }
@@ -257,6 +266,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (b == null && d == null) {
           _where = _Where.own;
           if (_step == _Step.where) _step = _Step.code;
+          if (_step == _Step.about && _aboutFirst && _pendingRec == null) {
+            // Nothing to make here: a server that already exists is finished.
+            _aboutFirst = false;
+            _step = _Step.code;
+          }
         } else if (b == null) {
           _where = _Where.docker;
         }
@@ -1476,7 +1490,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final actions = <Widget>[
       TextButton(
           onPressed: () => setState(() {
-                _step = _Step.where;
+                _step = _Step.about;
                 _error = null;
               }),
           child: Text(l.commonBack)),
@@ -1541,7 +1555,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       TextButton(
           onPressed: () {
             _dkPoll?.cancel();
-            setState(() => _step = _Step.where);
+            setState(() => _step = _Step.about);
           },
           child: Text(l.commonBack)),
       if (state == DockerState.missing)
@@ -1611,7 +1625,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final actions = <Widget>[
       TextButton(
           onPressed: () => setState(() {
-                _step = _Step.where;
+                _step = _Step.about;
                 _error = null;
               }),
           child: Text(l.commonBack)),
@@ -1718,8 +1732,75 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   }
 
   /// Who the server is for, its name and the person's.
+  /// Where it runs, a quiet choice on the first screen: Cloudflare unless
+  /// the person says their own device. Only when this build can make both.
+  List<Widget> _whereChoice(L l) {
+    final small = _small(context);
+    return [
+      const SizedBox(height: 16),
+      Text(l.serverRunsOn, style: OnoteType.uiStrong),
+      const SizedBox(height: 6),
+      Wrap(spacing: 6, children: [
+        for (final (w, name) in [
+          // stays-english: a company's name
+          (_Where.cloudflare, 'Cloudflare'),
+          // stays-english: a program's name
+          (_Where.docker, 'Docker'),
+        ])
+          ChoiceChip(
+            label: Text(name),
+            selected: _where == w,
+            onSelected: _busy ? null : (_) => setState(() => _where = w),
+          ),
+      ]),
+      const SizedBox(height: 4),
+      Text(
+          _where == _Where.docker
+              ? l.serverWhereDockerHint
+              : l.serverWhereCloudflareHint,
+          style: small),
+    ];
+  }
+
+  /// How far along a new server is: a thin bar of steps over the window's
+  /// words, five on Cloudflare and six on Docker. Left out of what is not a
+  /// new server (finishing one, updating one).
+  Widget? _stepBar() {
+    if (!_aboutFirst || _updating) return null;
+    final docker = _where == _Where.docker;
+    final at = switch (_step) {
+      _Step.about => 1,
+      _Step.cfKey => 2,
+      _Step.dkCheck => 2,
+      _Step.dkKey => 3,
+      _Step.cfWorking => 3,
+      _Step.dkWorking => 4,
+      _Step.recovery => docker ? 5 : 4,
+      _Step.ready => docker ? 6 : 5,
+      _ => 0,
+    };
+    if (at == 0) return null;
+    final total = docker ? 6 : 5;
+    final s = context.surfaces;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(children: [
+        for (var i = 1; i <= total; i++)
+          Expanded(
+            child: Container(
+              height: 3,
+              margin: EdgeInsets.only(right: i == total ? 0 : 4),
+              decoration: BoxDecoration(
+                  color: i <= at ? Theme.of(context).colorScheme.primary : s.border,
+                  borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+      ]),
+    );
+  }
+
   _StepParts _aboutStep(L l) {
-    final title = l.serverSetupAbout;
+    final title = _aboutFirst ? l.serverSetupTitle : l.serverSetupAbout;
     final body = <Widget>[
       RadioGroup<ServerKind>(
         groupValue: _kind,
@@ -1789,6 +1870,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           ]),
         ),
       ],
+      if (_aboutFirst && _built != null && _dkBuilt != null) ..._whereChoice(l),
+      if (_aboutFirst) ...[
+        const SizedBox(height: 8),
+        Text(l.serverWhereNote, style: _small(context)),
+      ],
       if (!_aboutFirst) ...[
         const SizedBox(height: 12),
         _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
@@ -1800,20 +1886,20 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       TextButton(
           onPressed: _busy
               ? null
-              : () => setState(() {
-                    // On Cloudflare the app made the address and code.
-                    _step = _aboutFirst
-                        ? _Step.where
-                        : _cf != null
-                            ? _Step.cfKey
-                            : _Step.code;
-                    _error = null;
-                  }),
-          child: Text(l.commonBack)),
+              : _aboutFirst
+                  ? () => Navigator.pop(context)
+                  : () => setState(() {
+                        // On Cloudflare the app made the address and code.
+                        _step = _cf != null ? _Step.cfKey : _Step.code;
+                        _error = null;
+                      }),
+          child: Text(_aboutFirst ? l.commonCancel : l.commonBack)),
       FilledButton(
-          onPressed:
-              _busy || _name.text.trim().isEmpty || _you.text.trim().isEmpty
-                  ? null
+          onPressed: _busy ||
+                  (_aboutFirst && !_builtLoaded) ||
+                  _name.text.trim().isEmpty ||
+                  _you.text.trim().isEmpty
+              ? null
                   : _aboutFirst
                       ? _whereNext
                       : () => setState(() {
@@ -2038,7 +2124,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         title: Text(title),
         content: DialogBody(
           width: 440,
-          children: body,
+          children: [if (_stepBar() case final bar?) bar, ...body],
         ),
         actions: actions,
       ),

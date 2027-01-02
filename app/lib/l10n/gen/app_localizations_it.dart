@@ -11796,4 +11796,7 @@ class LIt extends L {
 
   @override
   String get serverErrTooBig => 'È più di quanto questo server consenta.';
+
+  @override
+  String get serverRunsOn => 'Funziona su';
 }

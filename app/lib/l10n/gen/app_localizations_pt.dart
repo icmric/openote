@@ -11770,4 +11770,7 @@ class LPt extends L {
 
   @override
   String get serverErrTooBig => 'Isso é mais do que este servidor permite.';
+
+  @override
+  String get serverRunsOn => 'Roda em';
 }

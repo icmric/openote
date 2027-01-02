@@ -11117,4 +11117,7 @@ class LZh extends L {
 
   @override
   String get serverErrTooBig => '这超出了此服务器允许的范围。';
+
+  @override
+  String get serverRunsOn => '运行于';
 }

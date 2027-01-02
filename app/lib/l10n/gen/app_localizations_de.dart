@@ -11820,4 +11820,7 @@ class LDe extends L {
 
   @override
   String get serverErrTooBig => 'Das ist mehr, als dieser Server erlaubt.';
+
+  @override
+  String get serverRunsOn => 'Läuft auf';
 }

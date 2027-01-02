@@ -3098,5 +3098,6 @@
   "serverErrPaused": "Tu acceso a este servidor está en pausa. Pregunta a un administrador.",
   "serverErrDeviceOut": "Este dispositivo se desconectó del servidor. Únete de nuevo para usarlo.",
   "serverErrUpdating": "El servidor se está actualizando. Inténtalo de nuevo en un minuto.",
-  "serverErrTooBig": "Eso supera lo que permite este servidor."
+  "serverErrTooBig": "Eso supera lo que permite este servidor.",
+  "serverRunsOn": "Funciona en"
 }

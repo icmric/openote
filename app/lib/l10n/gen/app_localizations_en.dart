@@ -11676,4 +11676,7 @@ class LEn extends L {
 
   @override
   String get serverErrTooBig => 'That’s more than this server allows.';
+
+  @override
+  String get serverRunsOn => 'It runs on';
 }
