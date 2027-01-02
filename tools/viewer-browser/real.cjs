@@ -30,10 +30,13 @@ function builder() {
   const e = quiet(new edge.Options());
   if (process.env.CHROME_BINARY) c.setChromeBinaryPath(process.env.CHROME_BINARY);
   const f = new firefox.Options().addArguments('-headless', '--width=1180', '--height=860');
-  // Without this Firefox on Windows asks Windows Hello, which no test can answer.
+  // Firefox only asks a driver's stand-in with these: else it waits for a USB key, or for Windows Hello.
   f.setPreference('security.webauth.webauthn_enable_softtoken', true);
+  f.setPreference('security.webauth.webauthn_enable_usbtoken', false);
+  if (process.env.FIREFOX_BINARY) f.setBinary(process.env.FIREFOX_BINARY);
   const b = new Builder().forBrowser({ edge: 'MicrosoftEdge' }[name] ?? name).setChromeOptions(c).setEdgeOptions(e).setFirefoxOptions(f);
   if (process.env.CHROMEDRIVER) b.setChromeService(new chrome.ServiceBuilder(process.env.CHROMEDRIVER));
+  if (process.env.GECKODRIVER) b.setFirefoxService(new firefox.ServiceBuilder(process.env.GECKODRIVER));
   return b;
 }
 
