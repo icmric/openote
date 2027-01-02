@@ -7912,8 +7912,11 @@ class LEn extends L {
   String get serverBackupLocked => 'locked';
 
   @override
-  String get serverBackupChecked =>
+  String get serverBackupCheckedTip =>
       'Opened and checked after it was made. Your backup key isn’t tested here.';
+
+  @override
+  String get serverBackupChecked => 'Opened and checked';
 
   @override
   String get serverBackupCheckFailed =>
@@ -10322,9 +10325,6 @@ class LEn extends L {
   String get serverSignInOrgsAdd => 'Add my organisation';
 
   @override
-  String get serverSignInOrgsAsked => 'Sent to the other admins to approve.';
-
-  @override
   String get viewerOpenApp => 'Open in Openote';
 
   @override
@@ -10399,14 +10399,15 @@ class LEn extends L {
   String get serverSignInCustomTitle => 'Your organisation’s own sign-in';
 
   @override
+  String get serverSignInCustomHint =>
+      'For Okta, Keycloak, a university and others';
+
+  @override
   String get serverSignInCustomHelp =>
       'For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.';
 
   @override
   String get serverSignInIssuer => 'Sign-in address';
-
-  @override
-  String get serverSignInCustomSave => 'Save organisation sign-in';
 
   @override
   String get serverSignInCustomClient => 'Client ID registered for Openote';

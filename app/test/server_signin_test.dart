@@ -13,6 +13,7 @@ import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/server_signin_dialog.dart';
+import 'package:openote/ui/server_window_pages.dart' show PageRow;
 
 import 'support/app.dart';
 
@@ -259,6 +260,12 @@ void main() {
         (t) async {
       answer = cfg();
       final l = await open(t, admin: true);
+      expect(find.text(l.serverSignInCustomHelp), findsNothing,
+          reason: 'the technical part is inside');
+      await t.tap(find.descendant(
+          of: find.widgetWithText(PageRow, l.serverSignInCustomTitle),
+          matching: find.text(l.commonOpen)));
+      await t.pumpAndSettle();
       await t.enterText(find.widgetWithText(TextField, l.serverSignInIssuer),
           'https://login.riverside.example/oauth');
       await t.enterText(
@@ -267,8 +274,14 @@ void main() {
           find.widgetWithText(TextField, l.serverSignInCustomDomains),
           'riverside.example, staff.riverside.example');
       await t.pump();
-      await t.ensureVisible(find.text(l.serverSignInCustomSave));
-      await t.tap(find.text(l.serverSignInCustomSave));
+      answer = {
+        'issuer': 'https://login.riverside.example/oauth',
+        'clientId': 'abc',
+        'domains': ['riverside.example', 'staff.riverside.example'],
+      };
+      await t.tap(find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.text(l.serverSignInSave)));
       await t.pumpAndSettle();
       final put = calls.lastWhere((c) => c.$2 == '/api/v1/org/sign-in/custom' && c.$1 == 'PUT');
       expect(put.$3, {
@@ -276,6 +289,9 @@ void main() {
         'clientId': 'abc',
         'domains': ['riverside.example', 'staff.riverside.example'],
       });
+      expect(find.text('riverside.example, staff.riverside.example'),
+          findsOneWidget,
+          reason: 'the row says whose people may join');
     });
 
     testWidgets(
@@ -317,7 +333,7 @@ void main() {
     testWidgets(
         'a new admin\'s organisation goes to the other admins, and the page says so',
         (t) async {
-      answer = {...cfg(), 'id': 'attempt-1', 'nonce': 'n', 'request': 'req-1', 'state': 'open'};
+      answer = {...cfg(), 'id': 'attempt-1', 'nonce': 'n'};
       t.view.physicalSize = const Size(1200, 1600);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -325,13 +341,16 @@ void main() {
           body: ServerSignInDialog(
               origin: 'https://notes.example',
               isAdmin: true,
-              call: call,
+              // As the app's own client says it when the server keeps a request.
+              call: (m, p, {body}) async => p.endsWith('/orgs/add')
+                  ? throw ServerProblem('needs_approval', status: 202)
+                  : call(m, p, body: body),
               debugSignIn: (_) async => 'signed.token.here'))));
       await t.pumpAndSettle();
       final l = L.of(t.element(find.byType(ServerSignInDialog)));
       await t.tap(find.text(l.serverSignInOrgsAdd));
       await t.pumpAndSettle();
-      expect(find.text(l.serverSignInOrgsAsked), findsOneWidget);
+      expect(find.text(l.serverErrNeedsApproval), findsOneWidget);
     });
 
     testWidgets(

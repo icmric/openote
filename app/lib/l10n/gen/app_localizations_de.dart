@@ -8009,8 +8009,11 @@ class LDe extends L {
   String get serverBackupLocked => 'gesperrt';
 
   @override
-  String get serverBackupChecked =>
+  String get serverBackupCheckedTip =>
       'Nach dem Erstellen geöffnet und geprüft. Dein Sicherungsschlüssel wird hier nicht getestet.';
+
+  @override
+  String get serverBackupChecked => 'Geöffnet und geprüft';
 
   @override
   String get serverBackupCheckFailed =>
@@ -10446,10 +10449,6 @@ class LDe extends L {
   String get serverSignInOrgsAdd => 'Meine Organisation hinzufügen';
 
   @override
-  String get serverSignInOrgsAsked =>
-      'An die anderen Admins zur Freigabe gesendet.';
-
-  @override
   String get viewerOpenApp => 'In Openote öffnen';
 
   @override
@@ -10525,14 +10524,15 @@ class LDe extends L {
   String get serverSignInCustomTitle => 'Die Anmeldung deiner Organisation';
 
   @override
+  String get serverSignInCustomHint =>
+      'Für Okta, Keycloak, eine Universität und andere';
+
+  @override
   String get serverSignInCustomHelp =>
       'Für Okta, Keycloak, eine Hochschule oder jede andere OpenID-Connect-Anmeldung. Wer sie betreut, trägt Openote dort als öffentlichen Client mit PKCE und der Weiterleitungsadresse http://localhost (beliebiger Port) ein. Personen mit den unten genannten Domains treten als Mitglieder bei, sobald sie sich anmelden.';
 
   @override
   String get serverSignInIssuer => 'Anmeldeadresse';
-
-  @override
-  String get serverSignInCustomSave => 'Anmeldung der Organisation speichern';
 
   @override
   String get serverSignInCustomClient => 'Für Openote registrierte Client-ID';

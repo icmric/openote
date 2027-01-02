@@ -10420,7 +10420,9 @@
   "@serverBackupLocked": {
     "description": "Restore a backup window: a backup row that is locked with a key."
   },
-  "serverBackupChecked": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "serverBackupCheckedTip": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "@serverBackupCheckedTip": {"description": "Tooltip on the line that says the last backup was checked."},
+  "serverBackupChecked": "Opened and checked",
   "@serverBackupChecked": {
     "description": "Server window: the backup was opened and checked after it was made; the key is not tested here."
   },
@@ -13753,10 +13755,6 @@
   "@serverSignInOrgsAdd": {
     "description": "Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list."
   },
-  "serverSignInOrgsAsked": "Sent to the other admins to approve.",
-  "@serverSignInOrgsAsked": {
-    "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
-  },
   "viewerOpenApp": "Open in Openote",
   "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
   "viewerGetApp": "Download Openote",
@@ -13803,6 +13801,8 @@
   "@serverSignInCustomTitle": {
     "description": "Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's)."
   },
+  "serverSignInCustomHint": "For Okta, Keycloak, a university and others",
+  "@serverSignInCustomHint": {"description": "Under the row that opens the organisation's own sign-in, while it is not set up."},
   "serverSignInCustomHelp": "For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.",
   "@serverSignInCustomHelp": {
     "description": "Server sign-in page, admin: how to set up an organisation's own sign-in."
@@ -13810,10 +13810,6 @@
   "serverSignInIssuer": "Sign-in address",
   "@serverSignInIssuer": {
     "description": "Server sign-in page, admin: field for the provider's address (issuer)."
-  },
-  "serverSignInCustomSave": "Save organisation sign-in",
-  "@serverSignInCustomSave": {
-    "description": "Server sign-in page, admin: saves the organisation's own sign-in."
   },
   "serverSignInCustomClient": "Client ID registered for Openote",
   "@serverSignInCustomClient": {

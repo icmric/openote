@@ -625,6 +625,17 @@ class AccountPage extends StatelessWidget {
 
 // ------------------------------------------------------------- Admin pages
 
+/// A line between two parts of a page that hold several headings each, so it
+/// is clear which belong together.
+class PageDivider extends StatelessWidget {
+  const PageDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Divider(height: 1, color: context.surfaces.border));
+}
+
 /// One section of a longer page: a heading, then a page-sized view that is as
 /// tall as what it holds (the page around it scrolls).
 class _Section extends StatelessWidget {
@@ -706,12 +717,15 @@ class PeoplePage extends StatelessWidget {
                             call: a.manage)),
                     // Signing in through an organisation is for organisations: a
                     // personal server shares by code and link, and says nothing of it.
-                    if (a.isAdmin && a.kind != 'personal') _Section(
-                        l.serverSignInHeading,
-                        ServerSignInDialog(
-                            origin: a.origin,
-                            isAdmin: a.isAdmin,
-                            call: a.manage)),
+                    if (a.isAdmin && a.kind != 'personal') ...[
+                      const PageDivider(),
+                      _Section(
+                          l.serverSignInHeading,
+                          ServerSignInDialog(
+                              origin: a.origin,
+                              isAdmin: a.isAdmin,
+                              call: a.manage)),
+                    ],
                   ]),
             )
       ),
@@ -756,6 +770,7 @@ class _ServerPageState extends State<ServerPage> {
                     updateHost: workerNameOfAddress(a.origin) == null
                         ? Uri.tryParse(a.origin)?.host
                         : null))),
+        const PageDivider(),
         _Section(
             l.serverBackupsHeading,
             ServerBackupsDialog(
@@ -765,6 +780,7 @@ class _ServerPageState extends State<ServerPage> {
                     current: () => app.archiveAuto(a.org),
                     start: (folder) => app.startArchiveCopies(a, folder),
                     stop: () => app.stopArchiveCopies(a.org)))),
+        const PageDivider(),
         DialogHeading(l.serverSafetyHeading),
         PageRow(l.serverMailButton,
             hint: l.serverMailTip,

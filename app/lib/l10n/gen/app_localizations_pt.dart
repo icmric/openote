@@ -7971,8 +7971,11 @@ class LPt extends L {
   String get serverBackupLocked => 'bloqueado';
 
   @override
-  String get serverBackupChecked =>
+  String get serverBackupCheckedTip =>
       'Aberto e verificado depois de feito. A chave dos backups não é testada aqui.';
+
+  @override
+  String get serverBackupChecked => 'Aberto e verificado';
 
   @override
   String get serverBackupCheckFailed =>
@@ -10401,10 +10404,6 @@ class LPt extends L {
   String get serverSignInOrgsAdd => 'Adicionar minha organização';
 
   @override
-  String get serverSignInOrgsAsked =>
-      'Enviado aos outros administradores para aprovação.';
-
-  @override
   String get viewerOpenApp => 'Abrir no Openote';
 
   @override
@@ -10480,14 +10479,15 @@ class LPt extends L {
   String get serverSignInCustomTitle => 'O login da sua organização';
 
   @override
+  String get serverSignInCustomHint =>
+      'Para Okta, Keycloak, uma universidade e outros';
+
+  @override
   String get serverSignInCustomHelp =>
       'Para Okta, Keycloak, uma universidade ou qualquer outro login OpenID Connect. Quem cuida dele registra o Openote lá como cliente público com PKCE e o endereço de redirecionamento http://localhost (qualquer porta). As pessoas dos domínios abaixo entram como membros assim que fazem login.';
 
   @override
   String get serverSignInIssuer => 'Endereço de login';
-
-  @override
-  String get serverSignInCustomSave => 'Salvar o login da organização';
 
   @override
   String get serverSignInCustomClient =>

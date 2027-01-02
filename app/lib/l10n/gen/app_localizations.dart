@@ -12185,10 +12185,16 @@ abstract class L {
   /// **'locked'**
   String get serverBackupLocked;
 
-  /// Server window: the backup was opened and checked after it was made; the key is not tested here.
+  /// Tooltip on the line that says the last backup was checked.
   ///
   /// In en, this message translates to:
   /// **'Opened and checked after it was made. Your backup key isn’t tested here.'**
+  String get serverBackupCheckedTip;
+
+  /// Server window: the backup was opened and checked after it was made; the key is not tested here.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened and checked'**
   String get serverBackupChecked;
 
   /// Server window: opening the backup after it was made found a problem.
@@ -16212,12 +16218,6 @@ abstract class L {
   /// **'Add my organisation'**
   String get serverSignInOrgsAdd;
 
-  /// Server sign-in page, admin: a new admin's added organisation waits for another admin to approve.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent to the other admins to approve.'**
-  String get serverSignInOrgsAsked;
-
   /// Web viewer: button that tries to open this link in the Openote app.
   ///
   /// In en, this message translates to:
@@ -16344,6 +16344,12 @@ abstract class L {
   /// **'Your organisation’s own sign-in'**
   String get serverSignInCustomTitle;
 
+  /// Under the row that opens the organisation's own sign-in, while it is not set up.
+  ///
+  /// In en, this message translates to:
+  /// **'For Okta, Keycloak, a university and others'**
+  String get serverSignInCustomHint;
+
   /// Server sign-in page, admin: how to set up an organisation's own sign-in.
   ///
   /// In en, this message translates to:
@@ -16355,12 +16361,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign-in address'**
   String get serverSignInIssuer;
-
-  /// Server sign-in page, admin: saves the organisation's own sign-in.
-  ///
-  /// In en, this message translates to:
-  /// **'Save organisation sign-in'**
-  String get serverSignInCustomSave;
 
   /// Server sign-in page, admin: field for the client id registered for Openote at the organisation's own sign-in.
   ///

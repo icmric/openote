@@ -7560,7 +7560,10 @@ class LZh extends L {
   String get serverBackupLocked => '已加密';
 
   @override
-  String get serverBackupChecked => '备份完成后已打开并检查。此处不会测试你的备份密钥。';
+  String get serverBackupCheckedTip => '备份完成后已打开并检查。此处不会测试你的备份密钥。';
+
+  @override
+  String get serverBackupChecked => '已打开并检查';
 
   @override
   String get serverBackupCheckFailed => '备份完成后已打开，发现了问题。请立即重新备份。';
@@ -9847,9 +9850,6 @@ class LZh extends L {
   String get serverSignInOrgsAdd => '添加我的组织';
 
   @override
-  String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
-
-  @override
   String get viewerOpenApp => '在 Openote 中打开';
 
   @override
@@ -9921,14 +9921,14 @@ class LZh extends L {
   String get serverSignInCustomTitle => '你的组织自己的登录';
 
   @override
+  String get serverSignInCustomHint => '适用于 Okta、Keycloak、大学等';
+
+  @override
   String get serverSignInCustomHelp =>
       '适用于 Okta、Keycloak、大学或任何其他 OpenID Connect 登录。负责人需在那里将 Openote 注册为使用 PKCE 的公共客户端，重定向地址为 http://localhost（任意端口）。下列域名的人登录后会立即以成员身份加入。';
 
   @override
   String get serverSignInIssuer => '登录地址';
-
-  @override
-  String get serverSignInCustomSave => '保存组织登录';
 
   @override
   String get serverSignInCustomClient => '为 Openote 注册的客户端 ID';

@@ -8016,8 +8016,11 @@ class LFr extends L {
   String get serverBackupLocked => 'verrouillée';
 
   @override
-  String get serverBackupChecked =>
+  String get serverBackupCheckedTip =>
       'Ouverte et vérifiée après sa création. Votre clé de sauvegarde n’est pas testée ici.';
+
+  @override
+  String get serverBackupChecked => 'Ouverte et vérifiée';
 
   @override
   String get serverBackupCheckFailed =>
@@ -10461,10 +10464,6 @@ class LFr extends L {
   String get serverSignInOrgsAdd => 'Ajouter mon organisation';
 
   @override
-  String get serverSignInOrgsAsked =>
-      'Envoyé aux autres administrateurs pour approbation.';
-
-  @override
   String get viewerOpenApp => 'Ouvrir dans Openote';
 
   @override
@@ -10540,15 +10539,15 @@ class LFr extends L {
   String get serverSignInCustomTitle => 'La connexion de votre organisation';
 
   @override
+  String get serverSignInCustomHint =>
+      'Pour Okta, Keycloak, une université et d’autres';
+
+  @override
   String get serverSignInCustomHelp =>
       'Pour Okta, Keycloak, une université ou toute autre connexion OpenID Connect. La personne qui la gère y enregistre Openote comme client public avec PKCE et l’adresse de redirection http://localhost (n’importe quel port). Les personnes des domaines ci-dessous rejoignent en tant que membres dès qu’elles se connectent.';
 
   @override
   String get serverSignInIssuer => 'Adresse de connexion';
-
-  @override
-  String get serverSignInCustomSave =>
-      'Enregistrer la connexion de l’organisation';
 
   @override
   String get serverSignInCustomClient => 'ID client enregistré pour Openote';

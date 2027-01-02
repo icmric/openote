@@ -7981,8 +7981,11 @@ class LEs extends L {
   String get serverBackupLocked => 'bloqueada';
 
   @override
-  String get serverBackupChecked =>
+  String get serverBackupCheckedTip =>
       'Abierta y comprobada tras hacerla. Tu clave de copias no se prueba aquí.';
+
+  @override
+  String get serverBackupChecked => 'Abierta y comprobada';
 
   @override
   String get serverBackupCheckFailed =>
@@ -10416,10 +10419,6 @@ class LEs extends L {
   String get serverSignInOrgsAdd => 'Añadir mi organización';
 
   @override
-  String get serverSignInOrgsAsked =>
-      'Enviado a los demás administradores para que lo aprueben.';
-
-  @override
   String get viewerOpenApp => 'Abrir en Openote';
 
   @override
@@ -10496,15 +10495,15 @@ class LEs extends L {
       'El inicio de sesión de tu organización';
 
   @override
+  String get serverSignInCustomHint =>
+      'Para Okta, Keycloak, una universidad y otros';
+
+  @override
   String get serverSignInCustomHelp =>
       'Para Okta, Keycloak, una universidad o cualquier otro inicio de sesión OpenID Connect. Quien lo gestione registra Openote allí como cliente público con PKCE y la dirección de redirección http://localhost (cualquier puerto). Las personas de los dominios de abajo se unen como miembros en cuanto inician sesión.';
 
   @override
   String get serverSignInIssuer => 'Dirección de inicio de sesión';
-
-  @override
-  String get serverSignInCustomSave =>
-      'Guardar el inicio de sesión de la organización';
 
   @override
   String get serverSignInCustomClient =>

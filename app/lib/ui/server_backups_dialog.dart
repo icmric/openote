@@ -185,14 +185,16 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
       ),
       if (worked && last?['check'] is Map) ...[
         const SizedBox(height: 2),
-        Text(
-          (last!['check'] as Map)['ok'] == true
-              ? l.serverBackupChecked
-              : l.serverBackupCheckFailed,
-          style: (last['check'] as Map)['ok'] == true
-              ? body
-              : body.copyWith(color: context.surfaces.danger),
-        ),
+        if ((last!['check'] as Map)['ok'] == true)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Tooltip(
+                message: l.serverBackupCheckedTip,
+                child: Text(l.serverBackupChecked, style: body)),
+          )
+        else
+          Text(l.serverBackupCheckFailed,
+              style: body.copyWith(color: context.surfaces.danger)),
       ],
       if (running != null) ...[
         const SizedBox(height: 2),
