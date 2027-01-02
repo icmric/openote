@@ -25836,7 +25836,7 @@ var PANEL_MAY = {
   // Saving a passkey needs one already saved, or a code from the app that signed this browser in just now (`check`).
   "POST /api/v1/me/passkeys/start": "everyday",
   "POST /api/v1/me/passkeys": "confirm",
-  "DELETE /api/v1/org/people/:id/passkeys/:key": "everyday",
+  "DELETE /api/v1/org/people/:id/passkeys/:key": "confirm",
   "POST /api/v1/me/sign-in/link": "app",
   "DELETE /api/v1/me/sign-in/:provider": "app",
   "POST /api/v1/me/grants": "app",
@@ -25848,17 +25848,37 @@ var PANEL_MAY = {
   "POST /api/v1/me/mail": "app",
   "DELETE /api/v1/me/mail/:id": "app"
 };
-var opensNotebook = (a, id) => a.env.sql.one(Q.codeGet, id)?.scope === "notebook";
+var codeScope = (a, id) => a.env.sql.one(Q.codeGet, id ?? "")?.scope;
+var notATeamCode = (a, { ids }) => codeScope(a, ids.id) !== "space";
 var rolesOpen = (a) => a.env.sql.one(Q.roleOpensAny) !== void 0;
+function newPeopleGetMore(a) {
+  if (!hasRoles(a)) return false;
+  const role = a.env.sql.one(Q.roleGet, "member");
+  return defaultRole(a) !== "member" || !!role && role.can !== null && ticksIn(a, role).size > 0 || a.env.sql.one(Q.roleOpens, "member") !== void 0;
+}
+var opensJoining = (a, { call }) => (call.json().joinMode ?? "approve") !== "approve" && newPeopleGetMore(a);
+var realDevice = (a, { ids }) => a.env.sql.one(Q.deviceGet, ids.device ?? "")?.platform !== "web";
 var CONFIRM_WHEN = {
-  // A new or opened share link.
-  "POST /api/v1/org/codes/:id/resume": opensNotebook,
-  "POST /api/v1/org/codes/:id/replace": opensNotebook,
+  // Staff may be made leads, and a lead reads the whole class.
+  "POST /api/v1/org/codes": (_a, { call }) => call.json().scope !== "space",
+  "POST /api/v1/org/codes/:id/resume": notATeamCode,
+  "POST /api/v1/org/codes/:id/replace": notATeamCode,
+  "POST /api/v1/org/requests/:id/approve": (a, { ids }) => codeScope(a, a.env.sql.one(Q.joinGet, ids.id ?? "")?.code_id) !== "space" || newPeopleGetMore(a),
+  "POST /api/v1/spaces": opensJoining,
+  "PATCH /api/v1/spaces/:id": opensJoining,
+  "POST /api/v1/spaces/:id/members": (_a, { call }) => call.json().spaceRole !== "member",
+  "PATCH /api/v1/spaces/:id/members/:person": (_a, { call }) => (call.json().spaceRole ?? "member") !== "member",
   // Where roles open collections, moving something into one shows it to everyone with that role.
   "PATCH /api/v1/collections/:id": rolesOpen,
   "PUT /api/v1/notebooks/:id/collection": rolesOpen,
-  "PUT /api/v1/spaces/:id/collection": rolesOpen
+  "PUT /api/v1/spaces/:id/collection": rolesOpen,
+  "DELETE /api/v1/me/devices/:device": realDevice,
+  "DELETE /api/v1/org/people/:id/devices/:device": realDevice
 };
+function idsIn(route, path9) {
+  const parts2 = path9.split("/");
+  return Object.fromEntries(route.slice(route.indexOf("/")).split("/").flatMap((t, i) => t.startsWith(":") ? [[t.slice(1), parts2[i]]] : []));
+}
 var of = (a, device) => a.env.sql.one(Q.panelGet, device);
 var mark = (a, d) => d.platform === "web" && of(a, d.id) ? { panel: true } : {};
 function end(a, p) {
@@ -25881,15 +25901,14 @@ function requireLive(a, p, person2) {
     fail("device_revoked", "signed out", { reason: "panel_ended" });
   }
 }
-function check(a, p, person2, route, path9) {
+function check(a, p, person2, route, call) {
   requireLive(a, p, person2);
   const may = Object.hasOwn(PANEL_MAY, route) ? PANEL_MAY[route] : "app";
   if (may === "app") fail("forbidden", "only in the app", { reason: "app_only" });
   const now6 = a.env.clock.now();
   if (now6 - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now6, p.device_id);
   const fresh = route === "POST /api/v1/me/passkeys" && p.by === "code" && now6 - p.created_at < FRESH_MS;
-  const id = path9.split("/")[route.slice(route.indexOf("/")).split("/").indexOf(":id")] ?? "";
-  return may === "confirm" && !fresh || CONFIRM_WHEN[route]?.(a, id) === true;
+  return may === "confirm" && !fresh || CONFIRM_WHEN[route]?.(a, { ids: idsIn(route, call.url.pathname), call }) === true;
 }
 async function openLink(a, call) {
   const w = call.who;
@@ -29220,7 +29239,7 @@ async function gate(actor, req, auth, route = "") {
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail("forbidden", "internal only");
       return call;
     case "session": {
-      const s = await session2(actor, req, route);
+      const s = await session2(actor, req, route, call);
       if (s.confirm) fail("forbidden", "needs the passkey", { reason: "passkey_required", passkeys: [] });
       call.who = s.who;
       return call;
@@ -29232,7 +29251,7 @@ async function gate(actor, req, auth, route = "") {
       call.signer = await signed(actor, req, call, null);
       return call;
     case "session+signed": {
-      const s = await session2(actor, req, route);
+      const s = await session2(actor, req, route, call);
       call.who = s.who;
       call.signer = await signed(actor, req, call, call.who.device);
       if (s.confirm) await confirm(actor, req, call, call.who);
@@ -29240,7 +29259,7 @@ async function gate(actor, req, auth, route = "") {
     }
   }
 }
-async function session2(actor, req, route) {
+async function session2(actor, req, route, call) {
   const h = req.headers.get("Authorization");
   if (!h || !h.startsWith("Bearer ")) fail("unauthorised", "no token");
   const keys = parseSessionKeys(await actor.env.secrets.get("SESSION_KEY"));
@@ -29261,7 +29280,7 @@ async function session2(actor, req, route) {
   if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
   if (linkEnded(actor, person2)) fail("forbidden", "the link has ended", { reason: "link_ended" });
   const managing = device.platform === "web" ? of(actor, device.id) : void 0;
-  const confirm4 = managing !== void 0 && check(actor, managing, person2, route, new URL(req.url).pathname);
+  const confirm4 = managing !== void 0 && check(actor, managing, person2, route, call);
   if (!managing && device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
   return { who: { person: person2, device, token }, confirm: confirm4 };
 }

@@ -9,9 +9,10 @@ import { isAdmin, type Call } from './gate.js';
 import * as passkeys from './passkeys.js';
 import type { Assertion } from '../auth/passkey.js';
 import { makeCode } from './identity.js';
-import { managesServer } from './permissions.js';
+import { hasRoles, managesServer, ticksIn } from './permissions.js';
 import { Q } from './queries.js';
-import type { CodeRow, DeviceRow, PanelRow, PersonRow } from './rows.js';
+import { defaultRole } from './roles.js';
+import type { CodeRow, DeviceRow, JoinRow, PanelRow, PersonRow } from './rows.js';
 import { panelAllowed } from './settings.js';
 
 const MINUTE = 60_000;
@@ -172,7 +173,7 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   // Saving a passkey needs one already saved, or a code from the app that signed this browser in just now (`check`).
   'POST /api/v1/me/passkeys/start': 'everyday',
   'POST /api/v1/me/passkeys': 'confirm',
-  'DELETE /api/v1/org/people/:id/passkeys/:key': 'everyday',
+  'DELETE /api/v1/org/people/:id/passkeys/:key': 'confirm',
   'POST /api/v1/me/sign-in/link': 'app',
   'DELETE /api/v1/me/sign-in/:provider': 'app',
   'POST /api/v1/me/grants': 'app',
@@ -185,18 +186,53 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'DELETE /api/v1/me/mail/:id': 'app',
 };
 
-/** Everyday work that lets someone read a notebook after all, by what it is done to. `id` is the one in the path. */
-const opensNotebook = (a: OrgActor, id: string): boolean => a.env.sql.one<CodeRow>(Q.codeGet, id)?.scope === 'notebook';
-const rolesOpen = (a: OrgActor): boolean => a.env.sql.one(Q.roleOpensAny) !== undefined;
-const CONFIRM_WHEN: Readonly<Record<string, (a: OrgActor, id: string) => boolean>> = {
-  // A new or opened share link.
-  'POST /api/v1/org/codes/:id/resume': opensNotebook,
-  'POST /api/v1/org/codes/:id/replace': opensNotebook,
+/** What a request is about: the ids in its path, and its body. */
+interface Asked {
+  ids: Record<string, string | undefined>;
+  call: Call;
+}
+type When = (a: OrgActor, r: Asked) => boolean;
+
+/**
+ * Everyday work that reaches further for some people or things. The question for each: could whoever this lets in
+ * read other people's notebooks or run the server, or does it sign a real device out? Anything not known to be
+ * everyday asks for the passkey.
+ */
+const codeScope = (a: OrgActor, id: string | undefined) => a.env.sql.one<CodeRow>(Q.codeGet, id ?? '')?.scope;
+const notATeamCode: When = (a, { ids }) => codeScope(a, ids.id) !== 'space';
+const rolesOpen: When = (a) => a.env.sql.one(Q.roleOpensAny) !== undefined;
+/** Whether the role new people get is more than an ordinary member's. */
+function newPeopleGetMore(a: OrgActor): boolean {
+  if (!hasRoles(a)) return false;
+  const role = a.env.sql.one<{ id: string; can: string | null }>(Q.roleGet, 'member');
+  return defaultRole(a) !== 'member' || (!!role && role.can !== null && ticksIn(a, role).size > 0) || a.env.sql.one(Q.roleOpens, 'member') !== undefined;
+}
+const opensJoining: When = (a, { call }) => (call.json<{ joinMode?: unknown }>().joinMode ?? 'approve') !== 'approve' && newPeopleGetMore(a);
+const realDevice: When = (a, { ids }) => a.env.sql.one<DeviceRow>(Q.deviceGet, ids.device ?? '')?.platform !== 'web';
+
+const CONFIRM_WHEN: Readonly<Record<string, When>> = {
+  // Staff may be made leads, and a lead reads the whole class.
+  'POST /api/v1/org/codes': (_a, { call }) => call.json<{ scope?: unknown }>().scope !== 'space',
+  'POST /api/v1/org/codes/:id/resume': notATeamCode,
+  'POST /api/v1/org/codes/:id/replace': notATeamCode,
+  'POST /api/v1/org/requests/:id/approve': (a, { ids }) => codeScope(a, a.env.sql.one<JoinRow>(Q.joinGet, ids.id ?? '')?.code_id) !== 'space' || newPeopleGetMore(a),
+  'POST /api/v1/spaces': opensJoining,
+  'PATCH /api/v1/spaces/:id': opensJoining,
+  'POST /api/v1/spaces/:id/members': (_a, { call }) => call.json<{ spaceRole?: unknown }>().spaceRole !== 'member',
+  'PATCH /api/v1/spaces/:id/members/:person': (_a, { call }) => (call.json<{ spaceRole?: unknown }>().spaceRole ?? 'member') !== 'member',
   // Where roles open collections, moving something into one shows it to everyone with that role.
   'PATCH /api/v1/collections/:id': rolesOpen,
   'PUT /api/v1/notebooks/:id/collection': rolesOpen,
   'PUT /api/v1/spaces/:id/collection': rolesOpen,
+  'DELETE /api/v1/me/devices/:device': realDevice,
+  'DELETE /api/v1/org/people/:id/devices/:device': realDevice,
 };
+
+/** The ids in a path, by their names in its route. */
+function idsIn(route: string, path: string): Asked['ids'] {
+  const parts = path.split('/');
+  return Object.fromEntries(route.slice(route.indexOf('/')).split('/').flatMap((t, i) => (t.startsWith(':') ? [[t.slice(1), parts[i]]] : [])));
+}
 
 /** The browser session of this device, when it is one that manages the server (ended or not). */
 export const of = (a: OrgActor, device: string): PanelRow | undefined => a.env.sql.one<PanelRow>(Q.panelGet, device);
@@ -234,7 +270,7 @@ export function requireLive(a: OrgActor, p: PanelRow, person: PersonRow): void {
 }
 
 /** The gate for a request from a browser that manages the server; `route` is the route it matched. True when the passkey must still agree. */
-export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string, path: string): boolean {
+export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string, call: Call): boolean {
   requireLive(a, p, person);
   const may = Object.hasOwn(PANEL_MAY, route) ? PANEL_MAY[route] : 'app';
   if (may === 'app') fail('forbidden', 'only in the app', { reason: 'app_only' });
@@ -242,8 +278,7 @@ export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string
   // Once a minute is close enough, and saves a write for every request.
   if (now - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now, p.device_id);
   const fresh = route === 'POST /api/v1/me/passkeys' && p.by === 'code' && now - p.created_at < passkeys.FRESH_MS;
-  const id = path.split('/')[route.slice(route.indexOf('/')).split('/').indexOf(':id')] ?? '';
-  return (may === 'confirm' && !fresh) || CONFIRM_WHEN[route]?.(a, id) === true;
+  return (may === 'confirm' && !fresh) || CONFIRM_WHEN[route]?.(a, { ids: idsIn(route, call.url.pathname), call }) === true;
 }
 
 /** `POST /me/panel`: the app's Open button. A link that signs one browser in as this person, once, within a minute. */

@@ -93,7 +93,7 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail('forbidden', 'internal only');
       return call;
     case 'session': {
-      const s = await session(actor, req, route);
+      const s = await session(actor, req, route, call);
       // Only a signed request can carry a passkey's word for what it changes.
       if (s.confirm) fail('forbidden', 'needs the passkey', { reason: 'passkey_required', passkeys: [] });
       call.who = s.who;
@@ -107,7 +107,7 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''
       call.signer = await signed(actor, req, call, null);
       return call;
     case 'session+signed': {
-      const s = await session(actor, req, route);
+      const s = await session(actor, req, route, call);
       call.who = s.who;
       call.signer = await signed(actor, req, call, call.who.device);
       if (s.confirm) await passkeys.confirm(actor, req, call, call.who);
@@ -117,7 +117,7 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''
 }
 
 /** Who is asking; `confirm` when it is a browser that manages the server and this is a change its passkey must agree to. */
-async function session(actor: OrgActor, req: Request, route: string): Promise<{ who: Who; confirm: boolean }> {
+async function session(actor: OrgActor, req: Request, route: string, call: Call): Promise<{ who: Who; confirm: boolean }> {
   const h = req.headers.get('Authorization');
   if (!h || !h.startsWith('Bearer ')) fail('unauthorised', 'no token');
   const keys = parseSessionKeys(await actor.env.secrets.get('SESSION_KEY'));
@@ -142,7 +142,7 @@ async function session(actor: OrgActor, req: Request, route: string): Promise<{ 
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
   // A browser signed in to manage the server is the other kind, with its own list (docs/server/31).
   const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
-  const confirm = managing !== undefined && panel.check(actor, managing, person, route, new URL(req.url).pathname);
+  const confirm = managing !== undefined && panel.check(actor, managing, person, route, call);
   if (!managing && device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
   return { who: { person, device: device!, token: token! }, confirm };
 }

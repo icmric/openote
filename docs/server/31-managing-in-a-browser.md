@@ -53,14 +53,18 @@ server reached by a bare IP address can't use passkeys, so it gets the everyday 
 
 | Browser | Browser, with the passkey again | App only |
 |---|---|---|
-| Let people in or decline | Make or remove an admin, change roles | Set up a server |
+| Let members in or decline | Let staff in, make a team lead, make or remove an admin, change roles | Set up a server |
 | Search people by name or email, filter by role, see devices | Delete a notebook or team | Update a Cloudflare server (needs Cloudflare sign-in) |
-| Suspend someone, sign out a device | Change how people sign in | Move a server, change its address, go back in time |
+| Suspend someone, sign out a browser | Change how people sign in | Move a server, change its address, go back in time |
 | Arrange notebooks, teams and collections | Change the server's settings, sign everyone out | Download or restore a backup, copies kept elsewhere |
-| Stop sharing a notebook | Share a notebook, hand a team over | Turn managing in a browser on or off |
-| Sign out own devices | Approve what another admin asked for | Add a device or a way to sign in |
-| Make a backup on the server | Update a Docker server | See or change backup and recovery codes |
+| Stop sharing a notebook | Share a notebook, let in someone who asked for one, hand a team over | Turn managing in a browser on or off |
+| Add a member to a team | Sign out a device that isn't a browser, remove a passkey | Add a device or a way to sign in |
+| Make a backup on the server | Update a Docker server, approve what another admin asked for | See or change backup and recovery codes |
 | See activity | Change email alerts, make a sign-in code for someone | Open and edit notes |
+
+Some routes are everyday for one thing and need the passkey for another (`CONFIRM_WHEN`): could whoever this lets in
+read other people's notebooks or run the server, or does it sign a real device out? So letting members in needs it too
+once the role new people get is more than an ordinary member's. Anything the server can't place needs the passkey.
 
 The full list is `PANEL_MAY` in `server/packages/core/src/org/panel.ts`. The third column takes data out of the server, replaces everything on it, lets in something that would outlast the browser, or needs something only the app has.
 

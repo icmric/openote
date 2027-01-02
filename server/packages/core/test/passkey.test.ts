@@ -111,8 +111,66 @@ describe('a big change needs the passkey', () => {
     const needs = needing(ask, d);
     expect(await needs('GET', `/api/v1/notebooks/${nb}/sharing`)).toBe(true);
     expect(await needs('POST', `/api/v1/org/codes/${share.body.id}/replace`, {})).toBe(true);
+    const odd = `%${share.body.id.charCodeAt(0).toString(16)}${share.body.id.slice(1)}`;
+    expect(await needs('POST', `/api/v1/org/codes/${odd}/replace`, {})).toBe(true);
     expect(await needs('POST', `/api/v1/org/codes/${share.body.id}/pause`, {})).toBe(false);
     expect(await needs('POST', `/api/v1/org/codes/${share.body.id}/resume`, {})).toBe(true);
+  });
+
+  it('letting in staff or making a lead needs it; letting in members does not', async () => {
+    const { s, ask, admin, d, member, confirmed } = await withPasskey();
+    const needs = needing(ask, d);
+    const asks = async (short: string, name: string) => (await j(await (await s.device()).join(short, name))).body.request as string;
+    expect(await needs('POST', '/api/v1/org/codes', { scope: 'staff' })).toBe(true);
+    const staff = await ask(admin, 'POST', '/api/v1/org/codes', { scope: 'staff' });
+    expect(await needs('POST', `/api/v1/org/codes/${staff.body.id}/replace`, {})).toBe(true);
+    expect(await needs('POST', `/api/v1/org/codes/${staff.body.id}/resume`, {})).toBe(true);
+    const lee = await asks(staff.body.short, 'Lee');
+    expect(await needs('POST', `/api/v1/org/requests/${lee}/approve`, {})).toBe(true);
+    expect((await confirmed(d, 'POST', `/api/v1/org/requests/${lee}/approve`, {})).status).toBe(200);
+
+    const team = await ask(d, 'POST', '/api/v1/spaces', { name: 'Year 7', color: 'fern', layout: 'team' });
+    expect(team.status).toBe(201);
+    const code = await ask(d, 'POST', '/api/v1/org/codes', { scope: 'space', space: team.body.id });
+    expect(code.status).toBe(201);
+    expect(await needs('POST', `/api/v1/org/requests/${await asks(code.body.short, 'Kim')}/approve`, {})).toBe(false);
+
+    const robin = (await member('Robin')).person!.id;
+    const members = `/api/v1/spaces/${team.body.id}/members`;
+    expect(await needs('POST', members, { person: robin, spaceRole: 'lead' })).toBe(true);
+    expect(await needs('POST', members, { person: robin, spaceRole: 'member' })).toBe(false);
+    expect(await needs('PATCH', `${members}/${robin}`, { nickname: 'Rob' })).toBe(false);
+    expect(await needs('PATCH', `${members}/${robin}`, { spaceRole: 'lead' })).toBe(true);
+  });
+
+  it('letting in members needs it too when the role new people get is more than a member', async () => {
+    const { s, ask, admin, d } = await withPasskey();
+    const needs = needing(ask, d);
+    const team = await ask(d, 'POST', '/api/v1/spaces', { name: 'Year 7', color: 'fern', layout: 'team' });
+    expect(team.status).toBe(201);
+    const shelf = (await ask(d, 'POST', '/api/v1/collections', { name: 'Science' })).body.id;
+    const role = await ask(admin, 'POST', '/api/v1/org/roles', { name: 'Readers', can: [], opens: [{ collection: shelf, level: 'read' }] });
+    expect(role.status).toBeLessThan(300);
+    expect(await needs('PATCH', `/api/v1/spaces/${team.body.id}`, { joinMode: 'open' })).toBe(false);
+    expect(await needs('PATCH', `/api/v1/spaces/${team.body.id}`, { joinMode: 'approve' })).toBe(false);
+    const { request } = (await j(await (await s.device()).join(team.body.code.short, 'Kim'))).body;
+    expect((await ask(admin, 'PUT', '/api/v1/org/roles/default', { role: role.body.id })).status).toBeLessThan(300);
+    expect(await needs('POST', `/api/v1/org/requests/${request}/approve`, {})).toBe(true);
+    expect(await needs('PATCH', `/api/v1/spaces/${team.body.id}`, { joinMode: 'open' })).toBe(true);
+    expect(await needs('POST', '/api/v1/spaces', { name: 'Open', color: 'fern', layout: 'team', joinMode: 'open' })).toBe(true);
+  });
+
+  it('signing a real device out or removing a passkey needs it; signing a browser out does not', async () => {
+    const { ask, admin, d, key, panel, member } = await withPasskey();
+    const needs = needing(ask, d);
+    const me = admin.person!.id;
+    expect(await needs('DELETE', `/api/v1/me/devices/${admin.id}`)).toBe(true);
+    expect(await needs('DELETE', `/api/v1/org/people/${me}/devices/${admin.id}`)).toBe(true);
+    const robin = await member('Robin');
+    expect(await needs('DELETE', `/api/v1/org/people/${robin.person!.id}/devices/${robin.id}`)).toBe(true);
+    expect(await needs('DELETE', `/api/v1/org/people/${me}/passkeys/${key.id}`)).toBe(true);
+    expect(await needs('DELETE', `/api/v1/me/devices/${(await panel()).id}`)).toBe(false);
+    expect((await ask(admin, 'GET', '/api/v1/me/devices')).status).toBe(200);
   });
 
   it('moving something into a collection needs it once a role opens one', async () => {
@@ -120,8 +178,6 @@ describe('a big change needs the passkey', () => {
     const nb = crypto.randomUUID();
     expect((await ask(admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
     const needs = needing(ask, d);
-    const staff = await ask(d, 'POST', '/api/v1/org/codes', { scope: 'staff' });
-    expect(await needs('POST', `/api/v1/org/codes/${staff.body.id}/replace`, {})).toBe(false);
     const shelf = (await ask(d, 'POST', '/api/v1/collections', { name: 'Science' })).body.id;
     expect(await needs('PUT', `/api/v1/notebooks/${nb}/collection`, { collection: shelf })).toBe(false);
     expect((await ask(admin, 'POST', '/api/v1/org/roles', { name: 'Readers', can: [], opens: [{ collection: shelf, level: 'read' }] })).status).toBeLessThan(300);
