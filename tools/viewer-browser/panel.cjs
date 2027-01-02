@@ -9,7 +9,7 @@ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if
 const shots = process.env.SHOTS;
 
 async function open(browser, url, opts = {}) {
-  const page = await (await browser.newContext({ viewport: { width: 1180, height: 760 }, ...opts })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 1180, height: 760 }, deviceScaleFactor: 2, ...opts })).newPage();
   const seen = { calls: [], refused: [], errors: [], outside: [] };
   page.on('pageerror', (e) => seen.errors.push(String(e)));
   page.on('request', (r) => { if (!/^(blob|data):/.test(r.url()) && !r.url().startsWith(origin)) seen.outside.push(r.url()); });

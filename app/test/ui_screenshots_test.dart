@@ -98,6 +98,7 @@ import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
+import 'package:openote/ui/server_browser_section.dart';
 import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
 import 'package:openote/sync/server_audit.dart';
@@ -2433,6 +2434,33 @@ void main() {
                 'ok': false
               },
             }))),
+    // Managing in a browser, turned on, with two browsers signed in (docs/server/31).
+    'server-browser': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => AlertDialog(
+            title: Text(L.of(c).serverSafetyHeading),
+            content: SizedBox(
+                width: 560,
+                child: ServerBrowserSection(
+                    account: _serverAccount(app, school: true),
+                    debugAnswer: {
+                      'can': true,
+                      'allowed': true,
+                      'items': [
+                        for (final (who, browser, hour) in const [
+                          ('Eric', 'Firefox', 9),
+                          ('Maya Cohen', 'Edge', 8),
+                        ])
+                          {
+                            'device': browser,
+                            'person': who,
+                            'name': who,
+                            'label': browser,
+                            'lastSeen': DateTime(2027, 1, 2, hour, 41)
+                                .millisecondsSinceEpoch,
+                          }
+                      ],
+                    }))))),
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(
@@ -3010,24 +3038,7 @@ ServerLookup _recipesLookup() =>
 /// organisation's with two teams.
 void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
     {bool school = false, OverviewFacts? overview}) {
-  File('${app.workspacePath}/servers/org-a/account.json')
-    ..createSync(recursive: true)
-    ..writeAsStringSync(jsonEncode({
-      'origin': 'https://notes.example.workers.dev',
-      'org': 'org-a',
-      'orgName': school ? 'Riverside High School' : "Eric's notebooks",
-      'kind': school ? 'school' : 'personal',
-      'device': 'dev-a',
-      'name': 'Eric',
-      'state': 'approved',
-      'role': 'admin',
-      if (school)
-        'spaces': [
-          {'id': 's1', 'name': 'Year 10 Physics'},
-          {'id': 's2', 'name': 'Year 10 Maths'},
-        ],
-    }));
-  final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
+  final a = _serverAccount(app, school: school);
   unawaited(showOnoteDialog<void>(
       context: c,
       builder: (_) => ServerWindow(
@@ -3181,4 +3192,26 @@ void _myDevices(AppState app) {
           addedBy: desktop.link,
           servers: {_homeOrg: 'Home', _workOrg: 'Work'}),
       at: 1);
+}
+
+/// An admin's account on a server, written into the test's own workspace.
+ServerAccount _serverAccount(AppState app, {required bool school}) {
+  File('${app.workspacePath}/servers/org-a/account.json')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode({
+      'origin': 'https://notes.example.workers.dev',
+      'org': 'org-a',
+      'orgName': school ? 'Riverside High School' : "Eric's notebooks",
+      'kind': school ? 'school' : 'personal',
+      'device': 'dev-a',
+      'name': 'Eric',
+      'state': 'approved',
+      'role': 'admin',
+      if (school)
+        'spaces': [
+          {'id': 's1', 'name': 'Year 10 Physics'},
+          {'id': 's2', 'name': 'Year 10 Maths'},
+        ],
+    }));
+  return app.serverAccounts().firstWhere((x) => x.org == 'org-a');
 }
