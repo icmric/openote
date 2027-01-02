@@ -15,6 +15,16 @@ export interface PersonRow extends R {
   trusted: number;
 }
 
+/** A role (docs/server/30-roles.md). `name` null: the app's own word for a built-in one. `can` null: as the settings say. */
+export interface RoleRow extends R {
+  id: string;
+  name: string | null;
+  can: string | null;
+  created_by: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
 export interface DeviceRow extends R {
   id: string;
   person_id: string;

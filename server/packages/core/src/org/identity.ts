@@ -16,6 +16,8 @@ import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import * as panel from './panel.js';
+import { can, rolesOf, ticksOf } from './permissions.js';
+import { addLead, firstRole } from './roles.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
@@ -195,7 +197,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
   return {
     token,
     expires: exp,
-    person: { id: person.id, name: person.name, role: person.role },
+    person: { id: person.id, name: person.name, role: person.role, roles: rolesOf(a, person), can: [...ticksOf(a, person)] },
     org: {
       id: org.id,
       name: org.name,
@@ -205,7 +207,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
       addNotebooks:
         a.setting<boolean>('personal.allowed') &&
-        (org.kind !== 'personal' || person.role === 'admin' || a.setting<boolean>('personal.othersMayAdd')),
+        can(a, person, 'notebooks.make'),
     },
     devices: {
       max: a.setting<number>('devices.max'),
@@ -360,7 +362,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     // Someone who can already use the notebook at this level or more has nothing to join.
     if (asPerson) {
       const nb = sql.one<NotebookRow>(Q.notebookGet, code.notebook_id!)!;
-      const have = resolve(a, nb).get(asPerson.id);
+      const have = resolve(a, nb, asPerson.id).get(asPerson.id);
       if (have === 'manage' || have === code.level || (have === 'write' && code.level === 'read')) fail('already_member');
     }
   } else {
@@ -519,7 +521,7 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
     let person: PersonRow;
     if (r!.as_person) {
       person = sql.one<PersonRow>(Q.personGet, r!.as_person)!;
-      if (code.scope === 'staff' && person.role === 'member') sql.run(Q.personSetRole, 'lead', now, person.id);
+      if (code.scope === 'staff' && person.role === 'member') addLead(a, person, by?.person.id ?? null);
     } else {
       const id = crypto.randomUUID();
       const role = code.scope === 'admin' ? 'admin' : code.scope === 'staff' ? 'lead' : 'member';
@@ -530,6 +532,8 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
         const viaRecovery = code.created_by === 'recovery';
         sql.run(Q.personNewAdmin, viaRecovery ? now - 6 * 86_400_000 : now, viaRecovery ? 2 : 0, id);
       }
+      // The address they typed is nobody's word but theirs, so it never chooses the role.
+      if (role === 'member') firstRole(a, id, null);
       person = sql.one<PersonRow>(Q.personGet, id)!;
     }
     if (r!.replaces_device) sql.run(Q.deviceRevoke, now, person.id, now, r!.replaces_device);

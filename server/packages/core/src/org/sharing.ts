@@ -5,6 +5,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, type Call, type Who } from './gate.js';
+import { can } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
@@ -14,6 +15,7 @@ import { linkPasscode } from './orgkey.js';
 import * as linkends from './linkends.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
+import { rolesWith } from './roles.js';
 
 const PENDING_WINDOW_MS = 14 * 86_400_000;
 
@@ -49,6 +51,8 @@ export async function sharing(a: OrgActor, call: Call, id: string): Promise<Resp
   return json({
     codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin), c.passcode ? await linkPasscode(a, nb.id, c.passcode) : null))),
     people: peopleOf(a, nb),
+    // The roles that have it, shared with or through its collection (30).
+    roles: rolesWith(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
@@ -191,7 +195,7 @@ function findRate(a: OrgActor, person: string): void {
  * everyone where members may see each other; a team lead only the people in the teams they lead; a
  * member on a server that keeps members apart, no one. Null means everyone. */
 export function findable(a: OrgActor, w: Who): Set<string> | null {
-  if (a.org().kind === 'personal' || w.person.role === 'admin' || a.setting<boolean>('spaces.membersSeeEachOther')) return null;
+  if (a.org().kind === 'personal' || can(a, w.person, 'people.see')) return null;
   const out = new Set<string>();
   for (const s of a.env.sql.all<{ space_id: string }>(Q.spacesLedBy, w.person.id)) {
     for (const m of a.env.sql.all<{ person_id: string }>(Q.spaceMembers, s.space_id)) out.add(m.person_id);

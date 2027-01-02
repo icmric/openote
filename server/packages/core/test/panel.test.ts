@@ -285,3 +285,31 @@ describe('everyone can see it', () => {
     expect(items.filter((i) => i.action === 'org.settings').every((i) => i.browser === undefined)).toBe(true);
   });
 });
+
+describe('a role that looks after people', () => {
+  it('may open the page, sees only its own browsers, and is signed out when the role goes', async () => {
+    const { admin, ask, enter, panel, member } = await server();
+    await panel();
+    const lead = await member('Robin');
+    const open = () => ask(lead, 'POST', '/api/v1/me/panel', {});
+    let made = 0;
+    const give = async (can: string[]) => {
+      const r = await ask(admin, 'POST', '/api/v1/org/roles', { name: `Role ${++made}`, can, opens: [] });
+      expect(r.status).toBeLessThan(300);
+      const g = await ask(admin, 'PUT', `/api/v1/org/people/${lead.person!.id}/roles`, { roles: [r.body.id] });
+      expect(g.status).toBeLessThan(300);
+    };
+    expect((await open()).status).toBe(403);
+    await give(['people.see']);
+    expect((await open()).status).toBe(403);
+    await give(['people.manage']);
+    const d = (await enter({ token: String((await open()).body.link).split('#')[1]! })).d;
+    expect((await d.signIn()).status).toBe(200);
+    expect((await ask(d, 'GET', '/api/v1/org/people')).status).toBe(200);
+    expect((await ask(d, 'GET', '/api/v1/org/settings')).status).toBe(403);
+    expect((await ask(d, 'GET', '/api/v1/org/panels')).body.items).toMatchObject([{ device: d.id, this: true }]);
+    expect((await ask(admin, 'GET', '/api/v1/org/panels')).body.items).toHaveLength(2);
+    await give(['people.see']);
+    expect((await ask(d, 'GET', '/api/v1/org/people')).body.reason).toBe('panel_ended');
+  });
+});

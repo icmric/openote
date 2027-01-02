@@ -5,8 +5,9 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { PROTOCOL_MAX } from '../version.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
+import { isAdmin, type Call } from './gate.js';
 import { makeCode } from './identity.js';
+import { managesServer } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, PanelRow, PersonRow } from './rows.js';
 import { panelAllowed } from './settings.js';
@@ -59,6 +60,15 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'DELETE /api/v1/org/people/:id/devices/:device': 'everyday',
   'POST /api/v1/org/people/:id/sign-in-code': 'confirm',
   'POST /api/v1/org/people/:id/trust': 'confirm',
+  // Roles say what people may do, so changing one is always a big change.
+  'GET /api/v1/org/roles': 'everyday',
+  'POST /api/v1/org/roles': 'confirm',
+  'PUT /api/v1/org/roles/default': 'confirm',
+  'PATCH /api/v1/org/roles/:id': 'confirm',
+  'DELETE /api/v1/org/roles/:id': 'confirm',
+  'PUT /api/v1/org/people/:id/roles': 'confirm',
+  'GET /api/v1/org/sign-in/rules': 'everyday',
+  'PUT /api/v1/org/sign-in/rules': 'confirm',
   'GET /api/v1/org/proposals': 'everyday',
   'POST /api/v1/org/proposals/:id/agree': 'confirm',
   'POST /api/v1/org/proposals/:id/decline': 'everyday',
@@ -117,6 +127,8 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'PATCH /api/v1/collections/:id': 'everyday',
   'DELETE /api/v1/collections/:id': 'everyday',
   'PUT /api/v1/notebooks/:id/collection': 'everyday',
+  // Agreeing that a role opens a person's own notebook is its owner's to do, in the app.
+  'PUT /api/v1/notebooks/:id/collection/agree': 'app',
   'PUT /api/v1/spaces/:id/collection': 'everyday',
   // Teams
   'GET /api/v1/spaces': 'everyday',
@@ -166,9 +178,6 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'DELETE /api/v1/me/mail/:id': 'app',
 };
 
-/** Who may manage this server in a browser. */
-const mayManage = (p: PersonRow): boolean => p.role === 'admin';
-
 /** The browser session of this device, when it is one that manages the server (ended or not). */
 export const of = (a: OrgActor, device: string): PanelRow | undefined => a.env.sql.one<PanelRow>(Q.panelGet, device);
 
@@ -189,7 +198,7 @@ const over = (a: OrgActor, p: PanelRow): boolean => {
 /** Refuses a browser whose time is up, whose person no longer manages the server, or when this is turned off. */
 export function requireLive(a: OrgActor, p: PanelRow, person: PersonRow): void {
   if (!panelAllowed(a)) fail('forbidden', 'managing in a browser is off', { reason: 'panel_off' });
-  if (over(a, p) || !mayManage(person)) {
+  if (over(a, p) || !managesServer(a, person)) {
     end(a, p);
     fail('device_revoked', 'signed out', { reason: 'panel_ended' });
   }
@@ -209,7 +218,7 @@ export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string
 /** `POST /me/panel`: the app's Open button. A link that signs one browser in as this person, once, within a minute. */
 export async function openLink(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
-  if (!mayManage(w.person)) fail('forbidden', 'admins only');
+  if (!managesServer(a, w.person)) fail('forbidden', 'nothing to manage here');
   if (!panelAllowed(a)) fail('forbidden', 'managing in a browser is off', { reason: 'panel_off' });
   const m = await makeCode(a, call.origin, { scope: 'device', personId: w.person.id, ttl: OPEN_MS, by: w.person.id });
   a.env.sql.run(Q.codeForPanel, m.row.id);
@@ -224,7 +233,7 @@ export function signIn(a: OrgActor, call: Call, b: { device: string; platform: s
   if (b.platform !== 'web') fail('bad_request', 'only a browser', { field: 'platform' });
   if (!panelAllowed(a)) fail('forbidden', 'managing in a browser is off', { reason: 'panel_off' });
   const person = code.scope === 'device' && code.person_id ? sql.one<PersonRow>(Q.personGet, code.person_id) : undefined;
-  if (!person || person.status !== 'active' || !mayManage(person)) fail('forbidden', 'this code cannot manage the server', { reason: 'not_admin' });
+  if (!person || person.status !== 'active' || !managesServer(a, person)) fail('forbidden', 'this code cannot manage the server', { reason: 'not_admin' });
   // Every sign-in is a new device with a new key, so what one browser was can never turn into another.
   if (sql.one(Q.deviceGet, b.device)) fail('forbidden', 'device already known', { reason: 'device_known' });
   sql.tx(() => {
@@ -253,8 +262,9 @@ export function signOut(a: OrgActor, call: Call): Response {
 /** `GET /org/panels`: the browsers signed in to manage this server. Removing one is `DELETE /org/people/:id/devices/:device`. */
 export function list(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  if (!mayManage(w.person)) fail('forbidden', 'admins only');
-  const open = a.env.sql.all<PanelRow & { label: string; name: string }>(Q.panelsOpen).filter((p) => !over(a, p));
+  if (!managesServer(a, w.person)) fail('forbidden', 'nothing to manage here');
+  const open = a.env.sql.all<PanelRow & { label: string; name: string }>(Q.panelsOpen)
+    .filter((p) => !over(a, p) && (isAdmin(w) || p.person_id === w.person.id));
   return json({
     // Whether this host carries the pages at all, and whether an admin turned it on.
     can: a.env.viewer === true,

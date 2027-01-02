@@ -76,12 +76,15 @@ export function gated(route: R, label: string, opts: { when?: (a: OrgActor, call
   };
 }
 
+/** Asking for the same thing twice is one request; the same route with something else in it is another. */
+const sameBytes = (x: Uint8Array | null, y: Uint8Array): boolean => (x?.length ?? 0) === y.length && y.every((v, i) => x![i] === v);
+
 function ask(a: OrgActor, call: Call, route: R, label: string, target: string): Response {
   const w = call.who!;
   const sql = a.env.sql;
   const now = a.env.clock.now();
   const same = sql.all<RequestRow>(Q.requestOpen, now - REQUEST_MS).filter((r) => r.by_person === w.person.id);
-  const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search);
+  const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search && sameBytes(r.body, call.body));
   if (dup) return json({ request: dup.id, state: 'open' }, 202);
   if (same.length >= MAX_OPEN) fail('rate_limited', 'too many requests waiting', { retryAfter: 3600 });
   const id = crypto.randomUUID();

@@ -64,6 +64,9 @@ server reached by a bare IP address can't use passkeys, so it gets the everyday 
 
 The full list is `PANEL_MAY` in `server/packages/core/src/org/panel.ts`. The third column takes data out of the server, replaces everything on it, lets in something that would outlast the browser, or needs something only the app has.
 
+The page opens for an admin and for anyone whose role manages something (`managesServer`, docs/server/30). They see
+only what their role shows in the app, and only their own browsers in the list.
+
 Every existing rule still applies: new admins ask for the big actions (23), two admins agree where they do now,
 and the activity log records it. Entries say *in a browser*. Custom roles apply unchanged, because the server
 decides who may do what and the panel only asks. Team leads can use it later for their own teams.

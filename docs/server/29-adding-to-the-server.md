@@ -32,7 +32,8 @@ Rules for steps:
 
 Take collections (`org/collections.ts`) as the example of a small one.
 
-1. **Decide who may do it.** Write it in the permission table (`04-permissions.md`). A parked or half-built
+1. **Decide who may do it.** Write it in the permission table (`04-permissions.md`). If a role should be able to have it, it is a
+   tick (`30-roles.md`). A parked or half-built
    feature sits behind a switch (see below) so it can stay out of a release.
 2. **Schema.** A new step at the end of `ORG_MIGRATIONS` (or `NOTEBOOK_MIGRATIONS`). Start it with `-- additive`
    if it qualifies. Put a test beside the others in `packages/core/test/` that makes a database at the old steps
@@ -66,8 +67,8 @@ Take collections (`org/collections.ts`) as the example of a small one.
 - **Encryption later.** Batches already carry `key_id` and `nonce`. They stay empty until `11-end-to-end-encryption.md`.
 - **A link that ends or needs a passcode** *(built in 1.1.4, see 27)*. Expiry needs nothing new: `code.expires_at` exists and joining refuses
   an ended code. A passcode would be one nullable column on `code`, as its own step.
-- **Custom roles.** `person.role` is a CHECK on three names today. Roles people make themselves need a table and a
-  permission check that reads it, not a longer CHECK. That work is Dad's.
+- **Custom roles** *(built in 1.1.5, see 30)*. A new thing only some people may do gets a name in `PERMISSIONS`
+  (`org/permissions.ts`) and its handler calls `requireCan`. Never compare `person.role`; a test fails if a new file does.
 - **Parked class features.** Their tables are in the baseline and their routes answer not found while the switch is off
   (`dcc1e8de`). Nothing stored is hidden or changed. `docs/planning/class-features-parked.md` says what is left.
 
@@ -76,7 +77,7 @@ Take collections (`org/collections.ts`) as the example of a small one.
 | Looking for | Look in |
 |---|---|
 | Every route | the table in `packages/core/src/org/actor.ts`, and the same in `notebook/actor.ts` |
-| Who may do what | `org/gate.ts`, `org/access.ts` |
+| Who may do what | `org/permissions.ts`, `org/gate.ts` (admins), `org/access.ts` (notebooks) |
 | Every stored table | `org/schema.ts`, `notebook/schema.ts` |
 | Settings and their defaults | `org/settings.ts` |
 | The admin log | `org/audit.ts` |

@@ -116,6 +116,12 @@ export declare const management_spaceCreate: import('./types.js').CompiledValida
 export declare const management_member: import('./types.js').CompiledValidator;
 export declare const management_memberAdd: import('./types.js').CompiledValidator;
 export declare const management_handover: import('./types.js').CompiledValidator;
+export declare const management_roleId: import('./types.js').CompiledValidator;
+export declare const management_rolePut: import('./types.js').CompiledValidator;
+export declare const management_role: import('./types.js').CompiledValidator;
+export declare const management_personRolesPut: import('./types.js').CompiledValidator;
+export declare const management_signinRulesPut: import('./types.js').CompiledValidator;
+export declare const management_notebookAgree: import('./types.js').CompiledValidator;
 export declare const management_grant: import('./types.js').CompiledValidator;
 export declare const management_grants: import('./types.js').CompiledValidator;
 export declare const management_usage: import('./types.js').CompiledValidator;

@@ -880,12 +880,55 @@
         "confirm"
       ]
     },
+    "roleId": {"type": "string", "pattern": "^(admin|manager|lead|member|guest|[0-9a-f-]{36})$"},
+    "rolePut": {
+      "type": "object",
+      "properties": {
+        "name": {"anyOf": [{"type": "string", "maxLength": 60}, {"type": "null"}]},
+        "can": {"type": "array", "maxItems": 64, "items": {"type": "string", "maxLength": 64}},
+        "opens": {"type": "array", "maxItems": 200, "items": {"type": "object", "properties": {"collection": {"$ref": "common.schema.json#/$defs/uuid"}, "level": {"enum": ["read", "write"]}}, "required": ["collection", "level"]}}
+      },
+      "required": []
+    },
+    "role": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/roleId"},
+        "name": {"description": "Null for a built-in role nobody renamed: the app has its own word for it", "anyOf": [{"type": "string", "maxLength": 60}, {"type": "null"}]},
+        "can": {"type": "array", "maxItems": 64, "items": {"type": "string", "maxLength": 64}},
+        "people": {"$ref": "common.schema.json#/$defs/count"},
+        "opens": {"type": "array", "maxItems": 200, "items": {"type": "object", "properties": {"collection": {"$ref": "common.schema.json#/$defs/uuid"}, "level": {"enum": ["read", "write"]}}, "required": ["collection", "level"]}},
+        "removable": {"type": "boolean"}
+      },
+      "required": ["id", "name", "people"]
+    },
+    "personRolesPut": {
+      "type": "object",
+      "properties": {
+        "roles": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/roleId"}}
+      },
+      "required": ["roles"]
+    },
+    "signinRulesPut": {
+      "type": "object",
+      "properties": {
+        "items": {"type": "array", "maxItems": 200, "items": {"type": "object", "properties": {"domain": {"type": "string", "maxLength": 254}, "role": {"$ref": "#/$defs/roleId"}}, "required": ["domain", "role"]}}
+      },
+      "required": ["items"]
+    },
+    "notebookAgree": {
+      "type": "object",
+      "properties": {
+        "roles": {"type": "array", "maxItems": 100, "items": {"type": "object", "properties": {"role": {"$ref": "#/$defs/roleId"}, "level": {"enum": ["read", "write"]}}, "required": ["role", "level"]}}
+      },
+      "required": ["roles"]
+    },
     "grant": {
       "type": "object",
       "properties": {
         "subject": {
           "type": "string",
-          "pattern": "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36})$"
+          "pattern": "^(person:[0-9a-f-]{36}|space:[0-9a-f-]{36}:(lead|member)|group:[0-9a-f-]{36}|role:(manager|lead|member|guest|[0-9a-f-]{36}))$"
         },
         "level": {
           "$ref": "common.schema.json#/$defs/level"

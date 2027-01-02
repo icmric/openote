@@ -196,6 +196,39 @@ export const Q = {
   // What a notebook is told about: never a browser that manages the server, which may open no notebook (docs/server/31).
   devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL AND id NOT IN (SELECT device_id FROM panel)',
 
+  // Roles (docs/server/30-roles.md). A row counts only while `base` is still what the person's `role` says: a build from
+  // before roles may have changed that, and then its word stands.
+  roleGet: 'SELECT * FROM role WHERE id = ?',
+  rolesAll: 'SELECT * FROM role ORDER BY created_at, rowid',
+  roleInsert: 'INSERT INTO role (id, name, can, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+  roleUpdate: 'UPDATE role SET name = ?, can = ?, updated_at = ? WHERE id = ?',
+  roleDelete: 'DELETE FROM role WHERE id = ?',
+  roleCans: 'SELECT r.id, r.can FROM role_person x JOIN role r ON r.id = x.role_id WHERE x.person_id = ? AND x.base = ? ORDER BY r.created_at, r.rowid',
+  rolePersonPut: 'INSERT INTO role_person (person_id, role_id, base, given_by, given_at) VALUES (?, ?, ?, ?, ?)',
+  rolePersonClear: 'DELETE FROM role_person WHERE person_id = ?',
+  rolePersonsOf: 'SELECT person_id FROM role_person WHERE role_id = ?',
+  // Who holds a role: given it, or (for the two everyday ones) given nothing else. Never whoever opened a share link.
+  roleHolders: "SELECT p.id FROM role_person x JOIN person p ON p.id = x.person_id WHERE x.role_id = ? AND x.base = p.role AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%')",
+  roleHoldersByDefault: "SELECT p.id FROM person p WHERE p.role = ? AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%') AND NOT EXISTS (SELECT 1 FROM role_person x WHERE x.person_id = p.id AND x.base = p.role)",
+  roleOpens: 'SELECT x.collection_id, x.level FROM role_collection x JOIN collection c ON c.id = x.collection_id WHERE x.role_id = ? ORDER BY c.name COLLATE NOCASE',
+  roleOpensPut: 'INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES (?, ?, ?, ?, ?)',
+  roleOpensClear: 'DELETE FROM role_collection WHERE role_id = ?',
+  collectionRolesClear: 'DELETE FROM role_collection WHERE collection_id = ?',
+  // Every role that opens a collection, by itself or through the one it sits in.
+  collectionRoles: 'SELECT role_id, level, collection_id FROM role_collection WHERE collection_id = ? OR collection_id = (SELECT parent_id FROM collection WHERE id = ?)',
+  collectionOwn: "SELECT id FROM notebook WHERE space_id IS NULL AND state != 'deleted' AND collection_id IN (SELECT id FROM collection WHERE id = ? OR parent_id = ?)",
+  collectionTeams: "SELECT n.id FROM notebook n JOIN space s ON s.id = n.space_id WHERE n.state != 'deleted' AND n.kind IN ('material','shared') AND s.collection_id IN (SELECT id FROM collection WHERE id = ? OR parent_id = ?)",
+  agreedOf: 'SELECT role_id, level FROM role_agreed WHERE notebook_id = ?',
+  agreedPut: 'INSERT INTO role_agreed (notebook_id, role_id, level, agreed_by, agreed_at) VALUES (?, ?, ?, ?, ?)',
+  agreedClear: 'DELETE FROM role_agreed WHERE notebook_id = ?',
+  agreedClearRole: 'DELETE FROM role_agreed WHERE role_id = ?',
+  grantNotebooksOf: 'SELECT notebook_id AS id FROM access_grant WHERE subject = ?',
+  grantsClearSubject: 'DELETE FROM access_grant WHERE subject = ?',
+  domainsAll: 'SELECT domain, role_id FROM role_domain ORDER BY domain',
+  domainGet: 'SELECT role_id FROM role_domain WHERE domain = ?',
+  domainPut: 'INSERT INTO role_domain (domain, role_id, added_by, added_at) VALUES (?, ?, ?, ?)',
+  domainsClear: 'DELETE FROM role_domain',
+
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
   spaceUpdate: 'UPDATE space SET name = ?, color = ?, join_mode = ?, join_closes_at = ?, join_limit = ?, options = ?, updated_at = ? WHERE id = ?',
