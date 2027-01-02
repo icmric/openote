@@ -29820,8 +29820,17 @@ function carryIn(a, carried) {
 }
 
 // packages/core/src/org/kept.ts
+var GRANT_RANK = { read: 0, write: 1, manage: 2 };
 var RANK2 = { member: 0, lead: 1, admin: 2 };
 var NAMED = 40;
+var GAPS = "rollback.gaps";
+var gapsOf = (a) => {
+  try {
+    return JSON.parse(a.env.sql.one("SELECT value FROM setting WHERE key = ?", GAPS)?.value ?? "[]");
+  } catch {
+    return [];
+  }
+};
 function keep(a, forward = false) {
   const sql = a.env.sql;
   const roles = {};
@@ -29831,6 +29840,8 @@ function keep(a, forward = false) {
   const left = {};
   for (const m of a.env.sql.all("SELECT space_id, person_id, added_at, ended_at FROM space_member WHERE ended_at IS NOT NULL")) left[`${m.space_id}|${m.person_id}|${m.added_at}`] = m.ended_at;
   return {
+    org: a.org().id,
+    gaps: gapsOf(a),
     at: a.env.clock.now(),
     forward,
     generation: a.org().generation,
@@ -29840,7 +29851,11 @@ function keep(a, forward = false) {
     roleRows: sql.all("SELECT person_id, role_id FROM role_person").map((r) => `${r.person_id}|${r.role_id}`),
     passkeys: sql.all("SELECT id FROM passkey").map((r) => r.id),
     codes: codes2,
-    grants: sql.all("SELECT notebook_id, subject FROM access_grant").map((r) => `${r.notebook_id}|${r.subject}`),
+    grants: Object.fromEntries(sql.all("SELECT notebook_id, subject, level FROM access_grant").map((r) => [`${r.notebook_id}|${r.subject}`, r.level])),
+    webOff: sql.all("SELECT id FROM notebook WHERE web_view = 0").map((r) => r.id),
+    links: sql.all("SELECT provider, subject FROM identity").map((r) => `${r.provider}|${r.subject}`),
+    offsite: !!sql.one("SELECT 1 FROM offsite"),
+    recovery: ((h) => h ? b64url(h.hash) : null)(sql.one(Q.secretHashGet, "recovery")),
     left
   };
 }
@@ -29850,9 +29865,16 @@ function signOutAll(a, k, at) {
   endAll(a);
   touch(a, sql.all(Q.notebooksAll).map((r) => r.id));
 }
+function undone(a, k, who, at) {
+  const back = k.suspended.filter((id) => a.env.sql.one("SELECT 1 FROM person WHERE id = ? AND status = 'active'", id));
+  signOutAll(a, k, at);
+  if (back.length) append(a, who.person, who.device, "server.rollback-kept", `org:${a.org().id}`, JSON.stringify({ undone: true, people: back.length, named: { people: back.slice(0, NAMED) } }));
+}
 function hold(a, k, who, at) {
   const sql = a.env.sql;
-  if (k.forward) return signOutAll(a, k, at);
+  if (k.org !== a.org().id) return;
+  if (k.forward) return undone(a, k, who, at);
+  const inGap = (t) => t > k.at || k.gaps.some(([from, to]) => t > from && t <= to);
   const held2 = { devices: [], people: [], roles: [], passkeys: [], codes: [], grants: 0, left: 0 };
   const skipped = { devices: [], people: [] };
   const admins = new Set(sql.all("SELECT id FROM person WHERE role = 'admin' AND status = 'active'").map((r) => r.id));
@@ -29895,15 +29917,15 @@ function hold(a, k, who, at) {
     }
   }
   const roleRows = new Set(k.roleRows);
-  for (const r of sql.all("SELECT person_id, role_id FROM role_person WHERE given_at <= ?", k.at)) {
-    if (r.person_id === who.person || roleRows.has(`${r.person_id}|${r.role_id}`) || !(r.person_id in k.roles)) continue;
+  for (const r of sql.all("SELECT person_id, role_id, given_at FROM role_person")) {
+    if (inGap(r.given_at) || r.person_id === who.person || roleRows.has(`${r.person_id}|${r.role_id}`) || !(r.person_id in k.roles)) continue;
     if (admins.has(r.person_id) && !carryAdmins) continue;
     sql.run("DELETE FROM role_person WHERE person_id = ? AND role_id = ?", r.person_id, r.role_id);
     held2.roles.push(r.person_id);
   }
   const keys = new Set(k.passkeys);
-  for (const p of sql.all("SELECT id FROM passkey WHERE created_at <= ?", k.at)) {
-    if (keys.has(p.id)) continue;
+  for (const p of sql.all("SELECT id, created_at FROM passkey")) {
+    if (keys.has(p.id) || inGap(p.created_at)) continue;
     sql.run(Q.passkeyDelete, p.id);
     held2.passkeys.push(p.id);
   }
@@ -29913,14 +29935,30 @@ function hold(a, k, who, at) {
     sql.run("UPDATE code SET state = ? WHERE id = ?", was, c.id);
     held2.codes.push(c.id);
   }
-  const grants = new Set(k.grants);
   const moved = /* @__PURE__ */ new Set();
-  for (const g of sql.all("SELECT notebook_id, subject FROM access_grant WHERE granted_at <= ?", k.at)) {
-    if (grants.has(`${g.notebook_id}|${g.subject}`) || g.subject === who.person) continue;
-    sql.run("DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?", g.notebook_id, g.subject);
+  const namedGrants = [];
+  for (const g of sql.all("SELECT notebook_id, subject, level, granted_at FROM access_grant")) {
+    const key = `${g.notebook_id}|${g.subject}`;
+    if (g.subject === who.person) continue;
+    const now6 = k.grants[key];
+    if (now6 === void 0) {
+      if (inGap(g.granted_at)) continue;
+      sql.run("DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?", g.notebook_id, g.subject);
+      namedGrants.push(key);
+    } else if ((GRANT_RANK[now6] ?? 0) < (GRANT_RANK[g.level] ?? 0)) {
+      sql.run("UPDATE access_grant SET level = ? WHERE notebook_id = ? AND subject = ?", now6, g.notebook_id, g.subject);
+      namedGrants.push(key);
+    } else continue;
     moved.add(g.notebook_id);
     held2.grants++;
   }
+  for (const id of k.webOff) if (sql.one("SELECT 1 FROM notebook WHERE id = ? AND web_view = 1", id)) sql.run("UPDATE notebook SET web_view = 0 WHERE id = ?", id);
+  const links = new Set(k.links);
+  for (const l of sql.all("SELECT provider, subject, created_at FROM identity")) if (!links.has(`${l.provider}|${l.subject}`) && !inGap(l.created_at)) sql.run("DELETE FROM identity WHERE provider = ? AND subject = ?", l.provider, l.subject);
+  const place = sql.one("SELECT updated_at FROM offsite");
+  if (place && !k.offsite && !inGap(place.updated_at)) sql.run("DELETE FROM offsite");
+  const code = k.recovery ? fromB64url(k.recovery) : null;
+  if (code) sql.run(Q.secretHashPut, "recovery", code, at);
   for (const m of sql.all("SELECT space_id, person_id, added_at FROM space_member WHERE ended_at IS NULL")) {
     const ended = k.left[`${m.space_id}|${m.person_id}|${m.added_at}`];
     if (ended === void 0 || m.person_id === who.person) continue;
@@ -29929,6 +29967,7 @@ function hold(a, k, who, at) {
   }
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
+  if (who.to !== void 0) sql.run("INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at", GAPS, JSON.stringify([...k.gaps, [who.to, at]].slice(-20)), at);
   const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left;
   if (total + skipped.devices.length + skipped.people.length === 0) return;
   const named2 = (l) => [...new Set(l)].slice(0, NAMED);
@@ -29945,6 +29984,7 @@ function hold(a, k, who, at) {
       passkeys: held2.passkeys.length,
       codes: held2.codes.length,
       grants: held2.grants,
+      namedGrants: namedGrants.slice(0, NAMED),
       left: held2.left,
       named: { devices: named2(held2.devices), people: named2(held2.people), passkeys: named2(held2.passkeys), codes: named2(held2.codes) },
       ...skipped.devices.length + skipped.people.length ? { notCarried: { devices: named2(skipped.devices), people: named2(skipped.people) } } : {}
@@ -30789,6 +30829,8 @@ async function rollbackStart(a, call) {
   const h = a.env.history;
   const now6 = a.env.clock.now();
   if (!Number.isFinite(to) || to >= now6 || to < earliest(a, now6)) fail("bad_request", "at", { field: "at" });
+  const was = (p) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
+  if (!was(w.person) && !a.env.sql.all("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one("SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL", p.id))) fail("forbidden", "no admin of that time is left", { reason: "no_admin_then" });
   await notRunning(a);
   let orgMark = "";
   try {
@@ -30851,7 +30893,7 @@ async function afterStart(a) {
     sql.tx(() => {
       carryIn(a, JSON.stringify(rec.audit));
       append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
-      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
+      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, to: rec.to }, a.env.clock.now());
     });
     rec.kept = void 0;
     await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: "renew" });
@@ -32794,7 +32836,10 @@ var OrgActor = class {
     }
     this.ensureOrg();
     const carried = this.env.backups?.takeAudit();
-    if (carried) carryBack(this, carried);
+    if (carried) {
+      carryBack(this, carried);
+      this.env.backups?.clearAudit?.();
+    }
   }
   env;
   /** Notebooks whose access copy must be sent before this request answers (04 §5). */
@@ -36132,10 +36177,9 @@ function backupsFor(data, env = {}, restartToRestore = () => false, work = inlin
     takeAudit: () => {
       const f = path7.join(data, "audit-carry.json");
       if (!fs8.existsSync(f)) return null;
-      const text2 = fs8.readFileSync(f, "utf8");
-      fs8.rmSync(f, { force: true });
-      return text2;
+      return fs8.readFileSync(f, "utf8");
     },
+    clearAudit: () => fs8.rmSync(path7.join(data, "audit-carry.json"), { force: true }),
     last: async () => lastBackup(data),
     now: () => work.backup(),
     busy: async () => atWork(data),
@@ -36629,7 +36673,7 @@ function backupCommand(args, env) {
     try {
       const allow = args.includes("--allow-unlocked");
       const r = restore(data, name, args.slice(2).find((a) => a !== "--allow-unlocked") ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
-      say2(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
+      say2(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again. People and devices you removed after this backup may have access again: check People.`);
       process.exit(0);
     } catch (e) {
       process.stderr.write((e instanceof Error ? e.message : String(e)) + "\n");

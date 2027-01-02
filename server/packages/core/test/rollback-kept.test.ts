@@ -2,14 +2,16 @@
 // passkey, an ended code. What was added since stays gone, and whoever asks is never locked out by it.
 import { describe, expect, it } from 'vitest';
 import { TestDevice, TestServer } from '@openote/testkit';
+import type { OrgActor } from '../src/org/actor.js';
+import { hold, keep } from '../src/org/kept.js';
 import { j } from './fixtures.js';
 
 const DAY = 86_400_000;
 
-async function server() {
+async function server(kind: 'school' | 'personal' = 'school') {
   const s = new TestServer();
   s.keepsHistory = true;
-  const { admin } = await s.setUp('Alex', 'Notes');
+  const { admin } = await s.setUp('Alex', 'Notes', kind);
   s.clock.advance(15 * 60_000);
   await admin.signIn();
   const ask = async (d: TestDevice, method: string, path: string, body?: unknown) => (s.clock.advance(1), j(await d.req(method, path, body)));
@@ -132,5 +134,91 @@ describe('going back keeps off what was taken away since', () => {
     await settle();
     // The first device is spared, because the second is not in the earlier state.
     expect(await signsIn(admin)).toBe(true);
+  });
+});
+
+describe('going back, more than once and across machines', () => {
+  it('going back too far and then to a nearer time does not lose what was shared in between', async () => {
+    const x = await server('personal');
+    const { s, admin, ask, sql, back, settle } = x;
+    const nb = crypto.randomUUID();
+    await ask(admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Shared', kind: 'personal' });
+    s.clock.advance(DAY);
+    const far = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    const c = await ask(admin, 'POST', `/api/v1/notebooks/${nb}/codes`, { level: 'write', mode: 'open' });
+    const kim = await s.device();
+    expect((await kim.join(c.body.code ?? c.body.short, 'Kim')).status).toBe(200);
+    const grants = () => sql().one<{ n: number }>('SELECT COUNT(*) AS n FROM access_grant WHERE notebook_id = ?', nb)!.n;
+    const before = grants();
+    expect(before).toBeGreaterThan(1);
+    s.clock.advance(DAY);
+    const near = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    expect((await back(admin, far)).status).toBe(202);
+    await settle();
+    expect(grants()).toBe(before - 1);
+    expect((await back(admin, near)).status).toBe(202);
+    await settle();
+    expect(grants()).toBe(before);
+  });
+
+  it('a lowered share, web viewing turned off, an unlinked account, a removed place for copies stay that way; the newest recovery code works', async () => {
+    const x = await server();
+    const { s, admin, ask, member, sql, back, settle } = x;
+    const kim = await member('Kim');
+    const nb = crypto.randomUUID();
+    await ask(admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Shared', kind: 'personal' });
+    sql().run("UPDATE access_grant SET level = 'manage' WHERE notebook_id = ?", nb);
+    sql().run('UPDATE notebook SET web_view = 1 WHERE id = ?', nb);
+    sql().run("INSERT INTO identity (provider, subject, person_id, email, created_at) VALUES ('google', 'g1', ?, 'k@example.org', 1)", kim.person!.id);
+    sql().run("INSERT INTO offsite (id, kind, url, user, secret, archive_key, updated_at) VALUES (1, 'webdav', 'https://x.example', 'u', 's', 'k', 1)");
+    sql().run("INSERT INTO secret_hash (name, hash, updated_at) VALUES ('recovery', x'01', 1) ON CONFLICT (name) DO UPDATE SET hash = x'01'");
+    await ask(admin, 'PATCH', '/api/v1/me', { name: 'Alex' });
+    s.clock.advance(DAY);
+    const to = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    sql().run("UPDATE access_grant SET level = 'read' WHERE notebook_id = ?", nb);
+    sql().run('UPDATE notebook SET web_view = 0 WHERE id = ?', nb);
+    sql().run('DELETE FROM identity');
+    sql().run('DELETE FROM offsite');
+    sql().run("UPDATE secret_hash SET hash = x'02' WHERE name = 'recovery'");
+    await ask(admin, 'PATCH', '/api/v1/me', { name: 'Alex' });
+    expect((await back(admin, to)).status).toBe(202);
+    await settle();
+    expect(sql().one<{ level: string }>('SELECT level FROM access_grant WHERE notebook_id = ? AND level = ?', nb, 'read')).toBeTruthy();
+    expect(sql().one<{ web_view: number }>('SELECT web_view FROM notebook WHERE id = ?', nb)!.web_view).toBe(0);
+    expect(sql().one('SELECT 1 FROM identity')).toBeFalsy();
+    expect(sql().one('SELECT 1 FROM offsite')).toBeFalsy();
+    expect(Array.from(sql().one<{ hash: Uint8Array }>("SELECT hash FROM secret_hash WHERE name = 'recovery'")!.hash)).toEqual([2]);
+  });
+
+  it('a backup from another server holds nothing of this one', async () => {
+    const one = await server();
+    const two = await server();
+    const nb = crypto.randomUUID();
+    await one.ask(one.admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Mine', kind: 'personal' });
+    const n = () => one.sql().one<{ n: number }>('SELECT COUNT(*) AS n FROM access_grant')!.n;
+    const before = n();
+    const foreign = keep(two.s.actorOf('org', 'org') as OrgActor);
+    one.s.clock.advance(1);
+    hold(one.s.actorOf('org', 'org') as OrgActor, foreign, { person: null, device: null }, one.s.clock.now());
+    expect(n()).toBe(before);
+  });
+
+  it('is refused when the one who asks was not an admin then and no admin of then could sign in', async () => {
+    const x = await server();
+    const { s, admin, ask, member, sql, back } = x;
+    s.clock.advance(DAY);
+    const to = s.clock.now();
+    s.clock.advance(DAY);
+    await admin.signIn();
+    const sam = await member('Sam', 'admin');
+    sql().run("UPDATE person SET status = 'suspended' WHERE name = 'Alex'");
+    expect((await back(sam, to)).status).toBe(403);
+    void ask;
   });
 });

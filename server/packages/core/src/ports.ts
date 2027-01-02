@@ -190,6 +190,8 @@ export interface Backups {
   keepAudit(json: string): Promise<void>;
   /** At start-up: what `keepAudit` kept, once, or null. */
   takeAudit(): string | null;
+  /** Once what `takeAudit` gave is in the database: only then is it forgotten, so a stop in between carries it again. */
+  clearAudit?(): void;
   /** Whether backups are locked with a key, and since when. */
   key(): Promise<{ set: boolean; at?: number }>;
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */

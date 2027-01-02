@@ -10,6 +10,7 @@
 // carried would leave no admin who can sign in, the admins are left as the earlier state had them. Everything
 // that is held is listed in the activity log, which an admin can read and put right.
 import { append as appendAudit, carryIn, carryOut } from './audit.js';
+import { b64url, fromB64url } from '../auth/bytes.js';
 import { touch } from './access.js';
 import * as panel from './panel.js';
 import { Q } from './queries.js';
@@ -17,6 +18,11 @@ import type { OrgActor } from './actor.js';
 
 /** Only ids and states: no secret, no name. */
 export interface Kept {
+  /** Whose state it is: nothing is held on a server that is not this one. */
+  org: string;
+  /** Spans of time whose rows an earlier going back dropped: what the state coming back holds from them was not taken away. */
+  gaps: [number, number][];
+  /** `notebook|subject` to level, of everyone who may open a notebook. */
   /** When it was written down. */
   at: number;
   /** Going forward again (undoing a rollback): the state coming back is the newer one, so nothing in it was "taken away" from the one going. */
@@ -33,15 +39,32 @@ export interface Kept {
   passkeys: string[];
   /** Codes and links that are not open any more, with how they ended. */
   codes: Record<string, string>;
-  /** `notebook|subject` of everyone who may open a notebook. */
-  grants: string[];
+  grants: Record<string, string>;
+  /** Notebooks whose web viewing is off. */
+  webOff: string[];
+  /** `provider|subject` of the Google or Microsoft accounts linked to people. */
+  links: string[];
+  /** Whether a place for copies elsewhere is set. */
+  offsite: boolean;
+  /** The recovery code's hash now. */
+  recovery: string | null;
   /** `space|person|added_at` of the people who left a team, with when. */
   left: Record<string, number>;
 }
 
+const GRANT_RANK: Record<string, number> = { read: 0, write: 1, manage: 2 };
 const RANK: Record<string, number> = { member: 0, lead: 1, admin: 2 };
 /** How many ids the log line names; the count is always complete. */
 const NAMED = 40;
+
+const GAPS = 'rollback.gaps';
+const gapsOf = (a: OrgActor): [number, number][] => {
+  try {
+    return JSON.parse(a.env.sql.one<{ value: string }>('SELECT value FROM setting WHERE key = ?', GAPS)?.value ?? '[]') as [number, number][];
+  } catch {
+    return [];
+  }
+};
 
 /** The state that is about to be replaced, as far as it says who has lost access. */
 export function keep(a: OrgActor, forward = false): Kept {
@@ -53,6 +76,8 @@ export function keep(a: OrgActor, forward = false): Kept {
   const left: Record<string, number> = {};
   for (const m of a.env.sql.all<{ space_id: string; person_id: string; added_at: number; ended_at: number }>('SELECT space_id, person_id, added_at, ended_at FROM space_member WHERE ended_at IS NOT NULL')) left[`${m.space_id}|${m.person_id}|${m.added_at}`] = m.ended_at;
   return {
+    org: a.org().id,
+    gaps: gapsOf(a),
     at: a.env.clock.now(),
     forward,
     generation: a.org().generation,
@@ -62,7 +87,11 @@ export function keep(a: OrgActor, forward = false): Kept {
     roleRows: sql.all<{ person_id: string; role_id: string }>('SELECT person_id, role_id FROM role_person').map((r) => `${r.person_id}|${r.role_id}`),
     passkeys: sql.all<{ id: string }>('SELECT id FROM passkey').map((r) => r.id),
     codes,
-    grants: sql.all<{ notebook_id: string; subject: string }>('SELECT notebook_id, subject FROM access_grant').map((r) => `${r.notebook_id}|${r.subject}`),
+    grants: Object.fromEntries(sql.all<{ notebook_id: string; subject: string; level: string }>('SELECT notebook_id, subject, level FROM access_grant').map((r) => [`${r.notebook_id}|${r.subject}`, r.level])),
+    webOff: sql.all<{ id: string }>('SELECT id FROM notebook WHERE web_view = 0').map((r) => r.id),
+    links: sql.all<{ provider: string; subject: string }>('SELECT provider, subject FROM identity').map((r) => `${r.provider}|${r.subject}`),
+    offsite: !!sql.one('SELECT 1 FROM offsite'),
+    recovery: ((h) => (h ? b64url(h.hash) : null))(sql.one<{ hash: Uint8Array }>(Q.secretHashGet, 'recovery')),
     left,
   };
 }
@@ -71,6 +100,8 @@ interface Who {
   /** The person who asked for it, when there is one, and the device they asked from: neither is ever cut off. */
   person: string | null;
   device: string | null;
+  /** The time going back to, when it is a going back (not a restore of a backup): what the earlier state holds after it is nothing. */
+  to?: number;
 }
 
 /** Everyone signs in again: a browser, or a token that was made before, does not carry over. Every notebook learns the new number. */
@@ -81,10 +112,19 @@ function signOutAll(a: OrgActor, k: Kept, at: number): void {
   touch(a, sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
 }
 
+/** Undoing a going back: what it goes forward to is newer, so nothing is held. Those suspended since are written down, as they are let in again. */
+function undone(a: OrgActor, k: Kept, who: Who, at: number): void {
+  const back = k.suspended.filter((id) => a.env.sql.one("SELECT 1 FROM person WHERE id = ? AND status = 'active'", id));
+  signOutAll(a, k, at);
+  if (back.length) appendAudit(a, who.person, who.device, 'server.rollback-kept', `org:${a.org().id}`, JSON.stringify({ undone: true, people: back.length, named: { people: back.slice(0, NAMED) } }));
+}
+
 /** The state that has just come back, with what was taken away since put out again. Returns what was held. */
 export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
   const sql = a.env.sql;
-  if (k.forward) return signOutAll(a, k, at);
+  if (k.org !== a.org().id) return;
+  if (k.forward) return undone(a, k, who, at);
+  const inGap = (t: number): boolean => t > k.at || k.gaps.some(([from, to]) => t > from && t <= to);
   const held = { devices: [] as string[], people: [] as string[], roles: [] as string[], passkeys: [] as string[], codes: [] as string[], grants: 0, left: 0 };
   const skipped = { devices: [] as string[], people: [] as string[] };
 
@@ -134,16 +174,16 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
   }
   // Custom roles taken from people.
   const roleRows = new Set(k.roleRows);
-  for (const r of sql.all<{ person_id: string; role_id: string }>('SELECT person_id, role_id FROM role_person WHERE given_at <= ?', k.at)) {
-    if (r.person_id === who.person || roleRows.has(`${r.person_id}|${r.role_id}`) || !(r.person_id in k.roles)) continue;
+  for (const r of sql.all<{ person_id: string; role_id: string; given_at: number }>('SELECT person_id, role_id, given_at FROM role_person')) {
+    if (inGap(r.given_at) || r.person_id === who.person || roleRows.has(`${r.person_id}|${r.role_id}`) || !(r.person_id in k.roles)) continue;
     if (admins.has(r.person_id) && !carryAdmins) continue;
     sql.run('DELETE FROM role_person WHERE person_id = ? AND role_id = ?', r.person_id, r.role_id);
     held.roles.push(r.person_id);
   }
   // Passkeys removed.
   const keys = new Set(k.passkeys);
-  for (const p of sql.all<{ id: string }>('SELECT id FROM passkey WHERE created_at <= ?', k.at)) {
-    if (keys.has(p.id)) continue;
+  for (const p of sql.all<{ id: string; created_at: number }>('SELECT id, created_at FROM passkey')) {
+    if (keys.has(p.id) || inGap(p.created_at)) continue;
     sql.run(Q.passkeyDelete, p.id);
     held.passkeys.push(p.id);
   }
@@ -154,15 +194,32 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
     sql.run('UPDATE code SET state = ? WHERE id = ?', was, c.id);
     held.codes.push(c.id);
   }
-  // Taken off a notebook or a team.
-  const grants = new Set(k.grants);
+  // Taken off a notebook, or given less.
   const moved = new Set<string>();
-  for (const g of sql.all<{ notebook_id: string; subject: string }>('SELECT notebook_id, subject FROM access_grant WHERE granted_at <= ?', k.at)) {
-    if (grants.has(`${g.notebook_id}|${g.subject}`) || g.subject === who.person) continue;
-    sql.run('DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?', g.notebook_id, g.subject);
+  const namedGrants: string[] = [];
+  for (const g of sql.all<{ notebook_id: string; subject: string; level: string; granted_at: number }>('SELECT notebook_id, subject, level, granted_at FROM access_grant')) {
+    const key = `${g.notebook_id}|${g.subject}`;
+    if (g.subject === who.person) continue;
+    const now = k.grants[key];
+    if (now === undefined) {
+      if (inGap(g.granted_at)) continue;
+      sql.run('DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?', g.notebook_id, g.subject);
+      namedGrants.push(key);
+    } else if ((GRANT_RANK[now] ?? 0) < (GRANT_RANK[g.level] ?? 0)) {
+      sql.run('UPDATE access_grant SET level = ? WHERE notebook_id = ? AND subject = ?', now, g.notebook_id, g.subject);
+      namedGrants.push(key);
+    } else continue;
     moved.add(g.notebook_id);
     held.grants++;
   }
+  // Web viewing turned off, Google or Microsoft accounts unlinked, a place for copies removed, the recovery code replaced.
+  for (const id of k.webOff) if (sql.one('SELECT 1 FROM notebook WHERE id = ? AND web_view = 1', id)) sql.run('UPDATE notebook SET web_view = 0 WHERE id = ?', id);
+  const links = new Set(k.links);
+  for (const l of sql.all<{ provider: string; subject: string; created_at: number }>('SELECT provider, subject, created_at FROM identity')) if (!links.has(`${l.provider}|${l.subject}`) && !inGap(l.created_at)) sql.run('DELETE FROM identity WHERE provider = ? AND subject = ?', l.provider, l.subject);
+  const place = sql.one<{ updated_at: number }>('SELECT updated_at FROM offsite');
+  if (place && !k.offsite && !inGap(place.updated_at)) sql.run('DELETE FROM offsite');
+  const code = k.recovery ? fromB64url(k.recovery) : null;
+  if (code) sql.run(Q.secretHashPut, 'recovery', code, at);
   for (const m of sql.all<{ space_id: string; person_id: string; added_at: number }>('SELECT space_id, person_id, added_at FROM space_member WHERE ended_at IS NULL')) {
     const ended = k.left[`${m.space_id}|${m.person_id}|${m.added_at}`];
     if (ended === undefined || m.person_id === who.person) continue;
@@ -171,6 +228,7 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
   }
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
+  if (who.to !== undefined) sql.run('INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', GAPS, JSON.stringify([...k.gaps, [who.to, at]].slice(-20)), at);
 
   const total = held.devices.length + held.people.length + held.roles.length + held.passkeys.length + held.codes.length + held.grants + held.left;
   if (total + skipped.devices.length + skipped.people.length === 0) return;
@@ -188,6 +246,7 @@ export function hold(a: OrgActor, k: Kept, who: Who, at: number): void {
       passkeys: held.passkeys.length,
       codes: held.codes.length,
       grants: held.grants,
+      namedGrants: namedGrants.slice(0, NAMED),
       left: held.left,
       named: { devices: named(held.devices), people: named(held.people), passkeys: named(held.passkeys), codes: named(held.codes) },
       ...(skipped.devices.length + skipped.people.length ? { notCarried: { devices: named(skipped.devices), people: named(skipped.people) } } : {}),

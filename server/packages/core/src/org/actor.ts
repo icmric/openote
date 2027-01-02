@@ -278,7 +278,10 @@ export class OrgActor {
     this.ensureOrg();
     // After a restore: the log the older copy lacks is put back (docs/server/23 §9).
     const carried = this.env.backups?.takeAudit();
-    if (carried) keptState.carryBack(this, carried);
+    if (carried) {
+      keptState.carryBack(this, carried);
+      this.env.backups?.clearAudit?.();
+    }
   }
 
   /** The install under way that put this very build in place, read without the usual helpers. */

@@ -328,6 +328,9 @@ export async function rollbackStart(a: OrgActor, call: Call): Promise<Response> 
   const h = a.env.history!;
   const now = a.env.clock.now();
   if (!Number.isFinite(to) || to >= now || to < earliest(a, now)) fail('bad_request', 'at', { field: 'at' });
+  // Someone who was not an admin then, with no admin of then still in good standing: they would be the only one left out, and a suspended admin the only one in.
+  const was = (p: { created_at: number; admin_since: number | null }) => p.created_at <= to && (p.admin_since === null || p.admin_since <= to);
+  if (!was(w.person) && !a.env.sql.all<{ created_at: number; admin_since: number | null; id: string }>("SELECT id, created_at, admin_since FROM person WHERE role = 'admin' AND status = 'active'").some((p) => was(p) && a.env.sql.one('SELECT 1 FROM device WHERE person_id = ? AND revoked_at IS NULL', p.id))) fail('forbidden', 'no admin of that time is left', { reason: 'no_admin_then' });
   await notRunning(a);
   let orgMark = '';
   try {
@@ -406,7 +409,7 @@ export async function afterStart(a: OrgActor): Promise<void> {
       carryIn(a, JSON.stringify(rec.audit));
       appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
       // What had been taken away since stays taken away, and nobody who asked for this is cut off by it.
-      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device }, a.env.clock.now());
+      if (rec.kept) hold(a, rec.kept, { person: rec.by.id, device: rec.device, to: rec.to }, a.env.clock.now());
     });
     rec.kept = undefined;
     // Kept where `undo` finds it. The rest is only the notebooks' new epochs.
