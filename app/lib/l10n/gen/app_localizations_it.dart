@@ -12060,4 +12060,9 @@ class LIt extends L {
   String serverActPasskeyRemove(String who) {
     return '$who ha rimosso una passkey';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'Il primo backup parte alle $time.';
+  }
 }

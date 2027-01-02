@@ -12094,4 +12094,9 @@ class LFr extends L {
   String serverActPasskeyRemove(String who) {
     return '$who a retiré une clé d’accès';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'La première sauvegarde aura lieu à $time.';
+  }
 }

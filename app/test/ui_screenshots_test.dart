@@ -126,6 +126,7 @@ import 'package:openote/ui/search_results.dart';
 import 'package:openote/ui/settings_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
+import 'support/fonts.dart';
 import 'support/sqlite.dart';
 import 'support/wait.dart';
 import 'package:openote/sync/server_presence.dart';
@@ -140,37 +141,7 @@ import 'package:openote/ui/font_picker.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
-Future<void> _loadFonts() async {
-  Future<void> load(String family, List<String> assets) async {
-    final loader = FontLoader(family);
-    for (final a in assets) {
-      loader.addFont(rootBundle.load(a));
-    }
-    await loader.load();
-  }
-
-  await load('Inter', [
-    'assets/fonts/inter/Inter-Regular.ttf',
-    'assets/fonts/inter/Inter-Medium.ttf',
-    'assets/fonts/inter/Inter-SemiBold.ttf',
-    'assets/fonts/inter/Inter-Bold.ttf',
-  ]);
-  await load('JetBrains Mono', [
-    'assets/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf',
-    'assets/fonts/jetbrains-mono/JetBrainsMono-Bold.ttf',
-  ]);
-  // Material icons ship in the SDK, not the app bundle.
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root != null) {
-    final icons =
-        File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-    if (icons.existsSync()) {
-      final loader = FontLoader('MaterialIcons')
-        ..addFont(Future.value(icons.readAsBytesSync().buffer.asByteData()));
-      await loader.load();
-    }
-  }
-}
+Future<void> _loadFonts() => loadTestFonts();
 
 /// The open notebook's latest change: a version to come back to.
 VersionCut _lastChange(AppState app) => VersionCut.of(

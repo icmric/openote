@@ -3172,5 +3172,6 @@
   "passkeyNotUsed": "La clé d’accès n’a pas été utilisée. Rien n’a changé.",
   "passkeyUnknown": "Cette clé d’accès ne fonctionne pas ici.",
   "serverActPasskeyAdd": "{who} a ajouté une clé d’accès",
-  "serverActPasskeyRemove": "{who} a retiré une clé d’accès"
+  "serverActPasskeyRemove": "{who} a retiré une clé d’accès",
+  "serverBackupFirst": "La première sauvegarde aura lieu à {time}."
 }

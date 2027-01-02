@@ -11365,4 +11365,9 @@ class LZh extends L {
   String serverActPasskeyRemove(String who) {
     return '$who 移除了通行密钥';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return '第一次备份将在 $time 进行。';
+  }
 }

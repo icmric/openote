@@ -47,6 +47,32 @@ void main() {
     expect(find.text(l.serverUpdatesVersion('1.1.4')), findsOneWidget);
   });
 
+  testWidgets('a new server with a backup time is not told it has a fault',
+      (t) async {
+    final (l, _) = await open(
+        t,
+        const OverviewFacts(updates: {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'time': '02:00'
+        }, people: 1));
+    expect(find.text(l.serverBackupNone), findsNothing);
+    expect(find.text(l.serverOverviewAllWell), findsOneWidget);
+    expect(find.textContaining('2'), findsWidgets);
+  });
+
+  testWidgets('no backup and no time set is still something to do', (t) async {
+    final (l, _) = await open(
+        t,
+        const OverviewFacts(updates: {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true
+        }, people: 1));
+    expect(find.text(l.serverBackupNone), findsOneWidget);
+  });
+
   testWidgets('a part that could not be read never says All well', (t) async {
     final (l, _) = await open(t,
         const OverviewFacts(updates: {'version': '1.1.4'}, people: 3));

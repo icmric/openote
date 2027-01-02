@@ -3172,5 +3172,6 @@
   "passkeyNotUsed": "A chave de acesso não foi usada. Nada mudou.",
   "passkeyUnknown": "Esta chave de acesso não funciona aqui.",
   "serverActPasskeyAdd": "{who} adicionou uma chave de acesso",
-  "serverActPasskeyRemove": "{who} removeu uma chave de acesso"
+  "serverActPasskeyRemove": "{who} removeu uma chave de acesso",
+  "serverBackupFirst": "A primeira cópia de segurança roda às {time}."
 }

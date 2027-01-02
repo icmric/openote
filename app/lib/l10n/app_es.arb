@@ -3172,5 +3172,6 @@
   "passkeyNotUsed": "No se usó la llave de acceso. No cambió nada.",
   "passkeyUnknown": "Esta llave de acceso no funciona aquí.",
   "serverActPasskeyAdd": "{who} añadió una llave de acceso",
-  "serverActPasskeyRemove": "{who} quitó una llave de acceso"
+  "serverActPasskeyRemove": "{who} quitó una llave de acceso",
+  "serverBackupFirst": "La primera copia se hará a las {time}."
 }

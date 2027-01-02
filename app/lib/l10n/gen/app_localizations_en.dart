@@ -11937,4 +11937,9 @@ class LEn extends L {
   String serverActPasskeyRemove(String who) {
     return '$who removed a passkey';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'The first backup runs at $time.';
+  }
 }

@@ -3172,5 +3172,6 @@
   "passkeyNotUsed": "未使用通行密钥。没有任何更改。",
   "passkeyUnknown": "此通行密钥在这里无法使用。",
   "serverActPasskeyAdd": "{who} 添加了通行密钥",
-  "serverActPasskeyRemove": "{who} 移除了通行密钥"
+  "serverActPasskeyRemove": "{who} 移除了通行密钥",
+  "serverBackupFirst": "第一次备份将在 {time} 进行。"
 }

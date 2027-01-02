@@ -15605,5 +15605,14 @@
   "serverActPasskeyAdd": "{who} added a passkey",
   "@serverActPasskeyAdd": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
   "serverActPasskeyRemove": "{who} removed a passkey",
-  "@serverActPasskeyRemove": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}}
+  "@serverActPasskeyRemove": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverBackupFirst": "The first backup runs at {time}.",
+  "@serverBackupFirst": {
+    "description": "Overview, Good line on a new server that has not made a backup yet. {time} is the time of day, e.g. 2am.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

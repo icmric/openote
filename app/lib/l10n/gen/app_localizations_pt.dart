@@ -12033,4 +12033,9 @@ class LPt extends L {
   String serverActPasskeyRemove(String who) {
     return '$who removeu uma chave de acesso';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'A primeira cópia de segurança roda às $time.';
+  }
 }

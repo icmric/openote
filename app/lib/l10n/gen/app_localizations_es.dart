@@ -12053,4 +12053,9 @@ class LEs extends L {
   String serverActPasskeyRemove(String who) {
     return '$who quitó una llave de acceso';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'La primera copia se hará a las $time.';
+  }
 }

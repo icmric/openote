@@ -12084,4 +12084,9 @@ class LDe extends L {
   String serverActPasskeyRemove(String who) {
     return '$who hat einen Passkey entfernt';
   }
+
+  @override
+  String serverBackupFirst(String time) {
+    return 'Die erste Sicherung läuft um $time.';
+  }
 }

@@ -18995,6 +18995,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{who} removed a passkey'**
   String serverActPasskeyRemove(String who);
+
+  /// Overview, Good line on a new server that has not made a backup yet. {time} is the time of day, e.g. 2am.
+  ///
+  /// In en, this message translates to:
+  /// **'The first backup runs at {time}.'**
+  String serverBackupFirst(String time);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

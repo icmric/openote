@@ -102,7 +102,15 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
     final b = f.backups;
     if (b != null && b['supported'] == true) {
       final last = b['last'] as Map?;
-      if (last == null) {
+      final time = RegExp(r'^(\d\d):(\d\d)$')
+          .firstMatch(b['time'] as String? ?? '');
+      if (last == null && time != null) {
+        // A new server has made no backup yet, and that is not a fault.
+        good.add(_plain(l.serverBackupFirst(clockIn(
+            l,
+            DateTime(2000, 1, 1, int.parse(time.group(1)!),
+                int.parse(time.group(2)!))))));
+      } else if (last == null) {
         needs.add(PageRow(l.serverBackupNone,
             action: _go(l.commonOpen, ServerWindowPage.server)));
       } else if (last['ok'] != true) {

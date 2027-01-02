@@ -3172,5 +3172,6 @@
   "passkeyNotUsed": "Der Passkey wurde nicht verwendet. Nichts wurde geändert.",
   "passkeyUnknown": "Dieser Passkey funktioniert hier nicht.",
   "serverActPasskeyAdd": "{who} hat einen Passkey hinzugefügt",
-  "serverActPasskeyRemove": "{who} hat einen Passkey entfernt"
+  "serverActPasskeyRemove": "{who} hat einen Passkey entfernt",
+  "serverBackupFirst": "Die erste Sicherung läuft um {time}."
 }
