@@ -63,8 +63,10 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   bool _linking = false;
   bool _closed = false;
 
-  /// The organisations whose people join by signing in, as the server said.
-  List<Map<String, String>> _orgList = const [];
+  /// The organisations whose people join by signing in, as the server said;
+  /// null until it has. A change sends the whole list, so one that was not
+  /// read must never pass for an empty one.
+  List<Map<String, String>>? _orgList;
 
   /// The organisation's own sign-in, as the server said; null until it has.
   Map<String, dynamic>? _custom;
@@ -111,11 +113,15 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
 
   /// The organisations, in a window of their own.
   Future<void> _openOrgs() async {
-    final saved = await showOnoteDialog<List<Map<String, String>>>(
+    await showOnoteDialog<void>(
         context: context,
         builder: (_) => _OrgsDialog(
-            call: widget.call, orgs: _orgList, signIn: widget.debugSignIn));
-    if (saved != null && mounted) setState(() => _orgList = saved);
+            call: widget.call,
+            orgs: _orgList!,
+            onSaved: (now) {
+              if (mounted) setState(() => _orgList = now);
+            },
+            signIn: widget.debugSignIn));
   }
 
   /// The server's own Google or Microsoft app, in a window of its own.
@@ -228,15 +234,18 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
             ],
             if (widget.isAdmin) ...[
               const SizedBox(height: 12),
-              PageRow(l.serverSignInOrgs,
-                  hint: _orgList.isEmpty
-                      ? l.serverSignInOrgsNone
-                      : [
-                          for (final o in _orgList)
-                            (o['label'] ?? '').isEmpty ? o['tenant']! : o['label']!
-                        ].join(', '),
-                  action:
-                      rowButton(l.commonOpen, isBusy() ? null : _openOrgs)),
+              if (_orgList case final orgs?)
+                PageRow(l.serverSignInOrgs,
+                    hint: orgs.isEmpty
+                        ? l.serverSignInOrgsNone
+                        : [
+                            for (final o in orgs)
+                              (o['label'] ?? '').isEmpty
+                                  ? o['tenant']!
+                                  : o['label']!
+                          ].join(', '),
+                    action:
+                        rowButton(l.commonOpen, isBusy() ? null : _openOrgs)),
               if (_custom case final own?)
                 PageRow(l.serverSignInCustomTitle,
                     hint: _domainsIn(own).isEmpty
@@ -281,11 +290,17 @@ List<Map<String, String>> _orgsIn(Map<String, dynamic> o) => [
 /// **The organisations that join by signing in**: the ones added so far, a
 /// button that adds the admin's own (they sign in at Microsoft, nobody types
 /// an ID), and **Add by ID** for one that is not theirs. Every change is sent
-/// as the whole list, and the window answers with what the server saved.
+/// as the whole list, and [onSaved] is told what the server kept at once, so
+/// however the window is closed the next one starts from that.
 class _OrgsDialog extends StatefulWidget {
-  const _OrgsDialog({required this.call, required this.orgs, this.signIn});
+  const _OrgsDialog(
+      {required this.call,
+      required this.orgs,
+      required this.onSaved,
+      this.signIn});
   final ManageCall call;
   final List<Map<String, String>> orgs;
+  final void Function(List<Map<String, String>> now) onSaved;
   final Future<String> Function(String nonce)? signIn;
 
   @override
@@ -305,11 +320,17 @@ class _OrgsDialogState extends State<_OrgsDialog> with ServerCalls {
     super.dispose();
   }
 
+  void _keep(Map<String, dynamic> answer) {
+    final now = _orgsIn(answer);
+    widget.onSaved(now);
+    if (mounted) setState(() => _orgs = now);
+  }
+
   Future<void> _put(List<Map<String, String>> orgs) => run(() async {
         // stays-english: an HTTP method, never shown
         final o = await widget.call('PUT', '$_path/orgs',
             body: {'provider': 'microsoft', 'orgs': orgs});
-        if (mounted) setState(() => _orgs = _orgsIn(o));
+        _keep(o);
       });
 
   Future<void> _addById() async {
@@ -355,7 +376,7 @@ class _OrgsDialogState extends State<_OrgsDialog> with ServerCalls {
         await widget.call('POST', '$_path/orgs/verify',
             body: {'id': id, 'idToken': token});
         final o = await widget.call('POST', '$_path/orgs/add', body: {'id': id});
-        if (mounted) setState(() => _orgs = _orgsIn(o));
+        _keep(o);
       });
 
   @override
@@ -436,7 +457,7 @@ class _OrgsDialogState extends State<_OrgsDialog> with ServerCalls {
         ]),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, _orgs),
+              onPressed: () => Navigator.pop(context),
               child: Text(l.commonDone)),
           FilledButton(
               onPressed: isBusy() ? null : _addMine,

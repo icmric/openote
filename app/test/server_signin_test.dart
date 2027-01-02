@@ -5,6 +5,7 @@ import 'dart:io';
 // and the two windows. The browser round trip itself is the server's, tested
 // there against a stand-in provider. No network here.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/core/secret_store.dart';
@@ -12,6 +13,7 @@ import 'package:openote/l10n/l10n.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/ui/server_calls.dart' show ManageCall;
 import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/server_window_pages.dart' show PageRow;
 
@@ -253,6 +255,17 @@ void main() {
       return L.of(t.element(find.byType(ServerSignInDialog)));
     }
 
+    /// The same with a server of the test's own.
+    Future<void> openWith(WidgetTester t, ManageCall server) async {
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(testApp(Scaffold(
+          body: ServerSignInDialog(
+              origin: 'https://notes.example', isAdmin: true, call: server))));
+      await t.pumpAndSettle();
+    }
+
     setUp(() => calls = []);
 
     /// Opens the window a row of the page leads to.
@@ -300,6 +313,52 @@ void main() {
       expect(find.text('riverside.example, staff.riverside.example'),
           findsOneWidget,
           reason: 'the row says whose people may join');
+    });
+
+    testWidgets(
+        'organisations added stay when the window is closed with Escape and opened again',
+        (t) async {
+      var saved = <Map<String, String>>[];
+      await openWith(t, (method, path, {Object? body}) async {
+        if (method == 'PUT') {
+          saved = [
+            for (final o in (body as Map)['orgs'] as List)
+              (o as Map).cast<String, String>()
+          ];
+        }
+        return path.endsWith('/orgs') ? {'orgs': saved} : cfg();
+      });
+      final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      Future<void> add(String id) async {
+        await openRow(t, l, l.serverSignInOrgs);
+        await t.tap(find.text(l.serverSignInOrgsById));
+        await t.pumpAndSettle();
+        await t.enterText(
+            find.widgetWithText(TextField, l.serverSignInOrgsIdLabel), id);
+        await t.pump();
+        await t.tap(find.text(l.serverSignInOrgsAddId));
+        await t.pumpAndSettle();
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        await t.pumpAndSettle();
+      }
+
+      await add('first.example');
+      await add('second.example');
+      expect([for (final o in saved) o['tenant']],
+          ['first.example', 'second.example']);
+    });
+
+    testWidgets(
+        'organisations that could not be read are not taken for none',
+        (t) async {
+      await openWith(t, (method, path, {Object? body}) async {
+        if (path.endsWith('/orgs')) throw ServerProblem('offline');
+        return cfg();
+      });
+      final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      // Every change sends the whole list, so there is nothing to open yet.
+      expect(find.widgetWithText(PageRow, l.serverSignInOrgs), findsNothing);
+      expect(find.text(l.serverSignInOrgsNone), findsNothing);
     });
 
     testWidgets(
