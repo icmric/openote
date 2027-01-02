@@ -108,7 +108,6 @@ import 'package:openote/ui/server_backups_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
-import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
 import 'package:openote/ui/server_collections.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
