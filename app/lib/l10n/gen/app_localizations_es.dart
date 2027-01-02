@@ -7695,16 +7695,8 @@ class LEs extends L {
   String get cfTryAgain => 'Reintentar';
 
   @override
-  String get cfErrBadKey =>
-      'Ese token no funciona. Crea uno nuevo con Abrir Cloudflare y vuelve a pegarlo.';
-
-  @override
-  String get cfErrNoRights =>
-      'A ese token le falta un permiso. Crea uno nuevo con Abrir Cloudflare, que los marca por ti.';
-
-  @override
   String get cfErrNoAccount =>
-      'Ese token no llega a ninguna cuenta de Cloudflare.';
+      'Este inicio de sesión de Cloudflare no llega a ninguna cuenta. Cierra la sesión e inicia con otra.';
 
   @override
   String get cfErrNotReady =>
@@ -8892,17 +8884,12 @@ class LEs extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'Esta cuenta ya tiene algo llamado «$name» que no es un servidor de Openote. Openote no lo cambiará.';
+    return 'Esta cuenta ya tiene algo llamado «$name» que no es un servidor de Openote. Openote no lo cambiará. Elige otro nombre.';
   }
 
   @override
   String get cfErrNameBad =>
       'Usa solo letras, números y guiones. No puede empezar ni acabar con guion.';
-
-  @override
-  String cfErrNameTaken(String name) {
-    return 'Esta cuenta ya tiene algo llamado «$name».';
-  }
 
   @override
   String get cfServerTitle => 'Servidores de esta cuenta';
@@ -8952,9 +8939,6 @@ class LEs extends L {
       'Inicia sesión en Cloudflare en tu navegador. Openote configura el servidor. Se queda con la sesión iniciada en este dispositivo para actualizar el servidor más tarde. Puedes cerrar sesión cuando quieras.';
 
   @override
-  String get cfSignInOr => 'O usa un token de API';
-
-  @override
   String cfSignInSaid(String said) {
     return 'Cloudflare dijo: $said';
   }
@@ -8977,7 +8961,7 @@ class LEs extends L {
 
   @override
   String get cfErrNoRightsSignIn =>
-      'Tu inicio de sesión en Cloudflare no incluye un permiso que Openote necesita. No se cambió nada.';
+      'Tu inicio de sesión de Cloudflare no incluye un permiso que Openote necesita. Cierra la sesión y vuelve a iniciarla. No se cambió nada.';
 
   @override
   String get cfErrSignInEnded =>
@@ -9180,7 +9164,7 @@ class LEs extends L {
 
   @override
   String get dkErrNoRights =>
-      'Ese token no puede crear la dirección. Crea uno nuevo con Abrir Cloudflare, que marca lo necesario.';
+      'Tu inicio de sesión de Cloudflare no puede crear la dirección. Cierra la sesión y vuelve a iniciarla.';
 
   @override
   String get insertFlowchart => 'Diagrama de flujo';
@@ -12362,4 +12346,15 @@ class LEs extends L {
 
   @override
   String get serverInviteHeading => 'Invitar personas';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Personas',
+      one: 'Persona',
+    );
+    return '$_temp0';
+  }
 }

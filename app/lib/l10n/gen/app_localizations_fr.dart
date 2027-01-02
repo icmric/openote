@@ -7727,15 +7727,8 @@ class LFr extends L {
   String get cfTryAgain => 'Réessayer';
 
   @override
-  String get cfErrBadKey =>
-      'Ce jeton ne fonctionne pas. Créez-en un nouveau avec Ouvrir Cloudflare et collez-le à nouveau.';
-
-  @override
-  String get cfErrNoRights =>
-      'Il manque une autorisation à ce jeton. Créez-en un nouveau avec Ouvrir Cloudflare, qui les coche pour vous.';
-
-  @override
-  String get cfErrNoAccount => 'Ce jeton n’accède à aucun compte Cloudflare.';
+  String get cfErrNoAccount =>
+      'Cette connexion Cloudflare n’atteint aucun compte. Déconnectez-vous et connectez-vous avec un autre.';
 
   @override
   String get cfErrNotReady =>
@@ -8931,17 +8924,12 @@ class LFr extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'Ce compte contient déjà quelque chose nommé « $name » qui n’est pas un serveur Openote. Openote ne le modifiera pas.';
+    return 'Ce compte a déjà un élément nommé « $name » qui n’est pas un serveur Openote. Openote n’y touchera pas. Choisissez un autre nom.';
   }
 
   @override
   String get cfErrNameBad =>
       'Utilisez seulement des lettres, des chiffres et des tirets. Il ne peut ni commencer ni finir par un tiret.';
-
-  @override
-  String cfErrNameTaken(String name) {
-    return 'Ce compte contient déjà quelque chose nommé « $name ».';
-  }
 
   @override
   String get cfServerTitle => 'Serveurs de ce compte';
@@ -8991,9 +8979,6 @@ class LFr extends L {
       'Connectez-vous à Cloudflare dans votre navigateur. Openote configure le serveur. Il reste connecté sur cet appareil pour mettre le serveur à jour plus tard. Vous pouvez vous déconnecter à tout moment.';
 
   @override
-  String get cfSignInOr => 'Ou utilisez plutôt un jeton d’API';
-
-  @override
   String cfSignInSaid(String said) {
     return 'Cloudflare a répondu : $said';
   }
@@ -9016,7 +9001,7 @@ class LFr extends L {
 
   @override
   String get cfErrNoRightsSignIn =>
-      'Votre connexion à Cloudflare n’inclut pas une autorisation dont Openote a besoin. Rien n’a été modifié.';
+      'Votre connexion Cloudflare n’inclut pas une autorisation dont Openote a besoin. Déconnectez-vous et reconnectez-vous. Rien n’a été modifié.';
 
   @override
   String get cfErrSignInEnded =>
@@ -9218,7 +9203,7 @@ class LFr extends L {
 
   @override
   String get dkErrNoRights =>
-      'Ce jeton ne peut pas créer l’adresse. Créez-en un nouveau avec Ouvrir Cloudflare, qui coche ce qu’il faut.';
+      'Votre connexion Cloudflare ne peut pas créer l’adresse. Déconnectez-vous, puis reconnectez-vous.';
 
   @override
   String get insertFlowchart => 'Organigramme';
@@ -12402,4 +12387,15 @@ class LFr extends L {
 
   @override
   String get serverInviteHeading => 'Inviter des personnes';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Personnes',
+      one: 'Personne',
+    );
+    return '$_temp0';
+  }
 }

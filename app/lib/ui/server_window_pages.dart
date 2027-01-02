@@ -662,7 +662,9 @@ class PeoplePage extends StatelessWidget {
                             isAdmin: a.isAdmin,
                             looksAfter: a.may('people.manage'),
                             call: a.manage)),
-                    if (a.isAdmin) _Section(
+                    // Signing in through an organisation is for organisations: a
+                    // personal server shares by code and link, and says nothing of it.
+                    if (a.isAdmin && a.kind != 'personal') _Section(
                         l.serverSignInHeading,
                         ServerSignInDialog(
                             origin: a.origin,

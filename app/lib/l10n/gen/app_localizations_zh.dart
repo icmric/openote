@@ -7295,13 +7295,7 @@ class LZh extends L {
   String get cfTryAgain => '重试';
 
   @override
-  String get cfErrBadKey => '该令牌无效。请用“打开 Cloudflare”新建一个并重新粘贴。';
-
-  @override
-  String get cfErrNoRights => '该令牌缺少权限。请用“打开 Cloudflare”新建一个，它会为你勾选所需权限。';
-
-  @override
-  String get cfErrNoAccount => '该令牌无法访问任何 Cloudflare 账户。';
+  String get cfErrNoAccount => '这个 Cloudflare 登录无法访问任何账户。请退出后用另一个账户登录。';
 
   @override
   String get cfErrNotReady => '服务器未及时响应。请一分钟后再试。';
@@ -8410,16 +8404,11 @@ class LZh extends L {
 
   @override
   String cfErrTaken(String name) {
-    return '此账户已有名为“$name”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
+    return '这个账户里已有一个名为“$name”的内容，它不是 Openote 服务器。Openote 不会改动它。请换一个名称。';
   }
 
   @override
   String get cfErrNameBad => '只能使用字母、数字和连字符，且不能以连字符开头或结尾。';
-
-  @override
-  String cfErrNameTaken(String name) {
-    return '此账户已有名为“$name”的项目。';
-  }
 
   @override
   String get cfServerTitle => '此账户上的服务器';
@@ -8467,9 +8456,6 @@ class LZh extends L {
       '在浏览器中登录 Cloudflare。Openote 会设置服务器。它会在此设备上保持登录，以便日后更新服务器。你可以随时退出登录。';
 
   @override
-  String get cfSignInOr => '或者改用 API 令牌';
-
-  @override
   String cfSignInSaid(String said) {
     return 'Cloudflare 的回复：$said';
   }
@@ -8489,7 +8475,8 @@ class LZh extends L {
   String get cfErrNotFoundHere => '该服务器不在此 Cloudflare 账户中。请登录设置它时使用的账户。';
 
   @override
-  String get cfErrNoRightsSignIn => '你的 Cloudflare 登录不包含 Openote 需要的权限。未做任何更改。';
+  String get cfErrNoRightsSignIn =>
+      '你的 Cloudflare 登录缺少 Openote 需要的权限。请退出后重新登录。未做任何更改。';
 
   @override
   String get cfErrSignInEnded => '你的 Cloudflare 登录已过期。请重新登录。';
@@ -8681,7 +8668,7 @@ class LZh extends L {
   String get dkDeviceOn => '只有在此设备开机时，其他人才能连接到它。';
 
   @override
-  String get dkErrNoRights => '该令牌无法创建地址。请用“打开 Cloudflare”新建一个，它会勾选所需权限。';
+  String get dkErrNoRights => '你的 Cloudflare 登录无法创建这个地址。请退出后重新登录。';
 
   @override
   String get insertFlowchart => '流程图';
@@ -11664,4 +11651,14 @@ class LZh extends L {
 
   @override
   String get serverInviteHeading => '邀请成员';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '成员',
+    );
+    return '$_temp0';
+  }
 }

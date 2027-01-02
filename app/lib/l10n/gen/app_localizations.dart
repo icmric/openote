@@ -11729,22 +11729,10 @@ abstract class L {
   /// **'Try again'**
   String get cfTryAgain;
 
-  /// Error: the Cloudflare token does not work.
-  ///
-  /// In en, this message translates to:
-  /// **'That token doesn’t work. Make a new one with Open Cloudflare and paste it again.'**
-  String get cfErrBadKey;
-
-  /// Error: the token lacks a permission.
-  ///
-  /// In en, this message translates to:
-  /// **'That token is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.'**
-  String get cfErrNoRights;
-
   /// Error: the token reaches no Cloudflare account.
   ///
   /// In en, this message translates to:
-  /// **'That token can’t reach a Cloudflare account.'**
+  /// **'This Cloudflare sign-in can’t reach an account. Sign out and sign in with another.'**
   String get cfErrNoAccount;
 
   /// Error: the new server did not answer in time.
@@ -13664,7 +13652,7 @@ abstract class L {
   /// Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.
   ///
   /// In en, this message translates to:
-  /// **'This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.'**
+  /// **'This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it. Choose another name.'**
   String cfErrTaken(String name);
 
   /// Error under the address name field: characters a Cloudflare name can't have.
@@ -13672,12 +13660,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.'**
   String get cfErrNameBad;
-
-  /// Error under the address name field: the name is already used in the account.
-  ///
-  /// In en, this message translates to:
-  /// **'This account already has something called “{name}”.'**
-  String cfErrNameTaken(String name);
 
   /// Title: the Cloudflare account already has Openote servers; choose to update one or make a new one.
   ///
@@ -13757,12 +13739,6 @@ abstract class L {
   /// **'Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.'**
   String get cfSignInBody;
 
-  /// Small line between the sign-in button and the API token steps.
-  ///
-  /// In en, this message translates to:
-  /// **'Or use an API token'**
-  String get cfSignInOr;
-
   /// Cloudflare's own words when it refuses a sign-in, shown under the error.
   ///
   /// In en, this message translates to:
@@ -13796,7 +13772,7 @@ abstract class L {
   /// Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs.
   ///
   /// In en, this message translates to:
-  /// **'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.'**
+  /// **'Your Cloudflare sign-in doesn’t include a permission Openote needs. Sign out and sign in again. Nothing was changed.'**
   String get cfErrNoRightsSignIn;
 
   /// Error after signing in to Cloudflare: the sign-in is no longer valid.
@@ -14174,7 +14150,7 @@ abstract class L {
   /// Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address.
   ///
   /// In en, this message translates to:
-  /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
+  /// **'Your Cloudflare sign-in can’t make the address. Sign out, then sign in again.'**
   String get dkErrNoRights;
 
   /// Name of a kind of diagram: shapes joined by arrows, step by step.
@@ -19385,6 +19361,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Invite people'**
   String get serverInviteHeading;
+
+  /// Label under the number of people on a server's Overview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Person} other{People}}'**
+  String serverOverviewPeople(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

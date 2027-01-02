@@ -138,7 +138,8 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
         if (f.people != null) ...[
           const SizedBox(height: 12),
           _Number(
-              f.morePeople ? '${f.people}+' : '${f.people}', l.sharePeople),
+              f.morePeople ? '${f.people}+' : '${f.people}',
+              l.serverOverviewPeople(f.people!)),
         ],
       ]),
     );

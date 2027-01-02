@@ -10045,15 +10045,7 @@
   "@cfTryAgain": {
     "description": "Button: run the failed step again."
   },
-  "cfErrBadKey": "That token doesn’t work. Make a new one with Open Cloudflare and paste it again.",
-  "@cfErrBadKey": {
-    "description": "Error: the Cloudflare token does not work."
-  },
-  "cfErrNoRights": "That token is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.",
-  "@cfErrNoRights": {
-    "description": "Error: the token lacks a permission."
-  },
-  "cfErrNoAccount": "That token can’t reach a Cloudflare account.",
+  "cfErrNoAccount": "This Cloudflare sign-in can’t reach an account. Sign out and sign in with another.",
   "@cfErrNoAccount": {
     "description": "Error: the token reaches no Cloudflare account."
   },
@@ -11700,7 +11692,7 @@
   "@serverActServer": {
     "description": "Who, when nobody did it (the server itself)."
   },
-  "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.",
+  "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it. Choose another name.",
   "@cfErrTaken": {
     "description": "Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.",
     "placeholders": {
@@ -11712,15 +11704,6 @@
   "cfErrNameBad": "Use letters, numbers and hyphens only. It can’t start or end with a hyphen.",
   "@cfErrNameBad": {
     "description": "Error under the address name field: characters a Cloudflare name can't have."
-  },
-  "cfErrNameTaken": "This account already has something called “{name}”.",
-  "@cfErrNameTaken": {
-    "description": "Error under the address name field: the name is already used in the account.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "cfServerTitle": "Servers on this account",
   "@cfServerTitle": {
@@ -11784,10 +11767,6 @@
   "@cfSignInBody": {
     "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
   },
-  "cfSignInOr": "Or use an API token",
-  "@cfSignInOr": {
-    "description": "Small line between the sign-in button and the API token steps."
-  },
   "cfSignInSaid": "Cloudflare said: {said}",
   "@cfSignInSaid": {
     "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
@@ -11810,7 +11789,7 @@
   "@cfErrNotFoundHere": {
     "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
   },
-  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.",
+  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Sign out and sign in again. Nothing was changed.",
   "@cfErrNoRightsSignIn": {
     "description": "Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs."
   },
@@ -12067,7 +12046,7 @@
   "@dkDeviceOn": {
     "description": "Warning on the ready screen of a server running on this device."
   },
-  "dkErrNoRights": "That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.",
+  "dkErrNoRights": "Your Cloudflare sign-in can’t make the address. Sign out, then sign in again.",
   "@dkErrNoRights": {
     "description": "Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address."
   },
@@ -15744,5 +15723,14 @@
   "serverInviteHeading": "Invite people",
   "@serverInviteHeading": {
     "description": "Heading on People, over the join code an organisation's admin gives to new people."
+  },
+  "serverOverviewPeople": "{count, plural, one{Person} other{People}}",
+  "@serverOverviewPeople": {
+    "description": "Label under the number of people on a server's Overview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

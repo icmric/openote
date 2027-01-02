@@ -7721,15 +7721,8 @@ class LDe extends L {
   String get cfTryAgain => 'Erneut versuchen';
 
   @override
-  String get cfErrBadKey =>
-      'Dieses Token funktioniert nicht. Erstelle mit Cloudflare öffnen ein neues und füge es erneut ein.';
-
-  @override
-  String get cfErrNoRights =>
-      'Diesem Token fehlt eine Berechtigung. Erstelle mit Cloudflare öffnen ein neues, dort sind sie schon angehakt.';
-
-  @override
-  String get cfErrNoAccount => 'Dieses Token erreicht kein Cloudflare-Konto.';
+  String get cfErrNoAccount =>
+      'Mit dieser Cloudflare-Anmeldung ist kein Konto erreichbar. Melde dich ab und mit einem anderen an.';
 
   @override
   String get cfErrNotReady =>
@@ -8915,17 +8908,12 @@ class LDe extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'Dieses Konto hat bereits etwas namens „$name“, das kein Openote-Server ist. Openote ändert es nicht.';
+    return 'In diesem Konto gibt es schon etwas namens „$name“, das kein Openote-Server ist. Openote ändert es nicht. Wähle einen anderen Namen.';
   }
 
   @override
   String get cfErrNameBad =>
       'Nur Buchstaben, Zahlen und Bindestriche. Am Anfang und Ende ist kein Bindestrich erlaubt.';
-
-  @override
-  String cfErrNameTaken(String name) {
-    return 'Dieses Konto hat bereits etwas namens „$name“.';
-  }
 
   @override
   String get cfServerTitle => 'Server in diesem Konto';
@@ -8975,9 +8963,6 @@ class LDe extends L {
       'Melde dich im Browser bei Cloudflare an. Openote richtet den Server ein. Es bleibt auf diesem Gerät angemeldet, um den Server später zu aktualisieren. Du kannst dich jederzeit abmelden.';
 
   @override
-  String get cfSignInOr => 'Oder verwende stattdessen ein API-Token';
-
-  @override
   String cfSignInSaid(String said) {
     return 'Cloudflare meldet: $said';
   }
@@ -9000,7 +8985,7 @@ class LDe extends L {
 
   @override
   String get cfErrNoRightsSignIn =>
-      'Deine Cloudflare-Anmeldung enthält eine Berechtigung nicht, die Openote braucht. Es wurde nichts geändert.';
+      'Deine Cloudflare-Anmeldung enthält eine Berechtigung nicht, die Openote braucht. Melde dich ab und wieder an. Es wurde nichts geändert.';
 
   @override
   String get cfErrSignInEnded =>
@@ -9204,7 +9189,7 @@ class LDe extends L {
 
   @override
   String get dkErrNoRights =>
-      'Mit diesem Token lässt sich die Adresse nicht erstellen. Erstelle mit Cloudflare öffnen ein neues, dort ist alles Nötige angehakt.';
+      'Deine Cloudflare-Anmeldung kann die Adresse nicht anlegen. Melde dich ab und dann wieder an.';
 
   @override
   String get insertFlowchart => 'Flussdiagramm';
@@ -12392,4 +12377,15 @@ class LDe extends L {
 
   @override
   String get serverInviteHeading => 'Personen einladen';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Personen',
+      one: 'Person',
+    );
+    return '$_temp0';
+  }
 }

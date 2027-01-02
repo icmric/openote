@@ -229,4 +229,82 @@ void main() {
     // The HTTP client keeps idle connections open for 15 seconds.
     await tester.pump(const Duration(seconds: 16));
   }, skip: skip != null);
+
+  testWidgets('a personal owner meets nothing about organisations, roles or admins',
+      (tester) async {
+    await loadTestFonts();
+    HttpOverrides.global = null;
+    tester.view.physicalSize = const Size(1280, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final root = Directory.systemTemp.createTempSync('onote_walk_p_');
+    addTearDown(() {
+      try {
+        root.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    late AppState app;
+    late dynamic account;
+    await tester.runAsync(() async {
+      final setup = await _post('/setup', {
+        'code': _setup,
+        'kind': 'personal',
+        'name': 'Eric notebooks',
+        'timeZone': 'Australia/Sydney',
+        'updatesTime': '00:00',
+        'adminName': 'Eric',
+        'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+        'saved': true,
+      });
+      final repo = await Repository.openAt(Directory('${root.path}/A')..createSync());
+      app = AppState(repo)..spellCheckEnabled = false;
+      account = await app.joinServer(
+          address: _server!, code: setup['code'] as String, name: 'Eric');
+      await account.manage('GET', '/api/v1/org/people');
+    });
+    addTearDown(() {
+      app.cancelPendingSave();
+      app.dispose();
+    });
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(Brightness.light),
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(body: ServerWindow(app: app, account: account)),
+      ),
+    ));
+    for (var i = 0; i < 20; i++) {
+      // sleep-ok: the real server answers in real time
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    // The owner's pages are there, in plain words.
+    for (final word in ['Overview', 'People', 'Server']) {
+      expect(find.text(word), findsWidgets, reason: word);
+    }
+    // And none of an organisation's words.
+    for (final word in ['For admins', 'Roles', 'Organisation', 'Team lead', 'Join code for staff', 'Invite people']) {
+      expect(find.text(word), findsNothing, reason: word);
+    }
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_p1_personal_overview.png'));
+    await tester.tap(find.text('People').first);
+    for (var i = 0; i < 20; i++) {
+      // sleep-ok: the real server answers in real time
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.text('Roles'), findsNothing);
+    expect(find.text('Invite people'), findsNothing);
+    expect(find.text('How people sign in'), findsNothing);
+    expect(find.textContaining('rganisation'), findsNothing);
+    await expectLater(find.byKey(key), matchesGoldenFile('goldens/walk_p2_personal_people.png'));
+    await tester.pumpWidget(const SizedBox());
+    // sleep-ok: the real server answers in real time
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(seconds: 16));
+  }, skip: skip != null);
 }

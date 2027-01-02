@@ -88,6 +88,19 @@ void main() {
     expect(find.text(l.serverBackupNone), findsOneWidget);
   });
 
+  testWidgets('one person is counted as a person, not as people', (t) async {
+    final (l, _) = await open(
+        t,
+        const OverviewFacts(updates: {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'last': {'ok': true, 'at': 1797000000000, 'bytes': 1000}
+        }, people: 1));
+    expect(find.text(l.serverOverviewPeople(1)), findsOneWidget);
+    expect(find.text('People'), findsNothing);
+  });
+
   testWidgets('a part that could not be read never says All well', (t) async {
     final (l, _) = await open(t,
         const OverviewFacts(updates: {'version': '1.1.4'}, people: 3));

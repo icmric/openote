@@ -7626,15 +7626,8 @@ class LEn extends L {
   String get cfTryAgain => 'Try again';
 
   @override
-  String get cfErrBadKey =>
-      'That token doesn’t work. Make a new one with Open Cloudflare and paste it again.';
-
-  @override
-  String get cfErrNoRights =>
-      'That token is missing a permission. Make a new one with Open Cloudflare, which ticks them for you.';
-
-  @override
-  String get cfErrNoAccount => 'That token can’t reach a Cloudflare account.';
+  String get cfErrNoAccount =>
+      'This Cloudflare sign-in can’t reach an account. Sign out and sign in with another.';
 
   @override
   String get cfErrNotReady =>
@@ -8808,17 +8801,12 @@ class LEn extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'This account already has something called “$name” that isn’t an Openote server. Openote won’t change it.';
+    return 'This account already has something called “$name” that isn’t an Openote server. Openote won’t change it. Choose another name.';
   }
 
   @override
   String get cfErrNameBad =>
       'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.';
-
-  @override
-  String cfErrNameTaken(String name) {
-    return 'This account already has something called “$name”.';
-  }
 
   @override
   String get cfServerTitle => 'Servers on this account';
@@ -8868,9 +8856,6 @@ class LEn extends L {
       'Sign in to Cloudflare in your browser. Openote sets the server up. It stays signed in on this device to update the server later. You can sign out any time.';
 
   @override
-  String get cfSignInOr => 'Or use an API token';
-
-  @override
   String cfSignInSaid(String said) {
     return 'Cloudflare said: $said';
   }
@@ -8893,7 +8878,7 @@ class LEn extends L {
 
   @override
   String get cfErrNoRightsSignIn =>
-      'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.';
+      'Your Cloudflare sign-in doesn’t include a permission Openote needs. Sign out and sign in again. Nothing was changed.';
 
   @override
   String get cfErrSignInEnded =>
@@ -9093,7 +9078,7 @@ class LEn extends L {
 
   @override
   String get dkErrNoRights =>
-      'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.';
+      'Your Cloudflare sign-in can’t make the address. Sign out, then sign in again.';
 
   @override
   String get insertFlowchart => 'Flowchart';
@@ -12244,4 +12229,15 @@ class LEn extends L {
 
   @override
   String get serverInviteHeading => 'Invite people';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'People',
+      one: 'Person',
+    );
+    return '$_temp0';
+  }
 }

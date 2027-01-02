@@ -7685,16 +7685,8 @@ class LPt extends L {
   String get cfTryAgain => 'Tentar novamente';
 
   @override
-  String get cfErrBadKey =>
-      'Esse token não funciona. Crie um novo com Abrir a Cloudflare e cole-o de novo.';
-
-  @override
-  String get cfErrNoRights =>
-      'Falta uma permissão nesse token. Crie um novo com Abrir a Cloudflare, que já marca tudo para você.';
-
-  @override
   String get cfErrNoAccount =>
-      'Esse token não chega a nenhuma conta Cloudflare.';
+      'Este login na Cloudflare não alcança nenhuma conta. Saia e entre com outra.';
 
   @override
   String get cfErrNotReady =>
@@ -8878,17 +8870,12 @@ class LPt extends L {
 
   @override
   String cfErrTaken(String name) {
-    return 'Esta conta já tem algo chamado “$name” que não é um servidor Openote. O Openote não vai alterá-lo.';
+    return 'Esta conta já tem algo chamado “$name” que não é um servidor Openote. O Openote não vai alterá-lo. Escolha outro nome.';
   }
 
   @override
   String get cfErrNameBad =>
       'Use só letras, números e hifens. Não pode começar nem terminar com hífen.';
-
-  @override
-  String cfErrNameTaken(String name) {
-    return 'Esta conta já tem algo chamado “$name”.';
-  }
 
   @override
   String get cfServerTitle => 'Servidores desta conta';
@@ -8938,9 +8925,6 @@ class LPt extends L {
       'Entre no Cloudflare pelo navegador. O Openote configura o servidor. Ele continua conectado neste dispositivo para atualizar o servidor depois. Você pode sair quando quiser.';
 
   @override
-  String get cfSignInOr => 'Ou use um token de API';
-
-  @override
   String cfSignInSaid(String said) {
     return 'A Cloudflare respondeu: $said';
   }
@@ -8963,7 +8947,7 @@ class LPt extends L {
 
   @override
   String get cfErrNoRightsSignIn =>
-      'Sua entrada na Cloudflare não inclui uma permissão de que o Openote precisa. Nada foi alterado.';
+      'O seu login na Cloudflare não inclui uma permissão de que o Openote precisa. Saia e entre de novo. Nada foi alterado.';
 
   @override
   String get cfErrSignInEnded =>
@@ -9165,7 +9149,7 @@ class LPt extends L {
 
   @override
   String get dkErrNoRights =>
-      'Esse token não consegue criar o endereço. Crie um novo com Abrir a Cloudflare, que marca o necessário.';
+      'O seu login na Cloudflare não pode criar o endereço. Saia e entre de novo.';
 
   @override
   String get insertFlowchart => 'Fluxograma';
@@ -12341,4 +12325,15 @@ class LPt extends L {
 
   @override
   String get serverInviteHeading => 'Convidar pessoas';
+
+  @override
+  String serverOverviewPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pessoas',
+      one: 'Pessoa',
+    );
+    return '$_temp0';
+  }
 }

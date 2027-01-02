@@ -283,8 +283,11 @@ class _ServerWindowState extends State<ServerWindow>
         if (_a.isAdmin)
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
-            child: Text(l.serverRailAdmins,
-                style: OnoteType.caption.quiet(context)),
+            // A personal server has one owner: "for admins" means nothing to them.
+            child: _a.kind == 'personal'
+                ? const SizedBox(height: 4)
+                : Text(l.serverRailAdmins,
+                    style: OnoteType.caption.quiet(context)),
           ),
         for (final p in admins) _tile(l, p),
       ]),
