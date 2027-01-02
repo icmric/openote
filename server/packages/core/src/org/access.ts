@@ -5,7 +5,8 @@ import { b64url } from '../auth/bytes.js';
 import type { OrgActor } from './actor.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
-import type { SpaceRow } from './rows.js';
+import { editsMemberPages } from './permissions.js';
+import type { PersonRow, SpaceRow } from './rows.js';
 
 export type Level = 'read' | 'write' | 'manage';
 const RANK: Record<Level, number> = { read: 1, write: 2, manage: 3 };
@@ -49,7 +50,7 @@ export function defaultGrants(kind: NotebookRow['kind'], spaceId: string | null,
  * Checks a set of grants against the kind's fixed rules (04 §3), which even `manage` cannot pass.
  * Returns why not, or null.
  */
-export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level: Level }[], membersMayShare: boolean, ownerRole: string | null): string | null {
+export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level: Level }[], ownerMayShare: boolean): string | null {
   const lead = `space:${nb.space_id}:lead`;
   const member = `space:${nb.space_id}:member`;
   for (const g of grants) {
@@ -73,7 +74,7 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
         break;
       case 'personal':
         if (g.subject !== `person:${nb.owner_id}`) {
-          if (ownerRole === 'member' && !membersMayShare) return 'members may not share';
+          if (!ownerMayShare) return 'the owner may not share';
           if (g.subject.startsWith('space:') || g.subject.startsWith('group:')) return 'personal notebooks are shared with people';
         }
         break;
@@ -103,13 +104,14 @@ export function resolve(a: OrgActor, nb: NotebookRow): Map<string, Level> {
     // Kind caps, again here, so a bad row can never open more than the rules allow (04 §3).
     if (nb.kind === 'material' && parts[0] === 'space' && parts[2] === 'member') level = cap(level, 'read');
     if (nb.kind === 'part' && g.subject !== `person:${nb.owner_id}` && !(parts[0] === 'space' && parts[2] === 'lead')) continue;
-    // Leads read a member's own pages, whatever an older row says. Writing is the `permissions.lead.editMemberPages`
-    // permission, off unless an admin turns it on; it never reaches manage (rename, pause, bin stay the member's).
-    if (nb.kind === 'part' && parts[0] === 'space' && parts[2] === 'lead') level = a.setting<boolean>('permissions.lead.editMemberPages') ? 'write' : 'read';
+    // Leads read a member's own pages, whatever an older row says. Writing is a permission (`members.edit`), off
+    // unless an admin gives it; it never reaches manage (rename, pause, bin stay the member's).
+    const partLead = nb.kind === 'part' && parts[0] === 'space' && parts[2] === 'lead';
     // A member who has left keeps read of their own work, nothing more (PROGRESS: choice made).
     if (nb.kind === 'part' && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id!, nb.owner_id!)) level = cap(level, 'read');
     for (const p of people) {
       if (!sql.one(Q.personActive, p)) continue;
+      if (partLead) level = editsMemberPages(a, sql.one<PersonRow>(Q.personGet, p)!) ? 'write' : 'read';
       out.set(p, max(out.get(p), level));
     }
   }

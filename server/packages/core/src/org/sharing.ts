@@ -5,6 +5,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, type Call, type Who } from './gate.js';
+import { can } from './permissions.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
@@ -191,7 +192,7 @@ function findRate(a: OrgActor, person: string): void {
  * everyone where members may see each other; a team lead only the people in the teams they lead; a
  * member on a server that keeps members apart, no one. Null means everyone. */
 export function findable(a: OrgActor, w: Who): Set<string> | null {
-  if (a.org().kind === 'personal' || w.person.role === 'admin' || a.setting<boolean>('spaces.membersSeeEachOther')) return null;
+  if (a.org().kind === 'personal' || can(a, w.person, 'people.see')) return null;
   const out = new Set<string>();
   for (const s of a.env.sql.all<{ space_id: string }>(Q.spacesLedBy, w.person.id)) {
     for (const m of a.env.sql.all<{ person_id: string }>(Q.spaceMembers, s.space_id)) out.add(m.person_id);

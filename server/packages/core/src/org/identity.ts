@@ -15,6 +15,7 @@ import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
+import { can, ticksOf } from './permissions.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
@@ -192,7 +193,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
   return {
     token,
     expires: exp,
-    person: { id: person.id, name: person.name, role: person.role },
+    person: { id: person.id, name: person.name, role: person.role, can: [...ticksOf(a, person)] },
     org: {
       id: org.id,
       name: org.name,
@@ -202,7 +203,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
       addNotebooks:
         a.setting<boolean>('personal.allowed') &&
-        (org.kind !== 'personal' || person.role === 'admin' || a.setting<boolean>('personal.othersMayAdd')),
+        can(a, person, 'notebooks.make'),
     },
     devices: {
       max: a.setting<number>('devices.max'),

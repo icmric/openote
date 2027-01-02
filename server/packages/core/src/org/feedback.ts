@@ -8,7 +8,7 @@ import type { OrgActor } from './actor.js';
 import { classesOr404 } from './classes.js';
 import { touch, type NotebookRow } from './access.js';
 import { createNotebook } from './spaces.js';
-import type { Call } from './gate.js';
+import { isAdmin, type Call } from './gate.js';
 import { Q } from './queries.js';
 import type { SpaceRow } from './rows.js';
 
@@ -25,7 +25,7 @@ export function feedbackEnsure(a: OrgActor, call: Call, spaceId: string, personI
   if (!found || found.state === 'deleted') return fail('not_found');
   const space: SpaceRow = found;
   const mine = sql.one<{ space_role: 'lead' | 'member' }>(Q.spaceMembership, spaceId, w.person.id)?.space_role;
-  if (w.person.role !== 'admin' && mine !== 'lead') fail('forbidden');
+  if (!isAdmin(w) && mine !== 'lead') fail('forbidden');
   const theirs = sql.one<{ space_role: 'lead' | 'member' }>(Q.spaceMembership, spaceId, personId)?.space_role;
   if (theirs !== 'member') fail('bad_request', 'not a member of this team', { field: 'person' });
   const person = sql.one<{ name: string }>('SELECT name FROM person WHERE id = ?', personId)!;

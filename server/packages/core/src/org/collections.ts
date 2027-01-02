@@ -1,10 +1,11 @@
 // Collections (Eric, 25 Dec 2026): a named group of notebooks and teams on an organisation's server, one
 // inside another at most (two levels). A collection only organises: it never decides who can see a notebook.
-// Only admins make and arrange them for now; the people a notebook shows to come from its own sharing.
+// Arranging them is a permission (`collections.arrange`); who a notebook shows to comes from its own sharing.
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import { requireAdmin, type Call } from './gate.js';
+import type { Call } from './gate.js';
+import { can, requireCan } from './permissions.js';
 import { Q } from './queries.js';
 import type { SpaceRow } from './rows.js';
 import { notebooksFor, type NotebookRow } from './access.js';
@@ -27,11 +28,11 @@ function collectionOr404(a: OrgActor, id: string): CollectionRow {
 
 const out = (c: CollectionRow) => ({ id: c.id, name: c.name, parent: c.parent_id });
 
-/** `GET /collections`: all of them for an admin; for anyone else only those that hold (or lead to) a notebook or team they have. */
+/** `GET /collections`: all of them for whoever arranges them; for anyone else only those that hold (or lead to) a notebook or team they have. */
 export function collectionsList(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const all = a.env.sql.all<CollectionRow>(Q.collectionsAll);
-  if (w.person.role === 'admin') return json({ items: all.map(out) });
+  if (can(a, w.person, 'collections.arrange')) return json({ items: all.map(out) });
   const seen = new Set<string>();
   for (const n of notebooksFor(a, w.person.id)) if (n.collection) seen.add(n.collection);
   for (const s of a.env.sql.all<SpaceRow>(Q.spacesOfMember, w.person.id)) if (s.collection_id) seen.add(s.collection_id);
@@ -57,7 +58,7 @@ function checkParent(a: OrgActor, id: string | null, parent: unknown): string | 
 /** `POST /collections`: a new one, at the top or inside another. */
 export function collectionCreate(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  requireAdmin(w);
+  requireCan(a, w, 'collections.arrange');
   const b = call.json<{ name?: unknown; parent?: unknown }>();
   const name = cleanName(b.name);
   const parent = checkParent(a, null, b.parent);
@@ -71,7 +72,7 @@ export function collectionCreate(a: OrgActor, call: Call): Response {
 /** `PATCH /collections/:id`: its name, or where it sits. */
 export function collectionPatch(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
-  requireAdmin(w);
+  requireCan(a, w, 'collections.arrange');
   const c = collectionOr404(a, id);
   const b = call.json<{ name?: unknown; parent?: unknown }>();
   const name = b.name === undefined ? c.name : cleanName(b.name);
@@ -84,7 +85,7 @@ export function collectionPatch(a: OrgActor, call: Call, id: string): Response {
 /** `DELETE /collections/:id`: what is inside moves up to where it was; nothing inside is deleted. */
 export function collectionDelete(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
-  requireAdmin(w);
+  requireCan(a, w, 'collections.arrange');
   const c = collectionOr404(a, id);
   const sql = a.env.sql;
   sql.tx(() => {
@@ -106,7 +107,7 @@ function target(a: OrgActor, v: unknown): string | null {
 /** `PUT /notebooks/:id/collection`: puts a notebook in a collection, or (null) in none. */
 export function notebookCollectionPut(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
-  requireAdmin(w);
+  requireCan(a, w, 'collections.arrange');
   const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
   if (!nb || nb.state === 'deleted') fail('not_found');
   // A team's notebooks sit with their team.
@@ -120,7 +121,7 @@ export function notebookCollectionPut(a: OrgActor, call: Call, id: string): Resp
 /** `PUT /spaces/:id/collection`: puts a team in a collection, or (null) in none. */
 export function spaceCollectionPut(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
-  requireAdmin(w);
+  requireCan(a, w, 'collections.arrange');
   const s = a.env.sql.one<SpaceRow>(Q.spaceGet, id);
   if (!s || s.state === 'deleted') fail('not_found');
   const to = target(a, call.json<{ collection?: unknown }>().collection);
