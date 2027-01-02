@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "build": "npm run build -w packages/protocol",
-    "typecheck": "tsc -p packages/core && tsc -p packages/testkit && tsc -p packages/host-node && tsc -p packages/host-cloudflare && tsc -p tools/try",
+    "typecheck": "tsc -p packages/core && tsc -p packages/testkit && tsc -p packages/host-node && tsc -p packages/host-cloudflare && tsc -p tools/try && tsc -p tools/load",
     "lint": "node tools/lint.mjs",
     "vectors": "node tools/vectors/check.mjs",
     "test:core": "vitest run --root packages/core",

@@ -260,7 +260,8 @@ export const Q = {
   auditList: 'SELECT * FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?',
   usageOfPerson: 'SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE person_id = ?',
   usagePersonalOfPerson: "SELECT COALESCE(SUM(u.log_bytes + u.file_bytes), 0) AS n FROM usage u JOIN notebook n ON n.id = u.notebook_id WHERE u.person_id = ? AND n.kind = 'personal'",
-  usageClearNotebook: 'DELETE FROM usage WHERE notebook_id = ?',
+  usageOfNotebookEach: 'SELECT person_id, log_bytes, file_bytes FROM usage WHERE notebook_id = ?',
+  usageClear: 'DELETE FROM usage WHERE person_id = ? AND notebook_id = ?',
   usagePut: 'INSERT INTO usage (person_id, notebook_id, log_bytes, file_bytes) VALUES (?, ?, ?, ?) ON CONFLICT (person_id, notebook_id) DO UPDATE SET log_bytes = excluded.log_bytes, file_bytes = excluded.file_bytes',
   // The server's own updates (docs/server/20-updates.md).
   updateGet: 'SELECT * FROM server_update WHERE id = 1',

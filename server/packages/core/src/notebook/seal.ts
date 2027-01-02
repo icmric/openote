@@ -13,6 +13,10 @@ export const SEAL = {
   keepNewest: 64 * 1024,
   /** At most this much per segment, so one is a quick download. */
   maxSegment: 8 * 1024 * 1024,
+  /** Not worth a file of its own: fewer bytes than this in a row stay rows until more join them. */
+  least: 256 * 1024,
+  /** How often a push looks at how much is unsealed: once in this many, and after any big one. */
+  every: 64,
   /** After a push, wait this long before sealing, so a burst of writing is sealed once. */
   delay: 30_000,
   /** After a failure (for example the file store could not be reached), try again after this. */
@@ -29,37 +33,60 @@ export async function wantAlarm(a: NotebookActor, at: number): Promise<void> {
   if (now === null || now > at) await a.env.scheduler.setAlarm(at);
 }
 
-/** How much is stored that has not been sealed into a segment yet. */
-export function unsealedBytes(a: NotebookActor): number {
-  return a.env.sql.one<{ n: number }>(Q.unsealedBytes)!.n;
+/** The stretches of positions no segment covers, oldest first. */
+function unsealedRanges(a: NotebookActor): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  let from = 1;
+  for (const s of a.env.sql.all<{ first_pos: number; last_pos: number }>(Q.segmentRanges)) {
+    if (s.first_pos > from) out.push({ from, to: s.first_pos - 1 });
+    from = s.last_pos + 1;
+  }
+  out.push({ from, to: Number.MAX_SAFE_INTEGER });
+  return out;
 }
 
-/** After a push: seal later if the notebook has grown past the mark. */
-export async function afterPush(a: NotebookActor): Promise<void> {
+/** How much is stored that has not been sealed into a segment yet. */
+export function unsealedBytes(a: NotebookActor): number {
+  return unsealedRanges(a).reduce((n, r) => n + a.env.sql.one<{ n: number }>(Q.unsealedBytes, r.from, r.to)!.n, 0);
+}
+
+/** After a push stored `size` bytes at `pos`: seal later if the notebook has grown past the mark. */
+export async function afterPush(a: NotebookActor, pos: number, size: number): Promise<void> {
+  if (pos % SEAL.every !== 0 && size < SEAL.above / SEAL.every) return;
   if (unsealedBytes(a) > SEAL.above) await wantAlarm(a, a.env.clock.now() + SEAL.delay);
 }
 
-/** Which rows go in the next segment: oldest first, stopping at a protected row or the size cap. */
+/**
+ * Which rows go in the next segment: the oldest stretch without a protected row in it that is worth a file,
+ * up to the size cap. Someone who wrote a little long ago is protected for good, so the run goes on after them.
+ */
 export function nextRun(a: NotebookActor): { pos: number; size: number }[] {
-  const rows = a.env.sql.all<{ pos: number; log_id: string; size: number }>(Q.unsealedRows);
+  const stretches = unsealedRanges(a).map((r) => a.env.sql.all<{ pos: number; log_id: string; size: number }>(Q.unsealedRows, r.from, r.to));
   // A row is protected if any of it is within the newest 64 KiB of its own log.
   const protectedPos = new Set<number>();
   const after = new Map<string, number>();
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const r = rows[i]!;
+  for (const r of stretches.flat().reverse()) {
     const newer = after.get(r.log_id) ?? 0;
     if (newer < SEAL.keepNewest) protectedPos.add(r.pos);
     after.set(r.log_id, newer + r.size);
   }
-  const run: { pos: number; size: number }[] = [];
-  let bytes = 0;
-  for (const r of rows) {
-    if (protectedPos.has(r.pos)) break;
-    if (run.length > 0 && bytes + r.size > SEAL.maxSegment) break;
-    run.push(r);
-    bytes += r.size;
+  for (const rows of stretches) {
+    let run: { pos: number; size: number }[] = [];
+    let bytes = 0;
+    for (const r of rows) {
+      const stop = protectedPos.has(r.pos);
+      if (stop || (run.length > 0 && bytes + r.size > SEAL.maxSegment)) {
+        if (run.length > 0 && bytes >= SEAL.least) return run;
+        run = [];
+        bytes = 0;
+        if (stop) continue;
+      }
+      run.push(r);
+      bytes += r.size;
+    }
+    if (run.length > 0 && bytes >= SEAL.least) return run;
   }
-  return run;
+  return [];
 }
 
 /**

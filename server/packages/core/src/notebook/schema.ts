@@ -138,4 +138,8 @@ CREATE TABLE file_pin (
   pinned_at INTEGER NOT NULL
 );
 `,
+  /* 2: an imported log known to have every edit from its first, so a push need not read through it again */ `
+-- additive
+ALTER TABLE log ADD COLUMN whole INTEGER NOT NULL DEFAULT 0;
+`,
 ];

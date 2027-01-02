@@ -5,7 +5,7 @@ import type { TestDevice, TestServer } from '@openote/testkit';
 import { aClass, j, notebooks } from './fixtures.js';
 
 const saved = { ...SEAL };
-beforeEach(() => Object.assign(SEAL, { above: 1000, keepNewest: 200, maxSegment: 600, delay: 1000 }));
+beforeEach(() => Object.assign(SEAL, { above: 1000, keepNewest: 200, maxSegment: 600, least: 1, delay: 1000 }));
 afterEach(() => Object.assign(SEAL, saved));
 
 const idOf = async (d: TestDevice, kind: string) => (await notebooks(d)).find((n) => n.kind === kind)!.id;
@@ -112,6 +112,60 @@ describe('sealing (spec §8)', () => {
     const got = await c.until('caughtUp');
     expect(got[1]).toMatchObject({ t: 'segment', firstPos: 1 });
     expect(got.at(-1)).toEqual({ t: 'caughtUp', pos: 10 });
+  });
+});
+
+describe('a notebook with many writers', () => {
+  it('goes on being sealed after someone who wrote a little, long ago', async () => {
+    const c = await aClass();
+    const sam = await c.student('Sam Lee');
+    const shared = await idOf(c.teacher, 'shared');
+    for (let i = 1; i <= 6; i++) await sam.push(shared, body(`a${i}`, 100), { firstSeq: i });
+    await c.teacher.push(shared, body('once', 10), { firstSeq: 1 }); // pos 7: the newest of the teacher's log for good
+    for (let i = 7; i <= 40; i++) {
+      c.s.clock.advance(500);
+      await sam.push(shared, body(`a${i}`, 100), { firstSeq: i });
+    }
+    const before = (await c.teacher.readAll(shared)).batches.map((b) => text(b.body));
+    const actor = c.s.actorOf('notebook', shared) as NotebookActor;
+    while (await sealOnce(actor));
+    const left = rows(c.s, shared).filter((r) => r.segment_id === null).map((r) => r.pos);
+    expect(left).toEqual([7, 40, 41]);
+    expect((await c.teacher.readAll(shared)).batches.map((b) => text(b.body))).toEqual(before);
+    expect((await sam.readAll(shared)).batches).toHaveLength(41);
+  });
+
+  it('makes no small files', async () => {
+    const { actor } = await filled();
+    SEAL.least = 2000;
+    expect(await sealOnce(actor())).toBe(false);
+  });
+
+  it('a device document stored in the middle of a long sealed stretch still arrives', async () => {
+    SEAL.maxSegment = 1_000_000;
+    const c = await aClass();
+    const sam = await c.student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const push = async (from: number, to: number) => {
+      for (let i = from; i <= to; i++) {
+        c.s.clock.advance(500);
+        expect((await sam.push(part, body(`b${i}`, 10), { firstSeq: i })).status).toBe(200);
+      }
+    };
+    await push(1, 600);
+    expect((await sam.nb('PUT', `/api/v1/n/${part}/device`, { doc: { label: 'Sam' } })).status).toBe(200);
+    await push(601, 700);
+    await sealOnce(c.s.actorOf('notebook', part) as NotebookActor);
+    const kinds: string[] = [];
+    let have = 0;
+    for (let last = 1; have < last; ) {
+      const r = await c.teacher.since(part, have);
+      kinds.push(...r.frames.map((f) => String(f.header.t)));
+      last = Number(r.frames[0]!.header.lastPos);
+      have = Number(r.frames.at(-1)!.header.pos);
+    }
+    expect(kinds).toContain('segment');
+    expect(kinds).toContain('device');
   });
 });
 

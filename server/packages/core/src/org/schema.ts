@@ -640,4 +640,8 @@ CREATE TABLE passkey_ask (
   expires_at INTEGER NOT NULL
 );
 `,
+  /* 5: what one notebook uses, found without reading everyone's: each notebook being written in reports every minute */ `
+-- additive
+CREATE INDEX usage_notebook ON usage(notebook_id);
+`,
 ];

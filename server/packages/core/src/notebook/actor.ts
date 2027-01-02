@@ -253,10 +253,25 @@ export class NotebookActor {
         m = this.meta()!;
       }
       if (copy.aclVersion <= m.acl_version) return false;
-      sql.run(Q.accessClear);
-      sql.run(Q.accessDeviceClear);
-      for (const p of copy.people) sql.run(Q.accessInsert, p.id, p.level, p.name ?? '', p.role ?? 'member');
-      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person, d.key ?? null, d.web ? 1 : 0);
+      // Only what differs is written: one person joining must not rewrite everyone in a notebook of thousands.
+      const people = new Map(sql.all<{ person_id: string; level: string; name: string; role: string }>(Q.accessAll).map((r) => [r.person_id, r]));
+      for (const p of copy.people) {
+        const was = people.get(p.id);
+        people.delete(p.id);
+        const name = p.name ?? '';
+        const role = p.role ?? 'member';
+        if (was?.level !== p.level || was.name !== name || was.role !== role) sql.run(Q.accessPut, p.id, p.level, name, role);
+      }
+      for (const gone of people.keys()) sql.run(Q.accessDelete, gone);
+      const devices = new Map(sql.all<{ device_id: string; person_id: string; public_key: string | null; web: number }>(Q.accessDevicesWhole).map((r) => [r.device_id, r]));
+      for (const d of copy.devices) {
+        const was = devices.get(d.id);
+        devices.delete(d.id);
+        const key = d.key ?? null;
+        const web = d.web ? 1 : 0;
+        if (was?.person_id !== d.person || was.public_key !== key || was.web !== web) sql.run(Q.accessDevicePut, d.id, d.person, key, web);
+      }
+      for (const gone of devices.keys()) sql.run(Q.accessDeviceDelete, gone);
       sql.run(Q.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
@@ -338,17 +353,23 @@ export class NotebookActor {
       ...docs.map((d) => ({ pos: d.pos, header: { t: 'device', device: d.device_id, doc: JSON.parse(d.doc), pos: d.pos }, body: null })),
     ].sort((x, y) => x.pos - y.pos);
     // Both lists were cut at `limit`; only positions up to the first cut are complete.
-    const cut = Math.min(batches.length === limit ? batches.at(-1)!.pos : Infinity, docs.length === limit ? docs.at(-1)!.pos : Infinity);
+    // A last row that is in a segment: the segment goes whole, so the documents beside it must go with it.
+    const end = batches.at(-1);
+    const upToBatch = end?.segment_id ? segs.get(end.segment_id)!.last! : end?.pos;
+    const cut = Math.min(batches.length === limit ? upToBatch! : Infinity, docs.length === limit ? docs.at(-1)!.pos : Infinity);
     const items: Item[] = [];
     let bytes = 0;
     let upTo = have;
     for (const item of all) {
-      if (item.pos > cut || items.length >= limit) break;
       const size = (item.body?.length ?? 0) + 256;
-      if (items.length > 0 && bytes + size > maxBytes) break;
+      if (item.pos > cut || items.length >= limit || (items.length > 0 && bytes + size > maxBytes)) {
+        // A segment may reach past this one, which is still to come.
+        upTo = Math.min(upTo, item.pos - 1);
+        break;
+      }
       items.push(item);
       bytes += size;
-      upTo = Math.max(upTo, item.last ?? item.pos);
+      upTo = Math.max(upTo, Math.min(item.last ?? item.pos, cut));
     }
     if (items.length === all.length && cut === Infinity) upTo = Math.max(upTo, this.meta()!.last_pos);
     return { items, upTo };
@@ -474,7 +495,7 @@ export class NotebookActor {
     // Stored and committed: now relay it (a resend relays nothing).
     if (stored) {
       this.wakeWaiters();
-      await seal.afterPush(this);
+      await seal.afterPush(this, stored, body.length);
       await this.usageChanged(c.person, body.length);
       const b = sql.all<BatchRow>(Q.batchesAfter, stored - 1, 1)[0]!;
       live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
@@ -496,10 +517,14 @@ export class NotebookActor {
     if (logId !== c.device) return false;
     const meta = this.meta()!;
     if (meta.importing) return false;
-    const log = this.env.sql.one<{ device_id: string; person_id: string; origin: string; last_seq: number; withdrawn_at: number | null }>(Q.logGet, logId);
+    const log = this.env.sql.one<{ device_id: string; person_id: string; origin: string; last_seq: number; withdrawn_at: number | null; whole: number }>(Q.logGet, logId);
     if (!log || log.origin !== 'import' || log.device_id !== c.device || log.person_id !== c.person || log.withdrawn_at !== null) return false;
+    // Live pushes only ever add to the end, so a log found whole stays whole and is not read through again.
+    if (log.whole) return true;
     const r = this.env.sql.one<{ n: number; seqs: number; first: number }>(Q.logCoverage, logId)!;
-    return log.last_seq > 0 && r.n > 0 && r.first === 1 && r.seqs === log.last_seq;
+    const whole = log.last_seq > 0 && r.n > 0 && r.first === 1 && r.seqs === log.last_seq;
+    if (whole) this.env.sql.run(Q.logWhole, logId);
+    return whole;
   }
 
   /** Limits before an upload (spec §9.3); the spec's own size limits are checked by the caller. */

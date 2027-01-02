@@ -34,11 +34,15 @@ export function report(a: OrgActor, call: Call): Response {
   if (typeof body.notebook !== 'string' || !Array.isArray(body.people)) fail('bad_request');
   const sql = a.env.sql;
   sql.tx(() => {
-    sql.run(Q.usageClearNotebook, body.notebook);
+    // Only what changed is written: a class writing in one notebook reports everyone in it every minute.
+    const had = new Map(sql.all<{ person_id: string; log_bytes: number; file_bytes: number }>(Q.usageOfNotebookEach, body.notebook).map((r) => [r.person_id, r]));
     for (const p of body.people) {
       if (typeof p.person !== 'string' || !Number.isSafeInteger(p.log) || !Number.isSafeInteger(p.file)) continue;
-      sql.run(Q.usagePut, p.person, body.notebook, p.log, p.file);
+      const was = had.get(p.person);
+      had.delete(p.person);
+      if (was?.log_bytes !== p.log || was.file_bytes !== p.file) sql.run(Q.usagePut, p.person, body.notebook, p.log, p.file);
     }
+    for (const gone of had.keys()) sql.run(Q.usageClear, gone, body.notebook);
   });
   return json({ ok: true });
 }
