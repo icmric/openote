@@ -163,6 +163,50 @@ describe('the program as the image runs it', () => {
   }, 30_000);
 });
 
+describe('one server to a data folder', () => {
+  const started: ChildProcess[] = [];
+  let data = '';
+  afterAll(() => {
+    for (const c of started) c.kill('SIGKILL');
+    if (data) fs.rmSync(data, { recursive: true, force: true });
+  });
+
+  it('a second one waits and harms nothing, a restore is refused, and the second takes over when the first is gone', async () => {
+    const file = await bundle();
+    data = tempData();
+    const run = async (...args: string[]) => {
+      const port = await freePort();
+      const c = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', file, ...args], {
+        env: { PATH: process.env.PATH, OPENOTE_ADDRESS: 'http://127.0.0.1:' + port, OPENOTE_PORT: String(port), OPENOTE_DATA: data, OPENOTE_PROCESSES: '2', OPENOTE_SELF_UPDATE: 'off', ...TEST_ENV },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      started.push(c);
+      const s = { c, out: '', host: fetcher(`http://127.0.0.1:${port}`) };
+      c.stdout!.on('data', (b: Buffer) => (s.out += b.toString()));
+      c.stderr!.on('data', (b: Buffer) => (s.out += b.toString()));
+      return s;
+    };
+    const until = async (s: { out: string }, re: RegExp) => {
+      for (let i = 0; i < 600 && !re.test(s.out); i++) await new Promise((r) => setTimeout(r, 25)); // sleep-ok: the child's output
+      expect(s.out).toMatch(re);
+    };
+    const ask = async (s: { host: ReturnType<typeof fetcher> }) => (await s.host(`/api/v1/n/${crypto.randomUUID()}/wait?pos=0`)).status;
+    const first = await run();
+    await until(first, /to finish setting up\./);
+    expect(await ask(first)).not.toBe(503);
+
+    const second = await run();
+    await until(second, /data-in-use/);
+    const restoring = await run('restore', 'anything');
+    await until(restoring, /still running\. Stop it first/);
+    expect(await ask(first)).not.toBe(503); // its notebooks still answer
+
+    first.c.kill('SIGKILL');
+    await until(second, /to finish setting up\./);
+    expect(await ask(second)).not.toBe(503);
+  }, 40_000);
+});
+
 describe('backups in the program as the image runs it', () => {
   let child: ChildProcess | null = null;
   let data = '';

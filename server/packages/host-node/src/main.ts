@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
+import { holdData, waitForData } from './lock.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
 import { applyPendingRestore, backUpNow, backupSettings, backupsFor, inline, listBackups, restore, scheduleBackups, type BackupResult, type Opened, type Work } from './backup.js';
 import { supervise } from './supervisor.js';
@@ -111,6 +112,7 @@ async function runWorker(s: Settings, i: number): Promise<void> {
 }
 
 async function runRouter(s: Settings): Promise<void> {
+  await waitForData(s.base.data, stdoutLog);
   // A restore asked for in the Organisation window is swapped in first, before anything opens the data.
   applyPendingRestore(s.base.data, stdoutLog);
   loadSecrets(s.base.data, s.base.env); // made once, before the other processes read it
@@ -249,6 +251,10 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
       const all = listBackups(data);
       say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key] [--allow-unlocked, for a backup made before backups were locked]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
       process.exit(0);
+    }
+    if (!holdData(data)) {
+      process.stderr.write('The server is still running. Stop it first, then restore.\n');
+      process.exit(1);
     }
     try {
       // --allow-unlocked: a backup made before this server locked its backups, asked for by name.

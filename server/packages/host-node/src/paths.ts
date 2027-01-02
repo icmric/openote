@@ -29,3 +29,5 @@ export const filesDir = (data: string) => path.join(data, 'files');
 export const alarmsFile = (data: string) => path.join(data, 'alarms.sqlite');
 export const secretsFile = (data: string) => path.join(data, 'secrets.json');
 export const runDir = (data: string) => path.join(data, 'run');
+/** Held by the server that uses this folder (lock.ts). */
+export const lockFile = (data: string) => path.join(data, 'in-use.sqlite');

@@ -3863,7 +3863,7 @@ var require_websocket_server = __commonJS({
 
 // packages/host-node/src/main.ts
 import { fork as fork2 } from "node:child_process";
-import fs10 from "node:fs";
+import fs11 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
@@ -25071,8 +25071,8 @@ function rolePatch(a, call, id) {
   const sql = a.env.sql;
   const was = ticksIn(a, r);
   sql.tx(() => {
-    const held2 = sql.all(Q.rolePersonsOf, id).map((x) => x.person_id);
-    const holders = held2.map((p) => ({ p, roles: givenRoles(a, sql.one(Q.personGet, p)) })).filter((x) => x.roles.includes(id));
+    const held3 = sql.all(Q.rolePersonsOf, id).map((x) => x.person_id);
+    const holders = held3.map((p) => ({ p, roles: givenRoles(a, sql.one(Q.personGet, p)) })).filter((x) => x.roles.includes(id));
     sql.run(Q.roleUpdate, b.name, b.ticks ? JSON.stringify([...new Set(b.ticks)]) : r.can, now(a), id);
     const after2 = roleOr404(a, id);
     if (baseOf(a, after2) !== baseOf(a, r)) for (const h of holders) setRoles(a, h.p, h.roles, w.person.id);
@@ -28546,11 +28546,11 @@ async function finish2(a, call, c, attempt, claims) {
   const allowed = emailInDomains(claims.email, domains);
   if (attempt.purpose === "link") {
     if (domains.length > 0 && !allowed) return "wrong_domain";
-    const held3 = a.env.sql.one(Q.identityGet, c.provider, claims.sub);
-    if (held3 && held3.person_id !== attempt.person_id) return "taken";
+    const held4 = a.env.sql.one(Q.identityGet, c.provider, claims.sub);
+    if (held4 && held4.person_id !== attempt.person_id) return "taken";
     const who = a.env.sql.one(Q.personGet, attempt.person_id);
     if (!who || who.status !== "active") return "no_account";
-    if (!held3) {
+    if (!held4) {
       a.env.sql.run(Q.identityDeleteOfPerson, who.id, c.provider);
       a.env.sql.run(Q.identityInsert, c.provider, claims.sub, who.id, claims.email, a.env.clock.now());
       a.audit(who, attempt.device_id, "signin.link", `person:${who.id}`, { provider: c.provider });
@@ -28558,9 +28558,9 @@ async function finish2(a, call, c, attempt, claims) {
     a.env.sql.run(Q.attemptDone, null, who.name, attempt.id);
     return null;
   }
-  const held2 = a.env.sql.one(Q.identityGet, c.provider, claims.sub);
-  let person2 = held2 ? a.env.sql.one(Q.personGet, held2.person_id) : void 0;
-  if (held2 && (!person2 || person2.status !== "active")) return "no_account";
+  const held3 = a.env.sql.one(Q.identityGet, c.provider, claims.sub);
+  let person2 = held3 ? a.env.sql.one(Q.personGet, held3.person_id) : void 0;
+  if (held3 && (!person2 || person2.status !== "active")) return "no_account";
   if (!person2) {
     if (!allowed) return domains.length > 0 ? "wrong_domain" : "no_account";
     person2 = newcomer(a, c.provider, claims, attempt.device_id);
@@ -28703,9 +28703,9 @@ async function appFinish(a, call) {
   } catch (e) {
     return refused(e instanceof OidcError ? e.reason : "provider");
   }
-  const held2 = a.env.sql.one(Q.identityGet, provider, claims.sub);
-  let person2 = held2 ? a.env.sql.one(Q.personGet, held2.person_id) : void 0;
-  if (held2 && (!person2 || person2.status !== "active")) return refused("no_account");
+  const held3 = a.env.sql.one(Q.identityGet, provider, claims.sub);
+  let person2 = held3 ? a.env.sql.one(Q.personGet, held3.person_id) : void 0;
+  if (held3 && (!person2 || person2.status !== "active")) return refused("no_account");
   if (!person2) {
     const allowed = provider === "oidc" ? emailInDomains(claims.email, JSON.parse(custom.domains)) : !!a.env.sql.one(Q.signinOrgGet, provider, (claims.tid ?? "").toLowerCase());
     if (!allowed) return refused("wrong_domain");
@@ -29239,8 +29239,8 @@ async function checkPasscode(a, code, supplied, ip, device) {
   const dev = window(keys.device);
   const net4 = window(keys.network);
   const link = window(keys.link);
-  const held2 = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net4.count >= PASSCODE_TRIES_PER_NETWORK ? net4 : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
-  if (held2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((held2.start + HOUR - now6) / 1e3), reason: "passcode" });
+  const held3 = dev.count >= PASSCODE_TRIES_PER_DEVICE ? dev : net4.count >= PASSCODE_TRIES_PER_NETWORK ? net4 : link.count >= PASSCODE_TRIES_PER_LINK ? link : null;
+  if (held3) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((held3.start + HOUR - now6) / 1e3), reason: "passcode" });
   const given2 = (supplied ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (given2 === "") fail("forbidden", "a passcode is needed", { reason: "passcode" });
   const want = await linkPasscode(a, code.notebook_id, code.passcode);
@@ -30017,11 +30017,11 @@ function keepRules(sql, kind) {
 }
 var LEVEL = { read: 0, write: 1 };
 function holdRules(sql, kind, r, by, now6) {
-  let held2 = 0;
+  let held3 = 0;
   const named2 = [];
   const notCarried = [];
   const did = (what) => {
-    held2++;
+    held3++;
     named2.push(what);
   };
   const roleKnown = (id) => id === "member" || id === "lead" || typeof id === "string" && !!sql.one("SELECT 1 FROM role WHERE id = ?", id);
@@ -30147,7 +30147,7 @@ function holdRules(sql, kind, r, by, now6) {
       did("mail");
     }
   }
-  return { held: held2, named: [...new Set(named2)], notCarried };
+  return { held: held3, named: [...new Set(named2)], notCarried };
 }
 
 // packages/core/src/org/kept.ts
@@ -30235,7 +30235,7 @@ function hold(a, k, who, at) {
   if (k.org !== a.org().id) return;
   if (k.forward) return undone(a, k, who, at);
   const inGap = (t) => t > k.at;
-  const held2 = { devices: [], people: [], roles: [], passkeys: [], codes: [], grants: 0, left: 0 };
+  const held3 = { devices: [], people: [], roles: [], passkeys: [], codes: [], grants: 0, left: 0 };
   const skipped = { devices: [], people: [] };
   const admins = new Set(sql.all("SELECT id FROM person WHERE role = 'admin' AND status = 'active'").map((r) => r.id));
   const off = new Set(k.devices);
@@ -30257,7 +30257,7 @@ function hold(a, k, who, at) {
       continue;
     }
     sql.run("UPDATE device SET revoked_at = ?, updated_at = ? WHERE id = ? AND revoked_at IS NULL", at, at, d.id);
-    held2.devices.push(d.id);
+    held3.devices.push(d.id);
   }
   for (const p of sql.all("SELECT id, status, role, updated_at FROM person")) {
     if (p.id === who.person) continue;
@@ -30266,14 +30266,14 @@ function hold(a, k, who, at) {
       if (mine2) skipped.people.push(p.id);
       else {
         sql.run("UPDATE person SET status = 'suspended', updated_at = ? WHERE id = ?", at, p.id);
-        held2.people.push(p.id);
+        held3.people.push(p.id);
       }
     }
     if (lowered(p.id, p.role) && !inGap(p.updated_at)) {
       if (mine2) skipped.people.push(p.id);
       else {
         sql.run("UPDATE person SET role = ?, updated_at = ? WHERE id = ?", k.roles[p.id], at, p.id);
-        held2.people.push(p.id);
+        held3.people.push(p.id);
       }
     }
   }
@@ -30282,19 +30282,19 @@ function hold(a, k, who, at) {
     if (inGap(r.given_at) || r.person_id === who.person || roleRows.has(`${r.person_id}|${r.role_id}`) || !(r.person_id in k.roles)) continue;
     if (admins.has(r.person_id) && !carryAdmins) continue;
     sql.run("DELETE FROM role_person WHERE person_id = ? AND role_id = ?", r.person_id, r.role_id);
-    held2.roles.push(r.person_id);
+    held3.roles.push(r.person_id);
   }
   const keys = new Set(k.passkeys);
   for (const p of sql.all("SELECT id, created_at FROM passkey")) {
     if (keys.has(p.id) || inGap(p.created_at)) continue;
     sql.run(Q.passkeyDelete, p.id);
-    held2.passkeys.push(p.id);
+    held3.passkeys.push(p.id);
   }
   for (const c of sql.all("SELECT id, state FROM code WHERE state = 'active'")) {
     const was = k.codes[c.id];
     if (!was) continue;
     sql.run("UPDATE code SET state = ? WHERE id = ?", was, c.id);
-    held2.codes.push(c.id);
+    held3.codes.push(c.id);
   }
   const moved = /* @__PURE__ */ new Set();
   const namedGrants = [];
@@ -30311,7 +30311,7 @@ function hold(a, k, who, at) {
       namedGrants.push(key);
     } else continue;
     moved.add(g.notebook_id);
-    held2.grants++;
+    held3.grants++;
   }
   for (const id of k.webOff) if (sql.one("SELECT 1 FROM notebook WHERE id = ? AND web_view = 1", id)) sql.run("UPDATE notebook SET web_view = 0 WHERE id = ?", id);
   const links = new Set(k.links);
@@ -30324,13 +30324,13 @@ function hold(a, k, who, at) {
     const ended = k.left[`${m.space_id}|${m.person_id}|${m.added_at}`];
     if (ended === void 0 || m.person_id === who.person) continue;
     sql.run("UPDATE space_member SET ended_at = ? WHERE space_id = ? AND person_id = ? AND added_at = ?", ended, m.space_id, m.person_id, m.added_at);
-    held2.left++;
+    held3.left++;
   }
   const rules = k.rules ? holdRules(sql, a.org().kind, k.rules, who.person, at) : { held: 0, named: [], notCarried: [] };
   if (who.strict && !sql.one("SELECT 1 FROM person p WHERE p.role = 'admin' AND p.status = 'active' AND EXISTS (SELECT 1 FROM device d WHERE d.person_id = p.id AND d.revoked_at IS NULL)")) throw new NobodyStands();
   signOutAll(a, k, at);
   if (moved.size) touch(a, moved);
-  const total = held2.devices.length + held2.people.length + held2.roles.length + held2.passkeys.length + held2.codes.length + held2.grants + held2.left + rules.held;
+  const total = held3.devices.length + held3.people.length + held3.roles.length + held3.passkeys.length + held3.codes.length + held3.grants + held3.left + rules.held;
   if (total + skipped.devices.length + skipped.people.length + rules.notCarried.length === 0) return;
   const named2 = (l) => [...new Set(l)].slice(0, NAMED);
   append(
@@ -30340,17 +30340,17 @@ function hold(a, k, who, at) {
     "server.rollback-kept",
     `org:${a.org().id}`,
     JSON.stringify({
-      devices: held2.devices.length,
-      people: new Set(held2.people).size,
-      roles: new Set(held2.roles).size,
-      passkeys: held2.passkeys.length,
-      codes: held2.codes.length,
-      grants: held2.grants,
+      devices: held3.devices.length,
+      people: new Set(held3.people).size,
+      roles: new Set(held3.roles).size,
+      passkeys: held3.passkeys.length,
+      codes: held3.codes.length,
+      grants: held3.grants,
       namedGrants: namedGrants.slice(0, NAMED),
-      left: held2.left,
+      left: held3.left,
       rules: rules.held,
       namedRules: rules.named,
-      named: { devices: named2(held2.devices), people: named2(held2.people), passkeys: named2(held2.passkeys), codes: named2(held2.codes) },
+      named: { devices: named2(held3.devices), people: named2(held3.people), passkeys: named2(held3.passkeys), codes: named2(held3.codes) },
       ...rules.notCarried.length ? { notCarriedRules: rules.notCarried } : {},
       ...skipped.devices.length + skipped.people.length ? { notCarried: { devices: named2(skipped.devices), people: named2(skipped.people) } } : {}
     })
@@ -34970,6 +34970,7 @@ var filesDir = (data) => path.join(data, "files");
 var alarmsFile = (data) => path.join(data, "alarms.sqlite");
 var secretsFile = (data) => path.join(data, "secrets.json");
 var runDir = (data) => path.join(data, "run");
+var lockFile = (data) => path.join(data, "in-use.sqlite");
 
 // packages/host-node/src/cluster.ts
 var PEER_HEADER = "x-openote-peer";
@@ -35091,8 +35092,39 @@ function roleOf2(data, i, n) {
   return role;
 }
 
-// packages/host-node/src/web.ts
+// packages/host-node/src/lock.ts
 import fs2 from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+var held2 = /* @__PURE__ */ new Set();
+function holdData(data) {
+  let db = null;
+  try {
+    fs2.mkdirSync(data, { recursive: true });
+    db = new DatabaseSync(lockFile(data));
+    db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE");
+  } catch (e) {
+    db?.close();
+    if (e.errcode === 5) return null;
+    return () => {
+    };
+  }
+  const own = db;
+  held2.add(own);
+  return () => {
+    if (held2.delete(own)) own.close();
+  };
+}
+async function waitForData(data, log, ms = 1e4) {
+  if (holdData(data)) return;
+  log.event("host.data-in-use", { data });
+  for (const end2 = Date.now() + ms; !holdData(data); ) {
+    if (Date.now() > end2) throw new Error(`another Openote server is using the data folder ${data}. Stop that one first.`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+// packages/host-node/src/web.ts
+import fs3 from "node:fs";
 import path3 from "node:path";
 import { createHash as createHash2 } from "node:crypto";
 import zlib from "node:zlib";
@@ -35117,8 +35149,8 @@ function webFolder(dir) {
   if (!dir) return void 0;
   let root;
   try {
-    root = fs2.realpathSync(dir);
-    if (!fs2.statSync(path3.join(root, "index.html")).isFile()) return void 0;
+    root = fs3.realpathSync(dir);
+    if (!fs3.statSync(path3.join(root, "index.html")).isFile()) return void 0;
   } catch {
     return void 0;
   }
@@ -35128,20 +35160,20 @@ function webFolder(dir) {
   return {
     async get(rel, opts) {
       try {
-        const real = fs2.realpathSync(path3.join(root, rel));
+        const real = fs3.realpathSync(path3.join(root, rel));
         if (!real.startsWith(root + path3.sep)) return null;
-        const st = fs2.statSync(real);
+        const st = fs3.statSync(real);
         if (!st.isFile()) return null;
         const key = `${st.mtimeMs}:${st.size}`;
         let k = known.get(real);
         let body;
         if (!k || k.key !== key) {
-          body = new Uint8Array(await fs2.promises.readFile(real));
+          body = new Uint8Array(await fs3.promises.readFile(real));
           k = { key, etag: `"${createHash2("sha256").update(body).digest("base64url").slice(0, 27)}"`, packed: /* @__PURE__ */ new Map() };
           known.set(real, k);
         }
         if (sameTag(opts?.ifNoneMatch, k.etag)) return { notModified: true, etag: k.etag };
-        body ??= new Uint8Array(await fs2.promises.readFile(real));
+        body ??= new Uint8Array(await fs3.promises.readFile(real));
         const type = TYPES[path3.extname(real).toLowerCase()] ?? "application/octet-stream";
         const ext = path3.extname(real).toLowerCase();
         const want = (opts?.accept ?? "").split(",").map((t) => t.trim().split(";")[0]);
@@ -35162,7 +35194,7 @@ function webFolder(dir) {
 
 // packages/host-node/src/server.ts
 import crypto3 from "node:crypto";
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import http3 from "node:http";
 import os from "node:os";
 
@@ -35318,11 +35350,11 @@ function wrap(host, s, secure) {
 }
 
 // packages/host-node/src/actors.ts
-import fs3 from "node:fs";
+import fs4 from "node:fs";
 import path4 from "node:path";
 
 // packages/host-node/src/sql.ts
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
 var synchronous = "FULL";
 var setDurability = (v) => {
   synchronous = v?.toLowerCase() === "normal" ? "NORMAL" : "FULL";
@@ -35332,7 +35364,7 @@ var NodeSql = class {
   cache = /* @__PURE__ */ new Map();
   depth = 0;
   constructor(path9 = ":memory:") {
-    this.db = new DatabaseSync(path9);
+    this.db = new DatabaseSync2(path9);
     this.db.exec(`PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = ${synchronous}; PRAGMA busy_timeout = 5000;`);
   }
   stmt(q2) {
@@ -35496,7 +35528,7 @@ var keyOf2 = (kind, id) => `${kind}:${id}`;
 var LocalActors = class {
   constructor(o) {
     this.o = o;
-    fs3.mkdirSync(o.data, { recursive: true });
+    fs4.mkdirSync(o.data, { recursive: true });
     this.alarms = new NodeSql(alarmsFile(o.data));
     this.alarms.script("CREATE TABLE IF NOT EXISTS alarm (kind TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id))");
   }
@@ -35522,7 +35554,7 @@ var LocalActors = class {
     const had = this.slots.get(key);
     if (had) return had;
     const file = actorFile(this.o.data, kind, id);
-    fs3.mkdirSync(path4.dirname(file), { recursive: true });
+    fs4.mkdirSync(path4.dirname(file), { recursive: true });
     const sql = new NodeSql(file);
     const live2 = kind === "notebook" ? new NodeLive(this.o.upgrades, () => s.actor) : null;
     const env = {
@@ -35550,7 +35582,7 @@ var LocalActors = class {
   }
   call(kind, id, request) {
     if (this.stopped) return Promise.reject(new Error("server stopping"));
-    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs3.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
+    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs4.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
     const s = this.slot(kind, id);
     s.busy++;
     s.used = this.o.clock.now();
@@ -35677,7 +35709,7 @@ var LocalActors = class {
 
 // packages/host-node/src/blobs.ts
 import { createHash as createHash3, randomUUID } from "node:crypto";
-import fs4 from "node:fs/promises";
+import fs5 from "node:fs/promises";
 import path5 from "node:path";
 import { Readable as Readable3 } from "node:stream";
 var LIST_LIMIT = 1e3;
@@ -35689,7 +35721,7 @@ var FolderBlobs = class {
   data;
   async meta(file) {
     try {
-      return JSON.parse(await fs4.readFile(`${file}.json`, "utf8"));
+      return JSON.parse(await fs5.readFile(`${file}.json`, "utf8"));
     } catch (e) {
       if (e.code === "ENOENT") return null;
       throw e;
@@ -35698,11 +35730,11 @@ var FolderBlobs = class {
   async put(key, body, size) {
     if (!Number.isSafeInteger(size) || size < 0) throw new Error("file store: bad size");
     const file = blobFile(this.data, key);
-    await fs4.mkdir(path5.dirname(file), { recursive: true });
+    await fs5.mkdir(path5.dirname(file), { recursive: true });
     const tmp = `${file}.${randomUUID()}.tmp`;
     const hash = createHash3("sha256");
     let total = 0;
-    const out8 = await fs4.open(tmp, "wx", 384);
+    const out8 = await fs5.open(tmp, "wx", 384);
     try {
       const chunks = body instanceof Uint8Array ? [body] : Readable3.fromWeb(body);
       for await (const c of chunks) {
@@ -35715,18 +35747,18 @@ var FolderBlobs = class {
       await out8.sync();
     } catch (e) {
       await out8.close();
-      await fs4.rm(tmp, { force: true });
+      await fs5.rm(tmp, { force: true });
       throw e;
     }
     await out8.close();
     const ver = randomUUID();
     const old = await this.meta(file);
-    await fs4.rename(tmp, `${file}.${ver}`);
+    await fs5.rename(tmp, `${file}.${ver}`);
     const meta = { key, size, etag: hash.digest("hex"), ver };
     const metaTmp = `${tmp}.json`;
-    await fs4.writeFile(metaTmp, JSON.stringify(meta), { mode: 384, flush: true });
-    await fs4.rename(metaTmp, `${file}.json`);
-    if (old) await fs4.rm(`${file}.${old.ver}`, { force: true });
+    await fs5.writeFile(metaTmp, JSON.stringify(meta), { mode: 384, flush: true });
+    await fs5.rename(metaTmp, `${file}.json`);
+    if (old) await fs5.rm(`${file}.${old.ver}`, { force: true });
     return { size, etag: meta.etag };
   }
   async get(key, range) {
@@ -35737,7 +35769,7 @@ var FolderBlobs = class {
       m = await this.meta(file);
       if (!m || m.key !== key) return null;
       try {
-        handle = await fs4.open(`${file}.${m.ver}`, "r");
+        handle = await fs5.open(`${file}.${m.ver}`, "r");
       } catch (e) {
         if (e.code !== "ENOENT") throw e;
       }
@@ -35758,8 +35790,8 @@ var FolderBlobs = class {
       const file = blobFile(this.data, key);
       const m = await this.meta(file);
       if (!m || m.key !== key) continue;
-      await fs4.rm(`${file}.json`, { force: true });
-      await fs4.rm(`${file}.${m.ver}`, { force: true });
+      await fs5.rm(`${file}.json`, { force: true });
+      await fs5.rm(`${file}.${m.ver}`, { force: true });
     }
   }
   /** Every key with this prefix, in order. Reads the sidecars; listing is rare (clean-ups only). */
@@ -35768,13 +35800,13 @@ var FolderBlobs = class {
     const root = filesDir(this.data);
     let dirs = [];
     try {
-      dirs = await fs4.readdir(root);
+      dirs = await fs5.readdir(root);
     } catch (e) {
       if (e.code === "ENOENT") return { keys: [], cursor: null };
       throw e;
     }
     for (const d of dirs) {
-      for (const name of await fs4.readdir(path5.join(root, d))) {
+      for (const name of await fs5.readdir(path5.join(root, d))) {
         if (!name.endsWith(".json") || name.includes(".tmp")) continue;
         const m = await this.meta(path5.join(root, d, name.slice(0, -5)));
         if (m && m.key.startsWith(prefix) && (!cursor || m.key > cursor)) all.push(m.key);
@@ -35793,12 +35825,12 @@ var FolderBlobs = class {
     const root = filesDir(this.data);
     let dirs = [];
     try {
-      dirs = await fs4.readdir(root);
+      dirs = await fs5.readdir(root);
     } catch {
       return 0;
     }
     for (const d of dirs) {
-      for (const name of await fs4.readdir(path5.join(root, d))) {
+      for (const name of await fs5.readdir(path5.join(root, d))) {
         const p = path5.join(root, d, name);
         if (name.endsWith(".json") && !name.includes(".tmp")) continue;
         if (!name.includes(".tmp")) {
@@ -35806,9 +35838,9 @@ var FolderBlobs = class {
           const m = await this.meta(path5.join(root, d, h));
           if (m && m.ver === ver) continue;
         }
-        const st = await fs4.stat(p).catch(() => null);
+        const st = await fs5.stat(p).catch(() => null);
         if (st && now6 - st.mtimeMs > LEFTOVER_MS) {
-          await fs4.rm(p, { force: true });
+          await fs5.rm(p, { force: true });
           removed++;
         }
       }
@@ -35826,21 +35858,21 @@ var stdoutLog = {
 function loadSecrets(data, env = {}) {
   const file = secretsFile(data);
   let saved = {};
-  if (fs5.existsSync(file)) saved = JSON.parse(fs5.readFileSync(file, "utf8"));
+  if (fs6.existsSync(file)) saved = JSON.parse(fs6.readFileSync(file, "utf8"));
   const made = {
     SESSION_KEY: saved.SESSION_KEY ?? `k1:${crypto3.randomBytes(32).toString("base64url")}`,
     SETUP_TOKEN: saved.SETUP_TOKEN ?? crypto3.randomBytes(24).toString("base64url")
   };
   if (!saved.SESSION_KEY || !saved.SETUP_TOKEN) {
-    fs5.mkdirSync(data, { recursive: true });
+    fs6.mkdirSync(data, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
-    fs5.writeFileSync(tmp, JSON.stringify(made, null, 2) + "\n", { mode: 384 });
+    fs6.writeFileSync(tmp, JSON.stringify(made, null, 2) + "\n", { mode: 384 });
     try {
-      fs5.linkSync(tmp, file);
+      fs6.linkSync(tmp, file);
     } catch {
     }
-    fs5.rmSync(tmp, { force: true });
-    Object.assign(made, JSON.parse(fs5.readFileSync(file, "utf8")));
+    fs6.rmSync(tmp, { force: true });
+    Object.assign(made, JSON.parse(fs6.readFileSync(file, "utf8")));
   }
   return {
     SESSION_KEY: env.OPENOTE_SESSION_KEY || made.SESSION_KEY,
@@ -35854,7 +35886,7 @@ function keepPrivate(data, log = { event() {
 } }) {
   if (process.platform === "win32") return;
   try {
-    if ((fs5.statSync(data).mode & 63) !== 0) fs5.chmodSync(data, 448);
+    if ((fs6.statSync(data).mode & 63) !== 0) fs6.chmodSync(data, 448);
   } catch (e) {
     log.event("host.data-folder-open", { error: String(e) });
   }
@@ -35862,7 +35894,7 @@ function keepPrivate(data, log = { event() {
 async function startNode(o) {
   setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
-  fs5.mkdirSync(o.data, { recursive: true, mode: 448 });
+  fs6.mkdirSync(o.data, { recursive: true, mode: 448 });
   keepPrivate(o.data, log);
   const keys = loadSecrets(o.data, o.env ?? {});
   const secrets = { get: async (n) => keys[n] };
@@ -35989,14 +36021,14 @@ async function setupLine(node, address, given2 = false) {
 
 // packages/host-node/src/backup.ts
 import crypto5 from "node:crypto";
-import fs8 from "node:fs";
+import fs9 from "node:fs";
 import path7 from "node:path";
-import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
+import { DatabaseSync as DatabaseSync3 } from "node:sqlite";
 import { createHash as createHash5 } from "node:crypto";
 
 // packages/host-node/src/backup-crypto.ts
 import crypto4 from "node:crypto";
-import fs6 from "node:fs";
+import fs7 from "node:fs";
 var MAGIC = Buffer.from("OBK1");
 var CHUNK2 = 64 * 1024;
 var TAG = 16;
@@ -36055,38 +36087,38 @@ var ivFor = (index, last) => {
 function encryptFile(src, dst, dk) {
   const salt = crypto4.randomBytes(16);
   const key = subKey(dk, salt);
-  const inFd = fs6.openSync(src, "r");
-  const outFd = fs6.openSync(dst, "w", 384);
+  const inFd = fs7.openSync(src, "r");
+  const outFd = fs7.openSync(dst, "w", 384);
   try {
-    const size = fs6.fstatSync(inFd).size;
-    fs6.writeSync(outFd, Buffer.concat([MAGIC, salt]));
+    const size = fs7.fstatSync(inFd).size;
+    fs7.writeSync(outFd, Buffer.concat([MAGIC, salt]));
     const buf = Buffer.alloc(CHUNK2);
     let done2 = 0;
     let index = 0;
     do {
-      const n = fs6.readSync(inFd, buf, 0, Math.min(CHUNK2, size - done2), done2);
+      const n = fs7.readSync(inFd, buf, 0, Math.min(CHUNK2, size - done2), done2);
       done2 += n;
       const last = done2 >= size;
       const c = crypto4.createCipheriv("aes-256-gcm", key, ivFor(index++, last));
-      fs6.writeSync(outFd, Buffer.concat([c.update(buf.subarray(0, n)), c.final(), c.getAuthTag()]));
+      fs7.writeSync(outFd, Buffer.concat([c.update(buf.subarray(0, n)), c.final(), c.getAuthTag()]));
     } while (done2 < size);
   } finally {
-    fs6.closeSync(inFd);
-    fs6.closeSync(outFd);
+    fs7.closeSync(inFd);
+    fs7.closeSync(outFd);
   }
 }
 function* opened2(src, dk) {
-  const fd = fs6.openSync(src, "r");
+  const fd = fs7.openSync(src, "r");
   try {
-    const size = fs6.fstatSync(fd).size;
+    const size = fs7.fstatSync(fd).size;
     const head = Buffer.alloc(MAGIC.length + 16);
-    if (size < head.length + TAG || fs6.readSync(fd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey("A backup file is not one of ours, or was cut short.");
+    if (size < head.length + TAG || fs7.readSync(fd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey("A backup file is not one of ours, or was cut short.");
     const key = subKey(dk, head.subarray(4));
     const buf = Buffer.alloc(CHUNK2 + TAG);
     let at = head.length;
     let index = 0;
     while (at < size) {
-      const n = fs6.readSync(fd, buf, 0, Math.min(buf.length, size - at), at);
+      const n = fs7.readSync(fd, buf, 0, Math.min(buf.length, size - at), at);
       at += n;
       const d = crypto4.createDecipheriv("aes-256-gcm", key, ivFor(index++, at >= size));
       let plain3;
@@ -36099,15 +36131,15 @@ function* opened2(src, dk) {
       yield plain3;
     }
   } finally {
-    fs6.closeSync(fd);
+    fs7.closeSync(fd);
   }
 }
 function decryptFile(src, dst, dk) {
-  const out8 = fs6.openSync(dst, "w", 384);
+  const out8 = fs7.openSync(dst, "w", 384);
   try {
-    for (const chunk of opened2(src, dk)) fs6.writeSync(out8, chunk);
+    for (const chunk of opened2(src, dk)) fs7.writeSync(out8, chunk);
   } finally {
-    fs6.closeSync(out8);
+    fs7.closeSync(out8);
   }
 }
 function verifyFile(src, dk) {
@@ -36116,7 +36148,7 @@ function verifyFile(src, dk) {
 
 // packages/host-node/src/update.ts
 import { createHash as createHash4 } from "node:crypto";
-import fs7 from "node:fs";
+import fs8 from "node:fs";
 import path6 from "node:path";
 var RESTART = 75;
 var VERSION2 = /^[0-9]+\.[0-9]+\.[0-9]+$/;
@@ -36125,7 +36157,7 @@ var backupsDir = (data) => path6.join(data, "backups");
 var stateFile = (data) => path6.join(serverDir(data), "state.json");
 function readState(data) {
   try {
-    const s = JSON.parse(fs7.readFileSync(stateFile(data), "utf8"));
+    const s = JSON.parse(fs8.readFileSync(stateFile(data), "utf8"));
     const ok = (b) => b === null || typeof b === "object" && VERSION2.test(b.version) && b.file === `${b.version}.mjs` && /^[0-9a-f]{64}$/.test(b.sha256);
     if (ok(s.current) && ok(s.trial) && Number.isInteger(s.tries)) return s;
   } catch {
@@ -36133,16 +36165,16 @@ function readState(data) {
   return { current: null, trial: null, tries: 0 };
 }
 function writeState(data, s) {
-  fs7.mkdirSync(serverDir(data), { recursive: true, mode: 448 });
+  fs8.mkdirSync(serverDir(data), { recursive: true, mode: 448 });
   const tmp = stateFile(data) + ".tmp";
-  fs7.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 384 });
-  fs7.renameSync(tmp, stateFile(data));
+  fs8.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 384 });
+  fs8.renameSync(tmp, stateFile(data));
 }
 var sha2562 = (b) => createHash4("sha256").update(b).digest("hex");
 function checkedBuild(data, b) {
   const file = path6.join(serverDir(data), b.file);
   try {
-    return sha2562(fs7.readFileSync(file)) === b.sha256 ? file : null;
+    return sha2562(fs8.readFileSync(file)) === b.sha256 ? file : null;
   } catch {
     return null;
   }
@@ -36159,8 +36191,8 @@ var NodeUpdater = class {
   async blocked() {
     if (!this.o.supervised) return "not_supervised";
     try {
-      fs7.mkdirSync(serverDir(this.o.data), { recursive: true, mode: 448 });
-      fs7.accessSync(serverDir(this.o.data), fs7.constants.W_OK);
+      fs8.mkdirSync(serverDir(this.o.data), { recursive: true, mode: 448 });
+      fs8.accessSync(serverDir(this.o.data), fs8.constants.W_OK);
     } catch {
       return "read_only";
     }
@@ -36177,10 +36209,10 @@ var NodeUpdater = class {
     if (!VERSION2.test(m.server)) throw new Error("bad version");
     const name = `${m.server}.mjs`;
     const dir = serverDir(this.o.data);
-    fs7.mkdirSync(dir, { recursive: true, mode: 448 });
+    fs8.mkdirSync(dir, { recursive: true, mode: 448 });
     const tmp = path6.join(dir, name + ".tmp");
-    fs7.writeFileSync(tmp, file, { mode: 384 });
-    fs7.renameSync(tmp, path6.join(dir, name));
+    fs8.writeFileSync(tmp, file, { mode: 384 });
+    fs8.renameSync(tmp, path6.join(dir, name));
     const s = readState(this.o.data);
     writeState(this.o.data, { current: s.current, trial: { version: m.server, file: name, sha256: sha2562(file) }, tries: 0 });
     setTimeout(() => this.o.restart(), 200).unref();
@@ -36201,14 +36233,14 @@ function markHealthy(data, version) {
 var keyPath = (data) => path7.join(data, "backup-key.json");
 function readKeyFile(data) {
   try {
-    const k = JSON.parse(fs8.readFileSync(keyPath(data), "utf8"));
+    const k = JSON.parse(fs9.readFileSync(keyPath(data), "utf8"));
     return k.format === 1 && typeof k.dk === "string" ? k : null;
   } catch {
     return null;
   }
 }
 function writeKeyFile(data, k) {
-  fs8.mkdirSync(data, { recursive: true, mode: 448 });
+  fs9.mkdirSync(data, { recursive: true, mode: 448 });
   writeWhole(keyPath(data), JSON.stringify(k) + "\n");
 }
 function makeBackupKey(data, now6 = Date.now()) {
@@ -36225,15 +36257,15 @@ var lastFile = (data) => path7.join(backupsDir(data), "last.json");
 var stamp2 = (t) => new Date(t).toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 function listBackups(data) {
   try {
-    return fs8.readdirSync(backupsDir(data)).filter((n) => NAME2.test(n)).sort().reverse();
+    return fs9.readdirSync(backupsDir(data)).filter((n) => NAME2.test(n)).sort().reverse();
   } catch {
     return [];
   }
 }
 function isEncrypted(dir) {
-  if (fs8.existsSync(path7.join(dir, "key.json"))) return true;
+  if (fs9.existsSync(path7.join(dir, "key.json"))) return true;
   try {
-    return JSON.parse(fs8.readFileSync(path7.join(dir, "backup.json"), "utf8")).encrypted === true;
+    return JSON.parse(fs9.readFileSync(path7.join(dir, "backup.json"), "utf8")).encrypted === true;
   } catch {
     return false;
   }
@@ -36250,45 +36282,45 @@ function expectLocked(data, dir, key, allowUnlocked) {
 function sqliteFiles(dir) {
   const out8 = [];
   const walk = (d) => {
-    for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
+    for (const e of fs9.readdirSync(d, { withFileTypes: true })) {
       const p = path7.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.name.endsWith(".sqlite")) out8.push(p);
     }
   };
-  if (fs8.existsSync(dir)) walk(dir);
+  if (fs9.existsSync(dir)) walk(dir);
   return out8;
 }
 function settle2(p) {
   let fd = null;
   try {
-    fd = fs8.openSync(p, "r");
-    fs8.fsyncSync(fd);
+    fd = fs9.openSync(p, "r");
+    fs9.fsyncSync(fd);
   } catch (e) {
-    if (fs8.existsSync(p) && !fs8.statSync(p).isDirectory()) throw e;
+    if (fs9.existsSync(p) && !fs9.statSync(p).isDirectory()) throw e;
   } finally {
-    if (fd !== null) fs8.closeSync(fd);
+    if (fd !== null) fs9.closeSync(fd);
   }
 }
 function writeWhole(file, text2) {
   const tmp = `${file}.new`;
-  fs8.writeFileSync(tmp, text2, { mode: 384, flush: true });
-  fs8.renameSync(tmp, file);
+  fs9.writeFileSync(tmp, text2, { mode: 384, flush: true });
+  fs9.renameSync(tmp, file);
   settle2(path7.dirname(file));
 }
 var gone = (e) => e.code === "ENOENT";
 function noteOf(dir) {
   try {
-    return JSON.parse(fs8.readFileSync(path7.join(dir, "backup.json"), "utf8"));
+    return JSON.parse(fs9.readFileSync(path7.join(dir, "backup.json"), "utf8"));
   } catch {
     return null;
   }
 }
 var VERSION3 = /^[0-9a-f]+\.[0-9a-f]{8}-[0-9a-f-]{27}$/;
 function copyDatabase(from, to, dk) {
-  fs8.mkdirSync(path7.dirname(to), { recursive: true, mode: 448 });
+  fs9.mkdirSync(path7.dirname(to), { recursive: true, mode: 448 });
   const plain3 = dk ? `${to}.plain` : to;
-  const db = new DatabaseSync2(from, { readOnly: true });
+  const db = new DatabaseSync3(from, { readOnly: true });
   try {
     db.exec("PRAGMA busy_timeout = 10000");
     db.exec(`VACUUM INTO '${plain3.replace(/'/g, "''")}'`);
@@ -36299,16 +36331,16 @@ function copyDatabase(from, to, dk) {
     try {
       encryptFile(plain3, to, dk);
     } finally {
-      fs8.rmSync(plain3, { force: true });
+      fs9.rmSync(plain3, { force: true });
     }
   }
   settle2(to);
 }
 function sizeOf(dir) {
   let n = 0;
-  for (const e of fs8.readdirSync(dir, { withFileTypes: true })) {
+  for (const e of fs9.readdirSync(dir, { withFileTypes: true })) {
     const p = path7.join(dir, e.name);
-    n += e.isDirectory() ? sizeOf(p) : fs8.statSync(p).size;
+    n += e.isDirectory() ? sizeOf(p) : fs9.statSync(p).size;
   }
   return n;
 }
@@ -36325,15 +36357,15 @@ function checkBackup(data, name) {
     } else if (readKeyFile(data)) {
       throw new NotLocked("This backup is not locked, but this server locks its backups.");
     }
-    fs8.mkdirSync(tmp, { recursive: true, mode: 448 });
-    const databases = [...sqliteFiles(path7.join(dir, "org")), ...sqliteFiles(path7.join(dir, "notebooks")), ...fs8.existsSync(path7.join(dir, "alarms.sqlite")) ? [path7.join(dir, "alarms.sqlite")] : []];
+    fs9.mkdirSync(tmp, { recursive: true, mode: 448 });
+    const databases = [...sqliteFiles(path7.join(dir, "org")), ...sqliteFiles(path7.join(dir, "notebooks")), ...fs9.existsSync(path7.join(dir, "alarms.sqlite")) ? [path7.join(dir, "alarms.sqlite")] : []];
     for (const f of databases) {
       let plain3 = f;
       if (dk) {
         plain3 = path7.join(tmp, "db.sqlite");
         decryptFile(f, plain3, dk);
       }
-      const db = new DatabaseSync2(plain3, { readOnly: true });
+      const db = new DatabaseSync3(plain3, { readOnly: true });
       try {
         const r = db.prepare("PRAGMA quick_check").get();
         if (r.quick_check !== "ok") throw new Error(`${path7.relative(dir, f)} is damaged.`);
@@ -36343,32 +36375,32 @@ function checkBackup(data, name) {
       out8.databases++;
     }
     const secrets = path7.join(dir, "secrets.json");
-    if (fs8.existsSync(secrets)) {
+    if (fs9.existsSync(secrets)) {
       if (dk) verifyFile(secrets, dk);
-      else JSON.parse(fs8.readFileSync(secrets, "utf8"));
+      else JSON.parse(fs9.readFileSync(secrets, "utf8"));
     }
     const turn = Math.floor((noteOf(dir)?.at ?? 0) / 864e5) % 14;
     const whole3 = (p, etag) => {
       if (dk) return verifyFile(p, dk);
       if (etag === null) return;
       const h = createHash5("sha256");
-      const fd = fs8.openSync(p, "r");
+      const fd = fs9.openSync(p, "r");
       try {
         const buf = Buffer.alloc(1024 * 1024);
-        for (let n; (n = fs8.readSync(fd, buf, 0, buf.length, null)) > 0; ) h.update(buf.subarray(0, n));
+        for (let n; (n = fs9.readSync(fd, buf, 0, buf.length, null)) > 0; ) h.update(buf.subarray(0, n));
       } finally {
-        fs8.closeSync(fd);
+        fs9.closeSync(fd);
       }
       if (h.digest("hex") !== etag) throw new Error(`${path7.relative(dir, p)} is damaged.`);
     };
     const walk = (d) => {
-      for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
+      for (const e of fs9.readdirSync(d, { withFileTypes: true })) {
         const p = path7.join(d, e.name);
         if (e.isDirectory()) {
           walk(p);
           continue;
         }
-        const due = fs8.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
+        const due = fs9.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
           if (!VERSION3.test(e.name)) out8.files++;
@@ -36379,20 +36411,20 @@ function checkBackup(data, name) {
           note = path7.join(tmp, "note.json");
           decryptFile(p, note, dk);
         }
-        const m = JSON.parse(fs8.readFileSync(note, "utf8"));
+        const m = JSON.parse(fs9.readFileSync(note, "utf8"));
         const bytes = p.slice(0, -"json".length) + m.ver;
-        if (!fs8.existsSync(bytes)) throw new Error(`${path7.relative(dir, bytes)} is missing.`);
-        if (!dk && fs8.statSync(bytes).size !== m.size) throw new Error(`${path7.relative(dir, bytes)} is damaged.`);
-        if (due || fs8.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
+        if (!fs9.existsSync(bytes)) throw new Error(`${path7.relative(dir, bytes)} is missing.`);
+        if (!dk && fs9.statSync(bytes).size !== m.size) throw new Error(`${path7.relative(dir, bytes)} is damaged.`);
+        if (due || fs9.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
         out8.files++;
       }
     };
-    if (fs8.existsSync(path7.join(dir, "files"))) walk(path7.join(dir, "files"));
+    if (fs9.existsSync(path7.join(dir, "files"))) walk(path7.join(dir, "files"));
   } catch (e) {
     out8.ok = false;
     out8.error = e instanceof Error ? e.message : String(e);
   } finally {
-    fs8.rmSync(tmp, { recursive: true, force: true });
+    fs9.rmSync(tmp, { recursive: true, force: true });
   }
   return out8;
 }
@@ -36401,7 +36433,7 @@ var Busy = class extends Error {
 function atWork(data) {
   const f = path7.join(backupsDir(data), "busy.json");
   try {
-    const { pid, at, began } = JSON.parse(fs8.readFileSync(f, "utf8"));
+    const { pid, at, began } = JSON.parse(fs9.readFileSync(f, "utf8"));
     return pid !== process.pid && isRunning(pid) && startOf(pid) === began && Date.now() - at < 12 * 36e5;
   } catch {
     return false;
@@ -36409,10 +36441,10 @@ function atWork(data) {
 }
 function only(data) {
   const f = path7.join(backupsDir(data), "busy.json");
-  fs8.mkdirSync(backupsDir(data), { recursive: true, mode: 448 });
+  fs9.mkdirSync(backupsDir(data), { recursive: true, mode: 448 });
   if (atWork(data)) throw new Busy("A backup is already being made or opened.");
-  fs8.writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now(), began: startOf(process.pid) }), { mode: 384 });
-  return () => fs8.rmSync(f, { force: true });
+  fs9.writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now(), began: startOf(process.pid) }), { mode: 384 });
+  return () => fs9.rmSync(f, { force: true });
 }
 function isRunning(pid) {
   try {
@@ -36424,8 +36456,8 @@ function isRunning(pid) {
 }
 function startOf(pid) {
   try {
-    const stat = fs8.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return `${fs8.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim()}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
+    const stat = fs9.readFileSync(`/proc/${pid}/stat`, "utf8");
+    return `${fs9.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim()}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
   } catch {
     return null;
   }
@@ -36434,31 +36466,31 @@ function clearLeftovers(data) {
   const root = backupsDir(data);
   const p = readPending(data);
   for (const dir of [root, data]) {
-    for (const n of fs8.existsSync(dir) ? fs8.readdirSync(dir) : []) {
+    for (const n of fs9.existsSync(dir) ? fs9.readdirSync(dir) : []) {
       const ours = dir === root ? /^nightly-\d{8}-\d{6}\.(part|check)$|^restoring-\d{8}-\d{6}$/ : /^restoring-\d{8}-\d{6}$/;
-      if (ours.test(n) && path7.join(dir, n) !== p?.staged) fs8.rmSync(path7.join(dir, n), { recursive: true, force: true });
+      if (ours.test(n) && path7.join(dir, n) !== p?.staged) fs9.rmSync(path7.join(dir, n), { recursive: true, force: true });
     }
   }
 }
 function copyStored(from, to, before, dk) {
   const put = (src, dst, had) => {
-    if (fs8.existsSync(dst)) return;
-    if (had && fs8.existsSync(had)) {
+    if (fs9.existsSync(dst)) return;
+    if (had && fs9.existsSync(had)) {
       try {
-        return fs8.linkSync(had, dst);
+        return fs9.linkSync(had, dst);
       } catch {
       }
     }
     if (dk) encryptFile(src, dst, dk);
-    else fs8.copyFileSync(src, dst);
+    else fs9.copyFileSync(src, dst);
     settle2(dst);
   };
-  for (const e of fs8.readdirSync(from, { withFileTypes: true })) {
+  for (const e of fs9.readdirSync(from, { withFileTypes: true })) {
     const src = path7.join(from, e.name);
     const dst = path7.join(to, e.name);
     const had = before && path7.join(before.dir, e.name);
     if (e.isDirectory()) {
-      fs8.mkdirSync(dst, { recursive: true, mode: 448 });
+      fs9.mkdirSync(dst, { recursive: true, mode: 448 });
       copyStored(src, dst, before && { ...before, dir: had }, dk);
       settle2(dst);
       continue;
@@ -36470,21 +36502,21 @@ function copyStored(from, to, before, dk) {
     }
     for (let i = 0; ; i++) {
       try {
-        const note = fs8.readFileSync(src);
+        const note = fs9.readFileSync(src);
         const ver = `${e.name.slice(0, -"json".length)}${JSON.parse(note.toString("utf8")).ver}`;
-        const hadVer = before && fs8.existsSync(path7.join(before.dir, ver)) ? path7.join(before.dir, ver) : null;
+        const hadVer = before && fs9.existsSync(path7.join(before.dir, ver)) ? path7.join(before.dir, ver) : null;
         put(path7.join(from, ver), path7.join(to, ver), hadVer);
         if (hadVer && before.notes) put(src, dst, had);
         else {
           const plain3 = `${dst}.plain`;
-          fs8.writeFileSync(plain3, note, { mode: 384 });
+          fs9.writeFileSync(plain3, note, { mode: 384 });
           put(plain3, dst, null);
-          fs8.rmSync(plain3, { force: true });
+          fs9.rmSync(plain3, { force: true });
         }
         break;
       } catch (err) {
         if (!gone(err)) throw err;
-        if (!fs8.existsSync(src)) break;
+        if (!fs9.existsSync(src)) break;
         if (i >= 5) throw err;
       }
     }
@@ -36499,48 +36531,48 @@ function backUpNow(data, now6 = Date.now(), keep2 = 14) {
   try {
     free = only(data);
     clearLeftovers(data);
-    fs8.mkdirSync(part2, { mode: 448 });
+    fs9.mkdirSync(part2, { mode: 448 });
     const keyFile = readKeyFile(data);
     const dk = keyFile ? Buffer.from(keyFile.dk, "base64") : null;
-    if (keyFile) fs8.writeFileSync(path7.join(part2, "key.json"), JSON.stringify(backupKeyFile(keyFile)) + "\n", { flush: true });
+    if (keyFile) fs9.writeFileSync(path7.join(part2, "key.json"), JSON.stringify(backupKeyFile(keyFile)) + "\n", { flush: true });
     for (const dir of ["org", "notebooks"]) {
       for (const f of sqliteFiles(path7.join(data, dir))) {
         try {
           copyDatabase(f, path7.join(part2, path7.relative(data, f)), dk);
         } catch (e) {
-          if (fs8.existsSync(f)) throw e;
+          if (fs9.existsSync(f)) throw e;
         }
       }
     }
-    if (fs8.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path7.join(part2, path7.basename(alarmsFile(data))), dk);
-    if (fs8.existsSync(secretsFile(data))) {
+    if (fs9.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path7.join(part2, path7.basename(alarmsFile(data))), dk);
+    if (fs9.existsSync(secretsFile(data))) {
       const to = path7.join(part2, path7.basename(secretsFile(data)));
       if (dk) encryptFile(secretsFile(data), to, dk);
-      else fs8.copyFileSync(secretsFile(data), to);
+      else fs9.copyFileSync(secretsFile(data), to);
       settle2(to);
     }
     const last = listBackups(data).find((n) => noteOf(path7.join(root, n))?.bad !== true);
     const previous = last && isEncrypted(path7.join(root, last)) === !!dk ? path7.join(root, last) : null;
-    if (fs8.existsSync(filesDir(data))) {
-      fs8.mkdirSync(path7.join(part2, "files"), { mode: 448 });
+    if (fs9.existsSync(filesDir(data))) {
+      fs9.mkdirSync(path7.join(part2, "files"), { mode: 448 });
       copyStored(filesDir(data), path7.join(part2, "files"), previous ? { dir: path7.join(previous, "files"), notes: (noteOf(previous)?.format ?? 0) >= 3 } : null, dk);
     }
     const note = { format: 3, at: now6, encrypted: !!dk };
-    fs8.writeFileSync(path7.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
+    fs9.writeFileSync(path7.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
     settle2(part2);
-    fs8.renameSync(part2, path7.join(root, name));
+    fs9.renameSync(part2, path7.join(root, name));
     settle2(root);
     result = { ok: true, at: now6, name, bytes: sizeOf(path7.join(root, name)) };
     result.check = checkBackup(data, name);
     if (result.check.ok) {
-      for (const old of listBackups(data).slice(Math.max(1, keep2))) fs8.rmSync(path7.join(root, old), { recursive: true, force: true });
+      for (const old of listBackups(data).slice(Math.max(1, keep2))) fs9.rmSync(path7.join(root, old), { recursive: true, force: true });
     } else {
       writeWhole(path7.join(root, name, "backup.json"), JSON.stringify({ ...note, bad: true }) + "\n");
     }
   } catch (e) {
     if (free) {
       try {
-        fs8.rmSync(part2, { recursive: true, force: true });
+        fs9.rmSync(part2, { recursive: true, force: true });
       } catch {
       }
     }
@@ -36556,7 +36588,7 @@ function backUpNow(data, now6 = Date.now(), keep2 = 14) {
 }
 function lastBackup(data) {
   try {
-    return JSON.parse(fs8.readFileSync(lastFile(data), "utf8"));
+    return JSON.parse(fs9.readFileSync(lastFile(data), "utf8"));
   } catch {
     return null;
   }
@@ -36570,7 +36602,7 @@ function lastDue(time, now6 = /* @__PURE__ */ new Date()) {
 }
 var RETRY_MS3 = 36e5;
 function backupDue(data, time, now6 = Date.now()) {
-  if (!fs8.existsSync(path7.join(data, "org", "org.sqlite"))) return false;
+  if (!fs9.existsSync(path7.join(data, "org", "org.sqlite"))) return false;
   const last = lastBackup(data);
   if (!last || last.at > now6) return listBackups(data).length === 0 || lastDue(time, new Date(now6)) > (noteOf(path7.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
   if (!last.ok) return now6 - last.at >= RETRY_MS3;
@@ -36580,10 +36612,10 @@ function backupSettings(data, env = {}) {
   let time = env.OPENOTE_BACKUP_TIME || "02:00";
   let keep2 = Number(env.OPENOTE_BACKUP_KEEP) || 14;
   const file = path7.join(data, "org", "org.sqlite");
-  if (fs8.existsSync(file)) {
+  if (fs9.existsSync(file)) {
     let db = null;
     try {
-      db = new DatabaseSync2(file, { readOnly: true });
+      db = new DatabaseSync3(file, { readOnly: true });
       db.exec("PRAGMA busy_timeout = 2000");
       const get = (k2) => db.prepare("SELECT value FROM setting WHERE key = ?").get(k2)?.value;
       const t = get("backup.time");
@@ -36611,15 +36643,15 @@ function backupsFor(data, env = {}, restartToRestore = () => false, work = inlin
       return { ok: true, restarting: restartToRestore() };
     },
     keepAudit: async (json2) => {
-      if (json2) fs8.writeFileSync(path7.join(data, "audit-carry.json"), json2, { mode: 384 });
-      else fs8.rmSync(path7.join(data, "audit-carry.json"), { force: true });
+      if (json2) fs9.writeFileSync(path7.join(data, "audit-carry.json"), json2, { mode: 384 });
+      else fs9.rmSync(path7.join(data, "audit-carry.json"), { force: true });
     },
     takeAudit: () => {
       const f = path7.join(data, "audit-carry.json");
-      if (!fs8.existsSync(f)) return null;
-      return fs8.readFileSync(f, "utf8");
+      if (!fs9.existsSync(f)) return null;
+      return fs9.readFileSync(f, "utf8");
     },
-    clearAudit: () => fs8.rmSync(path7.join(data, "audit-carry.json"), { force: true }),
+    clearAudit: () => fs9.rmSync(path7.join(data, "audit-carry.json"), { force: true }),
     last: async () => lastBackup(data),
     now: () => work.backup(),
     busy: async () => atWork(data),
@@ -36650,14 +36682,14 @@ function scheduleBackups(data, env, log, work = inline(data, env), every = 5 * 6
   return () => clearInterval(timer);
 }
 function copyTree(from, to, dk) {
-  fs8.mkdirSync(to, { recursive: true, mode: 448 });
-  for (const e of fs8.readdirSync(from, { withFileTypes: true })) {
+  fs9.mkdirSync(to, { recursive: true, mode: 448 });
+  for (const e of fs9.readdirSync(from, { withFileTypes: true })) {
     const src = path7.join(from, e.name);
     const dst = path7.join(to, e.name);
     if (e.isDirectory()) copyTree(src, dst, dk);
     else {
       if (dk) decryptFile(src, dst, dk);
-      else fs8.copyFileSync(src, dst);
+      else fs9.copyFileSync(src, dst);
       settle2(dst);
     }
   }
@@ -36675,34 +36707,34 @@ function restore(data, name, key, now6 = Date.now(), allowUnlocked = false) {
 }
 function stageRestore(data, name, key, now6, allowUnlocked = false) {
   const from = backupDir(data, name);
-  if (!fs8.existsSync(path7.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
+  if (!fs9.existsSync(path7.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
   let dk = null;
   let lock = null;
   if (expectLocked(data, from, key, allowUnlocked)) {
     if (!key) throw new WrongKey("This backup is locked. Give its backup key.");
-    lock = JSON.parse(fs8.readFileSync(path7.join(from, "key.json"), "utf8"));
+    lock = JSON.parse(fs9.readFileSync(path7.join(from, "key.json"), "utf8"));
     dk = openDataKey(key, lock);
   }
   const root = sameDisk(data);
   const staged = path7.join(root, `restoring-${stamp2(now6)}`);
-  fs8.rmSync(staged, { recursive: true, force: true });
-  const room = fs8.statfsSync(root);
+  fs9.rmSync(staged, { recursive: true, force: true });
+  const room = fs9.statfsSync(root);
   if (room.bavail * room.bsize < sizeOf(from) * 1.05) throw new Error("There is not enough room on the server to open this backup.");
-  fs8.mkdirSync(staged, { recursive: true, mode: 448 });
+  fs9.mkdirSync(staged, { recursive: true, mode: 448 });
   try {
     for (const item of ["org", "notebooks", "files"]) {
-      if (fs8.existsSync(path7.join(from, item))) copyTree(path7.join(from, item), path7.join(staged, item), dk);
+      if (fs9.existsSync(path7.join(from, item))) copyTree(path7.join(from, item), path7.join(staged, item), dk);
     }
     for (const item of ["alarms.sqlite", "secrets.json"]) {
       const p = path7.join(from, item);
-      if (!fs8.existsSync(p)) continue;
+      if (!fs9.existsSync(p)) continue;
       if (dk) decryptFile(p, path7.join(staged, item), dk);
-      else fs8.copyFileSync(p, path7.join(staged, item));
+      else fs9.copyFileSync(p, path7.join(staged, item));
       settle2(path7.join(staged, item));
     }
-    if (!fs8.existsSync(path7.join(staged, "org", "org.sqlite"))) throw new Error("The backup has no server in it.");
+    if (!fs9.existsSync(path7.join(staged, "org", "org.sqlite"))) throw new Error("The backup has no server in it.");
     for (const f of [...sqliteFiles(path7.join(staged, "org")), ...sqliteFiles(path7.join(staged, "notebooks"))]) {
-      const db = new DatabaseSync2(f);
+      const db = new DatabaseSync3(f);
       try {
         const ok = db.prepare("PRAGMA quick_check").get();
         if (ok.quick_check !== "ok") throw new Error(`${path7.relative(staged, f)} is damaged in the backup.`);
@@ -36714,18 +36746,18 @@ function stageRestore(data, name, key, now6, allowUnlocked = false) {
     evenAccess(staged, now6);
     settle2(staged);
   } catch (e) {
-    fs8.rmSync(staged, { recursive: true, force: true });
+    fs9.rmSync(staged, { recursive: true, force: true });
     throw e;
   }
   return { dir: staged, lock: dk && lock ? { dk: dk.toString("base64"), pub: lock.pub, wrapped: lock.wrapped } : null };
 }
 function evenAccess(staged, now6) {
-  const org = new DatabaseSync2(path7.join(staged, "org", "org.sqlite"));
+  const org = new DatabaseSync3(path7.join(staged, "org", "org.sqlite"));
   try {
     if (!org.prepare("SELECT 1 FROM sqlite_master WHERE name = 'notebook'").get()) return;
     const set = org.prepare("UPDATE notebook SET access_version = MAX(access_version, ?) + 1 WHERE id = ?");
     for (const f of sqliteFiles(path7.join(staged, "notebooks"))) {
-      const db2 = new DatabaseSync2(f, { readOnly: true });
+      const db2 = new DatabaseSync3(f, { readOnly: true });
       try {
         const m = db2.prepare("SELECT acl_version FROM meta").get();
         if (m) set.run(m.acl_version, path7.basename(f, ".sqlite"));
@@ -36737,8 +36769,8 @@ function evenAccess(staged, now6) {
     org.close();
   }
   const alarms = path7.join(staged, "alarms.sqlite");
-  if (!fs8.existsSync(alarms)) return;
-  const db = new DatabaseSync2(alarms);
+  if (!fs9.existsSync(alarms)) return;
+  const db = new DatabaseSync3(alarms);
   try {
     db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now6);
   } finally {
@@ -36747,14 +36779,14 @@ function evenAccess(staged, now6) {
 }
 function sameDisk(data) {
   const root = backupsDir(data);
-  fs8.mkdirSync(root, { recursive: true, mode: 448 });
-  return fs8.statSync(root).dev === fs8.statSync(data).dev ? root : data;
+  fs9.mkdirSync(root, { recursive: true, mode: 448 });
+  return fs9.statSync(root).dev === fs9.statSync(data).dev ? root : data;
 }
 var pendingFile = (data) => path7.join(backupsDir(data), "restore-pending.json");
 var problemFile = (data) => path7.join(backupsDir(data), "restore-problem.json");
 function readPending(data) {
   try {
-    const p = JSON.parse(fs8.readFileSync(pendingFile(data), "utf8"));
+    const p = JSON.parse(fs9.readFileSync(pendingFile(data), "utf8"));
     return p.format === 2 ? p : null;
   } catch (e) {
     if (gone(e)) return null;
@@ -36763,7 +36795,7 @@ function readPending(data) {
 }
 function lastRestoreProblem(data) {
   try {
-    return JSON.parse(fs8.readFileSync(problemFile(data), "utf8"));
+    return JSON.parse(fs9.readFileSync(problemFile(data), "utf8"));
   } catch {
     return null;
   }
@@ -36776,10 +36808,10 @@ var writePending = (data, p) => writeWhole(pendingFile(data), JSON.stringify(p))
 function openBackup(data, name, key, now6, allowUnlocked) {
   const free = only(data);
   try {
-    fs8.rmSync(pendingFile(data), { force: true });
+    fs9.rmSync(pendingFile(data), { force: true });
     clearLeftovers(data);
     const st = stageRestore(data, name, key, now6, allowUnlocked);
-    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now6)}`), items: PARTS.filter((i) => fs8.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now6 };
+    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now6)}`), items: PARTS.filter((i) => fs9.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now6 };
   } finally {
     free();
   }
@@ -36788,27 +36820,27 @@ function finishRestore(data) {
   const p = readPending(data);
   if (!p) return null;
   const at = (dir, item) => path7.join(dir, item);
-  const swapped = (item) => p.items.includes(item) && !fs8.existsSync(at(p.staged, item));
+  const swapped = (item) => p.items.includes(item) && !fs9.existsSync(at(p.staged, item));
   const mine2 = PARTS.filter((i) => i !== "secrets.json" || p.items.includes(i));
   const move = (from, to) => {
-    fs8.renameSync(from, to);
+    fs9.renameSync(from, to);
     settle2(path7.dirname(from));
     settle2(path7.dirname(to));
   };
-  const there = fs8.existsSync(p.staged);
+  const there = fs9.existsSync(p.staged);
   let failed = p.back ?? (there ? void 0 : "the opened backup is gone");
   if (!failed) {
     try {
-      fs8.mkdirSync(p.aside, { recursive: true, mode: 448 });
+      fs9.mkdirSync(p.aside, { recursive: true, mode: 448 });
       for (const item of mine2) {
         if (swapped(item)) continue;
-        if (fs8.existsSync(at(data, item))) move(at(data, item), at(p.aside, item));
+        if (fs9.existsSync(at(data, item))) move(at(data, item), at(p.aside, item));
         if (p.items.includes(item)) move(at(p.staged, item), at(data, item));
       }
       if (p.lock) writeKeyFile(data, { format: 1, dk: p.lock.dk, pub: p.lock.pub, wrapped: p.lock.wrapped, createdAt: p.at });
-      fs8.rmSync(problemFile(data), { force: true });
-      fs8.rmSync(pendingFile(data), { force: true });
-      fs8.rmSync(p.staged, { recursive: true, force: true });
+      fs9.rmSync(problemFile(data), { force: true });
+      fs9.rmSync(pendingFile(data), { force: true });
+      fs9.rmSync(p.staged, { recursive: true, force: true });
       return { replaced: p.aside };
     } catch (e) {
       failed = e;
@@ -36816,14 +36848,14 @@ function finishRestore(data) {
     }
   }
   for (const item of [...mine2].reverse()) {
-    if (there && swapped(item) && fs8.existsSync(at(data, item))) move(at(data, item), at(p.staged, item));
-    if (fs8.existsSync(at(p.aside, item)) && !fs8.existsSync(at(data, item))) move(at(p.aside, item), at(data, item));
+    if (there && swapped(item) && fs9.existsSync(at(data, item))) move(at(data, item), at(p.staged, item));
+    if (fs9.existsSync(at(p.aside, item)) && !fs9.existsSync(at(data, item))) move(at(p.aside, item), at(data, item));
   }
   writeWhole(problemFile(data), JSON.stringify({ at: p.at, name: p.name }));
-  fs8.rmSync(pendingFile(data), { force: true });
-  fs8.rmSync(p.staged, { recursive: true, force: true });
+  fs9.rmSync(pendingFile(data), { force: true });
+  fs9.rmSync(p.staged, { recursive: true, force: true });
   try {
-    fs8.rmdirSync(p.aside);
+    fs9.rmdirSync(p.aside);
   } catch {
   }
   throw new Error(`The restore could not be put in place, so the server is as it was. ${String(failed)}`);
@@ -36836,13 +36868,13 @@ function applyPendingRestore(data, log) {
     if (r) log.event("backup.restored", { name, replaced: r.replaced });
   } catch (e) {
     log.event("backup.restore-failed", { name, error: String(e) });
-    if (fs8.existsSync(pendingFile(data))) throw e;
+    if (fs9.existsSync(pendingFile(data))) throw e;
   }
 }
 
 // packages/host-node/src/supervisor.ts
 import { fork } from "node:child_process";
-import fs9 from "node:fs";
+import fs10 from "node:fs";
 import path8 from "node:path";
 var TRIES2 = 2;
 var KEEP_BACKUPS = 3;
@@ -36863,14 +36895,14 @@ function choose(data, image) {
 }
 function backUp(data, build, now6 = Date.now()) {
   const to = path8.join(backupsDir(data), `before-${build.version}-${now6}`);
-  fs9.mkdirSync(to, { recursive: true, mode: 448 });
+  fs10.mkdirSync(to, { recursive: true, mode: 448 });
   for (const dir of ["org", "notebooks"]) {
     const from = path8.join(data, dir);
-    if (fs9.existsSync(from)) fs9.cpSync(from, path8.join(to, dir), { recursive: true });
+    if (fs10.existsSync(from)) fs10.cpSync(from, path8.join(to, dir), { recursive: true });
   }
-  for (const f of [alarmsFile(data), secretsFile(data)]) if (fs9.existsSync(f)) fs9.copyFileSync(f, path8.join(to, path8.basename(f)));
-  const all = fs9.readdirSync(backupsDir(data)).map((n) => ({ n, at: Number(/^before-[0-9.]+-([0-9]+)$/.exec(n)?.[1] ?? NaN) })).filter((b) => Number.isFinite(b.at)).sort((a, b) => b.at - a.at);
-  for (const old of all.slice(KEEP_BACKUPS)) fs9.rmSync(path8.join(backupsDir(data), old.n), { recursive: true, force: true });
+  for (const f of [alarmsFile(data), secretsFile(data)]) if (fs10.existsSync(f)) fs10.copyFileSync(f, path8.join(to, path8.basename(f)));
+  const all = fs10.readdirSync(backupsDir(data)).map((n) => ({ n, at: Number(/^before-[0-9.]+-([0-9]+)$/.exec(n)?.[1] ?? NaN) })).filter((b) => Number.isFinite(b.at)).sort((a, b) => b.at - a.at);
+  for (const old of all.slice(KEEP_BACKUPS)) fs10.rmSync(path8.join(backupsDir(data), old.n), { recursive: true, force: true });
   return to;
 }
 async function supervise(data, image) {
@@ -36932,7 +36964,7 @@ function whole2(name, v, fallback, min, max2) {
 }
 function memoryLimit() {
   try {
-    const v = fs10.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
+    const v = fs11.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
     if (/^\d+$/.test(v)) return Math.min(Number(v), os2.totalmem());
   } catch {
   }
@@ -36989,6 +37021,7 @@ async function runWorker(s, i) {
   process.send?.(UP);
 }
 async function runRouter(s) {
+  await waitForData(s.base.data, stdoutLog);
   applyPendingRestore(s.base.data, stdoutLog);
   loadSecrets(s.base.data, s.base.env);
   let stopping = false;
@@ -37109,6 +37142,10 @@ function backupCommand(args, env) {
       const all = listBackups(data);
       say2(all.length ? "Backups, newest first:\n  " + all.join("\n  ") + "\nStop the server, then run: restore <name> [backup key] [--allow-unlocked, for a backup made before backups were locked]. For a backup copied from another machine, give the path of its folder." : "There are no backups yet.");
       process.exit(0);
+    }
+    if (!holdData(data)) {
+      process.stderr.write("The server is still running. Stop it first, then restore.\n");
+      process.exit(1);
     }
     try {
       const allow = args.includes("--allow-unlocked");

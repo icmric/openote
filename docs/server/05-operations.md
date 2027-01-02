@@ -263,6 +263,8 @@ has the calls but keeps no history, so a change to this is tried that way again.
   never in the backups folder. Until a key is made, backups are written unlocked and the window says so.
 - **Admin routes:** `GET /api/v1/org/backups` (time, nights kept, last try, whether a key is set),
   `POST /api/v1/org/backups/now`, `POST /api/v1/org/backups/key`.
+- **One server to a data folder.** A second one started on the same folder waits until the first has
+  stopped, and the restore command refuses while a server runs (`host-node/src/lock.ts`).
 - **Restoring, on the same server or a new one.** Stop the server, then
   `openote-server restore <name> [backup key]` (the key can also be in `OPENOTE_BACKUP_KEY`). With no
   name it lists the backups. For a server that is gone, copy one `nightly-…` folder to the new
