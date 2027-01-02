@@ -22,6 +22,9 @@ class FakeServerAccount implements ServerAccount {
   /// What a `GET` of each path answers; any other path answers nothing known.
   final Map<String, Map<String, dynamic>> answers;
 
+  /// When set, the server refuses every sign-in with this code.
+  String? refuses;
+
   /// Every call made, as `METHOD path`.
   final calls = <String>[];
 
@@ -64,7 +67,7 @@ class FakeServerAccount implements ServerAccount {
   @override
   Future<ServerSession> ensureSession(
           {int Function()? now, bool again = false}) async =>
-      session!;
+      refuses == null ? session! : throw ServerProblem(refuses!, status: 403);
 
   @override
   Future<Map<String, dynamic>> manage(String method, String path,

@@ -19,6 +19,10 @@ mixin ServerCalls<T extends StatefulWidget> on State<T> {
   /// What went wrong last, in words; null when nothing did.
   String? error;
 
+  /// Whether the last problem was that this device was removed from the
+  /// server: asking again never helps, adding the device again does.
+  bool deviceOut = false;
+
   final _underWay = <String>{};
 
   /// Whether anything is under way, or the request named [key].
@@ -35,12 +39,14 @@ mixin ServerCalls<T extends StatefulWidget> on State<T> {
     setState(() {
       _underWay.add(key);
       error = null;
+      deviceOut = false;
     });
     try {
       await work();
       return true;
     } on ServerProblem catch (e) {
       if (mounted) {
+        deviceOut = e.code == 'device_revoked';
         final l = L.of(context);
         final text = problemText(l, e);
         // The words say what to do; the line under them says what happened.

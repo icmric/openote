@@ -198,9 +198,13 @@ class PageFrame extends StatelessWidget {
 /// The notebooks this person can open or join: search, **Add**, then the ones
 /// outside any team, each team's under its name, and the ones to join last.
 class NotebooksPage extends StatefulWidget {
-  const NotebooksPage({super.key, required this.host, this.error});
+  const NotebooksPage(
+      {super.key, required this.host, this.error, this.onRetry});
   final ServerPageHost host;
   final String? error;
+
+  /// Reads the list again; null when it is here or asking again cannot help.
+  final VoidCallback? onRetry;
 
   @override
   State<NotebooksPage> createState() => _NotebooksPageState();
@@ -513,7 +517,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
     return PageFrame(
         title: l.nbTitle,
         error: widget.error,
-        onRetry: _h.listing == null ? () => _h.reload() : null,
+        onRetry: widget.onRetry,
         children: [
       const SizedBox(height: 8),
       Row(children: [

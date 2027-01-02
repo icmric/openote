@@ -121,4 +121,24 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Sam'), findsOneWidget);
   });
+
+  testWidgets(
+      'someone paused may try again and gets in once let back; a removed device is not told to',
+      (t) async {
+    final paused = _account(const [])..refuses = 'person_suspended';
+    final l = await open(t, paused, ServerWindowPage.notebooks);
+    expect(find.text(l.serverErrPaused), findsOneWidget);
+    paused.refuses = null;
+    await t.tap(find.text(l.serverTryAgain));
+    await t.pumpAndSettle();
+    expect(find.text(l.serverErrPaused), findsNothing);
+    expect(find.text('Physics'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+
+    await t.pumpWidget(const SizedBox());
+    await open(t, _account(const [])..refuses = 'device_revoked',
+        ServerWindowPage.notebooks);
+    expect(find.text(l.serverErrDeviceOut), findsOneWidget);
+    expect(find.text(l.serverTryAgain), findsNothing);
+  });
 }

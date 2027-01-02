@@ -228,7 +228,12 @@ class _ServerWindowState extends State<ServerWindow>
       };
 
   Widget _body() => switch (_page) {
-        ServerWindowPage.notebooks => NotebooksPage(host: this, error: error),
+        ServerWindowPage.notebooks => NotebooksPage(
+            host: this,
+            error: error,
+            // Someone paused may be let back in, so only a removed device
+            // has nothing to ask again for.
+            onRetry: _list == null && !deviceOut ? reload : null),
         ServerWindowPage.account => AccountPage(host: this, error: error),
         ServerWindowPage.overview =>
           ServerOverviewPage(host: this, debugFacts: widget.debugOverview),
