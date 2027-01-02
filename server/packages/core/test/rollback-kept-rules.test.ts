@@ -76,21 +76,38 @@ it('a sign-in that is gone, or for another provider, does not come back; one tur
   expect(count(y, 'signin_config')).toBe(0);
 });
 
-it('required sign-in is never turned on by going back, and one that would shut the admins out is not tightened', async () => {
-  const x = await mk(); const q = () => x.sql(); const admin = q().one<any>("SELECT id FROM person WHERE role = 'admin'").id;
-  q().run("INSERT INTO identity (provider, subject, person_id, email, created_at) VALUES ('google', 's', ?, 'alex@a.edu', 1)", admin);
-  q().run("INSERT INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_at) VALUES (1, 'google', '', 'c1', 's', '[\"a.edu\",\"b.edu\"]', 1, 1)");
-  const t = await x.mark();
-  q().run("UPDATE signin_config SET domains = '[\"b.edu\"]'");
-  await x.back(x.admin, t);
-  expect(JSON.parse(q().one<any>('SELECT domains FROM signin_config').domains)).toEqual(['a.edu', 'b.edu']);
-  expect(JSON.parse(JSON.stringify(q().one<any>("SELECT detail FROM audit WHERE action = 'server.rollback-kept' ORDER BY id DESC").detail))).toContain('notCarriedRules');
-  expect(await x.signsIn(x.admin)).toBe(true);
-  // Off then, turned on since: it is off.
-  const y = await mk(); y.sql().run("INSERT INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_at) VALUES (1, 'google', '', 'c1', 's', '[\"a.edu\"]', 0, 1)");
-  const t2 = await y.mark(); y.sql().run('UPDATE signin_config SET required = 1');
-  await y.back(y.admin, t2);
-  expect(y.sql().one<any>('SELECT required FROM signin_config').required).toBe(0);
+const cfgPut = (x: any, domains: string[], required: number, client = 'c1') => x.sql().run('INSERT OR REPLACE INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, 1)', 'google', '', client, 's', JSON.stringify(domains), required);
+const cfgGet = (x: any) => { const r = x.sql().one('SELECT client_id, domains, required FROM signin_config'); return r ? { client: r.client_id, domains: JSON.parse(r.domains), required: r.required } : null; };
+
+it('email endings: cleared stays cleared, none then stays none, a removed one stays removed, required stays required', async () => {
+  for (const [what, was, now, expected] of [
+    ['cleared since', [['a.edu'], 0, 'c1'], [[], 0, 'c1'], { client: 'c1', domains: [], required: 0 }],
+    ['none then, one added since', [[], 0, 'c1'], [['a.edu'], 0, 'c1'], { client: 'c1', domains: [], required: 0 }],
+    ['required, one ending taken off', [['a.edu', 'b.edu'], 1, 'c1'], [['b.edu'], 1, 'c1'], { client: 'c1', domains: ['b.edu'], required: 1 }],
+    ['required, client id replaced', [['a.edu'], 1, 'c1'], [['a.edu'], 1, 'c2'], { client: 'c1', domains: ['a.edu'], required: 1 }],
+    ['required turned on since', [['a.edu'], 0, 'c1'], [['a.edu'], 1, 'c1'], { client: 'c1', domains: ['a.edu'], required: 1 }],
+    ['required turned on since, no endings', [[], 0, 'c1'], [['a.edu'], 1, 'c1'], { client: 'c1', domains: [], required: 0 }],
+  ] as any[]) {
+    const x = await mk(); cfgPut(x, was[0], was[1], was[2]); const t = await x.mark(); cfgPut(x, now[0], now[1], now[2]);
+    await x.back(x.admin, t);
+    expect(cfgGet(x), what).toEqual(expected);
+  }
+});
+
+it('a passcode or end put on a link since, a team that asks first, a folder left and an alert address removed all stay', async () => {
+  const x = await mk(); const id = await x.nb(x.admin, 'Plans'); const q = x.sql(); const P = x.admin.person!.id;
+  q.run("INSERT INTO code (id,scope,notebook_id,level,mode,short,token_hash,state,created_by,created_at) VALUES ('codeU','notebook',?,'write','open','U1',x'07','active',?,1)", id, P);
+  q.run("INSERT INTO collection (id,name,created_by,created_at,updated_at) VALUES ('open','Open','x',1,1)"); q.run('UPDATE notebook SET collection_id = ? WHERE id = ?', 'open', id);
+  q.run("INSERT INTO space (id,name,color,layout,join_mode,state,created_by,created_at,updated_at) VALUES ('sp','Team','x','x','open','active',?,1,1)", P);
+  q.run("INSERT INTO mail (id, host, port, user, secret, from_addr, to_addrs, lang, updated_at) VALUES (1, 'h', 25, 'u', 's', 'f@x', '[\"left@x\",\"alex@x\"]', 'en', 1)");
+  const t = await x.mark(); const p = x.sql(); const end = x.s.clock.now() + DAY;
+  p.run('UPDATE code SET passcode = 1234, expires_at = ? WHERE id = ?', end, 'codeU'); p.run('UPDATE notebook SET collection_id = NULL WHERE id = ?', id);
+  p.run("UPDATE space SET join_mode = 'approve' WHERE id = 'sp'"); p.run("UPDATE mail SET to_addrs = '[\"alex@x\"]'");
+  await x.back(x.admin, t); const z = x.sql();
+  expect(z.one<any>("SELECT passcode, expires_at FROM code WHERE id = 'codeU'")).toEqual({ passcode: 1234, expires_at: end });
+  expect(z.one<any>('SELECT collection_id FROM notebook WHERE id = ?', id).collection_id).toBeNull();
+  expect(z.one<any>("SELECT join_mode FROM space WHERE id = 'sp'").join_mode).toBe('approve');
+  expect(JSON.parse(z.one<any>('SELECT to_addrs FROM mail').to_addrs)).toEqual(['alex@x']);
 });
 
 it('settings keep the stricter of the two values, and a setting changed to the looser stays as it was', async () => {

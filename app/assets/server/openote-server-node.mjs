@@ -29919,16 +29919,20 @@ var ticksOf2 = (can2) => can2 === null ? null : list3(can2);
 function keepRules(sql, kind) {
   const settings = {};
   for (const [k, side] of Object.entries(SIDES)) if (side.is !== "none") settings[k] = setting(sql, kind, k);
-  const cfg = sql.one("SELECT provider, tenant, client_id, domains FROM signin_config");
+  const cfg = sql.one("SELECT provider, tenant, client_id, domains, required FROM signin_config");
   const cus = sql.one("SELECT issuer, client_id, domains FROM signin_custom");
   return {
     settings,
-    config: cfg ? { provider: cfg.provider, tenant: cfg.tenant, client_id: cfg.client_id, domains: list3(cfg.domains) } : null,
+    config: cfg ? { provider: cfg.provider, tenant: cfg.tenant, client_id: cfg.client_id, domains: list3(cfg.domains), required: cfg.required === 1 } : null,
     custom: cus ? { issuer: cus.issuer, client_id: cus.client_id, domains: list3(cus.domains) } : null,
     tenants: sql.all("SELECT provider, tenant FROM signin_org").map((r) => `${r.provider}|${r.tenant}`),
     roleDomains: Object.fromEntries(sql.all("SELECT domain, role_id FROM role_domain").map((r) => [r.domain, r.role_id])),
     roles: Object.fromEntries(sql.all("SELECT id, can FROM role").map((r) => [r.id, ticksOf2(r.can)])),
     roleOpens: Object.fromEntries(sql.all("SELECT collection_id, role_id, level FROM role_collection").map((r) => [`${r.collection_id}|${r.role_id}`, r.level])),
+    codes: Object.fromEntries(sql.all("SELECT id, passcode, expires_at FROM code").map((c) => [c.id, { p: c.passcode, e: c.expires_at }])),
+    spaces: Object.fromEntries(sql.all("SELECT id, join_mode, join_closes_at, join_limit, collection_id FROM space").map((c) => [c.id, { mode: c.join_mode, closes: c.join_closes_at, limit: c.join_limit, folder: c.collection_id }])),
+    loose: sql.all("SELECT id FROM notebook WHERE collection_id IS NULL").map((n) => n.id),
+    mail: ((m) => m ? list3(m.to_addrs) : null)(sql.one("SELECT to_addrs FROM mail")),
     roleAgreed: Object.fromEntries(sql.all("SELECT notebook_id, role_id, level FROM role_agreed").map((r) => [`${r.notebook_id}|${r.role_id}`, r.level]))
   };
 }
@@ -29952,31 +29956,38 @@ function holdRules(sql, kind, r, by, now6) {
     putSetting(sql, k, pick, by, now6);
     did(`setting:${k}`);
   }
-  const emailsOfAdmins = () => sql.all("SELECT i.email FROM identity i JOIN person p ON p.id = i.person_id WHERE p.role = 'admin' AND p.status = 'active'").map((x) => x.email);
-  const tighten = (table2, cur, nowRow, same, required) => {
-    const drop3 = () => {
-      if (table2 === "signin_config") sql.run("DELETE FROM signin_config");
-      else sql.run("DELETE FROM signin_custom");
-      did(table2);
-    };
-    if (!nowRow || !same) return drop3();
-    const earlier = list3(cur.domains);
-    if (nowRow.domains.length === 0) return;
-    const both = earlier.filter((d) => nowRow.domains.includes(d));
-    if (both.length === earlier.length && earlier.length > 0) return;
-    if (both.length === 0) return drop3();
-    if (required && !emailsOfAdmins().some((e) => emailInDomains(e, both))) {
-      notCarried.push(table2);
-      return;
-    }
-    if (table2 === "signin_config") sql.run("UPDATE signin_config SET domains = ?, updated_at = ?", JSON.stringify(both), now6);
-    else sql.run("UPDATE signin_custom SET domains = ?, updated_at = ?", JSON.stringify(both), now6);
-    did(table2);
-  };
+  const endings = (earlier, was) => earlier.length === 0 || was.length === 0 ? [] : earlier.filter((d) => was.includes(d));
   const cfg = sql.one("SELECT provider, tenant, client_id, domains, required FROM signin_config");
-  if (cfg) tighten("signin_config", cfg, r.config, !!r.config && r.config.provider === cfg.provider && r.config.tenant === cfg.tenant && r.config.client_id === cfg.client_id, cfg.required === 1);
+  if (cfg) {
+    const w = r.config;
+    const sameKind = !!w && w.provider === cfg.provider && w.tenant === cfg.tenant;
+    if (!w || !sameKind && cfg.required !== 1) {
+      sql.run("DELETE FROM signin_config");
+      did("signin_config");
+    } else {
+      let domains = endings(list3(cfg.domains), w.domains);
+      const required = cfg.required === 1 || w.required && domains.length > 0 ? 1 : 0;
+      if (required === 1 && domains.length === 0) domains = w.domains;
+      if (JSON.stringify(domains) !== cfg.domains || required !== cfg.required) {
+        sql.run("UPDATE signin_config SET domains = ?, required = ?, updated_at = ?", JSON.stringify(domains), required, now6);
+        did("signin_config");
+      }
+    }
+  }
   const cus = sql.one("SELECT issuer, client_id, domains FROM signin_custom");
-  if (cus) tighten("signin_custom", cus, r.custom, !!r.custom && r.custom.issuer === cus.issuer && r.custom.client_id === cus.client_id, false);
+  if (cus) {
+    const w = r.custom;
+    if (!w || w.issuer !== cus.issuer || w.client_id !== cus.client_id) {
+      sql.run("DELETE FROM signin_custom");
+      did("signin_custom");
+    } else {
+      const domains = endings(list3(cus.domains), w.domains);
+      if (JSON.stringify(domains) !== cus.domains) {
+        sql.run("UPDATE signin_custom SET domains = ?, updated_at = ?", JSON.stringify(domains), now6);
+        did("signin_custom");
+      }
+    }
+  }
   for (const t of sql.all("SELECT provider, tenant FROM signin_org")) {
     if (r.tenants.includes(`${t.provider}|${t.tenant}`)) continue;
     sql.run("DELETE FROM signin_org WHERE provider = ? AND tenant = ?", t.provider, t.tenant);
@@ -30013,6 +30024,45 @@ function holdRules(sql, kind, r, by, now6) {
     else if ((LEVEL[nowLevel] ?? 0) < (LEVEL[c.level] ?? 0)) sql.run("UPDATE role_agreed SET level = ? WHERE notebook_id = ? AND role_id = ?", nowLevel, c.notebook_id, c.role_id);
     else continue;
     did("role_agreed");
+  }
+  for (const c of sql.all("SELECT id, passcode, expires_at FROM code")) {
+    const w = r.codes?.[c.id];
+    if (!w) continue;
+    const p = Math.max(c.passcode ?? 0, w.p ?? 0) || null;
+    const e = c.expires_at === null ? w.e : w.e === null ? c.expires_at : Math.min(c.expires_at, w.e);
+    if (p === c.passcode && e === c.expires_at) continue;
+    sql.run("UPDATE code SET passcode = ?, expires_at = ? WHERE id = ?", p, e, c.id);
+    did("code");
+  }
+  for (const t of sql.all("SELECT id, join_mode, join_closes_at, join_limit, collection_id FROM space")) {
+    const w = r.spaces?.[t.id];
+    if (!w) continue;
+    const mode = w.mode === "approve" ? "approve" : t.join_mode;
+    const closes = t.join_closes_at === null ? w.closes : w.closes === null ? t.join_closes_at : Math.min(t.join_closes_at, w.closes);
+    const limit = t.join_limit === null ? w.limit : w.limit === null ? t.join_limit : Math.min(t.join_limit, w.limit);
+    const folder = w.folder === null ? null : t.collection_id;
+    if (mode === t.join_mode && closes === t.join_closes_at && limit === t.join_limit && folder === t.collection_id) continue;
+    sql.run("UPDATE space SET join_mode = ?, join_closes_at = ?, join_limit = ?, collection_id = ? WHERE id = ?", mode, closes, limit, folder, t.id);
+    did("space");
+  }
+  if (r.loose?.length) {
+    const loose = new Set(r.loose);
+    for (const n of sql.all("SELECT id FROM notebook WHERE collection_id IS NOT NULL")) {
+      if (!loose.has(n.id)) continue;
+      sql.run("UPDATE notebook SET collection_id = NULL WHERE id = ?", n.id);
+      did("notebook");
+    }
+  }
+  const mail = sql.one("SELECT to_addrs FROM mail");
+  if (mail && r.mail !== void 0) {
+    const to = r.mail === null ? [] : list3(mail.to_addrs).filter((x) => r.mail.includes(x));
+    if (to.length === 0) {
+      sql.run("DELETE FROM mail");
+      did("mail");
+    } else if (JSON.stringify(to) !== mail.to_addrs) {
+      sql.run("UPDATE mail SET to_addrs = ?, updated_at = ?", JSON.stringify(to), now6);
+      did("mail");
+    }
   }
   return { held: held2, named: [...new Set(named2)], notCarried };
 }
