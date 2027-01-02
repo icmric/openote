@@ -2406,21 +2406,8 @@ void main() {
             ], requests: const [], staffCode: 'K7QM-2XPA')))),
     'server-share-roles': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
-        builder: (_) => ShareDialog(
-            sharing: _NoOrgServer(),
-            title: 'Fractions',
-            debugState: ShareState.fromJson(const {
-              'codes': [],
-              'people': [
-                {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
-                {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'write', 'owner': false},
-              ],
-              'roles': [
-                {'role': 'lead', 'name': null, 'level': 'read', 'agreed': 'read', 'via': 'share', 'people': 6},
-                {'role': 'maths', 'name': 'Maths staff', 'level': 'write', 'agreed': null, 'via': 'collection', 'people': 4},
-              ],
-              'requests': [],
-            })))),
+        builder: (_) =>
+            ShareDialog(sharing: _NoOrgServer(), title: 'Fractions'))),
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerPeopleDialog(
@@ -3171,6 +3158,27 @@ class _NoServer implements ShareActions {
 class _NoOrgServer extends _NoServer {
   @override
   bool get links => false;
+
+  @override
+  Future<List<({String id, String? name})>> roles() async =>
+      const [(id: 'lead', name: null), (id: 'maths', name: 'Maths staff')];
+
+  @override
+  Future<List<({String id, String name})>> teams() async => const [];
+
+  @override
+  Future<ShareState> load() async => ShareState.fromJson(const {
+        'codes': [],
+        'people': [
+          {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+          {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'write', 'owner': false},
+        ],
+        'roles': [
+          {'role': 'lead', 'name': null, 'level': 'read', 'agreed': 'read', 'via': 'share', 'people': 6},
+          {'role': 'maths', 'name': 'Maths staff', 'level': 'write', 'agreed': null, 'via': 'collection', 'people': 4},
+        ],
+        'requests': [],
+      });
 }
 
 /// The roles of Riverside High School, with one it made itself.
