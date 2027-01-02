@@ -11,73 +11,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
-import 'package:openote/sync/server_account.dart';
-import 'package:openote/sync/server_client.dart';
 import 'package:openote/ui/server_window.dart';
 
 import 'support/app.dart';
+import 'support/fake_server_account.dart';
 import 'support/sqlite.dart';
 
-class _Account implements ServerAccount {
-  _Account(this.requests, {this.isAdmin = true});
-  List<Map<String, Object?>> requests;
-  final calls = <String>[];
+const _requests = '/api/v1/org/requests';
 
-  @override
-  final bool isAdmin;
-  @override
-  String get origin => 'http://127.0.0.1:1';
-  @override
-  String get orgName => 'Home';
-  @override
-  String get kind => 'personal';
-  @override
-  String? get role => isAdmin ? 'admin' : 'member';
-  @override
-  String get name => 'Alex';
-  @override
-  List<Map<String, dynamic>> get spaces => const [];
-  @override
-  String get org => 'org-w';
-  @override
-  String get person => 'p1';
-  @override
-  String get device => 'd1';
-  @override
-  bool get mayAddNotebooks => true;
-  @override
-  bool get hasRoles => false;
-  @override
-  void keepSpaces(List<Map<String, dynamic>> spaces) {}
-  @override
-  bool may(String permission) => isAdmin;
-  @override
-  Future<List<Map<String, dynamic>>> discoverable() async => const [];
-  @override
-  Future<ServerSession> ensureSession({int Function()? now, bool again = false}) async => _session;
-  @override
-  Future<Map<String, dynamic>> manage(String method, String path,
-      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
-    calls.add('$method $path');
-    if (method == 'POST') {
-      requests = [
-        for (final r in requests)
-          if (!path.contains('/${r['id']}/')) r
-      ];
-    }
-    return path == '/api/v1/org/requests' ? {'items': requests} : {};
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
-
-final _session = ServerSession({
-  'token': 't',
-  'notebooks': [
+/// A personal server with one notebook; someone answered is no longer waiting.
+FakeServerAccount _account(List<Map<String, Object?>> waiting,
+    {bool isAdmin = true}) {
+  final answers = <String, Map<String, dynamic>>{
+    _requests: {'items': waiting}
+  };
+  return FakeServerAccount(isAdmin: isAdmin, answers: answers, notebooks: const [
     {'id': 'n1', 'title': 'Physics', 'level': 'manage'}
-  ]
-});
+  ])
+    ..onSend = (_, path) => answers[_requests] = {
+          'items': [
+            for (final r in waiting)
+              if (!path.contains('/${r['id']}/')) r
+          ]
+        };
+}
 
 const _forNotebook = {
   'id': 'r1',
@@ -99,7 +56,7 @@ const _forServer = {
 void main() {
   setUpAll(initSqliteForTests);
 
-  Future<L> open(WidgetTester t, _Account a,
+  Future<L> open(WidgetTester t, FakeServerAccount a,
       [ServerWindowPage page = ServerWindowPage.account]) async {
     t.view.physicalSize = const Size(1280, 860);
     t.view.devicePixelRatio = 1;
@@ -121,7 +78,7 @@ void main() {
 
   testWidgets('someone who asked for a notebook is answered where See who leads',
       (t) async {
-    final a = _Account([_forNotebook]);
+    final a = _account([_forNotebook]);
     final l = await open(t, a);
     expect(find.text(l.serverWaitingStrip(1)), findsOneWidget);
     await t.tap(find.text(l.serverWaitingOpen));
@@ -138,7 +95,7 @@ void main() {
 
   testWidgets('someone who asked to join the server is answered on People',
       (t) async {
-    final l = await open(t, _Account([_forServer]));
+    final l = await open(t, _account([_forServer]));
     await t.tap(find.text(l.serverWaitingOpen));
     await t.pumpAndSettle();
     expect(find.text('Kim'), findsOneWidget);
@@ -148,7 +105,7 @@ void main() {
   testWidgets('both kinds: each page tells of the one it does not show',
       (t) async {
     final l = await open(
-        t, _Account([_forNotebook, _forServer]), ServerWindowPage.notebooks);
+        t, _account([_forNotebook, _forServer]), ServerWindowPage.notebooks);
     expect(find.text('Sam'), findsOneWidget);
     expect(find.text('Kim'), findsNothing);
     await t.tap(find.text(l.serverWaitingOpen));
@@ -159,7 +116,7 @@ void main() {
   });
 
   testWidgets('an owner who is not an admin is told of theirs too', (t) async {
-    final l = await open(t, _Account([_forNotebook], isAdmin: false));
+    final l = await open(t, _account([_forNotebook], isAdmin: false));
     await t.tap(find.text(l.serverWaitingOpen));
     await t.pumpAndSettle();
     expect(find.text('Sam'), findsOneWidget);
