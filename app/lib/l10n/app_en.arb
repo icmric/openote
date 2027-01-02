@@ -661,7 +661,7 @@
   "@insertPdfAsCard": {
     "description": "Insert choice: a small button on the page that opens the PDF in Openote's own pop-up viewer when clicked."
   },
-  "insertPdfAsCardTip": "Puts a small button on the page. Click it to read the PDF in Openote's own viewer, over your notes.",
+  "insertPdfAsCardTip": "Puts a small button on the page. Click it to read the PDF in Openote’s own viewer, over your notes.",
   "@insertPdfAsCardTip": {
     "description": "Hover on the PDF choice 'In a pop-up viewer': what it puts on the page and what a click on it does."
   },
@@ -1292,7 +1292,7 @@
   "@nbImportMarkdown": {
     "description": "Import choice: a folder of .md files. Markdown is a format name."
   },
-  "nbImportStarted": "Importing in the background — keep working, the card in the corner will say when it's done.",
+  "nbImportStarted": "Importing in the background — keep working, the card in the corner will say when it’s done.",
   "@nbImportStarted": {
     "description": "Message when an import starts."
   },
@@ -1347,7 +1347,7 @@
   "@nbNothingToRepair": {
     "description": "Result when Repair found nothing wrong."
   },
-  "nbOneFileEmpty": "Couldn't read any content from that .one file.",
+  "nbOneFileEmpty": "Couldn’t read any content from that .one file.",
   "@nbOneFileEmpty": {
     "description": "Shown when a OneNote section file parsed but held nothing. '.one' is a file extension."
   },
@@ -1355,7 +1355,7 @@
   "@nbOnePkgFileType": {
     "description": "File-type name shown in the operating system's own file picker beside .onepkg."
   },
-  "nbReadFileFailed": "Couldn't read that file: {reason}",
+  "nbReadFileFailed": "Couldn’t read that file: {reason}",
   "@nbReadFileFailed": {
     "description": "Error when a chosen file could not be opened at all.",
     "placeholders": {
@@ -1364,7 +1364,7 @@
       }
     }
   },
-  "nbReadFolderFailed": "That folder couldn't be imported: {reason}",
+  "nbReadFolderFailed": "That folder couldn’t be imported: {reason}",
   "@nbReadFolderFailed": {
     "description": "Error when a folder of Markdown could not be read.",
     "placeholders": {
@@ -1772,7 +1772,7 @@
   "@settingsPenAndTouch": {
     "description": "Sub-heading inside the Writing and drawing settings group."
   },
-  "settingsPenButton": "The pen's side button",
+  "settingsPenButton": "The pen’s side button",
   "@settingsPenButton": {
     "description": "Settings row label; the dropdown beside it says which tool."
   },
@@ -1930,7 +1930,7 @@
   "@settingsWelcomeTourHint": {
     "description": "Supporting line naming the flow's three steps."
   },
-  "settingsWhatsNew": "What's new",
+  "settingsWhatsNew": "What’s new",
   "@settingsWhatsNew": {
     "description": "Link opening the release notes in a browser."
   },
@@ -4038,11 +4038,11 @@
   "@runWarningRun": {
     "description": "Button that goes ahead and runs the code."
   },
-  "runWarningDontRun": "Don't run",
+  "runWarningDontRun": "Don’t run",
   "@runWarningDontRun": {
     "description": "Button that cancels; the default answer."
   },
-  "runWarningDontShow": "Don't show this again",
+  "runWarningDontShow": "Don’t show this again",
   "@runWarningDontShow": {
     "description": "Tick box: stop asking before every run."
   },
@@ -5300,7 +5300,7 @@
   "@nbdServerHeading": {
     "description": "Small heading under Advanced in a notebook's details."
   },
-  "nbdOwnServer": "Point Syncthing, Nextcloud or rsync at the notebook's folder. Anything that copies files works.",
+  "nbdOwnServer": "Point Syncthing, Nextcloud or rsync at the notebook’s folder. Anything that copies files works.",
   "@nbdOwnServer": {
     "description": "Under the Your own server heading. Syncthing, Nextcloud and rsync are product names and stay as they are."
   },
@@ -5440,7 +5440,7 @@
       }
     }
   },
-  "copyUnreadable": "That isn't an Openote file, or it is damaged. Nothing was added.",
+  "copyUnreadable": "That isn’t an Openote file, or it is damaged. Nothing was added.",
   "@copyUnreadable": {
     "description": "When an Openote file cannot be read."
   },
@@ -8815,7 +8815,7 @@
   "@mergeWhyImporting": {
     "description": "Merge dialog: why a notebook cannot be ticked."
   },
-  "mergeWhyReadOnly": "Made by a newer Openote, so it can't be changed here",
+  "mergeWhyReadOnly": "Made by a newer Openote, so it can’t be changed here",
   "@mergeWhyReadOnly": {
     "description": "Merge dialog: why a notebook cannot be ticked."
   },
@@ -8892,7 +8892,7 @@
       }
     }
   },
-  "mergeDoneProblem": "{name} couldn't be moved, so the merge stopped there. It and everything after it stay where they were.",
+  "mergeDoneProblem": "{name} couldn’t be moved, so the merge stopped there. It and everything after it stay where they were.",
   "@mergeDoneProblem": {
     "description": "A section or group could not be moved, so the merge stopped. name is its name.",
     "placeholders": {
@@ -8909,7 +8909,7 @@
   "@mergeFailedTitle": {
     "description": "Merge dialog when nothing was merged."
   },
-  "mergeUnreadable": "A picture or file in {notebook} ▸ {page} can't be read, so nothing was moved.",
+  "mergeUnreadable": "A picture or file in {notebook} ▸ {page} can’t be read, so nothing was moved.",
   "@mergeUnreadable": {
     "description": "Nothing merged: a picture or file could not be read. notebook ▸ page says where.",
     "placeholders": {
@@ -8934,7 +8934,7 @@
   "@mergeOpenPage": {
     "description": "Nothing merged: opens the page with the unreadable picture."
   },
-  "mergeNoRoom": "There isn't enough room on this device, so nothing was moved. Merging needs about {size} free.",
+  "mergeNoRoom": "There isn’t enough room on this device, so nothing was moved. Merging needs about {size} free.",
   "@mergeNoRoom": {
     "description": "Nothing merged: not enough room on the device. size is like 1.2 GB.",
     "placeholders": {
@@ -8943,7 +8943,7 @@
       }
     }
   },
-  "mergeCannotMeasure": "Openote couldn't check how much room is left on this device, so nothing was moved.",
+  "mergeCannotMeasure": "Openote couldn’t check how much room is left on this device, so nothing was moved.",
   "@mergeCannotMeasure": {
     "description": "Nothing merged: the free space could not be checked."
   },
@@ -8956,7 +8956,7 @@
       }
     }
   },
-  "mergeReadOnlyRefusal": "{notebook} was made by a newer Openote and can't be changed here, so nothing was moved.",
+  "mergeReadOnlyRefusal": "{notebook} was made by a newer Openote and can’t be changed here, so nothing was moved.",
   "@mergeReadOnlyRefusal": {
     "description": "Nothing merged: a notebook was made by a newer Openote.",
     "placeholders": {
@@ -8997,7 +8997,7 @@
   "@oneNoteAsOneLine": {
     "description": "Under One notebook. The name field follows."
   },
-  "oneNoteNotMerged": "{name} didn't finish, so nothing was merged. What came in is in separate notebooks for now.",
+  "oneNoteNotMerged": "{name} didn’t finish, so nothing was merged. What came in is in separate notebooks for now.",
   "@oneNoteNotMerged": {
     "description": "Notice: several ticked to come in as one notebook, and one did not finish.",
     "placeholders": {
@@ -9006,7 +9006,7 @@
       }
     }
   },
-  "oneNoteQueueStopped": "{name} didn't finish, so the ones after it weren't started.",
+  "oneNoteQueueStopped": "{name} didn’t finish, so the ones after it weren’t started.",
   "@oneNoteQueueStopped": {
     "description": "Notice: several ticked, and one did not finish, so the rest were not started.",
     "placeholders": {
@@ -9015,7 +9015,7 @@
       }
     }
   },
-  "oneNoteMergeFailed": "The notebooks came in, but couldn't be merged. They are separate notebooks for now.",
+  "oneNoteMergeFailed": "The notebooks came in, but couldn’t be merged. They are separate notebooks for now.",
   "@oneNoteMergeFailed": {
     "description": "Notice: all came in, but the merge into one notebook could not run."
   },
@@ -9052,7 +9052,7 @@
       }
     }
   },
-  "mergeWouldHide": "Part of {notebook} is somewhere the sidebar can't show, so nothing was moved.",
+  "mergeWouldHide": "Part of {notebook} is somewhere the sidebar can’t show, so nothing was moved.",
   "@mergeWouldHide": {
     "description": "Nothing merged: a chosen notebook already has a group inside a group, which the sidebar cannot show, and the merge would carry it over hidden.",
     "placeholders": {
@@ -9061,7 +9061,7 @@
       }
     }
   },
-  "mergeWouldHideAfter": "Part of it would have ended up where the sidebar can't show it, so the merge was undone. Nothing has changed.",
+  "mergeWouldHideAfter": "Part of it would have ended up where the sidebar can’t show it, so the merge was undone. Nothing has changed.",
   "@mergeWouldHideAfter": {
     "description": "Nothing merged: the check at the end found something the sidebar could not show, so the whole merge was taken back."
   },

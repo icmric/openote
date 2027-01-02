@@ -562,7 +562,7 @@ class LZh extends L {
   String get navSectionsHeader => '分区';
 
   @override
-  String get navNewSectionOrGroup => '新建分区或分区组';
+  String get navNewSectionOrGroup => '新建分区或分组';
 
   @override
   String get dropMoveAbove => '移到上方';
@@ -725,7 +725,7 @@ class LZh extends L {
   String get navMenuMoveDown => '下移';
 
   @override
-  String get navMenuMoveToGroup => '移动到分区组';
+  String get navMenuMoveToGroup => '移动到分组';
 
   @override
   String get navMenuMoveUp => '上移';
@@ -3765,7 +3765,7 @@ class LZh extends L {
   String get expScopeSection => '分区';
 
   @override
-  String get expScopeGroup => '分区组';
+  String get expScopeGroup => '分组';
 
   @override
   String get expScopeNotebook => '笔记本';

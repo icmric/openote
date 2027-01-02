@@ -451,7 +451,7 @@ class LDe extends L {
 
   @override
   String importWritingSection(String name) {
-    return '„$name\" wird importiert…';
+    return '„$name“ wird importiert…';
   }
 
   @override
@@ -925,7 +925,7 @@ class LDe extends L {
   }
 
   @override
-  String get nbDuplicates => 'Mögliche Doppelte';
+  String get nbDuplicates => 'Mögliche Duplikate';
 
   @override
   String get nbDuplicatesHint =>
@@ -3319,7 +3319,7 @@ class LDe extends L {
 
   @override
   String syncCopiesUnreachable(int bad, int total) {
-    return 'An $bad von $total Orte konnte nicht kopiert werden. Siehe die Liste oben.';
+    return 'An $bad von $total Orten konnte nicht kopiert werden. Siehe die Liste oben.';
   }
 
   @override

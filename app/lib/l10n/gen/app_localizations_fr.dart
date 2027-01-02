@@ -326,7 +326,7 @@ class LFr extends L {
   }
 
   @override
-  String get importCancelledLabel => 'Import annulé';
+  String get importCancelledLabel => 'Import annulé.';
 
   @override
   String importDone(int count) {

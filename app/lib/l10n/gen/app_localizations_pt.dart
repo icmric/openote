@@ -25,7 +25,7 @@ class LPt extends L {
       'Criado numa versão mais recente do Openote';
 
   @override
-  String get atomUpdateToView => 'Atualize o Openote para o ver';
+  String get atomUpdateToView => 'Atualize o Openote para vê-lo';
 
   @override
   String get barBackToEquation => 'Voltar às ferramentas de equação';
@@ -1193,7 +1193,7 @@ class LPt extends L {
       'Google Drive, OneDrive, iCloud, Dropbox, Syncthing ou GitHub.';
 
   @override
-  String get onboardingSyncTitle => 'Sincronizar com outro aparelho';
+  String get onboardingSyncTitle => 'Sincronizar com outro dispositivo';
 
   @override
   String get oneNoteCloudContinue => 'Continuar com a Microsoft';
@@ -3792,7 +3792,7 @@ class LPt extends L {
   String get colourLime => 'Lima';
 
   @override
-  String get colourFern => 'Feto';
+  String get colourFern => 'Samambaia';
 
   @override
   String get colourSky => 'Céu';
@@ -3974,13 +3974,13 @@ class LPt extends L {
   }
 
   @override
-  String get expNow => 'Uma cópia tal como está agora.';
+  String get expNow => 'Uma cópia como está agora.';
 
   @override
   String get expPdf => 'PDF';
 
   @override
-  String get expPdfLine => 'Um documento, com as páginas por ordem.';
+  String get expPdfLine => 'Um documento, com as páginas em ordem.';
 
   @override
   String get expMd => 'Markdown';

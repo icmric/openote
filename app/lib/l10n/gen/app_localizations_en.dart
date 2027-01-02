@@ -490,7 +490,7 @@ class LEn extends L {
 
   @override
   String get insertPdfAsCardTip =>
-      'Puts a small button on the page. Click it to read the PDF in Openote\'s own viewer, over your notes.';
+      'Puts a small button on the page. Click it to read the PDF in Openote’s own viewer, over your notes.';
 
   @override
   String get insertPdfFailed => 'Couldn’t import the PDF.';
@@ -937,7 +937,7 @@ class LEn extends L {
 
   @override
   String get nbImportStarted =>
-      'Importing in the background — keep working, the card in the corner will say when it\'s done.';
+      'Importing in the background — keep working, the card in the corner will say when it’s done.';
 
   @override
   String nbImportedFromOneNote(String what, String strokeNote) {
@@ -983,19 +983,19 @@ class LEn extends L {
 
   @override
   String get nbOneFileEmpty =>
-      'Couldn\'t read any content from that .one file.';
+      'Couldn’t read any content from that .one file.';
 
   @override
   String get nbOnePkgFileType => 'OneNote notebook package';
 
   @override
   String nbReadFileFailed(String reason) {
-    return 'Couldn\'t read that file: $reason';
+    return 'Couldn’t read that file: $reason';
   }
 
   @override
   String nbReadFolderFailed(String reason) {
-    return 'That folder couldn\'t be imported: $reason';
+    return 'That folder couldn’t be imported: $reason';
   }
 
   @override
@@ -1291,7 +1291,7 @@ class LEn extends L {
   String get settingsPenAndTouch => 'Pen and touch';
 
   @override
-  String get settingsPenButton => 'The pen\'s side button';
+  String get settingsPenButton => 'The pen’s side button';
 
   @override
   String get settingsPenButtonHint => 'The tool you get while holding it.';
@@ -1405,7 +1405,7 @@ class LEn extends L {
   String get settingsWelcomeTourHint => 'A short tour of Openote.';
 
   @override
-  String get settingsWhatsNew => 'What\'s new';
+  String get settingsWhatsNew => 'What’s new';
 
   @override
   String get settingsWriting => 'Writing and drawing';
@@ -2972,10 +2972,10 @@ class LEn extends L {
   String get runWarningRun => 'Run';
 
   @override
-  String get runWarningDontRun => 'Don\'t run';
+  String get runWarningDontRun => 'Don’t run';
 
   @override
-  String get runWarningDontShow => 'Don\'t show this again';
+  String get runWarningDontShow => 'Don’t show this again';
 
   @override
   String get studyGettingReady => 'Getting flashcards ready…';
@@ -3898,7 +3898,7 @@ class LEn extends L {
 
   @override
   String get nbdOwnServer =>
-      'Point Syncthing, Nextcloud or rsync at the notebook\'s folder. Anything that copies files works.';
+      'Point Syncthing, Nextcloud or rsync at the notebook’s folder. Anything that copies files works.';
 
   @override
   String get nbdLocations => 'Locations';
@@ -4014,7 +4014,7 @@ class LEn extends L {
 
   @override
   String get copyUnreadable =>
-      'That isn\'t an Openote file, or it is damaged. Nothing was added.';
+      'That isn’t an Openote file, or it is damaged. Nothing was added.';
 
   @override
   String get copyNewer =>
@@ -6768,7 +6768,7 @@ class LEn extends L {
 
   @override
   String get mergeWhyReadOnly =>
-      'Made by a newer Openote, so it can\'t be changed here';
+      'Made by a newer Openote, so it can’t be changed here';
 
   @override
   String mergeCounts(int sections, int pages) {
@@ -6832,7 +6832,7 @@ class LEn extends L {
 
   @override
   String mergeDoneProblem(String name) {
-    return '$name couldn\'t be moved, so the merge stopped there. It and everything after it stay where they were.';
+    return '$name couldn’t be moved, so the merge stopped there. It and everything after it stay where they were.';
   }
 
   @override
@@ -6843,7 +6843,7 @@ class LEn extends L {
 
   @override
   String mergeUnreadable(String notebook, String page) {
-    return 'A picture or file in $notebook ▸ $page can\'t be read, so nothing was moved.';
+    return 'A picture or file in $notebook ▸ $page can’t be read, so nothing was moved.';
   }
 
   @override
@@ -6856,12 +6856,12 @@ class LEn extends L {
 
   @override
   String mergeNoRoom(String size) {
-    return 'There isn\'t enough room on this device, so nothing was moved. Merging needs about $size free.';
+    return 'There isn’t enough room on this device, so nothing was moved. Merging needs about $size free.';
   }
 
   @override
   String get mergeCannotMeasure =>
-      'Openote couldn\'t check how much room is left on this device, so nothing was moved.';
+      'Openote couldn’t check how much room is left on this device, so nothing was moved.';
 
   @override
   String mergeImportingRefusal(String notebook) {
@@ -6870,7 +6870,7 @@ class LEn extends L {
 
   @override
   String mergeReadOnlyRefusal(String notebook) {
-    return '$notebook was made by a newer Openote and can\'t be changed here, so nothing was moved.';
+    return '$notebook was made by a newer Openote and can’t be changed here, so nothing was moved.';
   }
 
   @override
@@ -6900,17 +6900,17 @@ class LEn extends L {
 
   @override
   String oneNoteNotMerged(String name) {
-    return '$name didn\'t finish, so nothing was merged. What came in is in separate notebooks for now.';
+    return '$name didn’t finish, so nothing was merged. What came in is in separate notebooks for now.';
   }
 
   @override
   String oneNoteQueueStopped(String name) {
-    return '$name didn\'t finish, so the ones after it weren\'t started.';
+    return '$name didn’t finish, so the ones after it weren’t started.';
   }
 
   @override
   String get oneNoteMergeFailed =>
-      'The notebooks came in, but couldn\'t be merged. They are separate notebooks for now.';
+      'The notebooks came in, but couldn’t be merged. They are separate notebooks for now.';
 
   @override
   String importQueueTitle(int index, int total, String name) {
@@ -6935,12 +6935,12 @@ class LEn extends L {
 
   @override
   String mergeWouldHide(String notebook) {
-    return 'Part of $notebook is somewhere the sidebar can\'t show, so nothing was moved.';
+    return 'Part of $notebook is somewhere the sidebar can’t show, so nothing was moved.';
   }
 
   @override
   String get mergeWouldHideAfter =>
-      'Part of it would have ended up where the sidebar can\'t show it, so the merge was undone. Nothing has changed.';
+      'Part of it would have ended up where the sidebar can’t show it, so the merge was undone. Nothing has changed.';
 
   @override
   String mergeChangedCopy(String page, String notebook) {

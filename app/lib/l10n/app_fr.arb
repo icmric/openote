@@ -87,7 +87,7 @@
   "commonOpen": "Ouvrir",
   "commonSkip": "Passer",
   "importBringingIn": "Import de « {name} » : {done} pages sur {total}…",
-  "importCancelledLabel": "Import annulé",
+  "importCancelledLabel": "Import annulé.",
   "importDone": "{count, plural, =1{1 page importée.} other{{count} pages importées.}}",
   "importDoneButLost": "{count, plural, =1{1 page importée. Non importé : {detail}.} other{{count} pages importées. Non importé : {detail}.}}",
   "importEmptyNotebook": "Ce carnet n’a pas de pages.",
