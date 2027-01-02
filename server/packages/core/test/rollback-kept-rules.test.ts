@@ -68,7 +68,8 @@ it('a sign-in that is gone, or for another provider, does not come back; one tur
   const t = await x.mark();
   q().run("UPDATE signin_config SET provider = 'microsoft', client_id = 'other', required = 1, domains = '[\"z.edu\"]'");
   await x.back(x.admin, t);
-  expect(count(x, 'signin_config')).toBe(0);
+  // Required since, and another provider: the requirement stays, and nobody new joins by the earlier one.
+  expect(cfgGet(x)).toEqual({ client: 'c1', domains: [], required: 1 });
   // The other way: nothing then, a sign-in set up since: it is in the later state only.
   const y = await mk(); const t2 = await y.mark();
   y.sql().run("INSERT INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_at) VALUES (1, 'google', '', 'c1', 's', '[]', 1, 1)");
@@ -97,7 +98,8 @@ it('email endings: cleared stays cleared, none then stays none, a removed one st
 it('a passcode or end put on a link since, a team that asks first, a folder left and an alert address removed all stay', async () => {
   const x = await mk(); const id = await x.nb(x.admin, 'Plans'); const q = x.sql(); const P = x.admin.person!.id;
   q.run("INSERT INTO code (id,scope,notebook_id,level,mode,short,token_hash,state,created_by,created_at) VALUES ('codeU','notebook',?,'write','open','U1',x'07','active',?,1)", id, P);
-  q.run("INSERT INTO collection (id,name,created_by,created_at,updated_at) VALUES ('open','Open','x',1,1)"); q.run('UPDATE notebook SET collection_id = ? WHERE id = ?', 'open', id);
+  q.run("INSERT INTO collection (id,name,created_by,created_at,updated_at) VALUES ('open','Open','x',1,1)");
+  q.run("INSERT INTO role (id, name, can, created_at, updated_at) VALUES ('r', 'Aide', NULL, 1, 1)"); q.run("INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES ('open', 'r', 'read', 'x', 1)"); q.run('UPDATE notebook SET collection_id = ? WHERE id = ?', 'open', id);
   q.run("INSERT INTO space (id,name,color,layout,join_mode,state,created_by,created_at,updated_at) VALUES ('sp','Team','x','x','open','active',?,1,1)", P);
   q.run("INSERT INTO mail (id, host, port, user, secret, from_addr, to_addrs, lang, updated_at) VALUES (1, 'h', 25, 'u', 's', 'f@x', '[\"left@x\",\"alex@x\"]', 'en', 1)");
   const t = await x.mark(); const p = x.sql(); const end = x.s.clock.now() + DAY;
@@ -108,6 +110,19 @@ it('a passcode or end put on a link since, a team that asks first, a folder left
   expect(z.one<any>('SELECT collection_id FROM notebook WHERE id = ?', id).collection_id).toBeNull();
   expect(z.one<any>("SELECT join_mode FROM space WHERE id = 'sp'").join_mode).toBe('approve');
   expect(JSON.parse(z.one<any>('SELECT to_addrs FROM mail').to_addrs)).toEqual(['alex@x']);
+});
+
+it('a notebook moved from a folder that opens it to another goes to no folder, and alert addresses are kept when none are shared', async () => {
+  const x = await mk(); const id = await x.nb(x.admin, 'Plans'); const q = x.sql();
+  q.run("INSERT INTO collection (id,name,created_by,created_at,updated_at) VALUES ('open','Open','x',1,1), ('shut','Shut','x',1,1)");
+  q.run("INSERT INTO role (id, name, can, created_at, updated_at) VALUES ('r', 'Aide', NULL, 1, 1)"); q.run("INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES ('open', 'r', 'read', 'x', 1)");
+  q.run('UPDATE notebook SET collection_id = ? WHERE id = ?', 'open', id);
+  q.run("INSERT INTO mail (id, host, port, user, secret, from_addr, to_addrs, lang, updated_at) VALUES (1, 'h', 25, 'u', 's', 'f@x', '[\"a@x\"]', 'en', 1)");
+  const t = await x.mark(); const p = x.sql();
+  p.run('UPDATE notebook SET collection_id = ? WHERE id = ?', 'shut', id); p.run("UPDATE mail SET to_addrs = '[\"thief@x\"]'");
+  await x.back(x.admin, t);
+  expect(x.sql().one<any>('SELECT collection_id FROM notebook WHERE id = ?', id).collection_id).toBeNull();
+  expect(JSON.parse(x.sql().one<any>('SELECT to_addrs FROM mail').to_addrs)).toEqual(['a@x']);
 });
 
 it('settings keep the stricter of the two values, and a setting changed to the looser stays as it was', async () => {

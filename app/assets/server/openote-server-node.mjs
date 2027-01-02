@@ -29931,7 +29931,8 @@ function keepRules(sql, kind) {
     roleOpens: Object.fromEntries(sql.all("SELECT collection_id, role_id, level FROM role_collection").map((r) => [`${r.collection_id}|${r.role_id}`, r.level])),
     codes: Object.fromEntries(sql.all("SELECT id, passcode, expires_at FROM code").map((c) => [c.id, { p: c.passcode, e: c.expires_at }])),
     spaces: Object.fromEntries(sql.all("SELECT id, join_mode, join_closes_at, join_limit, collection_id FROM space").map((c) => [c.id, { mode: c.join_mode, closes: c.join_closes_at, limit: c.join_limit, folder: c.collection_id }])),
-    loose: sql.all("SELECT id FROM notebook WHERE collection_id IS NULL").map((n) => n.id),
+    folders: Object.fromEntries(sql.all("SELECT id, collection_id FROM notebook").map((n) => [n.id, n.collection_id])),
+    parents: Object.fromEntries(sql.all("SELECT id, parent_id FROM collection").map((n) => [n.id, n.parent_id])),
     mail: ((m) => m ? list3(m.to_addrs) : null)(sql.one("SELECT to_addrs FROM mail")),
     roleAgreed: Object.fromEntries(sql.all("SELECT notebook_id, role_id, level FROM role_agreed").map((r) => [`${r.notebook_id}|${r.role_id}`, r.level]))
   };
@@ -29961,8 +29962,11 @@ function holdRules(sql, kind, r, by, now6) {
   if (cfg) {
     const w = r.config;
     const sameKind = !!w && w.provider === cfg.provider && w.tenant === cfg.tenant;
-    if (!w || !sameKind && cfg.required !== 1) {
+    if (!w || !sameKind && cfg.required !== 1 && !w.required) {
       sql.run("DELETE FROM signin_config");
+      did("signin_config");
+    } else if (!sameKind) {
+      sql.run("UPDATE signin_config SET domains = '[]', required = 1, updated_at = ?", now6);
       did("signin_config");
     } else {
       let domains = endings(list3(cfg.domains), w.domains);
@@ -30034,32 +30038,33 @@ function holdRules(sql, kind, r, by, now6) {
     sql.run("UPDATE code SET passcode = ?, expires_at = ? WHERE id = ?", p, e, c.id);
     did("code");
   }
+  const opens = (folder) => !!sql.one("SELECT 1 FROM role_collection WHERE collection_id = ? OR collection_id = (SELECT parent_id FROM collection WHERE id = ?)", folder, folder);
   for (const t of sql.all("SELECT id, join_mode, join_closes_at, join_limit, collection_id FROM space")) {
     const w = r.spaces?.[t.id];
     if (!w) continue;
     const mode = w.mode === "approve" ? "approve" : t.join_mode;
     const closes = t.join_closes_at === null ? w.closes : w.closes === null ? t.join_closes_at : Math.min(t.join_closes_at, w.closes);
     const limit = t.join_limit === null ? w.limit : w.limit === null ? t.join_limit : Math.min(t.join_limit, w.limit);
-    const folder = w.folder === null ? null : t.collection_id;
+    const folder = t.collection_id !== null && w.folder !== t.collection_id && opens(t.collection_id) ? null : t.collection_id;
     if (mode === t.join_mode && closes === t.join_closes_at && limit === t.join_limit && folder === t.collection_id) continue;
     sql.run("UPDATE space SET join_mode = ?, join_closes_at = ?, join_limit = ?, collection_id = ? WHERE id = ?", mode, closes, limit, folder, t.id);
     did("space");
   }
-  if (r.loose?.length) {
-    const loose = new Set(r.loose);
-    for (const n of sql.all("SELECT id FROM notebook WHERE collection_id IS NOT NULL")) {
-      if (!loose.has(n.id)) continue;
-      sql.run("UPDATE notebook SET collection_id = NULL WHERE id = ?", n.id);
-      did("notebook");
-    }
+  const moved = (w, earlier) => w !== void 0 && earlier !== null && w !== earlier && opens(earlier);
+  for (const n of sql.all("SELECT id, collection_id FROM notebook WHERE collection_id IS NOT NULL")) {
+    if (!moved(r.folders?.[n.id], n.collection_id)) continue;
+    sql.run("UPDATE notebook SET collection_id = NULL WHERE id = ?", n.id);
+    did("notebook");
+  }
+  for (const c of sql.all("SELECT id, parent_id FROM collection WHERE parent_id IS NOT NULL")) {
+    if (!moved(r.parents?.[c.id], c.parent_id)) continue;
+    sql.run("UPDATE collection SET parent_id = NULL WHERE id = ?", c.id);
+    did("collection");
   }
   const mail = sql.one("SELECT to_addrs FROM mail");
   if (mail && r.mail !== void 0) {
     const to = r.mail === null ? [] : list3(mail.to_addrs).filter((x) => r.mail.includes(x));
-    if (to.length === 0) {
-      sql.run("DELETE FROM mail");
-      did("mail");
-    } else if (JSON.stringify(to) !== mail.to_addrs) {
+    if (to.length > 0 && JSON.stringify(to) !== mail.to_addrs) {
       sql.run("UPDATE mail SET to_addrs = ?, updated_at = ?", JSON.stringify(to), now6);
       did("mail");
     }

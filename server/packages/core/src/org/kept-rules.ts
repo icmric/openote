@@ -150,8 +150,9 @@ export interface Rules {
   codes?: Record<string, { p: number | null; e: number | null }>;
   /** How each team is joined. */
   spaces?: Record<string, { mode: string; closes: number | null; limit: number | null; folder: string | null }>;
-  /** Notebooks that are in no shared folder. */
-  loose?: string[];
+  /** The folder each notebook is in, and the folder each folder is in. */
+  folders?: Record<string, string | null>;
+  parents?: Record<string, string | null>;
   /** Where alerts go, or null when there are none. */
   mail?: string[] | null;
 }
@@ -182,7 +183,8 @@ export function keepRules(sql: Sql, kind: 'organisation' | 'personal'): Rules {
     roleOpens: Object.fromEntries(sql.all<{ collection_id: string; role_id: string; level: string }>('SELECT collection_id, role_id, level FROM role_collection').map((r) => [`${r.collection_id}|${r.role_id}`, r.level])),
     codes: Object.fromEntries(sql.all<{ id: string; passcode: number | null; expires_at: number | null }>('SELECT id, passcode, expires_at FROM code').map((c) => [c.id, { p: c.passcode, e: c.expires_at }])),
     spaces: Object.fromEntries(sql.all<{ id: string; join_mode: string; join_closes_at: number | null; join_limit: number | null; collection_id: string | null }>('SELECT id, join_mode, join_closes_at, join_limit, collection_id FROM space').map((c) => [c.id, { mode: c.join_mode, closes: c.join_closes_at, limit: c.join_limit, folder: c.collection_id }])),
-    loose: sql.all<{ id: string }>('SELECT id FROM notebook WHERE collection_id IS NULL').map((n) => n.id),
+    folders: Object.fromEntries(sql.all<{ id: string; collection_id: string | null }>('SELECT id, collection_id FROM notebook').map((n) => [n.id, n.collection_id])),
+    parents: Object.fromEntries(sql.all<{ id: string; parent_id: string | null }>('SELECT id, parent_id FROM collection').map((n) => [n.id, n.parent_id])),
     mail: ((m) => (m ? list(m.to_addrs) : null))(sql.one<{ to_addrs: string }>('SELECT to_addrs FROM mail')),
     roleAgreed: Object.fromEntries(sql.all<{ notebook_id: string; role_id: string; level: string }>('SELECT notebook_id, role_id, level FROM role_agreed').map((r) => [`${r.notebook_id}|${r.role_id}`, r.level])),
   };
@@ -221,8 +223,12 @@ export function holdRules(sql: Sql, kind: 'organisation' | 'personal', r: Rules,
     const w = r.config;
     const sameKind = !!w && w.provider === cfg.provider && w.tenant === cfg.tenant;
     // Required sign-in is a requirement on new people: it is never dropped because the client id or provider changed.
-    if (!w || (!sameKind && cfg.required !== 1)) {
+    if (!w || (!sameKind && cfg.required !== 1 && !w.required)) {
       sql.run('DELETE FROM signin_config');
+      did('signin_config');
+    } else if (!sameKind) {
+      // Another provider or directory since: nobody new joins by the earlier one, and the requirement stays until an admin sets it up again.
+      sql.run("UPDATE signin_config SET domains = '[]', required = 1, updated_at = ?", now);
       did('signin_config');
     } else {
       let domains = endings(list(cfg.domains), w.domains);
@@ -300,6 +306,8 @@ export function holdRules(sql: Sql, kind: 'organisation' | 'personal', r: Rules,
     sql.run('UPDATE code SET passcode = ?, expires_at = ? WHERE id = ?', p, e, c.id);
     did('code');
   }
+  /** Whether a folder, or the one it is in, opens what is in it to a role. */
+  const opens = (folder: string): boolean => !!sql.one('SELECT 1 FROM role_collection WHERE collection_id = ? OR collection_id = (SELECT parent_id FROM collection WHERE id = ?)', folder, folder);
   // How a team is joined: approval asked for, a closing time, a limit, a shared folder left.
   for (const t of sql.all<{ id: string; join_mode: string; join_closes_at: number | null; join_limit: number | null; collection_id: string | null }>('SELECT id, join_mode, join_closes_at, join_limit, collection_id FROM space')) {
     const w = r.spaces?.[t.id];
@@ -307,28 +315,30 @@ export function holdRules(sql: Sql, kind: 'organisation' | 'personal', r: Rules,
     const mode = w.mode === 'approve' ? 'approve' : t.join_mode;
     const closes = t.join_closes_at === null ? w.closes : w.closes === null ? t.join_closes_at : Math.min(t.join_closes_at, w.closes);
     const limit = t.join_limit === null ? w.limit : w.limit === null ? t.join_limit : Math.min(t.join_limit, w.limit);
-    const folder = w.folder === null ? null : t.collection_id;
+    const folder = t.collection_id !== null && w.folder !== t.collection_id && opens(t.collection_id) ? null : t.collection_id;
     if (mode === t.join_mode && closes === t.join_closes_at && limit === t.join_limit && folder === t.collection_id) continue;
     sql.run('UPDATE space SET join_mode = ?, join_closes_at = ?, join_limit = ?, collection_id = ? WHERE id = ?', mode, closes, limit, folder, t.id);
     did('space');
   }
-  // A notebook taken out of a shared folder stays out.
-  if (r.loose?.length) {
-    const loose = new Set(r.loose);
-    for (const n of sql.all<{ id: string }>('SELECT id FROM notebook WHERE collection_id IS NOT NULL')) {
-      if (!loose.has(n.id)) continue;
-      sql.run('UPDATE notebook SET collection_id = NULL WHERE id = ?', n.id);
-      did('notebook');
-    }
+  // Moved to another folder since: an earlier folder that opens it to a role is not gone back to. It is then in no folder,
+  // which opens it to nobody: the folder it is in now may be wider, so that is not carried either.
+  const moved = (w: string | null | undefined, earlier: string | null): boolean => w !== undefined && earlier !== null && w !== earlier && opens(earlier);
+  for (const n of sql.all<{ id: string; collection_id: string | null }>('SELECT id, collection_id FROM notebook WHERE collection_id IS NOT NULL')) {
+    if (!moved(r.folders?.[n.id], n.collection_id)) continue;
+    sql.run('UPDATE notebook SET collection_id = NULL WHERE id = ?', n.id);
+    did('notebook');
+  }
+  for (const c of sql.all<{ id: string; parent_id: string | null }>('SELECT id, parent_id FROM collection WHERE parent_id IS NOT NULL')) {
+    if (!moved(r.parents?.[c.id], c.parent_id)) continue;
+    sql.run('UPDATE collection SET parent_id = NULL WHERE id = ?', c.id);
+    did('collection');
   }
   // Alerts go only to addresses that are on the list both times. None left: alerts are off.
   const mail = sql.one<{ to_addrs: string }>('SELECT to_addrs FROM mail');
   if (mail && r.mail !== undefined) {
     const to = r.mail === null ? [] : list(mail.to_addrs).filter((x) => r.mail!.includes(x));
-    if (to.length === 0) {
-      sql.run('DELETE FROM mail');
-      did('mail');
-    } else if (JSON.stringify(to) !== mail.to_addrs) {
+    // None shared (or turned off since): the earlier ones stay, so that alerts never go quiet after a break-in.
+    if (to.length > 0 && JSON.stringify(to) !== mail.to_addrs) {
       sql.run('UPDATE mail SET to_addrs = ?, updated_at = ?', JSON.stringify(to), now);
       did('mail');
     }
