@@ -12,7 +12,7 @@ import { bodyOf, isAdmin, requireAdmin, type Call } from './gate.js';
 import { Q } from './queries.js';
 import type { PersonRow, RoleRow } from './rows.js';
 import { notebooksInCollection, notebooksOfPerson, notebooksOfRole, openingsOf, openLevel, touch, type NotebookRow, type Opening } from './access.js';
-import { can, givenRoles, hasRoles, holdersOf, isPermission, PERMISSIONS, rolesOf, ticksIn, type Permission } from './permissions.js';
+import { can, givenRoles, hasRoles, holdersOf, isPermission, MANAGER, PERMISSIONS, rolesOf, ticksIn, type Permission } from './permissions.js';
 import { putSetting } from './settings.js';
 
 const MAX_ROLES = 100;
@@ -21,9 +21,6 @@ const MAX_PER_PERSON = 20;
 const MAX_DOMAINS = 200;
 /** The two every server has: someone with no other role holds one of them. */
 const EVERYDAY: readonly string[] = ['lead', 'member'];
-
-/** Everything but what stays with admins. A Manager looks after people and teams and opens nobody's pages. */
-const MANAGER: readonly Permission[] = PERMISSIONS.filter((p) => p !== 'members.edit');
 
 const now = (a: OrgActor) => a.env.clock.now();
 

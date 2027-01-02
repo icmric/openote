@@ -187,16 +187,21 @@ class _ServerWindowState extends State<ServerWindow>
     await act('name', () => _a.renameMe(v));
   }
 
-  List<ServerWindowPage> get _pages => [
-        ServerWindowPage.notebooks,
-        ServerWindowPage.account,
-        if (_a.isAdmin) ServerWindowPage.overview,
+  /// Whether this person has page [p]. The server decides again what they may
+  /// do on it.
+  bool _shows(ServerWindowPage p) => switch (p) {
+        _ when p.everyone => true,
         // Each view on it shows only to whoever may use it.
-        if (const ['people.manage', 'people.letIn', 'activity.see']
-            .any(_a.may))
-          ServerWindowPage.people,
-        if (_a.isAdmin) ServerWindowPage.server,
-      ];
+        ServerWindowPage.people => const [
+            'people.manage',
+            'people.letIn',
+            'activity.see'
+          ].any(_a.may),
+        _ => _a.isAdmin,
+      };
+
+  List<ServerWindowPage> get _pages =>
+      ServerWindowPage.values.where(_shows).toList();
 
   String _name(L l, ServerWindowPage p) => switch (p) {
         ServerWindowPage.notebooks => l.nbTitle,
@@ -267,8 +272,8 @@ class _ServerWindowState extends State<ServerWindow>
   }
 
   Widget _rail(L l) {
-    final everyone = _pages.take(2);
-    final admins = _pages.skip(2);
+    final everyone = _pages.where((p) => p.everyone);
+    final admins = _pages.where((p) => !p.everyone);
     return SizedBox(
       width: 168,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

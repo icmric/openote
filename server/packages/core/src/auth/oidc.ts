@@ -8,7 +8,9 @@
 // and nonce. Nothing is trusted until all of them hold, and anything unexpected is a refusal.
 import { b64url, fromB64url, randomBytes, utf8 } from './bytes.js';
 
-export type Provider = 'google' | 'microsoft' | 'oidc';
+/** Who can sign people in: Google and Microsoft by name, and `oidc` for an organisation's own. */
+export const PROVIDERS = ['google', 'microsoft', 'oidc'] as const;
+export type Provider = (typeof PROVIDERS)[number];
 
 /** Where each provider's sign-in lives. A host can point these elsewhere in tests only. */
 export interface Issuers {

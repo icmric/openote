@@ -9,27 +9,38 @@ import type { Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow, RoleRow } from './rows.js';
 
-export const PERMISSIONS = [
+interface Meaning {
+  /** Gives someone something to manage, so the server's own pages open for them too (docs/server/31). */
+  manages: boolean;
+  /** Ticked on the Manager role a new server starts with. A server that has its roles already keeps them as they are. */
+  manager: boolean;
+}
+
+/** Every permission. What a new one means is said here; docs/server/29 has the rest of what it needs. */
+const MEANS = {
   /** Make a notebook of their own here. */
-  'notebooks.make',
+  'notebooks.make': { manages: false, manager: true },
   /** Share the notebooks they own, or let others find them. */
-  'notebooks.share',
-  'teams.make',
+  'notebooks.share': { manages: false, manager: true },
+  'teams.make': { manages: false, manager: true },
   /** Rename any team, change who is in it and how people join. It does not open its notebooks. */
-  'teams.run',
-  /** Write on a member's own pages, in the teams they lead. */
-  'members.edit',
-  'collections.arrange',
-  'layouts.shared',
+  'teams.run': { manages: true, manager: true },
+  /** Write on a member's own pages, in the teams they lead. A Manager opens nobody's pages. */
+  'members.edit': { manages: false, manager: false },
+  'collections.arrange': { manages: true, manager: true },
+  'layouts.shared': { manages: false, manager: true },
   /** Find anyone on the server by name. */
-  'people.see',
+  'people.see': { manages: false, manager: true },
   /** Answer the people waiting to join a team, and make a team's join code. */
-  'people.letIn',
+  'people.letIn': { manages: true, manager: true },
   /** The list of people with their addresses and devices: suspend, sign a device out, make a sign-in code. */
-  'people.manage',
-  'activity.see',
-] as const;
-export type Permission = (typeof PERMISSIONS)[number];
+  'people.manage': { manages: true, manager: true },
+  'activity.see': { manages: true, manager: true },
+} as const satisfies Record<string, Meaning>;
+export type Permission = keyof typeof MEANS;
+export const PERMISSIONS = Object.keys(MEANS) as readonly Permission[];
+/** What the Manager role starts with: looking after people and teams. */
+export const MANAGER = PERMISSIONS.filter((p) => MEANS[p].manager);
 
 const KNOWN: ReadonlySet<string> = new Set(PERMISSIONS);
 export const isPermission = (v: unknown): v is Permission => typeof v === 'string' && KNOWN.has(v);
@@ -112,8 +123,7 @@ export function requireCan(a: OrgActor, w: Who, what: Permission): void {
 /** Whether [p] has anything to manage here: who the server's own pages open for. */
 export const managesServer = (a: OrgActor, p: PersonRow): boolean => {
   if (p.role === 'admin') return true;
-  const t = ticksOf(a, p);
-  return (['people.manage', 'people.letIn', 'teams.run', 'collections.arrange', 'activity.see'] as const).some((x) => t.has(x));
+  return [...ticksOf(a, p)].some((t) => MEANS[t].manages);
 };
 
 /** Whether [p], who is no admin, can open any team to others. An open team's code does not let them in by itself: somebody else does. */

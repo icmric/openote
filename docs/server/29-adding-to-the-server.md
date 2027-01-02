@@ -62,6 +62,75 @@ Take collections (`org/collections.ts`) as the example of a small one.
 12. **Prove an update keeps everything**: `tools/upgrade-check.sh node` and `cloudflare` build the earlier
     version, fill it, update it and check every person, device, notebook and picture is still there.
 
+## How to add one
+
+Each of these has one place to start. The tests named fail until the rest is done, so run them first and
+follow what they say: `npx vitest run packages/core/test` in `server/`, and
+`flutter test test/server_names_test.dart` in `app/`.
+
+### A permission
+
+1. A line in `MEANS` in `org/permissions.ts`. It has to say whether it gives someone something to manage
+   and whether the Manager role of a new server starts with it. Servers that have their roles already keep them as they are.
+2. Ask for it in the handler with `requireCan`, or `can` where the answer decides what is listed. `extending.test.ts` fails if nothing asks.
+3. Its name and tooltip in `roleTick` (`app/lib/ui/server_roles.dart`), in all seven languages. In the app,
+   offer what it allows with `account.may('…')`. `server_names_test` fails on a missing or misspelt name.
+4. A row in the table in `30-roles.md`.
+
+### A rule about roles
+
+Who gets which role is decided in `org/roles.ts` and nowhere else. `firstRole` picks the role of someone new, and every provider
+reaches it through `newcomer` in `org/signin.ts`. Who may act on whom is in `org/permissions.ts`.
+A rule can never give admin. A new place that makes a person fails `extending.test.ts`, and a file that compares a role fails `permissions.test.ts`.
+
+### A server setting
+
+1. Its careful default for each kind of server in `SETTINGS` (`org/settings.ts`).
+2. If an admin may change it, its check in `EDITABLE`. If it is only right together with another, `TOGETHER`.
+3. Read it with `a.setting('…')`. `extending.test.ts` fails for a setting nothing reads, and for a check that refuses the default.
+4. If changing it must do something at once, such as closing what is open, that goes in `settingsPatch` (`org/manage.ts`).
+5. Its switch in the app, on the page it belongs to.
+
+### A page in the app and the web panel
+
+They are the same page. The web panel opens the app's own server window.
+
+1. A name in `ServerWindowPage` (`app/lib/ui/server_window_pages.dart`), in the order it is listed.
+   The compiler then asks for its words, its icon and its contents in `server_window.dart`.
+2. Who sees it, in `_shows` there. A page nobody decided about shows only to admins. This is only what is offered: the server checks every request.
+3. Every new route it calls goes on two lists, and a test fails for each that is missing: who may call it
+   (`route-default-deny.test.ts`), and whether a browser may (`PANEL_MAY` in `org/panel.ts`: everyday, with a passkey, or only in the app).
+
+### A way to sign in
+
+Any provider that speaks OpenID Connect works today as an organisation's own, with no code. For one with its own button:
+
+1. Its name in `PROVIDERS` (`auth/oidc.ts`). If Openote itself is registered with it, its client in `BUILT_IN` (`auth/builtin.ts`).
+2. The same name in the lists in `protocol/schemas/http.schema.json` and `management.schema.json`. `extending.test.ts` compares them.
+3. If each server's owner registers it themselves, a database step: `signin_config` checks the name, so that table is rebuilt (see the rules for steps above).
+4. What it vouches for, in `auth/oidc.ts`. Only an address the provider has checked may match a domain rule.
+5. Its button in the app: `signInButtonText` in `join_server_dialog.dart`, and the places that ask for `'microsoft'` by name.
+6. Tests with the stand-in provider in `signin.test.ts`: a good sign-in, a token meant for someone else, an old one and an address nobody checked.
+
+### A place to host a server
+
+1. A package beside `host-node` that implements the ports in `packages/core/src/ports.ts`. The core never imports a host.
+2. Run `scenarios` and `blobsContract` from `packages/testkit/src/conformance.ts` against it, as the other two do. They are the definition of a working host.
+3. Setting it up, updating it and going back are the host's own. What it cannot do, it says it cannot, and the app then does not offer it.
+
+### An entry in the admin log, or a big action
+
+`a.audit(...)` writes the entry and `gated(...)` in `org/actor.ts` makes a route wait for a second admin. Each name needs words in
+`app/lib/ui/server_activity_dialog.dart`. Without them the app says only that something changed.
+`server_names_test` lists the ones that have none yet, and that list should only get shorter.
+
+### Not done yet: the route table
+
+`org/actor.ts` holds every route of the Org actor in one list. It is long, and it is safe: one place to read and three tests over it.
+After launch, move each group beside its handlers (`export const ROUTES = [...]` in `org/roles.ts` and so on) and
+have `actor.ts` join them. Put what is now on separate lists on the route itself (who may call it, whether a browser may, the words of a gated action), as required fields, so the
+compiler asks. Keep the order, because the first match wins, and keep the tests as they are to prove nothing moved.
+
 ## What the code leaves room for
 
 - **Encryption later.** Batches already carry `key_id` and `nonce`. They stay empty until `11-end-to-end-encryption.md`.

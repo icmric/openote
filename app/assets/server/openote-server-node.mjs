@@ -24577,26 +24577,28 @@ var EDITABLE = {
 };
 
 // packages/core/src/org/permissions.ts
-var PERMISSIONS = [
+var MEANS = {
   /** Make a notebook of their own here. */
-  "notebooks.make",
+  "notebooks.make": { manages: false, manager: true },
   /** Share the notebooks they own, or let others find them. */
-  "notebooks.share",
-  "teams.make",
+  "notebooks.share": { manages: false, manager: true },
+  "teams.make": { manages: false, manager: true },
   /** Rename any team, change who is in it and how people join. It does not open its notebooks. */
-  "teams.run",
-  /** Write on a member's own pages, in the teams they lead. */
-  "members.edit",
-  "collections.arrange",
-  "layouts.shared",
+  "teams.run": { manages: true, manager: true },
+  /** Write on a member's own pages, in the teams they lead. A Manager opens nobody's pages. */
+  "members.edit": { manages: false, manager: false },
+  "collections.arrange": { manages: true, manager: true },
+  "layouts.shared": { manages: false, manager: true },
   /** Find anyone on the server by name. */
-  "people.see",
+  "people.see": { manages: false, manager: true },
   /** Answer the people waiting to join a team, and make a team's join code. */
-  "people.letIn",
+  "people.letIn": { manages: true, manager: true },
   /** The list of people with their addresses and devices: suspend, sign a device out, make a sign-in code. */
-  "people.manage",
-  "activity.see"
-];
+  "people.manage": { manages: true, manager: true },
+  "activity.see": { manages: true, manager: true }
+};
+var PERMISSIONS = Object.keys(MEANS);
+var MANAGER = PERMISSIONS.filter((p) => MEANS[p].manager);
 var KNOWN = new Set(PERMISSIONS);
 var isPermission = (v) => typeof v === "string" && KNOWN.has(v);
 function presetTicks(a, role) {
@@ -24651,8 +24653,7 @@ function requireCan(a, w, what) {
 }
 var managesServer = (a, p) => {
   if (p.role === "admin") return true;
-  const t = ticksOf(a, p);
-  return ["people.manage", "people.letIn", "teams.run", "collections.arrange", "activity.see"].some((x) => t.has(x));
+  return [...ticksOf(a, p)].some((t) => MEANS[t].manages);
 };
 var opensTeams = (a, p) => p.role !== "admin" && (can(a, p, "teams.run") || can(a, p, "people.letIn"));
 var mayLead = (a, p) => p.role !== "member" || can(a, p, "teams.make");
@@ -24906,7 +24907,6 @@ var MAX_OPENS = 200;
 var MAX_PER_PERSON = 20;
 var MAX_DOMAINS = 200;
 var EVERYDAY = ["lead", "member"];
-var MANAGER = PERMISSIONS.filter((p) => p !== "members.edit");
 var now = (a) => a.env.clock.now();
 function requireOrg(a) {
   if (!hasRoles(a)) fail("forbidden", "roles are for an organisation", { reason: "personal" });
@@ -28322,6 +28322,16 @@ var issuerOf = (a, c) => {
   const i = http(a).issuers;
   return c.provider === "google" ? i.google : i.microsoft(c.tenant);
 };
+function newcomer(a, provider, claims, device) {
+  const now6 = a.env.clock.now();
+  const id = crypto.randomUUID();
+  a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now6, null, now6, now6);
+  a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now6);
+  firstRole(a, id, claims.vouched);
+  const person2 = a.env.sql.one(Q.personGet, id);
+  a.audit(person2, device, "signin.create", `person:${id}`, { provider });
+  return person2;
+}
 function configOut(a, call, who) {
   const c = config(a);
   return {
@@ -28486,13 +28496,7 @@ async function finish2(a, call, c, attempt, claims) {
   if (held2 && (!person2 || person2.status !== "active")) return "no_account";
   if (!person2) {
     if (!allowed) return domains.length > 0 ? "wrong_domain" : "no_account";
-    const now6 = a.env.clock.now();
-    const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now6, null, now6, now6);
-    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now6);
-    firstRole(a, id, claims.vouched);
-    person2 = a.env.sql.one(Q.personGet, id);
-    a.audit(person2, attempt.device_id, "signin.create", `person:${id}`, { provider: c.provider });
+    person2 = newcomer(a, c.provider, claims, attempt.device_id);
   }
   const made = await makeCode(a, call.origin, { scope: "device", personId: person2.id, ttl: DEVICE_CODE_MS, by: "sso" });
   a.env.sql.run(Q.attemptDone, made.row.short, person2.name, attempt.id);
@@ -28638,13 +28642,7 @@ async function appFinish(a, call) {
   if (!person2) {
     const allowed = provider === "oidc" ? emailInDomains(claims.email, JSON.parse(custom.domains)) : !!a.env.sql.one(Q.signinOrgGet, provider, (claims.tid ?? "").toLowerCase());
     if (!allowed) return refused("wrong_domain");
-    const now6 = a.env.clock.now();
-    const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now6, null, now6, now6);
-    a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now6);
-    firstRole(a, id, claims.vouched);
-    person2 = a.env.sql.one(Q.personGet, id);
-    a.audit(person2, at.device_id, "signin.create", `person:${id}`, { provider });
+    person2 = newcomer(a, provider, claims, at.device_id);
   }
   const made = await makeCode(a, call.origin, { scope: "device", personId: person2.id, ttl: DEVICE_CODE_MS, by: "sso" });
   a.audit(person2, at.device_id, "signin", `person:${person2.id}`, { provider });

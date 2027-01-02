@@ -76,8 +76,18 @@ class ServerListing {
   final int? shareGb;
 }
 
-/// The pages, in the order they are listed.
-enum ServerWindowPage { notebooks, account, overview, people, server }
+/// The pages, in the order they are listed: first the ones [everyone] has.
+/// The app's window and the web page that manages a server both show these.
+enum ServerWindowPage {
+  notebooks(everyone: true),
+  account(everyone: true),
+  overview,
+  people,
+  server;
+
+  const ServerWindowPage({this.everyone = false});
+  final bool everyone;
+}
 
 /// What a page may ask of the window that holds it.
 abstract interface class ServerPageHost {
