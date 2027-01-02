@@ -10336,10 +10336,7 @@ class LEn extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.';
-
-  @override
-  String get serverSignInOrgsSave => 'Save organisations';
+      'People from these organisations join as members as soon as they sign in with Microsoft.';
 
   @override
   String get serverSignInOrgsAdd => 'Add my organisation';
@@ -12212,5 +12209,34 @@ class LEn extends L {
       one: '1 hour',
     );
     return 'The server is limiting requests. Try again in $_temp0.';
+  }
+
+  @override
+  String get serverSignInOrgsNone => 'None yet';
+
+  @override
+  String get serverSignInOrgsById => 'Add by ID';
+
+  @override
+  String get serverSignInOrgsIdLabel => 'Directory ID';
+
+  @override
+  String get serverSignInOrgsNameLabel => 'Name, if you like';
+
+  @override
+  String get serverSignInOrgsRemove => 'Remove';
+
+  @override
+  String get serverSignInApp => 'Your own Google or Microsoft app';
+
+  @override
+  String get serverSignInAppOff => 'Not set up';
+
+  @override
+  String get serverSignInOrgsAddId => 'Add';
+
+  @override
+  String serverTimeIn(String time, String place) {
+    return '$time $place time';
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/l10n/planner_words.dart';
 import 'package:openote/ui/server_overview_page.dart';
 import 'package:openote/ui/server_window_pages.dart';
 
@@ -62,6 +63,31 @@ void main() {
         }, people: 1));
     expect(find.text(l.serverBackupNone), findsNothing);
     expect(find.text(l.serverOverviewAllWell), findsOneWidget);
+  });
+
+  testWidgets('the first backup is said in the server\'s own time, with its place only when the clocks differ',
+      (t) async {
+    final here = DateTime.now().timeZoneOffset.inMinutes;
+    Map<String, dynamic> backups(int offset) => {
+          'supported': true,
+          'time': '02:00',
+          'timeZone': 'Australia/Sydney',
+          'zoneOffset': offset,
+          'firstDue': soon.millisecondsSinceEpoch
+        };
+    var (l, _) = await open(t,
+        OverviewFacts(updates: const {'version': '1.1.4'}, backups: backups(here), people: 1));
+    expect(find.text(l.serverBackupFirst(clockIn(l, DateTime(2000, 1, 1, 2)))),
+        findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    (l, _) = await open(
+        t,
+        OverviewFacts(
+            updates: const {'version': '1.1.4'}, backups: backups(here + 90), people: 1));
+    expect(
+        find.text(l.serverBackupFirst(
+            l.serverTimeIn(clockIn(l, DateTime(2000, 1, 1, 2)), 'Sydney'))),
+        findsOneWidget);
   });
 
   testWidgets('once the first backup is overdue it needs attention', (t) async {

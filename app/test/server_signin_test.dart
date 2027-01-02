@@ -255,6 +255,14 @@ void main() {
 
     setUp(() => calls = []);
 
+    /// Opens the window a row of the page leads to.
+    Future<void> openRow(WidgetTester t, L l, String title) async {
+      await t.tap(find.descendant(
+          of: find.widgetWithText(PageRow, title),
+          matching: find.text(l.commonOpen)));
+      await t.pumpAndSettle();
+    }
+
     testWidgets(
         'an admin names their organisation\'s own sign-in: address, client id and the domains that join',
         (t) async {
@@ -369,6 +377,7 @@ void main() {
               }))));
       await t.pumpAndSettle();
       final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      await openRow(t, l, l.serverSignInOrgs);
       await t.tap(find.text(l.serverSignInOrgsAdd));
       await t.pumpAndSettle();
       expect(nonce, 'server-nonce');
@@ -376,7 +385,7 @@ void main() {
       expect(verify.$3, {'id': 'attempt-1', 'idToken': 'signed.token.here'});
       final add = calls.lastWhere((c) => c.$2.endsWith('/orgs/add'));
       expect(add.$3, {'id': 'attempt-1'});
-      expect(find.textContaining('11111111-2222-4333-8444-555555555555 riverside.test'), findsOneWidget);
+      expect(find.text('riverside.test'), findsWidgets);
     });
 
     testWidgets(
@@ -397,32 +406,69 @@ void main() {
               debugSignIn: (_) async => 'signed.token.here'))));
       await t.pumpAndSettle();
       final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      await openRow(t, l, l.serverSignInOrgs);
       await t.tap(find.text(l.serverSignInOrgsAdd));
       await t.pumpAndSettle();
       expect(find.text(l.serverErrNeedsApproval), findsOneWidget);
     });
 
     testWidgets(
-        'an admin names the organisations that join by signing in, one directory per line, and saves them',
+        'an admin adds an organisation by its ID, with a name if they like, and removes it again',
         (t) async {
-      answer = cfg();
+      answer = {
+        ...cfg(),
+        'orgs': [
+          {'tenant': '11111111-2222-4333-8444-555555555555', 'label': 'Riverside High'},
+        ],
+      };
       final l = await open(t, admin: true);
-      await t.enterText(find.widgetWithText(TextField, '').first,
-          '11111111-2222-4333-8444-555555555555 Riverside High\n99999999-8888-4777-8666-555555555555');
-      await t.tap(find.text(l.serverSignInOrgsSave));
+      expect(find.byType(TextField), findsNothing,
+          reason: 'the boxes stay inside the window');
+      await openRow(t, l, l.serverSignInOrgs);
+      expect(find.text('Riverside High'), findsWidgets);
+      expect(find.widgetWithText(TextField, l.serverSignInOrgsIdLabel),
+          findsNothing,
+          reason: 'typing an ID is behind Add by ID');
+      await t.tap(find.text(l.serverSignInOrgsById));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInOrgsIdLabel),
+          '99999999-8888-4777-8666-555555555555');
+      await t.pump();
+      answer = {
+        ...cfg(),
+        'orgs': [
+          {'tenant': '11111111-2222-4333-8444-555555555555', 'label': 'Riverside High'},
+          {'tenant': '99999999-8888-4777-8666-555555555555'},
+        ],
+      };
+      await t.tap(find.widgetWithText(OutlinedButton, l.serverSignInOrgsAddId));
       await t.pumpAndSettle();
       final put = calls.lastWhere((c) => c.$1 == 'PUT');
       expect(put.$2, '/api/v1/org/sign-in/orgs');
       expect(put.$3, {
         'provider': 'microsoft',
         'orgs': [
-          {
-            'tenant': '11111111-2222-4333-8444-555555555555',
-            'label': 'Riverside High'
-          },
+          {'tenant': '11111111-2222-4333-8444-555555555555', 'label': 'Riverside High'},
           {'tenant': '99999999-8888-4777-8666-555555555555'},
         ],
       });
+      // Removing one sends the list without it.
+      answer = {
+        ...cfg(),
+        'orgs': [
+          {'tenant': '99999999-8888-4777-8666-555555555555'},
+        ],
+      };
+      await t.tap(find.text(l.serverSignInOrgsRemove).first);
+      await t.pumpAndSettle();
+      expect((calls.last.$3 as Map)['orgs'], [
+        {'tenant': '99999999-8888-4777-8666-555555555555'},
+      ]);
+      // Done: the page row names what is left.
+      await t.tap(find.widgetWithText(TextButton, l.commonDone).last);
+      await t.pumpAndSettle();
+      expect(find.text('99999999-8888-4777-8666-555555555555'), findsOneWidget);
     });
 
     testWidgets(
@@ -440,6 +486,10 @@ void main() {
         (t) async {
       answer = cfg();
       final l = await open(t, admin: true);
+      expect(find.text(l.serverSignInRedirect), findsNothing,
+          reason: 'the app\'s boxes are inside their own window');
+      expect(find.text(l.serverSignInAppOff), findsOneWidget);
+      await openRow(t, l, l.serverSignInApp);
       expect(find.text(l.serverSignInRedirect), findsOneWidget);
       expect(find.text('https://notes.example/auth/callback'), findsOneWidget);
       // Nothing can be saved without a client ID and a secret.
@@ -467,7 +517,10 @@ void main() {
         'required': false,
       });
 
-      // Saved: the secret is not shown, and leaving it out keeps it.
+      // Saved: the window closes and the row names it. Opened again, the
+      // secret is not shown, and leaving it out keeps it.
+      expect(find.text(l.serverSignInRedirect), findsNothing);
+      await openRow(t, l, l.serverSignInApp);
       expect(find.text(l.serverSignInSecretSaved), findsOneWidget);
       await t.tap(find.byType(Switch));
       await t.pumpAndSettle();
@@ -481,6 +534,7 @@ void main() {
         (t) async {
       answer = cfg();
       final l = await open(t, admin: true);
+      await openRow(t, l, l.serverSignInApp);
       await t.tap(find.text('Microsoft'));
       await t.pumpAndSettle();
       await t.enterText(
@@ -506,6 +560,7 @@ void main() {
       answer = cfg(provider: 'google');
       await t.pumpWidget(const SizedBox());
       await open(t, admin: true);
+      await openRow(t, l, l.serverSignInApp);
       calls.clear();
       await t.tap(find.widgetWithText(TextButton, l.serverSignInTurnOff));
       await t.pumpAndSettle();

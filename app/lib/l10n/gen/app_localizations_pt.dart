@@ -10415,10 +10415,7 @@ class LPt extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Entre com a Microsoft para adicionar sua própria organização ou digite IDs de diretório, um por linha, com um nome se quiser. As pessoas dessas organizações entram como membros assim que fazem login com a Microsoft.';
-
-  @override
-  String get serverSignInOrgsSave => 'Salvar organizações';
+      'As pessoas dessas organizações entram como membros assim que entram com a Microsoft.';
 
   @override
   String get serverSignInOrgsAdd => 'Adicionar minha organização';
@@ -12305,5 +12302,34 @@ class LPt extends L {
       one: '1 hora',
     );
     return 'O servidor está limitando as solicitações. Tente de novo em $_temp0.';
+  }
+
+  @override
+  String get serverSignInOrgsNone => 'Nenhuma ainda';
+
+  @override
+  String get serverSignInOrgsById => 'Adicionar por ID';
+
+  @override
+  String get serverSignInOrgsIdLabel => 'ID do diretório';
+
+  @override
+  String get serverSignInOrgsNameLabel => 'Nome, se quiser';
+
+  @override
+  String get serverSignInOrgsRemove => 'Remover';
+
+  @override
+  String get serverSignInApp => 'Seu próprio app do Google ou da Microsoft';
+
+  @override
+  String get serverSignInAppOff => 'Não configurado';
+
+  @override
+  String get serverSignInOrgsAddId => 'Adicionar';
+
+  @override
+  String serverTimeIn(String time, String place) {
+    return '$time, horário de $place';
   }
 }

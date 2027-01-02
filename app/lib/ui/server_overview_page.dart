@@ -12,6 +12,7 @@ import '../l10n/planner_words.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'server_backups_dialog.dart' show backupAt;
 import 'server_window_pages.dart';
 
 /// What the page read: each part null when it could not be read.
@@ -121,8 +122,7 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
           DateTime.now().millisecondsSinceEpoch <
               due + const Duration(minutes: 30).inMilliseconds;
       if (last == null && waitingFor) {
-        good.add(_plain(l.serverBackupFirst(
-            clockIn(l, DateTime.fromMillisecondsSinceEpoch(due)))));
+        good.add(_plain(l.serverBackupFirst(backupAt(l, b))));
       } else if (last == null) {
         needs.add(PageRow(l.serverBackupNone,
             action: _go(l.commonOpen, ServerWindowPage.server)));

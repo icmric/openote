@@ -16233,14 +16233,8 @@ abstract class L {
   /// Server sign-in page, admin: how to fill in the organisations list.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.'**
+  /// **'People from these organisations join as members as soon as they sign in with Microsoft.'**
   String get serverSignInOrgsHelp;
-
-  /// Server sign-in page, admin: saves the organisations list.
-  ///
-  /// In en, this message translates to:
-  /// **'Save organisations'**
-  String get serverSignInOrgsSave;
 
   /// Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list.
   ///
@@ -19283,6 +19277,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The server is limiting requests. Try again in {hours, plural, one{1 hour} other{{hours} hours}}.'**
   String serverErrBusyHours(int hours);
+
+  /// Server sign-in page, admin: said when no organisation has been added yet.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get serverSignInOrgsNone;
+
+  /// Organisations window, admin: button that shows the boxes for adding an organisation by its directory ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by ID'**
+  String get serverSignInOrgsById;
+
+  /// Organisations window, admin: label of the box for a Microsoft directory ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory ID'**
+  String get serverSignInOrgsIdLabel;
+
+  /// Organisations window, admin: label of the optional name box for an organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, if you like'**
+  String get serverSignInOrgsNameLabel;
+
+  /// Organisations window, admin: removes an organisation from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get serverSignInOrgsRemove;
+
+  /// Server sign-in page, admin: row for connecting the server to the organisation's own Google or Microsoft app.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own Google or Microsoft app'**
+  String get serverSignInApp;
+
+  /// Server sign-in page, admin: said when no Google or Microsoft app is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get serverSignInAppOff;
+
+  /// Organisations window, admin: adds the organisation whose directory ID was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get serverSignInOrgsAddId;
+
+  /// A clock time in the server's own time zone, said when the reader's clock is in another zone: 2am Sydney time.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} {place} time'**
+  String serverTimeIn(String time, String place);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -10441,10 +10441,7 @@ class LIt extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Accedi con Microsoft per aggiungere la tua organizzazione, oppure scrivi gli ID di directory, uno per riga, con un nome se vuoi. Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.';
-
-  @override
-  String get serverSignInOrgsSave => 'Salva le organizzazioni';
+      'Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.';
 
   @override
   String get serverSignInOrgsAdd => 'Aggiungi la mia organizzazione';
@@ -12331,5 +12328,34 @@ class LIt extends L {
       one: '1 ora',
     );
     return 'Il server sta limitando le richieste. Riprova tra $_temp0.';
+  }
+
+  @override
+  String get serverSignInOrgsNone => 'Ancora nessuna';
+
+  @override
+  String get serverSignInOrgsById => 'Aggiungi per ID';
+
+  @override
+  String get serverSignInOrgsIdLabel => 'ID della directory';
+
+  @override
+  String get serverSignInOrgsNameLabel => 'Nome, se vuoi';
+
+  @override
+  String get serverSignInOrgsRemove => 'Rimuovi';
+
+  @override
+  String get serverSignInApp => 'La tua app Google o Microsoft';
+
+  @override
+  String get serverSignInAppOff => 'Non configurata';
+
+  @override
+  String get serverSignInOrgsAddId => 'Aggiungi';
+
+  @override
+  String serverTimeIn(String time, String place) {
+    return '$time, ora di $place';
   }
 }

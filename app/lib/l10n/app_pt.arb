@@ -2687,8 +2687,7 @@
   "handoutUpdateNote": "Só os membros que ainda não começaram recebem a nova versão.",
   "handoutProgress": "{done} de {total} entregues",
   "serverSignInOrgs": "Organizações que entram fazendo login",
-  "serverSignInOrgsHelp": "Entre com a Microsoft para adicionar sua própria organização ou digite IDs de diretório, um por linha, com um nome se quiser. As pessoas dessas organizações entram como membros assim que fazem login com a Microsoft.",
-  "serverSignInOrgsSave": "Salvar organizações",
+  "serverSignInOrgsHelp": "As pessoas dessas organizações entram como membros assim que entram com a Microsoft.",
   "serverSignInOrgsAdd": "Adicionar minha organização",
   "viewerOpenApp": "Abrir no Openote",
   "viewerGetApp": "Baixar o Openote",
@@ -3202,5 +3201,14 @@
   "serverInviteHeading": "Convidar pessoas",
   "serverOverviewPeople": "{count, plural, one{Pessoa} other{Pessoas}}",
   "serverErrBusyMinutes": "O servidor está limitando as solicitações. Tente de novo em {minutes, plural, one{1 minuto} other{{minutes} minutos}}.",
-  "serverErrBusyHours": "O servidor está limitando as solicitações. Tente de novo em {hours, plural, one{1 hora} other{{hours} horas}}."
+  "serverErrBusyHours": "O servidor está limitando as solicitações. Tente de novo em {hours, plural, one{1 hora} other{{hours} horas}}.",
+  "serverSignInOrgsNone": "Nenhuma ainda",
+  "serverSignInOrgsById": "Adicionar por ID",
+  "serverSignInOrgsIdLabel": "ID do diretório",
+  "serverSignInOrgsNameLabel": "Nome, se quiser",
+  "serverSignInOrgsRemove": "Remover",
+  "serverSignInApp": "Seu próprio app do Google ou da Microsoft",
+  "serverSignInAppOff": "Não configurado",
+  "serverSignInOrgsAddId": "Adicionar",
+  "serverTimeIn": "{time}, horário de {place}"
 }
