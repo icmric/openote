@@ -141,15 +141,15 @@ class _ServerBrowserSectionState extends State<ServerBrowserSection>
         tip: l.serverWebOpenTip);
     final hint = l.serverWebHint('${shownAddress(_a.origin)}/manage');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (!inServerPanel && !widget.own) ...[
+      if (!inServerPanel && !widget.own)
         DialogSwitch(
           title: l.serverWebTitle,
           hint: hint,
           value: on,
           onChanged: isBusy() ? null : _turn,
-        ),
-        if (on) Align(alignment: Alignment.centerLeft, child: open),
-      ] else if (!inServerPanel && on)
+          action: on ? open : null,
+        )
+      else if (!inServerPanel && on)
         PageRow(l.serverWebTitle, hint: hint, action: open),
       if (browsers.isNotEmpty) ...[
         DialogHeading(l.serverWebSignedIn),

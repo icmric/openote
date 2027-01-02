@@ -206,10 +206,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
         Text(l.serverBackupRestoreFailed,
             style: body.copyWith(color: context.surfaces.danger)),
       ],
-      const SizedBox(height: 10),
-      Text(l.serverBackupKeyRow,
-          style: OnoteType.uiStrong),
-      const SizedBox(height: 2),
+      DialogHeading(l.serverBackupKeyRow),
       Text(
           (b['key'] as Map?)?['set'] == true
               ? l.serverBackupKeySet(
@@ -282,10 +279,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     if (r == null || r['available'] != true) return const [];
     final last = r['last'] as Map?;
     return [
-      const SizedBox(height: 16),
-      Text(l.serverRollbackHeading,
-          style: OnoteType.uiStrong),
-      const SizedBox(height: 4),
+      DialogHeading(l.serverRollbackHeading),
       Text(l.serverRollbackBody(30), style: body),
       if (last != null) ...[
         const SizedBox(height: 4),
@@ -326,10 +320,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
   /// The Archive part (docs/server/05 §8): one locked file with everything
   /// on the server, for setting up a new one. Offered on every host.
   List<Widget> _archive(L l, TextStyle body) => [
-        const SizedBox(height: 16),
-        Text(l.serverArchiveHeading,
-            style: OnoteType.uiStrong),
-        const SizedBox(height: 4),
+        DialogHeading(l.serverArchiveHeading),
         Text(l.serverArchiveBody, style: body),
         const SizedBox(height: 8),
         if (isBusy('archive'))

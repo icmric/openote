@@ -822,19 +822,13 @@ List<Widget> advancedRows(BuildContext context, ServerPageHost host) {
             : (v) => host.setting('personal.othersMayAdd', v),
       ),
     if (list.shareGb != null)
-      DialogSplit(
-        words: Text(l.serverShareSpace, style: OnoteType.ui),
-        actions: [
-          Tooltip(
-            message: l.serverShareSpaceTip,
-            child: compactChoice<int>(
-                context,
-                {1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()..sort(),
-                list.shareGb!,
-                (v) => host.setting('storage.limit.member', v * 1000000000),
-                (v) => l.serverSpaceEach(v)),
-          ),
-        ],
-      ),
+      PageRow(l.serverShareSpace,
+          hint: l.serverShareSpaceTip,
+          action: compactChoice<int>(
+              context,
+              {1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()..sort(),
+              list.shareGb!,
+              (v) => host.setting('storage.limit.member', v * 1000000000),
+              (v) => l.serverSpaceEach(v))),
   ];
 }

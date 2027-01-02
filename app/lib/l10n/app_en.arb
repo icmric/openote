@@ -13799,7 +13799,7 @@
   "@serverSignInOrganisation": {
     "description": "Join: button for the sign-in of the server's organisation."
   },
-  "serverSignInCustomTitle": "Your organisation's own sign-in",
+  "serverSignInCustomTitle": "Your organisation’s own sign-in",
   "@serverSignInCustomTitle": {
     "description": "Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's)."
   },
@@ -15250,7 +15250,7 @@
   "@roleAnyoneElse": {
     "description": "Which role new people get when no email address rule matches."
   },
-  "roleAddAddress": "Add email address",
+  "roleAddAddress": "Add email ending",
   "@roleAddAddress": {
     "description": "Button: add the end of an email address that gives new people a role."
   },
