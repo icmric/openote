@@ -3094,6 +3094,7 @@
   "serverPeopleNone": "Niemand passt.",
   "serverPeopleAllRoles": "Alle",
   "serverErrNotAllowed": "Dieses Konto darf das auf diesem Server nicht.",
+  "serverErrLimit": "Du hast das Maximum erreicht, das dieser Server einer Person erlaubt. Frag einen Admin.",
   "serverErrSignedOut": "Openote konnte sich nicht beim Server anmelden. Schließe dieses Fenster und öffne es erneut.",
   "serverErrPaused": "Dein Zugang zu diesem Server ist pausiert. Frag einen Admin.",
   "serverErrDeviceOut": "Dieses Gerät wurde vom Server abgemeldet. Tritt erneut bei, um ihn zu nutzen.",

@@ -11659,6 +11659,10 @@ class LEn extends L {
       'This account can’t do that on this server.';
 
   @override
+  String get serverErrLimit =>
+      'You’ve reached the most this server allows one person. Ask an admin.';
+
+  @override
   String get serverErrSignedOut =>
       'Openote couldn’t sign in to the server. Close this window and open it again.';
 

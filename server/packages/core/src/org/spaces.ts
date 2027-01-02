@@ -68,12 +68,23 @@ function requireManage(a: OrgActor, w: Who, nb: NotebookRow): void {
   if (levelOf(a, nb, w.person.id) !== 'manage') fail(levelOf(a, nb, w.person.id) ? 'forbidden' : 'not_found');
 }
 
+/** What one person may make over the server's life, deleted ones counted (their rows stay): admins, who run the place, are not held to it. */
+const MAX_NOTEBOOKS_EACH = 1000;
+const MAX_TEAMS_EACH = 300;
+function tooMany(a: OrgActor, w: Who, table: 'notebook' | 'space', max: number): void {
+  if (isAdmin(w)) return;
+  const row = table === 'notebook' ? a.env.sql.one<{ n: number }>('SELECT COUNT(*) AS n FROM notebook WHERE created_by = ?', w.person.id) : a.env.sql.one<{ n: number }>('SELECT COUNT(*) AS n FROM space WHERE created_by = ?', w.person.id);
+  const n = row!.n;
+  if (Number(n) >= max) fail('forbidden', `too many ${table}s made by one person`, { reason: 'limit', limit: max });
+}
+
 /** `POST /notebooks`: a new notebook, with this person as its owner. */
 export function notebookCreate(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const b = bodyOf<{ id: string; title: string; kind: 'personal' | 'material' | 'shared' | 'group'; space?: string }>(call, 'http', 'notebookCreate');
   const sql = a.env.sql;
   if (sql.one(Q.notebookGet, b.id)) fail('bad_request', 'id in use', { field: 'id' });
+  tooMany(a, w, 'notebook', MAX_NOTEBOOKS_EACH);
   let nb: NotebookRow;
   if (b.kind === 'personal') {
     if (!a.setting<boolean>('personal.allowed')) fail('forbidden', 'personal notebooks are off');
@@ -192,6 +203,7 @@ export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   requireCan(a, w, 'teams.make');
   const b = bodyOf<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
+  tooMany(a, w, 'space', MAX_TEAMS_EACH);
   // A class team is a class feature. Existing class teams keep working; new ones wait until the switch is on.
   if (b.layout === 'class' && !classesOn(a)) fail('bad_request', 'class teams are not available', { field: 'layout' });
   const sql = a.env.sql;

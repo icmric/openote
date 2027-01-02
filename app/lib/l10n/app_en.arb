@@ -15314,6 +15314,8 @@
     "description": "The choice on the People page's role filter that shows every role."
   },
   "serverErrNotAllowed": "This account can’t do that on this server.",
+  "serverErrLimit": "You’ve reached the most this server allows one person. Ask an admin.",
+  "@serverErrLimit": {"description": "Shown when a person has made as many notebooks or teams as the server allows."},
   "@serverErrNotAllowed": {
     "description": "A server refused something this account may not do (no reason given)."
   },

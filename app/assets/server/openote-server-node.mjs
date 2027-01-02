@@ -25227,11 +25227,20 @@ function notebookOr404(a, id) {
 function requireManage(a, w, nb) {
   if (levelOf(a, nb, w.person.id) !== "manage") fail(levelOf(a, nb, w.person.id) ? "forbidden" : "not_found");
 }
+var MAX_NOTEBOOKS_EACH = 1e3;
+var MAX_TEAMS_EACH = 300;
+function tooMany(a, w, table2, max2) {
+  if (isAdmin(w)) return;
+  const row3 = table2 === "notebook" ? a.env.sql.one("SELECT COUNT(*) AS n FROM notebook WHERE created_by = ?", w.person.id) : a.env.sql.one("SELECT COUNT(*) AS n FROM space WHERE created_by = ?", w.person.id);
+  const n = row3.n;
+  if (Number(n) >= max2) fail("forbidden", `too many ${table2}s made by one person`, { reason: "limit", limit: max2 });
+}
 function notebookCreate(a, call) {
   const w = call.who;
   const b = bodyOf(call, "http", "notebookCreate");
   const sql = a.env.sql;
   if (sql.one(Q.notebookGet, b.id)) fail("bad_request", "id in use", { field: "id" });
+  tooMany(a, w, "notebook", MAX_NOTEBOOKS_EACH);
   let nb;
   if (b.kind === "personal") {
     if (!a.setting("personal.allowed")) fail("forbidden", "personal notebooks are off");
@@ -25332,6 +25341,7 @@ async function spaceCreate(a, call) {
   const w = call.who;
   requireCan(a, w, "teams.make");
   const b = bodyOf(call, "management", "spaceCreate");
+  tooMany(a, w, "space", MAX_TEAMS_EACH);
   if (b.layout === "class" && !classesOn(a)) fail("bad_request", "class teams are not available", { field: "layout" });
   const sql = a.env.sql;
   const id = crypto.randomUUID();
@@ -26487,9 +26497,11 @@ function nextReplaces(a, w, personId) {
 }
 var CODES_PER_HOUR = 20;
 var SIGN_IN_CODES_PER_HOUR = 200;
+var VIEWER_CODES_PER_NETWORK_HOUR = 5e3;
 async function deviceCode(a, call, p, ttl) {
   const w = call.who;
-  if (ttl === DEVICE_CODE_MS) a.rate("device-code", w.person.id, "hit", CODES_PER_HOUR);
+  const viewer = !!w.person.member_id?.startsWith("link:");
+  if (ttl === DEVICE_CODE_MS) viewer ? a.rate("viewer-device-code", call.ip, "hit", VIEWER_CODES_PER_NETWORK_HOUR) : a.rate("device-code", w.person.id, "hit", CODES_PER_HOUR);
   else a.rate("sign-in-code", w.person.id, "hit", SIGN_IN_CODES_PER_HOUR);
   const replaces = nextReplaces(a, w, p.id);
   const m = await makeCode(a, call.origin, { scope: "device", personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
@@ -28712,7 +28724,9 @@ var DAY = 24 * HOUR;
 var DEVICE_CODE_MS = 15 * 6e4;
 var WEB_DEVICES_MAX = 3;
 var LINK_VIEWERS_MAX = 300;
-var LINK_JOINS_PER_NETWORK_HOUR = 300;
+var LINK_JOINS_PER_NETWORK_HOUR = 5e3;
+var JOIN_REQUESTS_PER_NETWORK_HOUR = 1e4;
+var JOIN_WAITING_PER_CODE = 2e4;
 var GUEST_PREFIX = "link:";
 var isGuest = (p) => p.member_id?.startsWith(GUEST_PREFIX) === true;
 var SIGN_IN_CODE_MS = DAY;
@@ -28966,6 +28980,8 @@ async function join(a, req, call) {
     if (sql.one(Q.memberIdInRequests, memberId, b.device)) fail("member_id_taken");
   }
   if (asPerson) memberId = null;
+  a.rate("join-request", call.ip, "hit", JOIN_REQUESTS_PER_NETWORK_HOUR);
+  if (Number(sql.one("SELECT COUNT(*) AS n FROM join_request WHERE code_id = ? AND state = 'pending'", code.id).n) >= JOIN_WAITING_PER_CODE) fail("rate_limited", "too many waiting", { retryAfter: 3600 });
   const id = crypto.randomUUID();
   sql.run(
     Q.joinInsert,
@@ -29208,6 +29224,9 @@ function bodyOf(call, schema, def) {
 }
 var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
 var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
+var WRITES_PLAIN_PER_HOUR = 300;
+var WRITES_PER_HOUR = 3e3;
+var WRITES_VIEWERS_PER_HOUR = 5e3;
 var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 async function gate(actor, req, auth, route = "") {
   const url = new URL(req.url);
@@ -29282,6 +29301,11 @@ async function session2(actor, req, route, call) {
   if (person2.status !== "active") fail("unauthorised", "not active");
   if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
   if (linkEnded(actor, person2)) fail("forbidden", "the link has ended", { reason: "link_ended" });
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const plain3 = person2.role === "member" && !managesServer(actor, person2);
+    const viewer = !!person2.member_id?.startsWith("link:");
+    actor.rate("writes", viewer ? req.headers.get(`${INTERNAL_PREFIX}ip`) ?? "unknown" : person2.id, "hit", viewer ? WRITES_VIEWERS_PER_HOUR : plain3 ? WRITES_PLAIN_PER_HOUR : WRITES_PER_HOUR);
+  }
   const managing = device.platform === "web" ? of(actor, device.id) : void 0;
   const confirm4 = managing !== void 0 && check(actor, managing, person2, route, call);
   if (!managing && device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });

@@ -11104,6 +11104,9 @@ class LZh extends L {
   String get serverErrNotAllowed => '此账户无法在这台服务器上执行该操作。';
 
   @override
+  String get serverErrLimit => '你已达到此服务器对每个人的上限。请联系管理员。';
+
+  @override
   String get serverErrSignedOut => 'Openote 无法登录服务器。请关闭此窗口再重新打开。';
 
   @override
