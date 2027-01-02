@@ -22,7 +22,7 @@ export interface Who {
 }
 
 /** Whether the caller is an admin of this server. */
-export const isAdmin = (w: Who): boolean => w.person.role === 'admin';
+export const isAdmin = (w: Pick<Who, 'person'>): boolean => w.person.role === 'admin';
 /** Stops a request that only an admin may make. One place, so every such route says the same thing. */
 export const requireAdmin = (w: Who): void => {
   if (!isAdmin(w)) fail('forbidden', 'admins only');
@@ -142,7 +142,7 @@ async function session(actor: OrgActor, req: Request, route: string): Promise<{ 
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
   // A browser signed in to manage the server is the other kind, with its own list (docs/server/31).
   const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
-  const confirm = managing !== undefined && panel.check(actor, managing, person, route);
+  const confirm = managing !== undefined && panel.check(actor, managing, person, route, new URL(req.url).pathname);
   if (!managing && device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
   return { who: { person, device: device!, token: token! }, confirm };
 }

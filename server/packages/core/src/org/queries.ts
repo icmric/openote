@@ -224,6 +224,7 @@ export const Q = {
   roleHoldersByDefault: "SELECT p.id FROM person p WHERE p.role = ? AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%') AND NOT EXISTS (SELECT 1 FROM role_person x WHERE x.person_id = p.id AND x.base = p.role)",
   roleOpens: 'SELECT x.collection_id, x.level FROM role_collection x JOIN collection c ON c.id = x.collection_id WHERE x.role_id = ? ORDER BY c.name COLLATE NOCASE',
   roleOpensPut: 'INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES (?, ?, ?, ?, ?)',
+  roleOpensAny: 'SELECT 1 AS n FROM role_collection LIMIT 1',
   roleOpensClear: 'DELETE FROM role_collection WHERE role_id = ?',
   collectionRolesClear: 'DELETE FROM role_collection WHERE collection_id = ?',
   // Every role that opens a collection, by itself or through the one it sits in.

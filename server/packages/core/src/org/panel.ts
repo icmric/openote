@@ -112,7 +112,8 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'DELETE /api/v1/notebooks/:id': 'confirm',
   'GET /api/v1/notebooks/:id/grants': 'everyday',
   'PUT /api/v1/notebooks/:id/grants': 'confirm',
-  'GET /api/v1/notebooks/:id/sharing': 'everyday',
+  // It holds the links and passcodes that open the notebook.
+  'GET /api/v1/notebooks/:id/sharing': 'confirm',
   'POST /api/v1/notebooks/:id/codes': 'confirm',
   'GET /api/v1/notebooks/:id/people/find': 'everyday',
   'POST /api/v1/notebooks/:id/people': 'confirm',
@@ -184,6 +185,19 @@ export const PANEL_MAY: Readonly<Record<string, PanelMay>> = {
   'DELETE /api/v1/me/mail/:id': 'app',
 };
 
+/** Everyday work that lets someone read a notebook after all, by what it is done to. `id` is the one in the path. */
+const opensNotebook = (a: OrgActor, id: string): boolean => a.env.sql.one<CodeRow>(Q.codeGet, id)?.scope === 'notebook';
+const rolesOpen = (a: OrgActor): boolean => a.env.sql.one(Q.roleOpensAny) !== undefined;
+const CONFIRM_WHEN: Readonly<Record<string, (a: OrgActor, id: string) => boolean>> = {
+  // A new or opened share link.
+  'POST /api/v1/org/codes/:id/resume': opensNotebook,
+  'POST /api/v1/org/codes/:id/replace': opensNotebook,
+  // Where roles open collections, moving something into one shows it to everyone with that role.
+  'PATCH /api/v1/collections/:id': rolesOpen,
+  'PUT /api/v1/notebooks/:id/collection': rolesOpen,
+  'PUT /api/v1/spaces/:id/collection': rolesOpen,
+};
+
 /** The browser session of this device, when it is one that manages the server (ended or not). */
 export const of = (a: OrgActor, device: string): PanelRow | undefined => a.env.sql.one<PanelRow>(Q.panelGet, device);
 
@@ -220,7 +234,7 @@ export function requireLive(a: OrgActor, p: PanelRow, person: PersonRow): void {
 }
 
 /** The gate for a request from a browser that manages the server; `route` is the route it matched. True when the passkey must still agree. */
-export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string): boolean {
+export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string, path: string): boolean {
   requireLive(a, p, person);
   const may = Object.hasOwn(PANEL_MAY, route) ? PANEL_MAY[route] : 'app';
   if (may === 'app') fail('forbidden', 'only in the app', { reason: 'app_only' });
@@ -228,7 +242,8 @@ export function check(a: OrgActor, p: PanelRow, person: PersonRow, route: string
   // Once a minute is close enough, and saves a write for every request.
   if (now - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now, p.device_id);
   const fresh = route === 'POST /api/v1/me/passkeys' && p.by === 'code' && now - p.created_at < passkeys.FRESH_MS;
-  return may === 'confirm' && !fresh;
+  const id = path.split('/')[route.slice(route.indexOf('/')).split('/').indexOf(':id')] ?? '';
+  return (may === 'confirm' && !fresh) || CONFIRM_WHEN[route]?.(a, id) === true;
 }
 
 /** `POST /me/panel`: the app's Open button. A link that signs one browser in as this person, once, within a minute. */

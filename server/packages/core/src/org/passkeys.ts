@@ -118,7 +118,7 @@ export function remove(a: OrgActor, call: Call, personId: string, id: string): R
   if (!k || !owner || k.person_id !== personId) return fail('not_found');
   if (owner.id !== w.person.id) {
     if (!mayActOn(a, w, owner)) fail('forbidden', 'they can do more than you', { reason: 'outranked' });
-    if (owner.role === 'admin') confirmed(call, owner.name);
+    if (isAdmin({ person: owner })) confirmed(call, owner.name);
   }
   a.env.sql.tx(() => {
     a.env.sql.run(Q.passkeyDelete, id);

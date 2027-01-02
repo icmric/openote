@@ -95,6 +95,25 @@ describe('a big change needs the passkey', () => {
     expect(r.body.challenge).toBeUndefined();
   });
 
+  it('work that would let someone read a notebook needs it too, by what it is done to', async () => {
+    const { ask, admin, d } = await withPasskey();
+    const nb = crypto.randomUUID();
+    expect((await ask(admin, 'POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
+    const share = (await ask(admin, 'POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' })).body;
+    const staff = (await ask(d, 'POST', '/api/v1/org/codes', { scope: 'staff' })).body;
+    const needs = async (method: string, path: string, body?: unknown) => (await ask(d, method, path, body)).body.reason === 'passkey_required';
+    expect(await needs('GET', `/api/v1/notebooks/${nb}/sharing`)).toBe(true);
+    expect(await needs('POST', `/api/v1/org/codes/${share.id}/replace`, {})).toBe(true);
+    expect(await needs('POST', `/api/v1/org/codes/${share.id}/pause`, {})).toBe(false);
+    expect(await needs('POST', `/api/v1/org/codes/${share.id}/resume`, {})).toBe(true);
+    expect(await needs('POST', `/api/v1/org/codes/${staff.id}/replace`, {})).toBe(false);
+    const shelf = (await ask(d, 'POST', '/api/v1/collections', { name: 'Science' })).body.id;
+    expect(await needs('PUT', `/api/v1/notebooks/${nb}/collection`, { collection: shelf })).toBe(false);
+    expect((await ask(admin, 'POST', '/api/v1/org/roles', { name: 'Readers', can: [], opens: [{ collection: shelf, level: 'read' }] })).status).toBeLessThan(300);
+    expect(await needs('PUT', `/api/v1/notebooks/${nb}/collection`, { collection: null })).toBe(true);
+    expect(await needs('PATCH', `/api/v1/collections/${shelf}`, { name: 'Maths' })).toBe(true);
+  });
+
   it('what only the app may do stays refused', async () => {
     const { ask, d, key } = await withPasskey();
     const first = await ask(d, ...change);

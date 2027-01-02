@@ -5013,6 +5013,7 @@ var Q = {
   roleHoldersByDefault: "SELECT p.id FROM person p WHERE p.role = ? AND p.status = 'active' AND (p.member_id IS NULL OR p.member_id NOT LIKE 'link:%') AND NOT EXISTS (SELECT 1 FROM role_person x WHERE x.person_id = p.id AND x.base = p.role)",
   roleOpens: "SELECT x.collection_id, x.level FROM role_collection x JOIN collection c ON c.id = x.collection_id WHERE x.role_id = ? ORDER BY c.name COLLATE NOCASE",
   roleOpensPut: "INSERT INTO role_collection (collection_id, role_id, level, given_by, given_at) VALUES (?, ?, ?, ?, ?)",
+  roleOpensAny: "SELECT 1 AS n FROM role_collection LIMIT 1",
   roleOpensClear: "DELETE FROM role_collection WHERE role_id = ?",
   collectionRolesClear: "DELETE FROM role_collection WHERE collection_id = ?",
   // Every role that opens a collection, by itself or through the one it sits in.
@@ -25677,7 +25678,7 @@ function remove(a, call, personId, id) {
   if (!k || !owner || k.person_id !== personId) return fail("not_found");
   if (owner.id !== w.person.id) {
     if (!mayActOn(a, w, owner)) fail("forbidden", "they can do more than you", { reason: "outranked" });
-    if (owner.role === "admin") confirmed(call, owner.name);
+    if (isAdmin({ person: owner })) confirmed(call, owner.name);
   }
   a.env.sql.tx(() => {
     a.env.sql.run(Q.passkeyDelete, id);
@@ -25775,7 +25776,8 @@ var PANEL_MAY = {
   "DELETE /api/v1/notebooks/:id": "confirm",
   "GET /api/v1/notebooks/:id/grants": "everyday",
   "PUT /api/v1/notebooks/:id/grants": "confirm",
-  "GET /api/v1/notebooks/:id/sharing": "everyday",
+  // It holds the links and passcodes that open the notebook.
+  "GET /api/v1/notebooks/:id/sharing": "confirm",
   "POST /api/v1/notebooks/:id/codes": "confirm",
   "GET /api/v1/notebooks/:id/people/find": "everyday",
   "POST /api/v1/notebooks/:id/people": "confirm",
@@ -25846,6 +25848,17 @@ var PANEL_MAY = {
   "POST /api/v1/me/mail": "app",
   "DELETE /api/v1/me/mail/:id": "app"
 };
+var opensNotebook = (a, id) => a.env.sql.one(Q.codeGet, id)?.scope === "notebook";
+var rolesOpen = (a) => a.env.sql.one(Q.roleOpensAny) !== void 0;
+var CONFIRM_WHEN = {
+  // A new or opened share link.
+  "POST /api/v1/org/codes/:id/resume": opensNotebook,
+  "POST /api/v1/org/codes/:id/replace": opensNotebook,
+  // Where roles open collections, moving something into one shows it to everyone with that role.
+  "PATCH /api/v1/collections/:id": rolesOpen,
+  "PUT /api/v1/notebooks/:id/collection": rolesOpen,
+  "PUT /api/v1/spaces/:id/collection": rolesOpen
+};
 var of = (a, device) => a.env.sql.one(Q.panelGet, device);
 var mark = (a, d) => d.platform === "web" && of(a, d.id) ? { panel: true } : {};
 function end(a, p) {
@@ -25868,14 +25881,15 @@ function requireLive(a, p, person2) {
     fail("device_revoked", "signed out", { reason: "panel_ended" });
   }
 }
-function check(a, p, person2, route) {
+function check(a, p, person2, route, path9) {
   requireLive(a, p, person2);
   const may = Object.hasOwn(PANEL_MAY, route) ? PANEL_MAY[route] : "app";
   if (may === "app") fail("forbidden", "only in the app", { reason: "app_only" });
   const now6 = a.env.clock.now();
   if (now6 - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now6, p.device_id);
   const fresh = route === "POST /api/v1/me/passkeys" && p.by === "code" && now6 - p.created_at < FRESH_MS;
-  return may === "confirm" && !fresh;
+  const id = path9.split("/")[route.slice(route.indexOf("/")).split("/").indexOf(":id")] ?? "";
+  return may === "confirm" && !fresh || CONFIRM_WHEN[route]?.(a, id) === true;
 }
 async function openLink(a, call) {
   const w = call.who;
@@ -29247,7 +29261,7 @@ async function session2(actor, req, route) {
   if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
   if (linkEnded(actor, person2)) fail("forbidden", "the link has ended", { reason: "link_ended" });
   const managing = device.platform === "web" ? of(actor, device.id) : void 0;
-  const confirm4 = managing !== void 0 && check(actor, managing, person2, route);
+  const confirm4 = managing !== void 0 && check(actor, managing, person2, route, new URL(req.url).pathname);
   if (!managing && device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
   return { who: { person: person2, device, token }, confirm: confirm4 };
 }
