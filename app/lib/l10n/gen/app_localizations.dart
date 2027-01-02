@@ -12980,7 +12980,7 @@ abstract class L {
   /// People: what the staff join code does.
   ///
   /// In en, this message translates to:
-  /// **'Staff who join with it ask you first'**
+  /// **'People who join with this code wait for you to let them in'**
   String get serverStaffCodeHint;
 
   /// People: there is no staff join code yet.
@@ -17301,7 +17301,7 @@ abstract class L {
   /// Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date.
   ///
   /// In en, this message translates to:
-  /// **'The server could not check for a newer version.'**
+  /// **'The server could not check for a newer version. Try again later.'**
   String get serverUpdatesCheckFailed;
 
   /// Share window: said when the server has no web viewer yet, so links open only in the Openote app.
@@ -19001,6 +19001,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The first backup runs at {time}.'**
   String serverBackupFirst(String time);
+
+  /// Heading on People, over the join code an organisation's admin gives to new people.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite people'**
+  String get serverInviteHeading;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

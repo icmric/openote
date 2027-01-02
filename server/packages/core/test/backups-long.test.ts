@@ -74,4 +74,19 @@ describe('long backups', () => {
     const log = (await j(await admin.req('GET', '/api/v1/org/audit'))).body;
     expect(JSON.stringify(log)).toContain('server.restore-failed');
   });
+
+  it('says when the first backup is due until there is one, in the owner\'s time zone', async () => {
+    const s = new TestServer();
+    const host = slow();
+    s.backups = host.b;
+    const { admin } = await s.setUp('Sam', 'Home', 'personal');
+    const got = (await j(await admin.req('GET', '/api/v1/org/backups'))).body as { time: string; firstDue: number | null };
+    // Due at the set time of day, after the server was set up and within a day of it.
+    expect(got.time).toBe('02:00');
+    expect(got.firstDue).toBeGreaterThan(s.clock.now());
+    expect(got.firstDue! - s.clock.now()).toBeLessThanOrEqual(24 * 3600 * 1000);
+    const zone = (s.sqlOf('org', 'org').one('SELECT time_zone AS z FROM org') as { z: string }).z;
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(got.firstDue!);
+    expect(clock).toBe('02:00');
+  });
 });

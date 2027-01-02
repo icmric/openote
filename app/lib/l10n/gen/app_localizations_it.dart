@@ -8467,7 +8467,7 @@ class LIt extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'Il personale che lo usa te lo chiede prima';
+      'Chi entra con questo codice aspetta che tu lo faccia entrare';
 
   @override
   String get serverStaffNoCode => 'Ancora nessun codice';
@@ -11017,7 +11017,7 @@ class LIt extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'Il server non ha potuto cercare una versione più recente.';
+      'Il server non ha potuto cercare una versione più recente. Riprova più tardi.';
 
   @override
   String get shareWebNoViewer =>
@@ -12065,4 +12065,7 @@ class LIt extends L {
   String serverBackupFirst(String time) {
     return 'Il primo backup parte alle $time.';
   }
+
+  @override
+  String get serverInviteHeading => 'Invita persone';
 }

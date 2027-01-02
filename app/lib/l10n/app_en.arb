@@ -11076,7 +11076,7 @@
   "@serverStaffCode": {
     "description": "People: heading over the join code for staff."
   },
-  "serverStaffCodeHint": "Staff who join with it ask you first",
+  "serverStaffCodeHint": "People who join with this code wait for you to let them in",
   "@serverStaffCodeHint": {
     "description": "People: what the staff join code does."
   },
@@ -14405,7 +14405,7 @@
       "said": {"type": "String"}
     }
   },
-  "serverUpdatesCheckFailed": "The server could not check for a newer version.",
+  "serverUpdatesCheckFailed": "The server could not check for a newer version. Try again later.",
   "@serverUpdatesCheckFailed": {
     "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
   },
@@ -15614,5 +15614,9 @@
         "type": "String"
       }
     }
+  },
+  "serverInviteHeading": "Invite people",
+  "@serverInviteHeading": {
+    "description": "Heading on People, over the join code an organisation's admin gives to new people."
   }
 }

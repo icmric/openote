@@ -47,22 +47,37 @@ void main() {
     expect(find.text(l.serverUpdatesVersion('1.1.4')), findsOneWidget);
   });
 
-  testWidgets('a new server with a backup time is not told it has a fault',
+  final soon = DateTime.now().add(const Duration(hours: 5));
+  final late = DateTime.now().subtract(const Duration(hours: 2));
+
+  testWidgets('a new server before its first backup is due is not told it has a fault',
       (t) async {
     final (l, _) = await open(
         t,
-        const OverviewFacts(updates: {
+        OverviewFacts(updates: const {
           'version': '1.1.4'
         }, backups: {
           'supported': true,
-          'time': '02:00'
+          'firstDue': soon.millisecondsSinceEpoch
         }, people: 1));
     expect(find.text(l.serverBackupNone), findsNothing);
     expect(find.text(l.serverOverviewAllWell), findsOneWidget);
-    expect(find.textContaining('2'), findsWidgets);
   });
 
-  testWidgets('no backup and no time set is still something to do', (t) async {
+  testWidgets('once the first backup is overdue it needs attention', (t) async {
+    final (l, _) = await open(
+        t,
+        OverviewFacts(updates: const {
+          'version': '1.1.4'
+        }, backups: {
+          'supported': true,
+          'firstDue': late.millisecondsSinceEpoch
+        }, people: 1));
+    expect(find.text(l.serverBackupNone), findsOneWidget);
+    expect(find.text(l.serverOverviewAllWell), findsNothing);
+  });
+
+  testWidgets('a server that does not say when keeps the old warning', (t) async {
     final (l, _) = await open(
         t,
         const OverviewFacts(updates: {

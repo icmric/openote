@@ -8444,7 +8444,7 @@ class LPt extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'Os funcionários que entram com ele pedem a você primeiro';
+      'Quem entra com este código espera você deixar entrar';
 
   @override
   String get serverStaffNoCode => 'Ainda sem código';
@@ -10989,7 +10989,7 @@ class LPt extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'O servidor não conseguiu procurar uma versão mais recente.';
+      'O servidor não conseguiu procurar uma versão mais recente. Tente de novo mais tarde.';
 
   @override
   String get shareWebNoViewer =>
@@ -12038,4 +12038,7 @@ class LPt extends L {
   String serverBackupFirst(String time) {
     return 'A primeira cópia de segurança roda às $time.';
   }
+
+  @override
+  String get serverInviteHeading => 'Convidar pessoas';
 }

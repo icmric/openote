@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "Pidió unirse como personal",
   "serverAskedTeam": "Pidió unirse a un equipo",
   "serverStaffCode": "Código para el personal",
-  "serverStaffCodeHint": "El personal que se une con él te pregunta primero",
+  "serverStaffCodeHint": "Quien se una con este código espera a que lo dejes entrar",
   "serverStaffNoCode": "Aún no hay código",
   "serverStaffCopyText": "Únete a mi servidor de Openote como personal: abre Openote, elige Añadir cuaderno, luego Unirse con un código o enlace, y escribe {address} y {code}.",
   "serverMakeAdminTitle": "¿Hacer administrador a {name}?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote no pudo abrir un navegador en este dispositivo. Configura y actualiza los servidores desde un ordenador.",
   "serverErrBroken": "El servidor tuvo un problema y no respondió bien. Inténtalo más tarde.",
   "serverErrDetails": "Detalles: {said}",
-  "serverUpdatesCheckFailed": "El servidor no pudo buscar una versión más reciente.",
+  "serverUpdatesCheckFailed": "El servidor no pudo buscar una versión más reciente. Inténtalo más tarde.",
   "shareWebNoViewer": "Este servidor aún no tiene visor web, así que estos enlaces solo se abren en Openote.",
   "viewerOpenTitle": "Abrir «{what}»",
   "viewerOpen": "Abrir",
@@ -3173,5 +3173,6 @@
   "passkeyUnknown": "Esta llave de acceso no funciona aquí.",
   "serverActPasskeyAdd": "{who} añadió una llave de acceso",
   "serverActPasskeyRemove": "{who} quitó una llave de acceso",
-  "serverBackupFirst": "La primera copia se hará a las {time}."
+  "serverBackupFirst": "La primera copia se hará a las {time}.",
+  "serverInviteHeading": "Invitar personas"
 }

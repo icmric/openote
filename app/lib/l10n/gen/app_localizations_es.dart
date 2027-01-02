@@ -8452,7 +8452,7 @@ class LEs extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'El personal que se une con él te pregunta primero';
+      'Quien se una con este código espera a que lo dejes entrar';
 
   @override
   String get serverStaffNoCode => 'Aún no hay código';
@@ -11008,7 +11008,7 @@ class LEs extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'El servidor no pudo buscar una versión más reciente.';
+      'El servidor no pudo buscar una versión más reciente. Inténtalo más tarde.';
 
   @override
   String get shareWebNoViewer =>
@@ -12058,4 +12058,7 @@ class LEs extends L {
   String serverBackupFirst(String time) {
     return 'La primera copia se hará a las $time.';
   }
+
+  @override
+  String get serverInviteHeading => 'Invitar personas';
 }

@@ -8480,7 +8480,7 @@ class LDe extends L {
 
   @override
   String get serverStaffCodeHint =>
-      'Personal, das damit beitritt, fragt dich zuerst';
+      'Wer mit diesem Code beitritt, wartet, bis du ihn hereinlässt';
 
   @override
   String get serverStaffNoCode => 'Noch kein Code';
@@ -11036,7 +11036,7 @@ class LDe extends L {
 
   @override
   String get serverUpdatesCheckFailed =>
-      'Der Server konnte nicht nach einer neueren Version suchen.';
+      'Der Server konnte nicht nach einer neueren Version suchen. Versuche es später noch einmal.';
 
   @override
   String get shareWebNoViewer =>
@@ -12089,4 +12089,7 @@ class LDe extends L {
   String serverBackupFirst(String time) {
     return 'Die erste Sicherung läuft um $time.';
   }
+
+  @override
+  String get serverInviteHeading => 'Personen einladen';
 }

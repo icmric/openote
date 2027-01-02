@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "Pediu para entrar como funcionário",
   "serverAskedTeam": "Pediu para entrar numa equipe",
   "serverStaffCode": "Código para o pessoal",
-  "serverStaffCodeHint": "Os funcionários que entram com ele pedem a você primeiro",
+  "serverStaffCodeHint": "Quem entra com este código espera você deixar entrar",
   "serverStaffNoCode": "Ainda sem código",
   "serverStaffCopyText": "Entre no meu servidor do Openote como funcionário: abra o Openote, escolha Adicionar caderno, depois Entrar com um código ou link, e digite {address} e {code}.",
   "serverMakeAdminTitle": "Tornar {name} administrador?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "O Openote não conseguiu abrir um navegador neste dispositivo. Configure e atualize os servidores a partir de um computador.",
   "serverErrBroken": "O servidor teve um problema e não respondeu corretamente. Tente de novo mais tarde.",
   "serverErrDetails": "Detalhes: {said}",
-  "serverUpdatesCheckFailed": "O servidor não conseguiu procurar uma versão mais recente.",
+  "serverUpdatesCheckFailed": "O servidor não conseguiu procurar uma versão mais recente. Tente de novo mais tarde.",
   "shareWebNoViewer": "Este servidor ainda não tem o visualizador web, então estes links só abrem no Openote.",
   "viewerOpenTitle": "Abrir “{what}”",
   "viewerOpen": "Abrir",
@@ -3173,5 +3173,6 @@
   "passkeyUnknown": "Esta chave de acesso não funciona aqui.",
   "serverActPasskeyAdd": "{who} adicionou uma chave de acesso",
   "serverActPasskeyRemove": "{who} removeu uma chave de acesso",
-  "serverBackupFirst": "A primeira cópia de segurança roda às {time}."
+  "serverBackupFirst": "A primeira cópia de segurança roda às {time}.",
+  "serverInviteHeading": "Convidar pessoas"
 }

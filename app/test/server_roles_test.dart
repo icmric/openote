@@ -202,7 +202,7 @@ void main() {
         kind: 'organisation', origin: 'https://x.example', me: 'p3', isAdmin: false, call: call));
     expect(calls.map((c) => c.$2), unorderedEquals(
         ['/api/v1/org/people', '/api/v1/org/requests', '/api/v1/org/roles']));
-    expect(find.text('Join code for staff'), findsNothing);
+    expect(find.text('Invite people'), findsNothing);
     // An admin is not theirs to suspend.
     await t.tap(find.text('Open').first);
     await t.pumpAndSettle();

@@ -25,6 +25,7 @@ import 'package:openote/l10n/l10n.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/ui/server_add_menu.dart' show showRecoverChoiceDialog;
 import 'package:openote/ui/server_window.dart';
 
 import 'support/fonts.dart';
@@ -101,14 +102,15 @@ void main() {
     });
 
     final key = GlobalKey();
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: kOnoteLocalizations,
-      supportedLocales: kOnoteLocales,
-      theme: onoteTheme(Brightness.light),
-      debugShowCheckedModeBanner: false,
-      home: RepaintBoundary(
-          key: key,
-          child: Scaffold(body: ServerWindow(app: app, account: account))),
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(Brightness.light),
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(body: ServerWindow(app: app, account: account)),
+      ),
     ));
 
     Future<void> settle() async {
@@ -146,6 +148,8 @@ void main() {
     // 2. People: the way to invite someone is on the page, and it works.
     await go('People');
     await shot('2_people');
+    expect(find.text('Invite people'), findsOneWidget,
+        reason: 'People has no Invite people heading');
     expect(find.text('Make code'), findsOneWidget,
         reason: 'no way to make a join code on People');
     await tester.tap(find.text('Make code'));
@@ -199,6 +203,23 @@ void main() {
     await settle();
     await shot('5_server');
     expect(find.text('Updates'), findsWidgets);
+
+    // 6. Manage in a browser is on the same page, a scroll down.
+    final web = find.text('Manage in a browser');
+    await tester.dragUntilVisible(
+        web, find.byType(Scrollable).last, const Offset(0, -300));
+    expect(web, findsOneWidget);
+    await shot('6_manage_in_a_browser');
+
+    // 7. Recover a server is one step from the Servers list's Add menu.
+    showRecoverChoiceDialog(tester.element(find.byType(ServerWindow)), app);
+    await settle();
+    expect(find.text('Recover a server'), findsWidgets);
+    expect(find.text('A recovery code'), findsOneWidget);
+    await shot('7_recover_choice');
+    await tester.tap(find.text('Next').first);
+    await settle();
+    await shot('8_recover_with_code');
 
     // Leave cleanly: no timer of the window may outlive it.
     await tester.pumpWidget(const SizedBox());

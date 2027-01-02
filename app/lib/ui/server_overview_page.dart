@@ -102,14 +102,15 @@ class _ServerOverviewPageState extends State<ServerOverviewPage> {
     final b = f.backups;
     if (b != null && b['supported'] == true) {
       final last = b['last'] as Map?;
-      final time = RegExp(r'^(\d\d):(\d\d)$')
-          .firstMatch(b['time'] as String? ?? '');
-      if (last == null && time != null) {
-        // A new server has made no backup yet, and that is not a fault.
-        good.add(_plain(l.serverBackupFirst(clockIn(
-            l,
-            DateTime(2000, 1, 1, int.parse(time.group(1)!),
-                int.parse(time.group(2)!))))));
+      // A new server has made no backup yet. That is no fault until the
+      // first one is due (the server says when, in the owner's time zone).
+      final due = (b['firstDue'] as num?)?.toInt();
+      final waitingFor = due != null &&
+          DateTime.now().millisecondsSinceEpoch <
+              due + const Duration(minutes: 30).inMilliseconds;
+      if (last == null && waitingFor) {
+        good.add(_plain(l.serverBackupFirst(
+            clockIn(l, DateTime.fromMillisecondsSinceEpoch(due)))));
       } else if (last == null) {
         needs.add(PageRow(l.serverBackupNone,
             action: _go(l.commonOpen, ServerWindowPage.server)));

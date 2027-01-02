@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "Ha chiesto di unirsi come personale",
   "serverAskedTeam": "Ha chiesto di unirsi a un team",
   "serverStaffCode": "Codice per il personale",
-  "serverStaffCodeHint": "Il personale che lo usa te lo chiede prima",
+  "serverStaffCodeHint": "Chi entra con questo codice aspetta che tu lo faccia entrare",
   "serverStaffNoCode": "Ancora nessun codice",
   "serverStaffCopyText": "Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi quaderno, poi Unisciti con un codice o un link, e digita {address} e {code}.",
   "serverMakeAdminTitle": "Rendere {name} amministratore?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer.",
   "serverErrBroken": "Il server ha avuto un problema e non ha risposto correttamente. Riprova più tardi.",
   "serverErrDetails": "Dettagli: {said}",
-  "serverUpdatesCheckFailed": "Il server non ha potuto cercare una versione più recente.",
+  "serverUpdatesCheckFailed": "Il server non ha potuto cercare una versione più recente. Riprova più tardi.",
   "shareWebNoViewer": "Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.",
   "viewerOpenTitle": "Apri «{what}»",
   "viewerOpen": "Apri",
@@ -3173,5 +3173,6 @@
   "passkeyUnknown": "Questa passkey non funziona qui.",
   "serverActPasskeyAdd": "{who} ha aggiunto una passkey",
   "serverActPasskeyRemove": "{who} ha rimosso una passkey",
-  "serverBackupFirst": "Il primo backup parte alle {time}."
+  "serverBackupFirst": "Il primo backup parte alle {time}.",
+  "serverInviteHeading": "Invita persone"
 }

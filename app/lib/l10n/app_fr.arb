@@ -2146,7 +2146,7 @@
   "serverAskedStaff": "A demandé à rejoindre en tant que personnel",
   "serverAskedTeam": "A demandé à rejoindre une équipe",
   "serverStaffCode": "Code pour le personnel",
-  "serverStaffCodeHint": "Le personnel qui l’utilise vous le demande d’abord",
+  "serverStaffCodeHint": "Les personnes qui rejoignent avec ce code attendent que vous les acceptiez",
   "serverStaffNoCode": "Pas encore de code",
   "serverStaffCopyText": "Rejoignez mon serveur Openote en tant que personnel : ouvrez Openote, choisissez Ajouter un carnet, puis Rejoindre avec un code ou un lien, et saisissez {address} et {code}.",
   "serverMakeAdminTitle": "Faire de {name} un administrateur ?",
@@ -2883,7 +2883,7 @@
   "cfErrNoBrowser": "Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur.",
   "serverErrBroken": "Le serveur a eu un problème et n’a pas répondu correctement. Réessayez plus tard.",
   "serverErrDetails": "Détails : {said}",
-  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente.",
+  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente. Réessayez plus tard.",
   "shareWebNoViewer": "Ce serveur n’a pas encore la vue web, donc ces liens ne s’ouvrent que dans Openote.",
   "viewerOpenTitle": "Ouvrir « {what} »",
   "viewerOpen": "Ouvrir",
@@ -3173,5 +3173,6 @@
   "passkeyUnknown": "Cette clé d’accès ne fonctionne pas ici.",
   "serverActPasskeyAdd": "{who} a ajouté une clé d’accès",
   "serverActPasskeyRemove": "{who} a retiré une clé d’accès",
-  "serverBackupFirst": "La première sauvegarde aura lieu à {time}."
+  "serverBackupFirst": "La première sauvegarde aura lieu à {time}.",
+  "serverInviteHeading": "Inviter des personnes"
 }
