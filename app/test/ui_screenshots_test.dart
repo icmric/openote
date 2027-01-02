@@ -126,6 +126,7 @@ import 'package:openote/ui/search_results.dart';
 import 'package:openote/ui/settings_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
+import 'support/fake_server_account.dart';
 import 'support/fonts.dart';
 import 'support/sqlite.dart';
 import 'support/wait.dart';
@@ -3068,9 +3069,78 @@ ServerLookup _recipesLookup() =>
 /// The Share dialog's screenshot is drawn from a fixed answer; nothing is sent.
 /// The server window on [page], for a personal server or, with [school], an
 /// organisation's with two teams.
+/// What the server behind the window answers, so that no page is drawn with an
+/// error in place of what it holds.
+FakeServerAccount _windowAccount({required bool school}) {
+  int at(int day, int hour) =>
+      DateTime(2027, 1, day, hour).millisecondsSinceEpoch;
+  return FakeServerAccount(
+      kind: school ? 'school' : 'personal',
+      orgName: school ? 'Riverside High School' : "Eric's notebooks",
+      origin: 'https://notes.example.workers.dev',
+      spaces: school
+          ? const [
+              {'id': 's1', 'name': 'Year 10 Physics'},
+              {'id': 's2', 'name': 'Year 10 Maths'},
+            ]
+          : const [],
+      answers: {
+        '/api/v1/org/updates': {
+          'auto': true,
+          'time': '03:00',
+          'version': '1.1.6',
+          'available': null,
+          'history': const [],
+          'state': {'phase': 'idle', 'checkedAt': at(2, 3)},
+          'canInstall': null,
+          'viewer': true,
+        },
+        '/api/v1/org/backups': {
+          'supported': true,
+          'time': '02:00',
+          'keep': 14,
+          'last': {
+            'ok': true,
+            'at': at(2, 2),
+            'bytes': 41 * 1024 * 1024,
+            'check': {'ok': true, 'databases': 3, 'files': 2},
+          },
+          'key': {'set': true, 'at': at(1, 9)},
+          'list': const [],
+        },
+        '/api/v1/org/panels': {'can': true, 'allowed': false, 'items': const []},
+        '/api/v1/org/signin': {
+          'provider': null,
+          'redirect': 'https://notes.example.workers.dev/auth/callback',
+        },
+        '/api/v1/org/requests': const {
+          'items': [
+            {'id': 'r1', 'scope': 'staff', 'name': 'Lou Brown', 'platform': 'windows'},
+            {'id': 'r2', 'scope': 'space', 'name': 'Ari Chen', 'platform': 'macos'},
+            {'id': 'r3', 'scope': 'space', 'name': 'Noa Levi', 'platform': 'linux'},
+          ]
+        },
+        '/api/v1/org/codes': const {
+          'items': [
+            {'scope': 'staff', 'state': 'active', 'short': 'K7QM-2XPA'}
+          ]
+        },
+        '/api/v1/org/people': const {
+          'items': [
+            {'id': 'p1', 'name': 'Ms Patel', 'role': 'admin', 'roles': ['admin'], 'status': 'active'},
+            {'id': 'p2', 'name': 'Mr Okafor', 'role': 'lead', 'roles': ['lead', 'maths'], 'status': 'active'},
+            {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'roles': ['member'], 'status': 'active'},
+            {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'roles': ['guest'], 'status': 'suspended'},
+            {'id': 'p5', 'name': 'Dev Rao', 'role': 'member', 'roles': ['maths'], 'status': 'active'},
+          ]
+        },
+        if (school) '/api/v1/org/roles': _rolesAnswer,
+      });
+}
+
 void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
     {bool school = false, OverviewFacts? overview}) {
-  final a = _serverAccount(app, school: school);
+  final a = _windowAccount(school: school);
   unawaited(showOnoteDialog<void>(
       context: c,
       builder: (_) => ServerWindow(
@@ -3167,7 +3237,9 @@ class _NoOrgServer extends _NoServer {
 }
 
 /// The roles of Riverside High School, with one it made itself.
-final _roles = ServerRoles.fromJson(const {
+final _roles = ServerRoles.fromJson(_rolesAnswer);
+
+const _rolesAnswer = <String, dynamic>{
   'default': 'member',
   'admins': 2,
   'permissions': [
@@ -3190,7 +3262,7 @@ final _roles = ServerRoles.fromJson(const {
         {'collection': 'c3', 'level': 'read'},
       ]},
   ],
-});
+};
 
 const _collections = [
   ServerCollection(id: 'c1', name: 'Year 9'),
