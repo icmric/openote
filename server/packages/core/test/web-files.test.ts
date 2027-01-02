@@ -46,6 +46,15 @@ describe('the web viewer files', () => {
     expect(js.headers.get('Content-Type')).toBe('text/javascript');
   });
 
+  it('serve the same page at /manage, which no other page can reach into', async () => {
+    const r = await get(env(true), '/manage');
+    expect(await r.text()).toBe('<h1>viewer</h1>');
+    expect(r.headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+    expect(r.headers.get('Content-Security-Policy')).toBe((await get(env(true), '/web/')).headers.get('Content-Security-Policy'));
+    expect((await get(env(true), '/manage', 'POST')).status).toBe(405);
+    expect((await get(env(true), '/manage/x')).status).toBe(418);
+  });
+
   it('only read: other methods are refused', async () => {
     expect((await get(env(true), '/web/', 'POST')).status).toBe(405);
     expect((await get(env(true), '/web/', 'HEAD')).status).toBe(200);

@@ -36,6 +36,7 @@ import * as archive from '../archive/org.js';
 import * as auditLog from './audit.js';
 import * as approvals from './approvals.js';
 import { gated } from './approvals.js';
+import * as panel from './panel.js';
 import { DEVICE_BLOCK_MS, guesserKey } from './guessers.js';
 import { append as appendAudit } from './audit.js';
 
@@ -55,16 +56,17 @@ type R = Route<OrgActor, Call>;
 
 /** What a request to delete a notebook names, for the admins who are asked. */
 const notebookTarget = (a: OrgActor, id: string): string => a.env.sql.one<{ title: string }>('SELECT title FROM notebook WHERE id = ?', id)?.title ?? '';
-/** Only lowering a limit waits for approval; the other settings are everyday work. */
+/** Lowering a limit and opening the server to browsers wait for approval; the other settings are everyday work. */
 const touchesLimits = (c: Call): boolean => {
   try {
     const keys = Object.keys(c.json<{ values?: Record<string, unknown> }>().values ?? c.json());
-    return keys.some((k) => k === 'storage.limit.member' || k === 'devices.max');
+    return keys.some((k) => k === 'storage.limit.member' || k === 'devices.max' || k === 'panel.allowed');
   } catch {
     return false;
   }
 };
-const routes: R[] = [
+/** Every route of the organisation. A new one that needs a session also goes in the list in org/panel.ts. */
+export const routes: R[] = [
   { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: async (a) => json(await a.wellKnown()) },
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
@@ -212,6 +214,9 @@ const routes: R[] = [
   gated({ method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) }, 'server.export'),
   { method: 'POST', path: '/api/v1/org/archive/import', auth: 'setup', handle: (a, _r, _p, c) => archive.archiveImport(a, c) },
   { method: 'PATCH', path: '/api/v1/me', auth: 'session+signed', handle: (a, r, _p, c) => manage.renameMe(a, c) },
+  { method: 'POST', path: '/api/v1/me/panel', auth: 'session+signed', handle: (a, _r, _p, c) => panel.openLink(a, c) },
+  { method: 'DELETE', path: '/api/v1/me/panel', auth: 'session+signed', handle: (a, _r, _p, c) => panel.signOut(a, c) },
+  { method: 'GET', path: '/api/v1/org/panels', auth: 'session+signed', handle: (a, _r, _p, c) => panel.list(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
   { method: 'POST', path: '/api/v1/me/grants', auth: 'session+signed', handle: (a, _r, _p, c) => devices.grant(a, c) },
@@ -353,6 +358,7 @@ export class OrgActor {
       sql.run(Q.codePrune, now);
       sql.run(Q.challengePrune, now);
       devices.prune(this);
+      panel.prune(this);
       sql.run(Q.joinExpire, now, now - 14 * DAY);
       sql.run(Q.ratePrune, now - DAY); // a blocked device's row starts at its block, so it lasts the day
       sql.run(Q.signaturePrune, now - 120_000);

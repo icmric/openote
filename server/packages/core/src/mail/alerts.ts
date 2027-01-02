@@ -147,7 +147,7 @@ export function mailDelete(a: OrgActor, call: Call): Response {
 function alertOf(action: string, detail: Record<string, unknown>): 'gather' | 'now' | null {
   if (action === 'join.blocked') return 'gather';
   // Nobody outside can cause these many times over, and minutes count.
-  if (action === 'org.recovery' || (action === 'person.role' && detail.to === 'admin')) return 'now';
+  if (action === 'org.recovery' || action === 'panel.sign-in' || (action === 'person.role' && detail.to === 'admin')) return 'now';
   return null;
 }
 
@@ -229,6 +229,9 @@ function compose(a: OrgActor, waiting: Waiting[], lang: Lang): { subject: string
     } else if (q.action === 'org.recovery') {
       line = fill(d.owner ? w.usedRecoveryOwner : w.usedRecovery, { network: String(d.ip ?? '') });
       subjects.add(w.recovered);
+    } else if (q.action === 'panel.sign-in') {
+      line = fill(w.signedInWeb, { name: nameOf(q.actor) });
+      subjects.add(w.webSignIn);
     } else {
       line = fill(w.madeAdmin, { name: nameOf(q.target.replace(/^person:/, '')), by: nameOf(q.actor) });
       subjects.add(w.newAdmin);

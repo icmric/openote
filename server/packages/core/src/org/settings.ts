@@ -14,6 +14,9 @@ type Value = string | number | boolean | null;
 /** Whether browsers may be offered at all: the server's setting allows it AND this host really carries the viewer (a link must never lead to a page that is not there). */
 export const webAllowed = (a: { env: { viewer?: boolean }; setting(k: string): unknown }): boolean => a.env.viewer === true && a.setting('web.allowed') === true;
 
+/** Whether this server can be managed in a browser: an admin turned it on, and this host carries the pages. */
+export const panelAllowed = (a: { env: { viewer?: boolean }; setting(k: string): unknown }): boolean => a.env.viewer === true && a.setting('panel.allowed') === true;
+
 export const SETTINGS: Record<string, { school: Value; business: Value; personal: Value; organisation?: Value }> = {
   'spaces.whoCreates': { school: 'leads', business: 'leads', personal: 'admins' },
   'spaces.membersSeeEachOther': { school: false, business: true, personal: false },
@@ -42,6 +45,8 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   // several people until an admin allows it; on for "Personal", where the owner is the admin. Each notebook
   // is still off until its manager turns it on (Eric, 24 Dec 2026).
   'web.allowed': { school: false, business: false, personal: true },
+  // Whether the server can be managed in a browser (docs/server/31). Off everywhere until an admin turns it on in the app.
+  'panel.allowed': { school: false, business: false, personal: false },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
   'ai.allowedByDefault': { school: true, business: true, personal: true },
@@ -95,6 +100,7 @@ export const EDITABLE: Record<string, (v: unknown) => boolean> = {
   'storage.limit.member': (v) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1_000_000,
   'personal.othersMayAdd': (v) => typeof v === 'boolean',
   'web.allowed': (v) => typeof v === 'boolean',
+  'panel.allowed': (v) => typeof v === 'boolean',
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
   'devices.selfAdd': (v) => typeof v === 'boolean',

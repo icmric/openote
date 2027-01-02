@@ -10,6 +10,7 @@ import { parseSessionKeys, readToken, type TokenPayload } from '../auth/token.js
 import { INTERNAL_PREFIX } from '../internal.js';
 import type { OrgActor } from './actor.js';
 import { linkEnded } from './identity.js';
+import * as panel from './panel.js';
 import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
@@ -57,8 +58,8 @@ const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 /** The only organisation routes a browser's session may use. */
 const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 
-/** Checks who is asking, by the kind of proof the route wants, before its handler runs. */
-export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
+/** Checks who is asking, by the kind of proof the route wants, before its handler runs. `route` names the route, for what only some may use. */
+export async function gate(actor: OrgActor, req: Request, auth: Auth, route = ''): Promise<Call> {
   const url = new URL(req.url);
   const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
   let parsed: unknown;
@@ -91,7 +92,7 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<C
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail('forbidden', 'internal only');
       return call;
     case 'session':
-      call.who = await session(actor, req);
+      call.who = await session(actor, req, route);
       return call;
     case 'open+signed':
       // Open to anyone; a request that is signed must be signed properly, and then says which device it is.
@@ -101,13 +102,13 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<C
       call.signer = await signed(actor, req, call, null);
       return call;
     case 'session+signed':
-      call.who = await session(actor, req);
+      call.who = await session(actor, req, route);
       call.signer = await signed(actor, req, call, call.who.device);
       return call;
   }
 }
 
-async function session(actor: OrgActor, req: Request): Promise<Who> {
+async function session(actor: OrgActor, req: Request, route: string): Promise<Who> {
   const h = req.headers.get('Authorization');
   if (!h || !h.startsWith('Bearer ')) fail('unauthorised', 'no token');
   const keys = parseSessionKeys(await actor.env.secrets.get('SESSION_KEY'));
@@ -130,7 +131,10 @@ async function session(actor: OrgActor, req: Request): Promise<Who> {
   if (linkEnded(actor, person)) fail('forbidden', 'the link has ended', { reason: 'link_ended' });
   // A browser reads notebooks and nothing else here: no management, no sharing, no settings (docs/server/27).
   // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
-  if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
+  // A browser signed in to manage the server is the other kind, with its own list (docs/server/31).
+  const managing = device!.platform === 'web' ? panel.of(actor, device!.id) : undefined;
+  if (managing) panel.check(actor, managing, person, route);
+  else if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
   return { person, device: device!, token: token! };
 }
 

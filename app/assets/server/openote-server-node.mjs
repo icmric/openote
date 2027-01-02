@@ -72,13 +72,13 @@ var require_buffer_util = __commonJS({
     } = __require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
-    function concat2(list2, totalLength) {
-      if (list2.length === 0) return EMPTY_BUFFER;
-      if (list2.length === 1) return list2[0];
+    function concat2(list3, totalLength) {
+      if (list3.length === 0) return EMPTY_BUFFER;
+      if (list3.length === 1) return list3[0];
       const target2 = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i = 0; i < list2.length; i++) {
-        const buf = list2[i];
+      for (let i = 0; i < list3.length; i++) {
+        const buf = list3[i];
         target2.set(buf, offset);
         offset += buf.length;
       }
@@ -87,10 +87,10 @@ var require_buffer_util = __commonJS({
       }
       return target2;
     }
-    function concatSlow(list2, totalLength) {
-      if (list2.length === 0) return EMPTY_BUFFER;
-      if (list2.length === 1) {
-        const buf = list2[0];
+    function concatSlow(list3, totalLength) {
+      if (list3.length === 0) return EMPTY_BUFFER;
+      if (list3.length === 1) {
+        const buf = list3[0];
         if (buf.length === buf.buffer.byteLength) return buf;
         const target3 = Buffer.allocUnsafeSlow(buf.length);
         target3.set(buf);
@@ -98,8 +98,8 @@ var require_buffer_util = __commonJS({
       }
       const target2 = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
-      for (let i = 0; i < list2.length; i++) {
-        const buf = list2[i];
+      for (let i = 0; i < list3.length; i++) {
+        const buf = list3[i];
         target2.set(buf, offset);
         offset += buf.length;
       }
@@ -1949,14 +1949,14 @@ var require_sender = __commonJS({
        * @param {Function} [cb] Callback
        * @private
        */
-      sendFrame(list2, cb) {
-        if (list2.length === 2) {
+      sendFrame(list3, cb) {
+        if (list3.length === 2) {
           this._socket.cork();
-          this._socket.write(list2[0]);
-          this._socket.write(list2[1], cb);
+          this._socket.write(list3[0]);
+          this._socket.write(list3[1], cb);
           this._socket.uncork();
         } else {
-          this._socket.write(list2[0], cb);
+          this._socket.write(list3[0], cb);
         }
       }
     };
@@ -2224,51 +2224,51 @@ var require_extension = __commonJS({
       let paramName;
       let start2 = -1;
       let code = -1;
-      let end = -1;
+      let end2 = -1;
       let i = 0;
       for (; i < header.length; i++) {
         code = header.charCodeAt(i);
         if (extensionName === void 0) {
-          if (end === -1 && tokenChars[code] === 1) {
+          if (end2 === -1 && tokenChars[code] === 1) {
             if (start2 === -1) start2 = i;
           } else if (i !== 0 && (code === 32 || code === 9)) {
-            if (end === -1 && start2 !== -1) end = i;
+            if (end2 === -1 && start2 !== -1) end2 = i;
           } else if (code === 59 || code === 44) {
             if (start2 === -1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
-            if (end === -1) end = i;
-            const name = header.slice(start2, end);
+            if (end2 === -1) end2 = i;
+            const name = header.slice(start2, end2);
             if (code === 44) {
               push(offers, name, params);
               params = /* @__PURE__ */ Object.create(null);
             } else {
               extensionName = name;
             }
-            start2 = end = -1;
+            start2 = end2 = -1;
           } else {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
         } else if (paramName === void 0) {
-          if (end === -1 && tokenChars[code] === 1) {
+          if (end2 === -1 && tokenChars[code] === 1) {
             if (start2 === -1) start2 = i;
           } else if (code === 32 || code === 9) {
-            if (end === -1 && start2 !== -1) end = i;
+            if (end2 === -1 && start2 !== -1) end2 = i;
           } else if (code === 59 || code === 44) {
             if (start2 === -1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
-            if (end === -1) end = i;
-            push(params, header.slice(start2, end), true);
+            if (end2 === -1) end2 = i;
+            push(params, header.slice(start2, end2), true);
             if (code === 44) {
               push(offers, extensionName, params);
               params = /* @__PURE__ */ Object.create(null);
               extensionName = void 0;
             }
-            start2 = end = -1;
-          } else if (code === 61 && start2 !== -1 && end === -1) {
+            start2 = end2 = -1;
+          } else if (code === 61 && start2 !== -1 && end2 === -1) {
             paramName = header.slice(start2, i);
-            start2 = end = -1;
+            start2 = end2 = -1;
           } else {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
@@ -2285,7 +2285,7 @@ var require_extension = __commonJS({
               if (start2 === -1) start2 = i;
             } else if (code === 34 && start2 !== -1) {
               inQuotes = false;
-              end = i;
+              end2 = i;
             } else if (code === 92) {
               isEscaping = true;
             } else {
@@ -2293,16 +2293,16 @@ var require_extension = __commonJS({
             }
           } else if (code === 34 && header.charCodeAt(i - 1) === 61) {
             inQuotes = true;
-          } else if (end === -1 && tokenChars[code] === 1) {
+          } else if (end2 === -1 && tokenChars[code] === 1) {
             if (start2 === -1) start2 = i;
           } else if (start2 !== -1 && (code === 32 || code === 9)) {
-            if (end === -1) end = i;
+            if (end2 === -1) end2 = i;
           } else if (code === 59 || code === 44) {
             if (start2 === -1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
-            if (end === -1) end = i;
-            let value = header.slice(start2, end);
+            if (end2 === -1) end2 = i;
+            let value = header.slice(start2, end2);
             if (mustUnescape) {
               value = value.replace(/\\/g, "");
               mustUnescape = false;
@@ -2314,7 +2314,7 @@ var require_extension = __commonJS({
               extensionName = void 0;
             }
             paramName = void 0;
-            start2 = end = -1;
+            start2 = end2 = -1;
           } else {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
@@ -2323,8 +2323,8 @@ var require_extension = __commonJS({
       if (start2 === -1 || inQuotes || code === 32 || code === 9) {
         throw new SyntaxError("Unexpected end of input");
       }
-      if (end === -1) end = i;
-      const token = header.slice(start2, end);
+      if (end2 === -1) end2 = i;
+      const token = header.slice(start2, end2);
       if (extensionName === void 0) {
         push(offers, token, params);
       } else {
@@ -3416,30 +3416,30 @@ var require_subprotocol = __commonJS({
     function parse(header) {
       const protocols = /* @__PURE__ */ new Set();
       let start2 = -1;
-      let end = -1;
+      let end2 = -1;
       let i = 0;
       for (i; i < header.length; i++) {
         const code = header.charCodeAt(i);
-        if (end === -1 && tokenChars[code] === 1) {
+        if (end2 === -1 && tokenChars[code] === 1) {
           if (start2 === -1) start2 = i;
         } else if (i !== 0 && (code === 32 || code === 9)) {
-          if (end === -1 && start2 !== -1) end = i;
+          if (end2 === -1 && start2 !== -1) end2 = i;
         } else if (code === 44) {
           if (start2 === -1) {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
-          if (end === -1) end = i;
-          const protocol2 = header.slice(start2, end);
+          if (end2 === -1) end2 = i;
+          const protocol2 = header.slice(start2, end2);
           if (protocols.has(protocol2)) {
             throw new SyntaxError(`The "${protocol2}" subprotocol is duplicated`);
           }
           protocols.add(protocol2);
-          start2 = end = -1;
+          start2 = end2 = -1;
         } else {
           throw new SyntaxError(`Unexpected character at index ${i}`);
         }
       }
-      if (start2 === -1 || end !== -1) {
+      if (start2 === -1 || end2 !== -1) {
         throw new SyntaxError("Unexpected end of input");
       }
       const protocol = header.slice(start2, i);
@@ -4027,7 +4027,7 @@ var Router = class {
       if (m === null) throw new ApiError("not_found", "no route");
       if (m === "method") return finish(new Response(null, { status: 405 }));
       if (!this.gate && m.route.auth !== "open") throw new ApiError("unauthorised", "no gate");
-      const who = this.gate ? await this.gate(ctx, req, m.route.auth) : void 0;
+      const who = this.gate ? await this.gate(ctx, req, m.route.auth, `${m.route.method} ${m.route.path}`) : void 0;
       return finish(await m.route.handle(ctx, req, m.params, who));
     } catch (e) {
       if (e instanceof ApiError) return finish(errorResponse(e));
@@ -4083,8 +4083,10 @@ async function handleFront(env, req, facts = {}) {
     url.protocol = "https:";
     return Response.redirect(url.toString(), 308);
   }
-  if (url.pathname === "/web" || url.pathname.startsWith("/web/")) {
-    const served = await serveWeb(env, req, url);
+  const manage = url.pathname === "/manage";
+  if (manage || url.pathname === "/web" || url.pathname.startsWith("/web/")) {
+    const served = await serveWeb(env, req, manage ? new URL("/web/", url) : url);
+    if (served && manage) served.headers.set("Cross-Origin-Opener-Policy", "same-origin");
     if (served) return served;
     if (!env.web) {
       if (req.method !== "GET" && req.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
@@ -4712,6 +4714,21 @@ CREATE TABLE handout_submission (
   `
 -- additive
 ALTER TABLE code ADD COLUMN passcode INTEGER;
+`,
+  /* 3: browsers that manage the server (docs/server/31). Each is also a device; a row here is what makes it one
+     that manages, never one that reads notebooks. Rows stay, so the log can say "in a browser". */
+  `
+-- additive
+CREATE TABLE panel (
+  device_id TEXT PRIMARY KEY REFERENCES device(id),
+  person_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  seen_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  ended_at INTEGER
+);
+CREATE INDEX panel_person ON panel(person_id);
+ALTER TABLE code ADD COLUMN panel INTEGER NOT NULL DEFAULT 0;
 `
 ];
 
@@ -4762,7 +4779,14 @@ var Q = {
   devicesOfPerson: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at",
   // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
   devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
-  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' AND id NOT IN (SELECT device_id FROM panel) ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  // Browsers that manage the server (docs/server/31)
+  panelGet: "SELECT * FROM panel WHERE device_id = ?",
+  panelInsert: "INSERT INTO panel (device_id, person_id, created_at, seen_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+  panelSeen: "UPDATE panel SET seen_at = ? WHERE device_id = ?",
+  panelEnd: "UPDATE panel SET ended_at = ? WHERE device_id = ? AND ended_at IS NULL",
+  panelsOpen: "SELECT p.*, d.label, n.name FROM panel p JOIN device d ON d.id = p.device_id JOIN person n ON n.id = p.person_id WHERE p.ended_at IS NULL AND d.revoked_at IS NULL ORDER BY p.created_at",
+  codeForPanel: "UPDATE code SET panel = 1 WHERE id = ?",
   devicesOfPersonAll: "SELECT * FROM device WHERE person_id = ? ORDER BY created_at",
   // Sign-in records
   challengeInsert: "INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)",
@@ -4893,7 +4917,8 @@ var Q = {
   grantsKeepOnly: "DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?",
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: "SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL",
+  // What a notebook is told about: never a browser that manages the server, which may open no notebook (docs/server/31).
+  devicesOfPersonIds: "SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL AND id NOT IN (SELECT device_id FROM panel)",
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
   spaceUpdate: "UPDATE space SET name = ?, color = ?, join_mode = ?, join_closes_at = ?, join_limit = ?, options = ?, updated_at = ? WHERE id = ?",
@@ -10125,374 +10150,386 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
             var valid1 = true;
           }
           if (valid1) {
-            if (data.passcode !== void 0) {
-              let data2 = data.passcode;
+            if (data.panel !== void 0) {
               const _errs6 = errors;
-              if (errors === _errs6) {
-                if (typeof data2 === "string") {
-                  if (func1(data2) > 32) {
-                    validate74.errors = [{ instancePath: instancePath + "/passcode", schemaPath: "#/allOf/0/properties/passcode/maxLength", keyword: "maxLength", params: { limit: 32 }, message: "must NOT have more than 32 characters" }];
-                    return false;
-                  }
-                } else {
-                  validate74.errors = [{ instancePath: instancePath + "/passcode", schemaPath: "#/allOf/0/properties/passcode/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                  return false;
-                }
+              if (true !== data.panel) {
+                validate74.errors = [{ instancePath: instancePath + "/panel", schemaPath: "#/allOf/0/properties/panel/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
+                return false;
               }
               var valid1 = _errs6 === errors;
             } else {
               var valid1 = true;
             }
             if (valid1) {
-              if (data.token !== void 0) {
-                let data3 = data.token;
-                const _errs8 = errors;
-                const _errs9 = errors;
-                if (errors === _errs9) {
+              if (data.passcode !== void 0) {
+                let data3 = data.passcode;
+                const _errs7 = errors;
+                if (errors === _errs7) {
                   if (typeof data3 === "string") {
-                    if (!pattern14.test(data3)) {
-                      validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
+                    if (func1(data3) > 32) {
+                      validate74.errors = [{ instancePath: instancePath + "/passcode", schemaPath: "#/allOf/0/properties/passcode/maxLength", keyword: "maxLength", params: { limit: 32 }, message: "must NOT have more than 32 characters" }];
                       return false;
                     }
                   } else {
-                    validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate74.errors = [{ instancePath: instancePath + "/passcode", schemaPath: "#/allOf/0/properties/passcode/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                 }
-                var valid1 = _errs8 === errors;
+                var valid1 = _errs7 === errors;
               } else {
                 var valid1 = true;
               }
               if (valid1) {
-                if (data.device !== void 0) {
-                  let data4 = data.device;
-                  const _errs11 = errors;
-                  const _errs12 = errors;
-                  if (errors === _errs12) {
+                if (data.token !== void 0) {
+                  let data4 = data.token;
+                  const _errs9 = errors;
+                  const _errs10 = errors;
+                  if (errors === _errs10) {
                     if (typeof data4 === "string") {
-                      if (!pattern10.test(data4)) {
-                        validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f-]{36}$" }, message: 'must match pattern "^[0-9a-f-]{36}$"' }];
+                      if (!pattern14.test(data4)) {
+                        validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
                         return false;
                       }
                     } else {
-                      validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate74.errors = [{ instancePath: instancePath + "/token", schemaPath: "common.schema.json#/$defs/linkToken/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
-                  var valid1 = _errs11 === errors;
+                  var valid1 = _errs9 === errors;
                 } else {
                   var valid1 = true;
                 }
                 if (valid1) {
-                  if (data.publicKey !== void 0) {
-                    let data5 = data.publicKey;
-                    const _errs14 = errors;
-                    const _errs15 = errors;
-                    if (errors === _errs15) {
+                  if (data.device !== void 0) {
+                    let data5 = data.device;
+                    const _errs12 = errors;
+                    const _errs13 = errors;
+                    if (errors === _errs13) {
                       if (typeof data5 === "string") {
-                        if (!pattern14.test(data5)) {
-                          validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
+                        if (!pattern10.test(data5)) {
+                          validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f-]{36}$" }, message: 'must match pattern "^[0-9a-f-]{36}$"' }];
                           return false;
                         }
                       } else {
-                        validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                        validate74.errors = [{ instancePath: instancePath + "/device", schemaPath: "common.schema.json#/$defs/deviceId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                         return false;
                       }
                     }
-                    var valid1 = _errs14 === errors;
+                    var valid1 = _errs12 === errors;
                   } else {
                     var valid1 = true;
                   }
                   if (valid1) {
-                    if (data.boxKey !== void 0) {
-                      let data6 = data.boxKey;
-                      const _errs17 = errors;
-                      const _errs18 = errors;
-                      let valid6 = false;
-                      const _errs19 = errors;
-                      const _errs20 = errors;
-                      if (errors === _errs20) {
+                    if (data.publicKey !== void 0) {
+                      let data6 = data.publicKey;
+                      const _errs15 = errors;
+                      const _errs16 = errors;
+                      if (errors === _errs16) {
                         if (typeof data6 === "string") {
                           if (!pattern14.test(data6)) {
-                            const err0 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' };
-                            if (vErrors === null) {
-                              vErrors = [err0];
-                            } else {
-                              vErrors.push(err0);
-                            }
-                            errors++;
+                            validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' }];
+                            return false;
                           }
                         } else {
-                          const err1 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                          if (vErrors === null) {
-                            vErrors = [err1];
-                          } else {
-                            vErrors.push(err1);
-                          }
-                          errors++;
+                          validate74.errors = [{ instancePath: instancePath + "/publicKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          return false;
                         }
                       }
-                      var _valid0 = _errs19 === errors;
-                      valid6 = valid6 || _valid0;
-                      const _errs22 = errors;
-                      if (data6 !== null) {
-                        const err2 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                        if (vErrors === null) {
-                          vErrors = [err2];
-                        } else {
-                          vErrors.push(err2);
-                        }
-                        errors++;
-                      }
-                      var _valid0 = _errs22 === errors;
-                      valid6 = valid6 || _valid0;
-                      if (!valid6) {
-                        const err3 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                        if (vErrors === null) {
-                          vErrors = [err3];
-                        } else {
-                          vErrors.push(err3);
-                        }
-                        errors++;
-                        validate74.errors = vErrors;
-                        return false;
-                      } else {
-                        errors = _errs18;
-                        if (vErrors !== null) {
-                          if (_errs18) {
-                            vErrors.length = _errs18;
-                          } else {
-                            vErrors = null;
-                          }
-                        }
-                      }
-                      var valid1 = _errs17 === errors;
+                      var valid1 = _errs15 === errors;
                     } else {
                       var valid1 = true;
                     }
                     if (valid1) {
-                      if (data.name !== void 0) {
-                        let data7 = data.name;
-                        const _errs24 = errors;
-                        const _errs25 = errors;
-                        if (errors === _errs25) {
+                      if (data.boxKey !== void 0) {
+                        let data7 = data.boxKey;
+                        const _errs18 = errors;
+                        const _errs19 = errors;
+                        let valid6 = false;
+                        const _errs20 = errors;
+                        const _errs21 = errors;
+                        if (errors === _errs21) {
                           if (typeof data7 === "string") {
-                            if (func1(data7) > 120) {
-                              validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
-                              return false;
-                            } else {
-                              if (func1(data7) < 1) {
-                                validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
-                                return false;
+                            if (!pattern14.test(data7)) {
+                              const err0 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_-]{43}$" }, message: 'must match pattern "^[A-Za-z0-9_-]{43}$"' };
+                              if (vErrors === null) {
+                                vErrors = [err0];
                               } else {
-                                if (!pattern7.test(data7)) {
-                                  validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
-                                  return false;
-                                }
+                                vErrors.push(err0);
                               }
+                              errors++;
                             }
                           } else {
-                            validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                            return false;
+                            const err1 = { instancePath: instancePath + "/boxKey", schemaPath: "common.schema.json#/$defs/key32/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                            if (vErrors === null) {
+                              vErrors = [err1];
+                            } else {
+                              vErrors.push(err1);
+                            }
+                            errors++;
                           }
                         }
-                        var valid1 = _errs24 === errors;
+                        var _valid0 = _errs20 === errors;
+                        valid6 = valid6 || _valid0;
+                        const _errs23 = errors;
+                        if (data7 !== null) {
+                          const err2 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                          if (vErrors === null) {
+                            vErrors = [err2];
+                          } else {
+                            vErrors.push(err2);
+                          }
+                          errors++;
+                        }
+                        var _valid0 = _errs23 === errors;
+                        valid6 = valid6 || _valid0;
+                        if (!valid6) {
+                          const err3 = { instancePath: instancePath + "/boxKey", schemaPath: "#/allOf/0/properties/boxKey/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          if (vErrors === null) {
+                            vErrors = [err3];
+                          } else {
+                            vErrors.push(err3);
+                          }
+                          errors++;
+                          validate74.errors = vErrors;
+                          return false;
+                        } else {
+                          errors = _errs19;
+                          if (vErrors !== null) {
+                            if (_errs19) {
+                              vErrors.length = _errs19;
+                            } else {
+                              vErrors = null;
+                            }
+                          }
+                        }
+                        var valid1 = _errs18 === errors;
                       } else {
                         var valid1 = true;
                       }
                       if (valid1) {
-                        if (data.memberId !== void 0) {
-                          let data8 = data.memberId;
-                          const _errs27 = errors;
-                          const _errs28 = errors;
-                          let valid9 = false;
-                          const _errs29 = errors;
-                          if (errors === _errs29) {
+                        if (data.name !== void 0) {
+                          let data8 = data.name;
+                          const _errs25 = errors;
+                          const _errs26 = errors;
+                          if (errors === _errs26) {
                             if (typeof data8 === "string") {
-                              if (func1(data8) > 64) {
-                                const err4 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 64 }, message: "must NOT have more than 64 characters" };
-                                if (vErrors === null) {
-                                  vErrors = [err4];
+                              if (func1(data8) > 120) {
+                                validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                                return false;
+                              } else {
+                                if (func1(data8) < 1) {
+                                  validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                  return false;
                                 } else {
-                                  vErrors.push(err4);
+                                  if (!pattern7.test(data8)) {
+                                    validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
+                                    return false;
+                                  }
                                 }
-                                errors++;
                               }
                             } else {
-                              const err5 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                              if (vErrors === null) {
-                                vErrors = [err5];
-                              } else {
-                                vErrors.push(err5);
-                              }
-                              errors++;
+                              validate74.errors = [{ instancePath: instancePath + "/name", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                              return false;
                             }
                           }
-                          var _valid1 = _errs29 === errors;
-                          valid9 = valid9 || _valid1;
-                          const _errs31 = errors;
-                          if (data8 !== null) {
-                            const err6 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                            if (vErrors === null) {
-                              vErrors = [err6];
-                            } else {
-                              vErrors.push(err6);
-                            }
-                            errors++;
-                          }
-                          var _valid1 = _errs31 === errors;
-                          valid9 = valid9 || _valid1;
-                          if (!valid9) {
-                            const err7 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                            if (vErrors === null) {
-                              vErrors = [err7];
-                            } else {
-                              vErrors.push(err7);
-                            }
-                            errors++;
-                            validate74.errors = vErrors;
-                            return false;
-                          } else {
-                            errors = _errs28;
-                            if (vErrors !== null) {
-                              if (_errs28) {
-                                vErrors.length = _errs28;
-                              } else {
-                                vErrors = null;
-                              }
-                            }
-                          }
-                          var valid1 = _errs27 === errors;
+                          var valid1 = _errs25 === errors;
                         } else {
                           var valid1 = true;
                         }
                         if (valid1) {
-                          if (data.email !== void 0) {
-                            let data9 = data.email;
-                            const _errs33 = errors;
-                            const _errs34 = errors;
-                            let valid10 = false;
-                            const _errs35 = errors;
-                            if (errors === _errs35) {
+                          if (data.memberId !== void 0) {
+                            let data9 = data.memberId;
+                            const _errs28 = errors;
+                            const _errs29 = errors;
+                            let valid9 = false;
+                            const _errs30 = errors;
+                            if (errors === _errs30) {
                               if (typeof data9 === "string") {
-                                if (func1(data9) > 254) {
-                                  const err8 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 254 }, message: "must NOT have more than 254 characters" };
+                                if (func1(data9) > 64) {
+                                  const err4 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 64 }, message: "must NOT have more than 64 characters" };
                                   if (vErrors === null) {
-                                    vErrors = [err8];
+                                    vErrors = [err4];
                                   } else {
-                                    vErrors.push(err8);
+                                    vErrors.push(err4);
                                   }
                                   errors++;
                                 }
                               } else {
-                                const err9 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                const err5 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                                 if (vErrors === null) {
-                                  vErrors = [err9];
+                                  vErrors = [err5];
                                 } else {
-                                  vErrors.push(err9);
+                                  vErrors.push(err5);
                                 }
                                 errors++;
                               }
                             }
-                            var _valid2 = _errs35 === errors;
-                            valid10 = valid10 || _valid2;
-                            const _errs37 = errors;
+                            var _valid1 = _errs30 === errors;
+                            valid9 = valid9 || _valid1;
+                            const _errs32 = errors;
                             if (data9 !== null) {
-                              const err10 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                              const err6 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                               if (vErrors === null) {
-                                vErrors = [err10];
+                                vErrors = [err6];
                               } else {
-                                vErrors.push(err10);
+                                vErrors.push(err6);
                               }
                               errors++;
                             }
-                            var _valid2 = _errs37 === errors;
-                            valid10 = valid10 || _valid2;
-                            if (!valid10) {
-                              const err11 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                            var _valid1 = _errs32 === errors;
+                            valid9 = valid9 || _valid1;
+                            if (!valid9) {
+                              const err7 = { instancePath: instancePath + "/memberId", schemaPath: "#/allOf/0/properties/memberId/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                               if (vErrors === null) {
-                                vErrors = [err11];
+                                vErrors = [err7];
                               } else {
-                                vErrors.push(err11);
+                                vErrors.push(err7);
                               }
                               errors++;
                               validate74.errors = vErrors;
                               return false;
                             } else {
-                              errors = _errs34;
+                              errors = _errs29;
                               if (vErrors !== null) {
-                                if (_errs34) {
-                                  vErrors.length = _errs34;
+                                if (_errs29) {
+                                  vErrors.length = _errs29;
                                 } else {
                                   vErrors = null;
                                 }
                               }
                             }
-                            var valid1 = _errs33 === errors;
+                            var valid1 = _errs28 === errors;
                           } else {
                             var valid1 = true;
                           }
                           if (valid1) {
-                            if (data.platform !== void 0) {
-                              let data10 = data.platform;
-                              const _errs39 = errors;
-                              if (!(data10 === "windows" || data10 === "macos" || data10 === "linux" || data10 === "android" || data10 === "ios" || data10 === "web")) {
-                                validate74.errors = [{ instancePath: instancePath + "/platform", schemaPath: "common.schema.json#/$defs/platform/enum", keyword: "enum", params: { allowedValues: schema77.enum }, message: "must be equal to one of the allowed values" }];
-                                return false;
+                            if (data.email !== void 0) {
+                              let data10 = data.email;
+                              const _errs34 = errors;
+                              const _errs35 = errors;
+                              let valid10 = false;
+                              const _errs36 = errors;
+                              if (errors === _errs36) {
+                                if (typeof data10 === "string") {
+                                  if (func1(data10) > 254) {
+                                    const err8 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/maxLength", keyword: "maxLength", params: { limit: 254 }, message: "must NOT have more than 254 characters" };
+                                    if (vErrors === null) {
+                                      vErrors = [err8];
+                                    } else {
+                                      vErrors.push(err8);
+                                    }
+                                    errors++;
+                                  }
+                                } else {
+                                  const err9 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                  if (vErrors === null) {
+                                    vErrors = [err9];
+                                  } else {
+                                    vErrors.push(err9);
+                                  }
+                                  errors++;
+                                }
                               }
-                              var valid1 = _errs39 === errors;
+                              var _valid2 = _errs36 === errors;
+                              valid10 = valid10 || _valid2;
+                              const _errs38 = errors;
+                              if (data10 !== null) {
+                                const err10 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err10];
+                                } else {
+                                  vErrors.push(err10);
+                                }
+                                errors++;
+                              }
+                              var _valid2 = _errs38 === errors;
+                              valid10 = valid10 || _valid2;
+                              if (!valid10) {
+                                const err11 = { instancePath: instancePath + "/email", schemaPath: "#/allOf/0/properties/email/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err11];
+                                } else {
+                                  vErrors.push(err11);
+                                }
+                                errors++;
+                                validate74.errors = vErrors;
+                                return false;
+                              } else {
+                                errors = _errs35;
+                                if (vErrors !== null) {
+                                  if (_errs35) {
+                                    vErrors.length = _errs35;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
+                              }
+                              var valid1 = _errs34 === errors;
                             } else {
                               var valid1 = true;
                             }
                             if (valid1) {
-                              if (data.appVersion !== void 0) {
-                                let data11 = data.appVersion;
-                                const _errs41 = errors;
-                                const _errs42 = errors;
-                                if (errors === _errs42) {
-                                  if (typeof data11 === "string") {
-                                    if (!pattern5.test(data11)) {
-                                      validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/pattern", keyword: "pattern", params: { pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" }, message: 'must match pattern "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"' }];
-                                      return false;
-                                    }
-                                  } else {
-                                    validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                    return false;
-                                  }
+                              if (data.platform !== void 0) {
+                                let data11 = data.platform;
+                                const _errs40 = errors;
+                                if (!(data11 === "windows" || data11 === "macos" || data11 === "linux" || data11 === "android" || data11 === "ios" || data11 === "web")) {
+                                  validate74.errors = [{ instancePath: instancePath + "/platform", schemaPath: "common.schema.json#/$defs/platform/enum", keyword: "enum", params: { allowedValues: schema77.enum }, message: "must be equal to one of the allowed values" }];
+                                  return false;
                                 }
-                                var valid1 = _errs41 === errors;
+                                var valid1 = _errs40 === errors;
                               } else {
                                 var valid1 = true;
                               }
                               if (valid1) {
-                                if (data.label !== void 0) {
-                                  let data12 = data.label;
-                                  const _errs44 = errors;
-                                  const _errs45 = errors;
-                                  if (errors === _errs45) {
+                                if (data.appVersion !== void 0) {
+                                  let data12 = data.appVersion;
+                                  const _errs42 = errors;
+                                  const _errs43 = errors;
+                                  if (errors === _errs43) {
                                     if (typeof data12 === "string") {
-                                      if (func1(data12) > 120) {
-                                        validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                                      if (!pattern5.test(data12)) {
+                                        validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/pattern", keyword: "pattern", params: { pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$" }, message: 'must match pattern "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$"' }];
                                         return false;
-                                      } else {
-                                        if (func1(data12) < 1) {
-                                          validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
-                                          return false;
-                                        } else {
-                                          if (!pattern7.test(data12)) {
-                                            validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
-                                            return false;
-                                          }
-                                        }
                                       }
                                     } else {
-                                      validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate74.errors = [{ instancePath: instancePath + "/appVersion", schemaPath: "common.schema.json#/$defs/version/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                   }
-                                  var valid1 = _errs44 === errors;
+                                  var valid1 = _errs42 === errors;
                                 } else {
                                   var valid1 = true;
+                                }
+                                if (valid1) {
+                                  if (data.label !== void 0) {
+                                    let data13 = data.label;
+                                    const _errs45 = errors;
+                                    const _errs46 = errors;
+                                    if (errors === _errs46) {
+                                      if (typeof data13 === "string") {
+                                        if (func1(data13) > 120) {
+                                          validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                                          return false;
+                                        } else {
+                                          if (func1(data13) < 1) {
+                                            validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                            return false;
+                                          } else {
+                                            if (!pattern7.test(data13)) {
+                                              validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/pattern", keyword: "pattern", params: { pattern: "^[^\\u0000-\\u001f\\u007f]+$" }, message: 'must match pattern "^[^\\u0000-\\u001f\\u007f]+$"' }];
+                                              return false;
+                                            }
+                                          }
+                                        }
+                                      } else {
+                                        validate74.errors = [{ instancePath: instancePath + "/label", schemaPath: "common.schema.json#/$defs/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        return false;
+                                      }
+                                    }
+                                    var valid1 = _errs45 === errors;
+                                  } else {
+                                    var valid1 = true;
+                                  }
                                 }
                               }
                             }
@@ -10514,11 +10551,11 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
   }
   var valid0 = _errs0 === errors;
   if (valid0) {
-    const _errs47 = errors;
     const _errs48 = errors;
+    const _errs49 = errors;
     let valid14 = false;
     let passing0 = null;
-    const _errs49 = errors;
+    const _errs50 = errors;
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing1;
       if (data.code === void 0 && (missing1 = "code")) {
@@ -10531,12 +10568,12 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    var _valid3 = _errs49 === errors;
+    var _valid3 = _errs50 === errors;
     if (_valid3) {
       valid14 = true;
       passing0 = 0;
     }
-    const _errs50 = errors;
+    const _errs51 = errors;
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing2;
       if (data.token === void 0 && (missing2 = "token")) {
@@ -10549,7 +10586,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    var _valid3 = _errs50 === errors;
+    var _valid3 = _errs51 === errors;
     if (_valid3 && valid14) {
       valid14 = false;
       passing0 = [passing0, 1];
@@ -10558,7 +10595,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
         valid14 = true;
         passing0 = 1;
       }
-      const _errs51 = errors;
+      const _errs52 = errors;
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing3;
         if (data.grant === void 0 && (missing3 = "grant")) {
@@ -10571,7 +10608,7 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
           errors++;
         }
       }
-      var _valid3 = _errs51 === errors;
+      var _valid3 = _errs52 === errors;
       if (_valid3 && valid14) {
         valid14 = false;
         passing0 = [passing0, 2];
@@ -10593,21 +10630,21 @@ function validate74(data, { instancePath = "", parentData, parentDataProperty, r
       validate74.errors = vErrors;
       return false;
     } else {
-      errors = _errs48;
+      errors = _errs49;
       if (vErrors !== null) {
-        if (_errs48) {
-          vErrors.length = _errs48;
+        if (_errs49) {
+          vErrors.length = _errs49;
         } else {
           vErrors = null;
         }
       }
     }
-    var valid0 = _errs47 === errors;
+    var valid0 = _errs48 === errors;
   }
   validate74.errors = vErrors;
   return errors === 0;
 }
-validate74.evaluated = { "props": { "code": true, "grant": true, "passcode": true, "token": true, "device": true, "publicKey": true, "boxKey": true, "name": true, "memberId": true, "email": true, "platform": true, "appVersion": true, "label": true }, "dynamicProps": false, "dynamicItems": false };
+validate74.evaluated = { "props": { "code": true, "grant": true, "panel": true, "passcode": true, "token": true, "device": true, "publicKey": true, "boxKey": true, "name": true, "memberId": true, "email": true, "platform": true, "appVersion": true, "label": true }, "dynamicProps": false, "dynamicItems": false };
 var http_join = validate75;
 var schema186 = { "type": "object", "properties": { "request": { "$ref": "common.schema.json#/$defs/uuid" }, "state": { "enum": ["pending", "approved"] }, "as": { "$ref": "common.schema.json#/$defs/name" }, "replaces": { "type": "object", "properties": { "device": { "$ref": "common.schema.json#/$defs/deviceId" }, "label": { "$ref": "common.schema.json#/$defs/name" } }, "required": ["device", "label"] } }, "required": ["request", "state"] };
 function validate75(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
@@ -23158,6 +23195,7 @@ async function signText(a, text2) {
 // packages/core/src/org/settings.ts
 var GB = 1e9;
 var webAllowed = (a) => a.env.viewer === true && a.setting("web.allowed") === true;
+var panelAllowed = (a) => a.env.viewer === true && a.setting("panel.allowed") === true;
 var SETTINGS = {
   "spaces.whoCreates": { school: "leads", business: "leads", personal: "admins" },
   "spaces.membersSeeEachOther": { school: false, business: true, personal: false },
@@ -23186,6 +23224,8 @@ var SETTINGS = {
   // several people until an admin allows it; on for "Personal", where the owner is the admin. Each notebook
   // is still off until its manager turns it on (Eric, 24 Dec 2026).
   "web.allowed": { school: false, business: false, personal: true },
+  // Whether the server can be managed in a browser (docs/server/31). Off everywhere until an admin turns it on in the app.
+  "panel.allowed": { school: false, business: false, personal: false },
   "personal.membersMayShare": { school: false, business: true, personal: true },
   "links.allowed": { school: false, business: true, personal: true },
   "ai.allowedByDefault": { school: true, business: true, personal: true },
@@ -23226,6 +23266,7 @@ var EDITABLE = {
   "storage.limit.member": (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 1e6,
   "personal.othersMayAdd": (v) => typeof v === "boolean",
   "web.allowed": (v) => typeof v === "boolean",
+  "panel.allowed": (v) => typeof v === "boolean",
   // Lowering it signs nobody out: it applies from the next device that joins.
   "devices.max": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 20,
   "devices.selfAdd": (v) => typeof v === "boolean",
@@ -23354,11 +23395,11 @@ function copyOf(a, nb) {
   };
 }
 async function flush(a, ids = a.dirty) {
-  const list2 = [...ids];
+  const list3 = [...ids];
   if (ids === a.dirty) a.dirty.clear();
   let ok = true;
   await Promise.all(
-    list2.map(async (id) => {
+    list3.map(async (id) => {
       const nb = a.env.sql.one(Q.notebookGet, id);
       if (!nb) return;
       const copy = copyOf(a, nb);
@@ -23742,6 +23783,229 @@ function deviceHit(a, g, ip) {
   if (blocked) a.audit(null, null, "join.blocked", `org:${a.org().id}`, { what: "device", network: networkOf(ip), tries: count, until: now4 + DEVICE_BLOCK_MS, ...g });
 }
 
+// packages/core/src/org/panel.ts
+var MINUTE = 6e4;
+var PANEL_IDLE_MS = 30 * MINUTE;
+var PANEL_MAX_MS = 12 * 60 * MINUTE;
+var OPEN_MS = MINUTE;
+var PANELS_EACH = 3;
+var PANEL_MAY = {
+  // How people sign in
+  "GET /api/v1/org/sign-in": "everyday",
+  "PUT /api/v1/org/sign-in": "confirm",
+  "DELETE /api/v1/org/sign-in": "confirm",
+  "GET /api/v1/org/sign-in/custom": "everyday",
+  "PUT /api/v1/org/sign-in/custom": "confirm",
+  "DELETE /api/v1/org/sign-in/custom": "confirm",
+  "GET /api/v1/org/sign-in/orgs": "everyday",
+  "PUT /api/v1/org/sign-in/orgs": "confirm",
+  // These finish on the device that started them.
+  "POST /api/v1/org/sign-in/orgs/start": "app",
+  "POST /api/v1/org/sign-in/orgs/verify": "app",
+  "POST /api/v1/org/sign-in/orgs/add": "app",
+  // People
+  "GET /api/v1/org/requests": "everyday",
+  "POST /api/v1/org/requests/:id/approve": "everyday",
+  "POST /api/v1/org/requests/:id/decline": "everyday",
+  "GET /api/v1/org/codes": "everyday",
+  "POST /api/v1/org/codes": "everyday",
+  "POST /api/v1/org/codes/:id/pause": "everyday",
+  "POST /api/v1/org/codes/:id/resume": "everyday",
+  "POST /api/v1/org/codes/:id/replace": "everyday",
+  "GET /api/v1/org/people": "everyday",
+  "GET /api/v1/org/people/:id": "everyday",
+  "PATCH /api/v1/org/people/:id": "confirm",
+  "POST /api/v1/org/people/:id/suspend": "everyday",
+  "POST /api/v1/org/people/:id/resume": "everyday",
+  "DELETE /api/v1/org/people/:id/devices/:device": "everyday",
+  "POST /api/v1/org/people/:id/sign-in-code": "confirm",
+  "POST /api/v1/org/people/:id/trust": "confirm",
+  "GET /api/v1/org/proposals": "everyday",
+  "POST /api/v1/org/proposals/:id/agree": "confirm",
+  "POST /api/v1/org/proposals/:id/decline": "everyday",
+  "GET /api/v1/org/approvals": "everyday",
+  "POST /api/v1/org/approvals/:id/approve": "confirm",
+  "POST /api/v1/org/approvals/:id/decline": "everyday",
+  "POST /api/v1/org/sessions/end-all": "confirm",
+  "GET /api/v1/org/limits": "everyday",
+  "POST /api/v1/org/limits/clear": "everyday",
+  // The server
+  "GET /api/v1/org/settings": "everyday",
+  "PATCH /api/v1/org/settings": "confirm",
+  "GET /api/v1/org/audit": "everyday",
+  "GET /api/v1/org/audit/chain": "everyday",
+  "GET /api/v1/org/updates": "everyday",
+  "POST /api/v1/org/updates/check": "everyday",
+  "POST /api/v1/org/updates/install": "confirm",
+  "PATCH /api/v1/org/updates": "confirm",
+  "GET /api/v1/org/mail": "everyday",
+  "PUT /api/v1/org/mail": "confirm",
+  "DELETE /api/v1/org/mail": "confirm",
+  "GET /api/v1/org/backups": "everyday",
+  "POST /api/v1/org/backups/now": "everyday",
+  "POST /api/v1/org/backups/restore": "app",
+  "POST /api/v1/org/backups/key": "app",
+  "GET /api/v1/org/offsite": "app",
+  "PUT /api/v1/org/offsite": "app",
+  "DELETE /api/v1/org/offsite": "app",
+  "POST /api/v1/org/offsite/sign-in": "app",
+  "GET /api/v1/org/offsite/sign-in": "app",
+  "POST /api/v1/org/offsite/now": "app",
+  "GET /api/v1/org/rollback": "app",
+  "POST /api/v1/org/rollback": "app",
+  "POST /api/v1/org/archive": "app",
+  "GET /api/v1/org/panels": "everyday",
+  // Notebooks: arranging them is everyday work, letting someone read one is not.
+  "POST /api/v1/notebooks": "app",
+  "PATCH /api/v1/notebooks/:id": "everyday",
+  "DELETE /api/v1/notebooks/:id": "confirm",
+  "GET /api/v1/notebooks/:id/grants": "everyday",
+  "PUT /api/v1/notebooks/:id/grants": "confirm",
+  "GET /api/v1/notebooks/:id/sharing": "everyday",
+  "POST /api/v1/notebooks/:id/codes": "confirm",
+  "GET /api/v1/notebooks/:id/people/find": "everyday",
+  "POST /api/v1/notebooks/:id/people": "confirm",
+  "PATCH /api/v1/notebooks/:id/people/:person": "confirm",
+  "DELETE /api/v1/notebooks/:id/people/:person": "everyday",
+  "POST /api/v1/notebooks/:id/stop-sharing": "everyday",
+  "PUT /api/v1/notebooks/:id/link": "confirm",
+  "PUT /api/v1/notebooks/:id/web": "confirm",
+  "PUT /api/v1/notebooks/:id/discover": "confirm",
+  "POST /api/v1/notebooks/:id/join": "app",
+  "GET /api/v1/discover": "everyday",
+  "GET /api/v1/collections": "everyday",
+  "POST /api/v1/collections": "everyday",
+  "PATCH /api/v1/collections/:id": "everyday",
+  "DELETE /api/v1/collections/:id": "everyday",
+  "PUT /api/v1/notebooks/:id/collection": "everyday",
+  "PUT /api/v1/spaces/:id/collection": "everyday",
+  // Teams
+  "GET /api/v1/spaces": "everyday",
+  "POST /api/v1/spaces": "everyday",
+  "GET /api/v1/spaces/:id": "everyday",
+  "PATCH /api/v1/spaces/:id": "everyday",
+  "DELETE /api/v1/spaces/:id": "confirm",
+  "POST /api/v1/spaces/:id/archive": "confirm",
+  "POST /api/v1/spaces/:id/restore": "everyday",
+  "POST /api/v1/spaces/:id/handover": "confirm",
+  "GET /api/v1/spaces/:id/members": "everyday",
+  "POST /api/v1/spaces/:id/members": "everyday",
+  "PATCH /api/v1/spaces/:id/members/:person": "everyday",
+  "DELETE /api/v1/spaces/:id/members/:person": "everyday",
+  // Layouts and class features work with what is inside notebooks.
+  "GET /api/v1/layouts": "app",
+  "POST /api/v1/layouts": "app",
+  "DELETE /api/v1/layouts/:id": "app",
+  "POST /api/v1/notebooks/:id/held": "app",
+  "GET /api/v1/spaces/:id/held": "app",
+  "PUT /api/v1/notebooks/:id/held/match": "app",
+  "DELETE /api/v1/notebooks/:id/held/match": "app",
+  "PUT /api/v1/notebooks/:id/held/collected": "app",
+  "GET /api/v1/spaces/:id/handouts": "app",
+  "POST /api/v1/spaces/:id/handouts": "app",
+  "POST /api/v1/handouts/:id/update": "app",
+  "DELETE /api/v1/handouts/:id": "app",
+  "POST /api/v1/spaces/:id/feedback/:person": "app",
+  "PUT /api/v1/handouts/:id/copy": "app",
+  "PUT /api/v1/handouts/:id/people/:person": "app",
+  // This person. Adding a device or a way to sign in would outlast the browser, so those are in the app.
+  "PATCH /api/v1/me": "everyday",
+  "GET /api/v1/me/devices": "everyday",
+  "POST /api/v1/me/devices": "app",
+  "DELETE /api/v1/me/devices/:device": "everyday",
+  "POST /api/v1/me/panel": "app",
+  "DELETE /api/v1/me/panel": "everyday",
+  "POST /api/v1/me/sign-in/link": "app",
+  "DELETE /api/v1/me/sign-in/:provider": "app",
+  "POST /api/v1/me/grants": "app",
+  "POST /api/v1/me/pairings": "app",
+  "GET /api/v1/me/pairings/:id": "app",
+  "POST /api/v1/me/pairings/:id": "app",
+  "DELETE /api/v1/me/pairings/:id": "app",
+  "GET /api/v1/me/mail": "app",
+  "POST /api/v1/me/mail": "app",
+  "DELETE /api/v1/me/mail/:id": "app"
+};
+var mayManage = (p) => p.role === "admin";
+var of = (a, device) => a.env.sql.one(Q.panelGet, device);
+var mark = (a, d) => d.platform === "web" && of(a, d.id) ? { panel: true } : {};
+function end(a, p) {
+  const now4 = a.env.clock.now();
+  a.env.sql.run(Q.panelEnd, now4, p.device_id);
+  a.env.sql.run(Q.deviceRevoke, now4, p.person_id, now4, p.device_id);
+}
+var over = (a, p) => {
+  const now4 = a.env.clock.now();
+  return p.ended_at !== null || now4 >= p.expires_at || now4 - p.seen_at >= PANEL_IDLE_MS;
+};
+function requireLive(a, p, person2) {
+  if (!panelAllowed(a)) fail("forbidden", "managing in a browser is off", { reason: "panel_off" });
+  if (over(a, p) || !mayManage(person2)) {
+    end(a, p);
+    fail("device_revoked", "signed out", { reason: "panel_ended" });
+  }
+}
+function check(a, p, person2, route) {
+  requireLive(a, p, person2);
+  const may = Object.hasOwn(PANEL_MAY, route) ? PANEL_MAY[route] : "app";
+  if (may === "app") fail("forbidden", "only in the app", { reason: "app_only" });
+  if (may === "confirm") fail("forbidden", "needs the passkey", { reason: "passkey_required" });
+  const now4 = a.env.clock.now();
+  if (now4 - p.seen_at >= MINUTE) a.env.sql.run(Q.panelSeen, now4, p.device_id);
+}
+async function openLink(a, call) {
+  const w = call.who;
+  if (!mayManage(w.person)) fail("forbidden", "admins only");
+  if (!panelAllowed(a)) fail("forbidden", "managing in a browser is off", { reason: "panel_off" });
+  const m = await makeCode(a, call.origin, { scope: "device", personId: w.person.id, ttl: OPEN_MS, by: w.person.id });
+  a.env.sql.run(Q.codeForPanel, m.row.id);
+  a.audit(w.person, w.device.id, "panel.open", `person:${w.person.id}`, { code: m.row.id });
+  return json({ link: `${call.origin}/manage#${m.link.slice(m.link.lastIndexOf("/") + 1)}`, expires: m.row.expires_at }, 201);
+}
+function signIn(a, call, b, code, publicKey) {
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  if (b.platform !== "web") fail("bad_request", "only a browser", { field: "platform" });
+  if (!panelAllowed(a)) fail("forbidden", "managing in a browser is off", { reason: "panel_off" });
+  const person2 = code.scope === "device" && code.person_id ? sql.one(Q.personGet, code.person_id) : void 0;
+  if (!person2 || person2.status !== "active" || !mayManage(person2)) fail("forbidden", "this code cannot manage the server", { reason: "not_admin" });
+  if (sql.one(Q.deviceGet, b.device)) fail("forbidden", "device already known", { reason: "device_known" });
+  sql.tx(() => {
+    const open4 = sql.all(Q.panelsOpen).filter((p) => p.person_id === person2.id);
+    open4.filter((p) => over(a, p)).forEach((p) => end(a, p));
+    const live2 = open4.filter((p) => !over(a, p)).sort((x, y) => x.seen_at - y.seen_at);
+    live2.slice(0, Math.max(0, live2.length - PANELS_EACH + 1)).forEach((p) => end(a, p));
+    sql.run(Q.deviceInsert, b.device, person2.id, publicKey, null, b.label?.trim() || "Browser", "web", b.appVersion, PROTOCOL_MAX, now4, now4, now4);
+    sql.run(Q.panelInsert, b.device, person2.id, now4, now4, now4 + PANEL_MAX_MS);
+    sql.run(Q.codeSetState, "used", code.id);
+    a.audit(person2, b.device, "panel.sign-in", `person:${person2.id}`, { device: b.device });
+  });
+  return json({ request: crypto.randomUUID(), state: "approved", as: person2.name });
+}
+function signOut(a, call) {
+  const w = call.who;
+  const p = of(a, w.device.id);
+  if (!p) return fail("not_found", "not a browser that manages the server");
+  a.env.sql.tx(() => end(a, p));
+  a.audit(w.person, w.device.id, "panel.sign-out", `person:${w.person.id}`);
+  return json({ ended: true });
+}
+function list(a, call) {
+  const w = call.who;
+  if (!mayManage(w.person)) fail("forbidden", "admins only");
+  const open4 = a.env.sql.all(Q.panelsOpen).filter((p) => !over(a, p));
+  return json({
+    allowed: panelAllowed(a),
+    items: open4.map((p) => ({ device: p.device_id, person: p.person_id, name: p.name, label: p.label, created: p.created_at, lastSeen: p.seen_at, expires: p.expires_at, this: p.device_id === w.device.id }))
+  });
+}
+function endAll(a, person2, except) {
+  for (const p of a.env.sql.all(Q.panelsOpen)) if ((!person2 || p.person_id === person2) && p.device_id !== except) end(a, p);
+}
+function prune(a) {
+  for (const p of a.env.sql.all(Q.panelsOpen)) if (over(a, p)) end(a, p);
+}
+
 // packages/core/src/org/approvals.ts
 var NEW_ADMIN_MS = 7 * 864e5;
 var REQUEST_MS = 3 * 864e5;
@@ -23792,7 +24056,7 @@ var out = (a, r, me) => ({
   mine: r.by_person === me,
   state: r.state
 });
-function list(a, call) {
+function list2(a, call) {
   const w = call.who;
   requireAdmin(w);
   const rows = a.env.sql.all(Q.requestOpen, a.env.clock.now() - REQUEST_MS);
@@ -24058,7 +24322,7 @@ function person(a, call, id) {
   const w = call.who;
   const p = personOr404(a, id);
   if (!isAdmin2(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
-  const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
+  const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, ...mark(a, d) }));
   return json({ ...personOut(a, p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
 }
 function lastAdminGuard(a, p) {
@@ -24199,6 +24463,7 @@ function revoke(a, call, personId, deviceId) {
     sql.run(Q.deviceRevoke, now2(a), w.person.id, now2(a), deviceId);
     sql.run(Q.codesEndByPerson, personId);
     endDevice(a, personId, deviceId);
+    if (d.platform !== "web") endAll(a, personId, w.device.id);
     touch(a, notebooksOfPerson(a, personId));
   });
   a.audit(w.person, w.device.id, "device.revoke", `device:${deviceId}`, { person: personId });
@@ -24209,7 +24474,7 @@ function myDevices(a, call) {
   return json({
     max: a.setting("devices.max"),
     selfAdd: isAdmin2(w) || a.setting("devices.selfAdd"),
-    items: a.env.sql.all(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id }))
+    items: a.env.sql.all(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id, ...mark(a, d) }))
   });
 }
 async function addDevice(a, call) {
@@ -24251,12 +24516,13 @@ async function deviceCode(a, call, p, ttl) {
     replaces: replaces ? { device: replaces.id, label: replaces.label } : null
   };
 }
-function endAll(a, call) {
+function endAll2(a, call) {
   const w = call.who;
   requireAdmin(w);
   confirmed(call, a.org().name);
   a.env.sql.tx(() => {
     a.env.sql.run(Q.orgBumpGeneration, now2(a));
+    endAll(a);
     touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   });
   a.audit(w.person, w.device.id, "org.sessions-end-all", `org:${a.org().id}`);
@@ -24268,7 +24534,7 @@ function audit(a, call) {
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get("limit") ?? "100") || 100));
   const rows = a.env.sql.all(Q.auditList, before, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail), ...r.device && of(a, r.device) ? { browser: true } : {} })),
     next: rows.length > limit ? String(rows[limit - 1].id) : null
   });
 }
@@ -24293,9 +24559,11 @@ function settingsPatch(a, call) {
     if (!ok) fail("bad_request", `${k} cannot be changed here`, { field: k });
     if (!ok(v)) fail("bad_request", `${k} has the wrong kind of value`, { field: k });
   }
+  if ("panel.allowed" in b && w.device.platform === "web") fail("forbidden", "only in the app", { reason: "app_only" });
   const t = now2(a);
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v, w.person.id, t);
+    if (b["panel.allowed"] === false) endAll(a);
   });
   if (changes.some(([k]) => k === "web.allowed" || k === "permissions.lead.editMemberPages")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, "org.settings", `org:${a.org().id}`, Object.fromEntries(changes));
@@ -24319,7 +24587,7 @@ function drop(a, pairing) {
   sql.run(Q.pairingDelete, pairing);
   a.wake(pairKey(pairing));
 }
-function prune(a, device = "") {
+function prune2(a, device = "") {
   const now4 = a.env.clock.now();
   for (const p of a.env.sql.all(Q.pairingsGone, now4, device)) drop(a, p.id);
   a.env.sql.run(Q.triesPrune, now4 - 4 * DEVICE_CODE_MS);
@@ -24333,7 +24601,7 @@ function open2(a, call) {
   const w = call.who;
   const { locator } = bodyOf(call, "http", "pairingOpen");
   maySelfAdd(a, w);
-  prune(a, w.device.id);
+  prune2(a, w.device.id);
   const id = crypto.randomUUID();
   const expires = a.env.clock.now() + DEVICE_CODE_MS;
   if (a.env.sql.run(Q.pairingInsert, id, locator, w.person.id, w.device.id, expires).changes === 0) return json({ taken: true });
@@ -24389,7 +24657,7 @@ async function begin(a, call) {
   const g = await guesser(a, call);
   deviceCheck(a, g);
   a.lookupRate(call.ip, "check");
-  prune(a);
+  prune2(a);
   const p = sql.one(Q.pairingByLocator, b.locator);
   if (!p) {
     a.lookupRate(call.ip, "hit");
@@ -24465,7 +24733,7 @@ function grantFor(a, device, key) {
 }
 async function mailRead(a, call) {
   const w = call.who;
-  prune(a);
+  prune2(a);
   const items = () => a.env.sql.all(Q.ownMailFor, w.device.id).map((m) => ({ id: m.id, from: m.from_device, body: m.body, at: m.created_at }));
   let r = items();
   if (r.length === 0 && await a.waitFor(`mail:${w.device.id}`, call)) r = items();
@@ -25710,9 +25978,9 @@ async function archiveImport(a, call) {
     if (rec.t === "head") continue;
     if (typeof rec.nb === "string") {
       if (!UUID.test(rec.nb)) fail("bad_request", "This archive is damaged.");
-      const list2 = forNotebooks.get(rec.nb) ?? [];
-      list2.push(rec);
-      forNotebooks.set(rec.nb, list2);
+      const list3 = forNotebooks.get(rec.nb) ?? [];
+      list3.push(rec);
+      forNotebooks.set(rec.nb, list3);
     } else if (rec.t === "rows") {
       sql.tx(() => {
         if (rec.table === "org") {
@@ -25930,13 +26198,13 @@ function done(req, lang, brand, origin, code, link, row3, title, step3, w, newRe
   if ((req.headers.get("Accept") ?? "").includes("application/json")) {
     return json({ address: origin, code, link, expires: row3.expires_at, ...newRecovery ? { recoveryCode: newRecovery } : {} }, 201);
   }
-  const openLink = `openote://join?server=${encodeURIComponent(origin)}&code=${row3.short}`;
+  const openLink2 = `openote://join?server=${encodeURIComponent(origin)}&code=${row3.short}`;
   const gate2 = newRecovery ? `<label class="check" style="justify-content:center"><input type="checkbox" id="saved"> ${esc(w.saved)}</label>` : "";
   return page(
     lang,
     title,
     brand,
-    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate2}<div class="stack${newRecovery ? " gated" : ""}"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
+    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate2}<div class="stack${newRecovery ? " gated" : ""}"><a class="button" href="${esc(openLink2)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
     201,
     true,
     "",
@@ -26022,7 +26290,7 @@ async function joinLink(a, req, call, token) {
   }
   const shown = showShortCode(row3.short);
   const webLink = `/web/#${encodeURIComponent(row3.short ?? "")}`;
-  const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row3.short}`;
+  const openLink2 = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row3.short}`;
   const from = [what === org ? null : org, who].filter((x) => !!x).join(" \xB7 ");
   return page(
     lang,
@@ -26030,10 +26298,10 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" data-k="a" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb && row3.level === "read" ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ""}`,
+<div class="stack"><a class="button" data-k="a" href="${esc(openLink2)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb && row3.level === "read" ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ""}`,
     200,
     true,
-    ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ""}`,
+    ` data-app="${esc(openLink2)}"${onWeb ? ` data-web="${esc(webLink)}"` : ""}`,
     true
   );
 }
@@ -26556,6 +26824,8 @@ async function session(a, call) {
   if (person2.status === "suspended") fail("person_suspended");
   if (person2.status === "pending") fail("person_pending");
   if (person2.status !== "active") fail("unknown_device");
+  const managing = of(a, device.id);
+  if (managing) requireLive(a, managing, person2);
   sql.run(Q.deviceSeen, roundHour(now4), device.id, roundHour(now4));
   sql.run(Q.personSeen, roundHour(now4), person2.id, roundHour(now4));
   return json(await sessionAnswer(a, person2, device));
@@ -26586,7 +26856,8 @@ async function sessionAnswer(a, person2, device) {
       mine: mine2.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id }))
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person2.id),
-    notebooks: notebooksFor(a, person2.id, device.platform === "web")
+    // A browser that manages the server opens no notebook (docs/server/31).
+    notebooks: of(a, device.id) ? [] : notebooksFor(a, person2.id, device.platform === "web")
   };
 }
 async function optionalSession(a, req) {
@@ -26638,6 +26909,11 @@ async function join(a, req, call) {
   const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail("code_closed", reason, { reason });
+  if (b.panel) {
+    if (who) fail("bad_request", "already signed in", { field: "panel" });
+    return signIn(a, call, b, code, publicKey);
+  }
+  if (code.panel === 1 || of(a, b.device)) fail("forbidden", "only for managing in a browser", { reason: "panel_only" });
   const ssoBrowser = code.scope === "device" && code.created_by === "sso";
   if (b.platform === "web" && !ssoBrowser) {
     const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
@@ -26938,7 +27214,7 @@ function bodyOf(call, schema, def) {
 var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
 var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
-async function gate(actor, req, auth) {
+async function gate(actor, req, auth, route = "") {
   const url = new URL(req.url);
   const body = req.method === "GET" || req.method === "HEAD" ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === "setup" ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
   let parsed;
@@ -26971,7 +27247,7 @@ async function gate(actor, req, auth) {
       if (req.headers.get(`${INTERNAL_PREFIX}caller`) === null) fail("forbidden", "internal only");
       return call;
     case "session":
-      call.who = await session2(actor, req);
+      call.who = await session2(actor, req, route);
       return call;
     case "open+signed":
       if (req.headers.has("Openote-Signature")) call.signer = await signed(actor, req, call, null);
@@ -26980,12 +27256,12 @@ async function gate(actor, req, auth) {
       call.signer = await signed(actor, req, call, null);
       return call;
     case "session+signed":
-      call.who = await session2(actor, req);
+      call.who = await session2(actor, req, route);
       call.signer = await signed(actor, req, call, call.who.device);
       return call;
   }
 }
-async function session2(actor, req) {
+async function session2(actor, req, route) {
   const h = req.headers.get("Authorization");
   if (!h || !h.startsWith("Bearer ")) fail("unauthorised", "no token");
   const keys = parseSessionKeys(await actor.env.secrets.get("SESSION_KEY"));
@@ -27005,7 +27281,9 @@ async function session2(actor, req) {
   if (person2.status !== "active") fail("unauthorised", "not active");
   if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
   if (linkEnded(actor, person2)) fail("forbidden", "the link has ended", { reason: "link_ended" });
-  if (device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
+  const managing = device.platform === "web" ? of(actor, device.id) : void 0;
+  if (managing) check(actor, managing, person2, route);
+  else if (device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
   return { person: person2, device, token };
 }
 async function signed(actor, req, call, mustBe) {
@@ -28090,9 +28368,9 @@ async function bookmarkFor(h, to, now4) {
     return await h.at(to);
   } catch (e) {
     let hi = Math.min(to + SETTLE_MS, now4);
-    let mark;
+    let mark2;
     try {
-      mark = await h.at(hi);
+      mark2 = await h.at(hi);
     } catch {
       if (hi === now4) return null;
       throw e;
@@ -28100,13 +28378,13 @@ async function bookmarkFor(h, to, now4) {
     for (let lo = to; hi - lo > 1e3; ) {
       const mid = Math.floor((lo + hi) / 2);
       try {
-        mark = await h.at(mid);
+        mark2 = await h.at(mid);
         hi = mid;
       } catch {
         lo = mid;
       }
     }
-    return mark;
+    return mark2;
   }
 }
 
@@ -28262,13 +28540,13 @@ async function advance(a, rec) {
 }
 async function unwind(a, rec, why) {
   const maybe = new Set(rec.phase === "move" ? rec.left.slice(0, STEP) : []);
-  const moved = rec.phase === "check" ? [] : Object.entries(rec.undo.notebooks).filter(([id, mark]) => mark && (rec.runs[id] || maybe.has(id)));
+  const moved = rec.phase === "check" ? [] : Object.entries(rec.undo.notebooks).filter(([id, mark2]) => mark2 && (rec.runs[id] || maybe.has(id)));
   a.env.log.event("rollback.failed", { phase: rec.phase, moved: moved.length, error: String(why) });
   const back = { ...rec, phase: "renew", left: [], runs: {}, tries: 0 };
   let lost = 0;
-  for (const [id, mark] of moved) {
+  for (const [id, mark2] of moved) {
     try {
-      const r = await askFirmly(a, id, { bookmark: mark });
+      const r = await askFirmly(a, id, { bookmark: mark2 });
       back.runs[id] = r.run;
       back.left.push(id);
     } catch (e) {
@@ -28869,11 +29147,11 @@ function tokensOf(body) {
 }
 
 // packages/core/src/offsite/run.ts
-var MINUTE = 6e4;
-var HOUR2 = 60 * MINUTE;
+var MINUTE2 = 6e4;
+var HOUR2 = 60 * MINUTE2;
 var EVERY = 22 * HOUR2;
 var STEP_MS = 15e3;
-var AGAIN = [MINUTE, 5 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR2];
+var AGAIN = [MINUTE2, 5 * MINUTE2, 15 * MINUTE2, 30 * MINUTE2, HOUR2];
 var BUDGET = { calls: 200, pages: 20 };
 var row = (a) => a.env.sql.one("SELECT * FROM copy_place WHERE id = 1");
 var fetcher = (a) => a.env.fetch ?? ((u, i) => fetch(u, i));
@@ -29028,16 +29306,16 @@ async function offsiteSignInGet(a, call) {
   const s = signInRow(a);
   if (!s || s.person_id !== w.person.id) return json({ state: "none" });
   const now4 = a.env.clock.now();
-  const end = (state2) => {
+  const end2 = (state2) => {
     a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code);
     return json({ state: state2 });
   };
-  if (now4 >= s.expires_at) return end("expired");
+  if (now4 >= s.expires_at) return end2("expired");
   const waiting = () => json({ state: "waiting", code: s.user_code, url: s.url, expires: s.expires_at, interval: s.interval_ms / 1e3 });
   if (now4 < s.next_at) return waiting();
   a.env.sql.run("UPDATE copy_signin SET next_at = ? WHERE id = 1", now4 + s.interval_ms);
   const app = appFor(s.kind, a.env.driveApps);
-  if (!app) return end("failed");
+  if (!app) return end2("failed");
   try {
     const got = await pollDevice(fetcher(a), s.kind, app, s.device_code);
     if (got.state === "waiting") return waiting();
@@ -29045,7 +29323,7 @@ async function offsiteSignInGet(a, call) {
       a.env.sql.run("UPDATE copy_signin SET interval_ms = interval_ms + 5000, next_at = ? WHERE id = 1", now4 + s.interval_ms + 5e3);
       return waiting();
     }
-    if (got.state !== "done") return end(got.state);
+    if (got.state !== "done") return end2(got.state);
     if (a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code).changes === 0) return json({ state: "done" });
     const c = { kind: s.kind, url: "", bucket: "", region: "", path: "", user: "", secret: got.tokens.refresh };
     const memory2 = { token: got.tokens.access, tokenUntil: now4 + got.tokens.expiresIn * 1e3 };
@@ -29060,7 +29338,7 @@ async function offsiteSignInGet(a, call) {
   } catch (e) {
     a.env.log.event("offsite.sign-in-failed", { code: reasonOf(e), error: String(e) });
     if (reasonOf(e) === "unreachable") return waiting();
-    return end("failed");
+    return end2("failed");
   }
 }
 function offsiteDelete(a, call) {
@@ -29242,8 +29520,8 @@ var Talk = class {
   async reply() {
     const lines = [];
     for (; ; ) {
-      const end = this.held.indexOf(10);
-      if (end < 0) {
+      const end2 = this.held.indexOf(10);
+      if (end2 < 0) {
         if (this.held.length > REPLY_MAX) throw new MailError("bad_answer", "reply too long");
         const more = await this.timed(this.sock.read());
         if (!more) throw new MailError("unreachable", "closed");
@@ -29252,11 +29530,11 @@ var Talk = class {
       }
       let line;
       try {
-        line = fromUtf8(this.held.slice(0, end)).replace(/\r$/, "");
+        line = fromUtf8(this.held.slice(0, end2)).replace(/\r$/, "");
       } catch {
         throw new MailError("bad_answer", "not text");
       }
-      this.held = this.held.slice(end + 1);
+      this.held = this.held.slice(end2 + 1);
       const m = /^([2-5]\d\d)([ -]?)(.*)$/.exec(line);
       if (!m || lines.length > 100) throw new MailError("bad_answer", "not a mail server");
       lines.push(m[3]);
@@ -29329,6 +29607,7 @@ var en2 = {
   takeover: "Someone tried to take over {server}",
   recovered: "The recovery code was used on {server}",
   newAdmin: "New admin on {server}",
+  webSignIn: "{server}: signed in on the web",
   several: "Security alerts from {server}",
   test: "Email alerts are on for {server}",
   testBody: "You will get an email here when wrong codes are blocked, when the recovery code is used, and when someone becomes an admin.",
@@ -29346,6 +29625,7 @@ var en2 = {
   usedRecovery: "Someone at {network} used the recovery code to get in as an admin. If that was not one of you, remove them in People now.",
   usedRecoveryOwner: "Someone at {network} used the recovery code to get in as the owner. If that was not you, sign their device out now.",
   madeAdmin: "{name} is now an admin. {by} did this.",
+  signedInWeb: "{name} signed in to manage the server in a browser.",
   end: "Activity in Openote has the full list."
 };
 var de2 = {
@@ -29353,6 +29633,7 @@ var de2 = {
   takeover: "Jemand wollte {server} \xFCbernehmen",
   recovered: "Der Wiederherstellungscode wurde auf {server} benutzt",
   newAdmin: "Neuer Admin auf {server}",
+  webSignIn: "{server}: im Web angemeldet",
   several: "Sicherheitshinweise von {server}",
   test: "E-Mail-Hinweise sind an f\xFCr {server}",
   testBody: "Du bekommst hier eine E-Mail, wenn falsche Codes gesperrt werden, wenn der Wiederherstellungscode benutzt wird und wenn jemand Admin wird.",
@@ -29370,6 +29651,7 @@ var de2 = {
   usedRecovery: "Jemand unter {network} ist mit dem Wiederherstellungscode als Admin hereingekommen. Wenn das niemand von euch war, entferne die Person jetzt unter Personen.",
   usedRecoveryOwner: "Jemand unter {network} ist mit dem Wiederherstellungscode als Eigent\xFCmer hereingekommen. Wenn du das nicht warst, melde das Ger\xE4t jetzt ab.",
   madeAdmin: "{name} ist jetzt Admin. Das war {by}.",
+  signedInWeb: "{name} hat sich im Browser angemeldet, um den Server zu verwalten.",
   end: "Die ganze Liste steht in Openote unter Aktivit\xE4t."
 };
 var es2 = {
@@ -29377,6 +29659,7 @@ var es2 = {
   takeover: "Alguien intent\xF3 tomar el control de {server}",
   recovered: "Se us\xF3 el c\xF3digo de recuperaci\xF3n en {server}",
   newAdmin: "Nuevo administrador en {server}",
+  webSignIn: "{server}: sesi\xF3n iniciada en la web",
   several: "Avisos de seguridad de {server}",
   test: "Los avisos por correo est\xE1n activados para {server}",
   testBody: "Recibir\xE1s un correo aqu\xED cuando se bloqueen c\xF3digos incorrectos, cuando se use el c\xF3digo de recuperaci\xF3n y cuando alguien pase a ser administrador.",
@@ -29394,6 +29677,7 @@ var es2 = {
   usedRecovery: "Alguien en {network} us\xF3 el c\xF3digo de recuperaci\xF3n para entrar como administrador. Si no fue ninguno de vosotros, qu\xEDtalo ahora en Personas.",
   usedRecoveryOwner: "Alguien en {network} us\xF3 el c\xF3digo de recuperaci\xF3n para entrar como propietario. Si no fuiste t\xFA, cierra la sesi\xF3n de su dispositivo ahora.",
   madeAdmin: "{name} ahora es administrador. Lo hizo {by}.",
+  signedInWeb: "{name} inici\xF3 sesi\xF3n en un navegador para administrar el servidor.",
   end: "La lista completa est\xE1 en Actividad, en Openote."
 };
 var fr2 = {
@@ -29401,6 +29685,7 @@ var fr2 = {
   takeover: "Quelqu\u2019un a tent\xE9 de prendre le contr\xF4le de {server}",
   recovered: "Le code de r\xE9cup\xE9ration a \xE9t\xE9 utilis\xE9 sur {server}",
   newAdmin: "Nouvel administrateur sur {server}",
+  webSignIn: "{server} : connexion sur le web",
   several: "Alertes de s\xE9curit\xE9 de {server}",
   test: "Les alertes par e-mail sont activ\xE9es pour {server}",
   testBody: "Vous recevrez un e-mail ici quand des codes erron\xE9s sont bloqu\xE9s, quand le code de r\xE9cup\xE9ration est utilis\xE9 et quand quelqu\u2019un devient administrateur.",
@@ -29418,6 +29703,7 @@ var fr2 = {
   usedRecovery: "Quelqu\u2019un \xE0 l\u2019adresse {network} a utilis\xE9 le code de r\xE9cup\xE9ration pour entrer comme administrateur. Si ce n\u2019\xE9tait aucun de vous, retirez cette personne maintenant dans Personnes.",
   usedRecoveryOwner: "Quelqu\u2019un \xE0 l\u2019adresse {network} a utilis\xE9 le code de r\xE9cup\xE9ration pour entrer comme propri\xE9taire. Si ce n\u2019\xE9tait pas vous, d\xE9connectez son appareil maintenant.",
   madeAdmin: "{name} est maintenant administrateur. Fait par {by}.",
+  signedInWeb: "{name} s\u2019est connect\xE9 dans un navigateur pour g\xE9rer le serveur.",
   end: "La liste compl\xE8te se trouve dans Activit\xE9, dans Openote."
 };
 var it2 = {
@@ -29425,6 +29711,7 @@ var it2 = {
   takeover: "Qualcuno ha provato a prendere il controllo di {server}",
   recovered: "Il codice di recupero \xE8 stato usato su {server}",
   newAdmin: "Nuovo amministratore su {server}",
+  webSignIn: "{server}: accesso dal web",
   several: "Avvisi di sicurezza da {server}",
   test: "Gli avvisi via email sono attivi per {server}",
   testBody: "Riceverai un\u2019email qui quando vengono bloccati codici errati, quando viene usato il codice di recupero e quando qualcuno diventa amministratore.",
@@ -29442,6 +29729,7 @@ var it2 = {
   usedRecovery: "Qualcuno da {network} ha usato il codice di recupero per entrare come amministratore. Se non era nessuno di voi, rimuovilo subito in Persone.",
   usedRecoveryOwner: "Qualcuno da {network} ha usato il codice di recupero per entrare come proprietario. Se non eri tu, disconnetti subito il suo dispositivo.",
   madeAdmin: "{name} ora \xE8 amministratore. Lo ha fatto {by}.",
+  signedInWeb: "{name} ha effettuato l\u2019accesso da un browser per gestire il server.",
   end: "L\u2019elenco completo \xE8 in Attivit\xE0, in Openote."
 };
 var pt2 = {
@@ -29449,6 +29737,7 @@ var pt2 = {
   takeover: "Algu\xE9m tentou assumir o controlo de {server}",
   recovered: "O c\xF3digo de recupera\xE7\xE3o foi usado em {server}",
   newAdmin: "Novo administrador em {server}",
+  webSignIn: "{server}: sess\xE3o iniciada na web",
   several: "Alertas de seguran\xE7a de {server}",
   test: "Os alertas por e-mail est\xE3o ligados para {server}",
   testBody: "Vai receber um e-mail aqui quando forem bloqueados c\xF3digos errados, quando o c\xF3digo de recupera\xE7\xE3o for usado e quando algu\xE9m passar a administrador.",
@@ -29466,6 +29755,7 @@ var pt2 = {
   usedRecovery: "Algu\xE9m em {network} usou o c\xF3digo de recupera\xE7\xE3o para entrar como administrador. Se n\xE3o foi nenhum de voc\xEAs, remova essa pessoa j\xE1 em Pessoas.",
   usedRecoveryOwner: "Algu\xE9m em {network} usou o c\xF3digo de recupera\xE7\xE3o para entrar como propriet\xE1rio. Se n\xE3o foi voc\xEA, termine j\xE1 a sess\xE3o do dispositivo.",
   madeAdmin: "{name} \xE9 agora administrador. Feito por {by}.",
+  signedInWeb: "{name} iniciou sess\xE3o num navegador para gerir o servidor.",
   end: "A lista completa est\xE1 em Atividade, no Openote."
 };
 var zh2 = {
@@ -29473,6 +29763,7 @@ var zh2 = {
   takeover: "\u6709\u4EBA\u8BD5\u56FE\u63A5\u7BA1 {server}",
   recovered: "{server} \u7684\u6062\u590D\u4EE3\u7801\u5DF2\u88AB\u4F7F\u7528",
   newAdmin: "{server} \u6709\u65B0\u7684\u7BA1\u7406\u5458",
+  webSignIn: "{server}\uFF1A\u5DF2\u5728\u7F51\u9875\u4E0A\u767B\u5F55",
   several: "\u6765\u81EA {server} \u7684\u5B89\u5168\u63D0\u9192",
   test: "{server} \u7684\u90AE\u4EF6\u63D0\u9192\u5DF2\u5F00\u542F",
   testBody: "\u5F53\u9519\u8BEF\u4EE3\u7801\u88AB\u963B\u6B62\u3001\u6062\u590D\u4EE3\u7801\u88AB\u4F7F\u7528\uFF0C\u6216\u6709\u4EBA\u6210\u4E3A\u7BA1\u7406\u5458\u65F6\uFF0C\u4F60\u4F1A\u5728\u6B64\u6536\u5230\u90AE\u4EF6\u3002",
@@ -29490,17 +29781,18 @@ var zh2 = {
   usedRecovery: "\u6709\u4EBA\u4ECE {network} \u4F7F\u7528\u6062\u590D\u4EE3\u7801\u4EE5\u7BA1\u7406\u5458\u8EAB\u4EFD\u8FDB\u5165\u3002\u5982\u679C\u4E0D\u662F\u4F60\u4EEC\u4E2D\u7684\u4EBA\uFF0C\u8BF7\u7ACB\u5373\u5728\u201C\u4EBA\u5458\u201D\u4E2D\u79FB\u9664\u3002",
   usedRecoveryOwner: "\u6709\u4EBA\u4ECE {network} \u4F7F\u7528\u6062\u590D\u4EE3\u7801\u4EE5\u6240\u6709\u8005\u8EAB\u4EFD\u8FDB\u5165\u3002\u5982\u679C\u4E0D\u662F\u4F60\uFF0C\u8BF7\u7ACB\u5373\u5C06\u5176\u8BBE\u5907\u9000\u51FA\u767B\u5F55\u3002",
   madeAdmin: "{name} \u73B0\u5728\u662F\u7BA1\u7406\u5458\u3002\u64CD\u4F5C\u8005\uFF1A{by}\u3002",
+  signedInWeb: "{name} \u5DF2\u5728\u6D4F\u89C8\u5668\u4E2D\u767B\u5F55\u4EE5\u7BA1\u7406\u670D\u52A1\u5668\u3002",
   end: "\u5B8C\u6574\u5217\u8868\u89C1 Openote \u7684\u201C\u6D3B\u52A8\u201D\u3002"
 };
 var MAIL_WORDS = { en: en2, de: de2, es: es2, fr: fr2, it: it2, pt: pt2, zh: zh2 };
 var fill = (text2, values) => text2.replace(/\{(\w+)\}/g, (m, k) => k in values ? String(values[k]) : m);
 
 // packages/core/src/mail/alerts.ts
-var MINUTE2 = 6e4;
-var HOUR3 = 60 * MINUTE2;
+var MINUTE3 = 6e4;
+var HOUR3 = 60 * MINUTE3;
 var DAY3 = 24 * HOUR3;
 var GATHER_MS = HOUR3;
-var RETRY_MS = 5 * MINUTE2;
+var RETRY_MS = 5 * MINUTE3;
 var RETRY_MAX_MS = 12 * HOUR3;
 var KEEP_MS2 = 3 * DAY3;
 var QUEUE_MAX = 50;
@@ -29591,7 +29883,7 @@ function mailDelete(a, call) {
 }
 function alertOf(action, detail) {
   if (action === "join.blocked") return "gather";
-  if (action === "org.recovery" || action === "person.role" && detail.to === "admin") return "now";
+  if (action === "org.recovery" || action === "panel.sign-in" || action === "person.role" && detail.to === "admin") return "now";
   return null;
 }
 function notice(a, actor, action, target2, detail) {
@@ -29663,6 +29955,9 @@ function compose(a, waiting, lang) {
     } else if (q2.action === "org.recovery") {
       line = fill(d.owner ? w.usedRecoveryOwner : w.usedRecovery, { network: String(d.ip ?? "") });
       subjects.add(w.recovered);
+    } else if (q2.action === "panel.sign-in") {
+      line = fill(w.signedInWeb, { name: nameOf(q2.actor) });
+      subjects.add(w.webSignIn);
     } else {
       line = fill(w.madeAdmin, { name: nameOf(q2.target.replace(/^person:/, "")), by: nameOf(q2.actor) });
       subjects.add(w.newAdmin);
@@ -29801,9 +30096,9 @@ async function releaseFile(fetch2, base, r, name) {
 }
 
 // packages/core/src/org/update.ts
-var MINUTE3 = 6e4;
+var MINUTE4 = 6e4;
 var DAY4 = 864e5;
-var INSTALL_WAIT = 15 * MINUTE3;
+var INSTALL_WAIT = 15 * MINUTE4;
 function updateRow(a) {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one(Q.updateGet);
@@ -29833,7 +30128,7 @@ var timeOf = (a) => a.setting("updates.time");
 function spread(a) {
   let h = 0;
   for (const c of a.org().id) h = h * 31 + c.charCodeAt(0) >>> 0;
-  return h % (30 * MINUTE3);
+  return h % (30 * MINUTE4);
 }
 function scheduleCheck(a) {
   const at = nextLocalTime(a.env.clock.now(), a.org().time_zone, timeOf(a)) + spread(a);
@@ -29879,7 +30174,7 @@ function available(r) {
   const v = JSON.parse(r.available);
   return compareVersions(v.version, SERVER_VERSION) > 0 ? { version: v.version, urgent: v.urgent, notes: v.notes, ...v.released ? { released: v.released } : {} } : null;
 }
-async function check(a) {
+async function check2(a) {
   const u = a.env.updater;
   const rel = await newestRelease((url) => u.fetch(url), u.releases ?? RELEASES, u.keys ?? RELEASE_KEYS);
   const m = rel.manifest;
@@ -29891,7 +30186,7 @@ async function install(a, by) {
   if (!u) throw new UpdateProblem("blocked", "no_updater");
   const blocked = await u.blocked();
   if (blocked) throw new UpdateProblem("blocked", blocked);
-  const rel = await check(a);
+  const rel = await check2(a);
   const m = rel.manifest;
   if (compareVersions(m.server, SERVER_VERSION) <= 0) return;
   if (compareVersions(SERVER_VERSION, m.minServer) < 0) throw new UpdateProblem("too_old", m.minServer);
@@ -29960,7 +30255,7 @@ async function updatesCheck(a, call) {
   requireAdmin(call.who);
   if (!a.env.updater) fail("maintenance", "this server cannot update itself", { retryAfter: 0 });
   try {
-    await check(a);
+    await check2(a);
   } catch (e) {
     const code = e instanceof UpdateProblem ? e.code : "offline";
     fail("busy", `could not check: ${code}`, { retryAfter: 60, why: code });
@@ -30088,7 +30383,7 @@ var notebookTarget = (a, id) => a.env.sql.one("SELECT title FROM notebook WHERE 
 var touchesLimits = (c) => {
   try {
     const keys = Object.keys(c.json().values ?? c.json());
-    return keys.some((k) => k === "storage.limit.member" || k === "devices.max");
+    return keys.some((k) => k === "storage.limit.member" || k === "devices.max" || k === "panel.allowed");
   } catch {
     return false;
   }
@@ -30154,9 +30449,9 @@ var routes2 = [
   { method: "POST", path: "/api/v1/org/people/:id/resume", auth: "session+signed", handle: (a, _r, p, c) => setStatus(a, c, p.id, "active") },
   { method: "DELETE", path: "/api/v1/org/people/:id/devices/:device", auth: "session+signed", handle: (a, _r, p, c) => revoke(a, c, p.id, p.device) },
   { method: "POST", path: "/api/v1/org/people/:id/sign-in-code", auth: "session+signed", handle: (a, _r, p, c) => signInCode(a, c, p.id) },
-  { method: "POST", path: "/api/v1/org/sessions/end-all", auth: "session+signed", handle: (a, _r, _p, c) => endAll(a, c) },
+  { method: "POST", path: "/api/v1/org/sessions/end-all", auth: "session+signed", handle: (a, _r, _p, c) => endAll2(a, c) },
   { method: "GET", path: "/api/v1/org/audit", auth: "session+signed", handle: (a, _r, _p, c) => audit(a, c) },
-  { method: "GET", path: "/api/v1/org/approvals", auth: "session+signed", handle: (a, _r, _p, c) => list(a, c) },
+  { method: "GET", path: "/api/v1/org/approvals", auth: "session+signed", handle: (a, _r, _p, c) => list2(a, c) },
   { method: "POST", path: "/api/v1/org/approvals/:id/approve", auth: "session+signed", handle: (a, r, p, c) => approve(a, c, p.id, r) },
   { method: "POST", path: "/api/v1/org/approvals/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => decline(a, c, p.id) },
   { method: "POST", path: "/api/v1/org/people/:id/trust", auth: "session+signed", handle: (a, _r, p, c) => trust(a, c, p.id) },
@@ -30238,6 +30533,9 @@ var routes2 = [
   gated({ method: "POST", path: "/api/v1/org/archive", auth: "session+signed", handle: (a, _r, _p, c) => archiveExport(a, c) }, "server.export"),
   { method: "POST", path: "/api/v1/org/archive/import", auth: "setup", handle: (a, _r, _p, c) => archiveImport(a, c) },
   { method: "PATCH", path: "/api/v1/me", auth: "session+signed", handle: (a, r, _p, c) => renameMe(a, c) },
+  { method: "POST", path: "/api/v1/me/panel", auth: "session+signed", handle: (a, _r, _p, c) => openLink(a, c) },
+  { method: "DELETE", path: "/api/v1/me/panel", auth: "session+signed", handle: (a, _r, _p, c) => signOut(a, c) },
+  { method: "GET", path: "/api/v1/org/panels", auth: "session+signed", handle: (a, _r, _p, c) => list(a, c) },
   { method: "GET", path: "/api/v1/me/devices", auth: "session+signed", handle: (a, _r, _p, c) => myDevices(a, c) },
   { method: "POST", path: "/api/v1/me/devices", auth: "session+signed", handle: (a, _r, _p, c) => addDevice(a, c) },
   { method: "POST", path: "/api/v1/me/grants", auth: "session+signed", handle: (a, _r, _p, c) => grant(a, c) },
@@ -30359,6 +30657,7 @@ var OrgActor = class {
     sql.tx(() => {
       sql.run(Q.codePrune, now4);
       sql.run(Q.challengePrune, now4);
+      prune2(this);
       prune(this);
       sql.run(Q.joinExpire, now4, now4 - 14 * DAY5);
       sql.run(Q.ratePrune, now4 - DAY5);
@@ -30726,13 +31025,13 @@ function recent(store2, a, key, windowMs, max2) {
   let m = store2.get(a);
   if (!m) store2.set(a, m = /* @__PURE__ */ new Map());
   const now4 = a.env.clock.now();
-  const list2 = (m.get(key) ?? []).filter((t) => now4 - t < windowMs);
-  if (list2.length >= max2) {
-    m.set(key, list2);
+  const list3 = (m.get(key) ?? []).filter((t) => now4 - t < windowMs);
+  if (list3.length >= max2) {
+    m.set(key, list3);
     return false;
   }
-  list2.push(now4);
-  m.set(key, list2);
+  list3.push(now4);
+  m.set(key, list3);
   return true;
 }
 var MAX_SOCKETS_PER_DEVICE = 4;
@@ -31210,21 +31509,21 @@ async function download2(a, req, id) {
   if (asked) {
     const m = /^bytes=(\d*)-(\d*)$/.exec(asked.trim());
     let start2 = -1;
-    let end = -1;
+    let end2 = -1;
     if (m && (m[1] || m[2])) {
       if (m[1] === "") {
         start2 = Math.max(0, size - Number(m[2]));
-        end = size - 1;
+        end2 = size - 1;
       } else {
         start2 = Number(m[1]);
-        end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+        end2 = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
       }
     }
-    if (start2 < 0 || start2 >= size || end < start2) {
+    if (start2 < 0 || start2 >= size || end2 < start2) {
       return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
     }
-    range = { offset: start2, length: end - start2 + 1 };
-    headers["Content-Range"] = `bytes ${start2}-${end}/${size}`;
+    range = { offset: start2, length: end2 - start2 + 1 };
+    headers["Content-Range"] = `bytes ${start2}-${end2}/${size}`;
   }
   let got;
   try {
@@ -31336,8 +31635,8 @@ async function checkUpload(a, c, size) {
     fail("busy", "limits unknown", { retryAfter: 30 });
   }
   if (size > q2.maxFile) fail("file_too_large", "largest file", { limit: q2.maxFile, used: q2.used });
-  const over = overBy(a, q2, size);
-  if (over) throw over;
+  const over2 = overBy(a, q2, size);
+  if (over2) throw over2;
 }
 async function pushRefusal(a, c, size) {
   try {
@@ -31417,10 +31716,10 @@ var routes3 = [
     }
     if (!a.meta() && typeof b.bookmark !== "string") return json({ empty: true });
     if (typeof b.bookmark !== "string" && typeof b.to !== "number") return json({ error: "bad_request" }, 400);
-    const mark = typeof b.bookmark === "string" ? b.bookmark : await bookmarkFor(h, b.to, a.env.clock.now());
-    if (!mark) return json({ empty: true });
+    const mark2 = typeof b.bookmark === "string" ? b.bookmark : await bookmarkFor(h, b.to, a.env.clock.now());
+    if (!mark2) return json({ empty: true });
     if (b.check) return json({ undo: await h.current() });
-    const undo = await h.restoreOnNextStart(mark);
+    const undo = await h.restoreOnNextStart(mark2);
     h.restart();
     return json({ undo, run: a.run });
   } },
@@ -31700,8 +31999,8 @@ var NotebookActor = class {
     if (b64url(digest) !== h.digest) return nack("digest_mismatch");
     const resent = this.env.sql.one(Q2.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
     if (resent) return { t: "ack", ref, pos: resent.pos };
-    const over = await pushRefusal(this, c, body.length);
-    if (over) return nack(over.code, over.extra);
+    const over2 = await pushRefusal(this, c, body.length);
+    if (over2) return nack(over2.code, over2.extra);
     if (h.lastSeq < h.firstSeq) return nack("bad_request");
     const sql = this.env.sql;
     const now4 = this.env.clock.now();
@@ -31872,8 +32171,8 @@ function clientAddress(req, rule) {
   }
   if (rule.trustProxy) {
     const xff = req.headers["x-forwarded-for"];
-    const list2 = (Array.isArray(xff) ? xff.join(",") : xff ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (list2.length) return list2.at(-1);
+    const list3 = (Array.isArray(xff) ? xff.join(",") : xff ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (list3.length) return list3.at(-1);
   }
   return req.socket.remoteAddress ?? void 0;
 }
@@ -32192,11 +32491,11 @@ function guardedLookup(resolve2 = dns.lookup) {
     resolve2(
       host,
       { ...opts, all: true },
-      (err, list2) => {
+      (err, list3) => {
         if (err) return done2(err);
-        if (!list2.length || list2.some((a) => isPrivateAddress(a.address))) return done2(Object.assign(new Error("private address"), { code: "EPRIVATE" }));
-        if (opts.all) return done2(null, list2);
-        done2(null, list2[0].address, list2[0].family);
+        if (!list3.length || list3.some((a) => isPrivateAddress(a.address))) return done2(Object.assign(new Error("private address"), { code: "EPRIVATE" }));
+        if (opts.all) return done2(null, list3);
+        done2(null, list3[0].address, list3[0].family);
       }
     );
   });
@@ -32281,17 +32580,17 @@ function wrap(host, s, secure) {
     if (s.readableEnded || s.destroyed) return resolve2(null);
     const done2 = (f) => () => {
       s.off("readable", ready2);
-      s.off("end", end);
-      s.off("close", end);
+      s.off("end", end2);
+      s.off("close", end2);
       s.off("error", bad);
       f();
     };
     const ready2 = done2(() => resolve2(once()));
-    const end = done2(() => resolve2(null));
+    const end2 = done2(() => resolve2(null));
     const bad = (e) => done2(() => reject(e))();
     s.once("readable", ready2);
-    s.once("end", end);
-    s.once("close", end);
+    s.once("end", end2);
+    s.once("close", end2);
     s.once("error", bad);
   });
   s.on("error", () => void 0);
@@ -32642,11 +32941,11 @@ var LocalActors = class {
   }
   /** Keeps open notebooks within the limit, closing the least recently used idle ones first. */
   makeRoom(keep) {
-    let over = this.openNotebooks - this.o.maxOpenNotebooks;
-    if (over <= 0) return;
+    let over2 = this.openNotebooks - this.o.maxOpenNotebooks;
+    if (over2 <= 0) return;
     const idle = [...this.slots.values()].filter((s) => s !== keep && this.idle(s)).sort((a, b) => a.used - b.used);
     for (const s of idle) {
-      if (over-- <= 0) break;
+      if (over2-- <= 0) break;
       this.close(s);
     }
   }

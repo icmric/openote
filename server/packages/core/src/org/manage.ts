@@ -4,6 +4,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, isAdmin, requireAdmin, type Call, type Who } from './gate.js';
+import * as panel from './panel.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -212,7 +213,7 @@ export function person(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const p = personOr404(a, id);
   if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail('forbidden');
-  const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
+  const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, ...panel.mark(a, d) }));
   return json({ ...personOut(a, p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
 }
 
@@ -394,6 +395,8 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
     // has used yet is closed (they make new ones from a device they trust).
     sql.run(Q.codesEndByPerson, personId);
     endDevice(a, personId, deviceId);
+    // Nor a browser it may have signed in to manage the server.
+    if (d!.platform !== 'web') panel.endAll(a, personId, w.device.id);
     touch(a, notebooksOfPerson(a, personId));
   });
   a.audit(w.person, w.device.id, 'device.revoke', `device:${deviceId}`, { person: personId });
@@ -406,7 +409,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
   return json({
     max: a.setting<number>('devices.max'),
     selfAdd: isAdmin(w) || a.setting<boolean>('devices.selfAdd'),
-    items: a.env.sql.all<DeviceRow>(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id })),
+    items: a.env.sql.all<DeviceRow>(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id, ...panel.mark(a, d) })),
   });
 }
 
@@ -469,6 +472,7 @@ export function endAll(a: OrgActor, call: Call): Response {
   confirmed(call, a.org().name);
   a.env.sql.tx(() => {
     a.env.sql.run(Q.orgBumpGeneration, now(a));
+    panel.endAll(a);
     // Every notebook checks tokens itself, so each learns the new generation (12 §11).
     touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
   });
@@ -481,9 +485,9 @@ export function audit(a: OrgActor, call: Call): Response {
   requireAdmin(call.who!);
   const before = Number(call.url.searchParams.get('after') ?? Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
-  const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
+  const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; device: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail), ...(r.device && panel.of(a, r.device) ? { browser: true } : {}) })),
     next: rows.length > limit ? String(rows[limit - 1]!.id) : null,
   });
 }
@@ -514,9 +518,12 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
     if (!ok) fail('bad_request', `${k} cannot be changed here`, { field: k });
     if (!ok!(v)) fail('bad_request', `${k} has the wrong kind of value`, { field: k });
   }
+  // A browser can't open this door, or keep it open, for itself (docs/server/31).
+  if ('panel.allowed' in b && w.device.platform === 'web') fail('forbidden', 'only in the app', { reason: 'app_only' });
   const t = now(a);
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
+    if (b['panel.allowed'] === false) panel.endAll(a);
   });
   // Browsers are let in or out of every notebook at once (docs/server/27); whether leads may write to members' pages
   // changes every member's own notebook.

@@ -56,11 +56,13 @@ server reached by a bare IP address can't use passkeys, so it gets the everyday 
 | Let people in or decline | Make or remove an admin, change roles | Set up a server |
 | Search people by name or email, filter by role, see devices | Delete a notebook or team | Update a Cloudflare server (needs Cloudflare sign-in) |
 | Suspend someone, sign out a device | Change how people sign in | Move a server, change its address, go back in time |
-| Arrange notebooks, teams and collections | Lower limits | Download or restore a backup, copies kept elsewhere |
+| Arrange notebooks, teams and collections | Change the server's settings, sign everyone out | Download or restore a backup, copies kept elsewhere |
+| Stop sharing a notebook | Share a notebook, hand a team over | Turn managing in a browser on or off |
+| Sign out own devices | Approve what another admin asked for | Add a device or a way to sign in |
 | Make a backup on the server | Update a Docker server | See or change backup and recovery codes |
 | See activity | Change email alerts, make a sign-in code for someone | Open and edit notes |
 
-The third column takes data out of the server, replaces everything on it, or needs something only the app has.
+The full list is `PANEL_MAY` in `server/packages/core/src/org/panel.ts`. The third column takes data out of the server, replaces everything on it, lets in something that would outlast the browser, or needs something only the app has.
 
 Every existing rule still applies: new admins ask for the big actions (23), two admins agree where they do now,
 and the activity log records it. Entries say *in a browser*. Custom roles apply unchanged, because the server
@@ -109,6 +111,13 @@ A small hand-written set of web pages was considered. It would load faster but w
 made twice, in seven languages, and drifts.
 
 ## 6. What has to be built
+
+Step 2 is built (2 Jan 2027): `org/panel.ts`, `POST` and `DELETE /api/v1/me/panel`, `GET /api/v1/org/panels`, `panel: true` on
+`POST /api/v1/join`, the setting `panel.allowed` and the page at `/manage`. Until step 3 everything in the middle column is
+refused with `passkey_required`. Step 3 must also keep a new admin's waiting request alive when the browser it came from
+runs out (`approvals.ts` voids a request whose device is signed out, which is right only when someone removed it).
+Signing out the device that opened a browser, or signing everyone out, ends the browser too. One person can have three
+browsers in at once.
 
 | Step | What | Size |
 |---|---|---|

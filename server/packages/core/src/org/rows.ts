@@ -51,6 +51,19 @@ export interface CodeRow extends R {
   bound_key: Uint8Array | null;
   /** A share link's passcode: null for none, else which one (a new passcode is the next number). */
   passcode: number | null;
+  /** 1 for the app's Open button: lets in a browser that manages the server, and nothing else. */
+  panel: number;
+}
+
+/** A browser signed in to manage the server (docs/server/31): its device, and how long it lasts. */
+export interface PanelRow extends R {
+  device_id: string;
+  person_id: string;
+  created_at: number;
+  seen_at: number;
+  expires_at: number;
+  /** When it ended by itself or signed out; null while open, and when someone removed it. */
+  ended_at: number | null;
 }
 
 /** A device waiting for its person's next one (docs/server/28). */

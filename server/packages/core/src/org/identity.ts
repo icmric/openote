@@ -15,6 +15,7 @@ import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
+import * as panel from './panel.js';
 import { Q } from './queries.js';
 import { webAllowed } from './settings.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
@@ -175,6 +176,8 @@ export async function session(a: OrgActor, call: Call): Promise<Response> {
   if (person.status === 'suspended') fail('person_suspended');
   if (person.status === 'pending') fail('person_pending');
   if (person.status !== 'active') fail('unknown_device');
+  const managing = panel.of(a, device!.id);
+  if (managing) panel.requireLive(a, managing, person);
   sql.run(Q.deviceSeen, roundHour(now), device!.id, roundHour(now));
   sql.run(Q.personSeen, roundHour(now), person.id, roundHour(now));
   return json(await sessionAnswer(a, person, device!));
@@ -209,7 +212,8 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person.id),
-    notebooks: notebooksFor(a, person.id, device.platform === 'web'),
+    // A browser that manages the server opens no notebook (docs/server/31).
+    notebooks: panel.of(a, device.id) ? [] : notebooksFor(a, person.id, device.platform === 'web'),
   };
 }
 
@@ -278,6 +282,8 @@ interface JoinBody {
   platform: string;
   appVersion: string;
   label?: string;
+  /** A browser that wants to manage the server, not read a notebook (docs/server/31). */
+  panel?: true;
 }
 
 /** `POST /join`: joins with a code, or asks to. */
@@ -293,6 +299,12 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
+  if (b.panel) {
+    if (who) fail('bad_request', 'already signed in', { field: 'panel' });
+    return panel.signIn(a, call, b, code, publicKey);
+  }
+  // The app's Open button makes a code for a browser that manages the server, and for nothing else.
+  if (code.panel === 1 || panel.of(a, b.device)) fail('forbidden', 'only for managing in a browser', { reason: 'panel_only' });
   // A browser asks only for a notebook whose manager has opened it to browsers (docs/server/27).
   const ssoBrowser = code.scope === 'device' && code.created_by === 'sso';
   if (b.platform === 'web' && !ssoBrowser) {

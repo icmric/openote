@@ -599,6 +599,7 @@
               "$ref": "common.schema.json#/$defs/shortCode"
             },
             "grant": { "const": true },
+            "panel": { "description": "A browser signing in to manage the server, not to read a notebook (docs/server/31)", "const": true },
             "passcode": { "type": "string", "maxLength": 32 },
             "token": {
               "$ref": "common.schema.json#/$defs/linkToken"

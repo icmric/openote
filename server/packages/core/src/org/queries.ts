@@ -48,7 +48,14 @@ export const Q = {
   devicesOfPerson: 'SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at',
   // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
   devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
-  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' AND id NOT IN (SELECT device_id FROM panel) ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  // Browsers that manage the server (docs/server/31)
+  panelGet: 'SELECT * FROM panel WHERE device_id = ?',
+  panelInsert: 'INSERT INTO panel (device_id, person_id, created_at, seen_at, expires_at) VALUES (?, ?, ?, ?, ?)',
+  panelSeen: 'UPDATE panel SET seen_at = ? WHERE device_id = ?',
+  panelEnd: 'UPDATE panel SET ended_at = ? WHERE device_id = ? AND ended_at IS NULL',
+  panelsOpen: 'SELECT p.*, d.label, n.name FROM panel p JOIN device d ON d.id = p.device_id JOIN person n ON n.id = p.person_id WHERE p.ended_at IS NULL AND d.revoked_at IS NULL ORDER BY p.created_at',
+  codeForPanel: 'UPDATE code SET panel = 1 WHERE id = ?',
   devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',
 
   // Sign-in records
@@ -186,7 +193,8 @@ export const Q = {
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL',
+  // What a notebook is told about: never a browser that manages the server, which may open no notebook (docs/server/31).
+  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL AND id NOT IN (SELECT device_id FROM panel)',
 
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",

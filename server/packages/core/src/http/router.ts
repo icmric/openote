@@ -13,8 +13,8 @@ export interface Route<C, W = unknown> {
   handle: (ctx: C, req: Request, params: Record<string, string>, who: W) => Promise<Response> | Response;
 }
 
-/** Runs before every handler with the route's `auth`; throws ApiError to refuse. Its answer reaches the handler as `who`. */
-export type Gate<C, W> = (ctx: C, req: Request, auth: Auth) => Promise<W> | W;
+/** Runs before every handler with the route's `auth` and its name (`"GET /api/v1/org/people/:id"`); throws ApiError to refuse. Its answer reaches the handler as `who`. */
+export type Gate<C, W> = (ctx: C, req: Request, auth: Auth, route: string) => Promise<W> | W;
 
 interface Compiled<C, W> extends Route<C, W> {
   re: RegExp;
@@ -71,7 +71,7 @@ export class Router<C, W = unknown> {
       if (m === 'method') return finish(new Response(null, { status: 405 }));
       // Deny by default: a router with no gate serves open routes only.
       if (!this.gate && m.route.auth !== 'open') throw new ApiError('unauthorised', 'no gate');
-      const who = this.gate ? await this.gate(ctx, req, m.route.auth) : (undefined as W);
+      const who = this.gate ? await this.gate(ctx, req, m.route.auth, `${m.route.method} ${m.route.path}`) : (undefined as W);
       return finish(await m.route.handle(ctx, req, m.params, who));
     } catch (e) {
       if (e instanceof ApiError) return finish(errorResponse(e));

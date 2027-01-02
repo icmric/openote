@@ -84,8 +84,12 @@ export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 308);
   }
-  if (url.pathname === '/web' || url.pathname.startsWith('/web/')) {
-    const served = await serveWeb(env, req, url);
+  // /manage is the same page, which then shows the server instead of a notebook (docs/server/31).
+  const manage = url.pathname === '/manage';
+  if (manage || url.pathname === '/web' || url.pathname.startsWith('/web/')) {
+    const served = await serveWeb(env, req, manage ? new URL('/web/', url) : url);
+    // Nothing that opened this page, or that it opens, can reach into it.
+    if (served && manage) served.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
     if (served) return served;
     // A server with no viewer says so on a page, not as the API's "no route".
     if (!env.web) {

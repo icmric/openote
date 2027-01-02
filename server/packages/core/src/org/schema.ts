@@ -561,4 +561,18 @@ CREATE TABLE handout_submission (
 -- additive
 ALTER TABLE code ADD COLUMN passcode INTEGER;
 `,
+  /* 3: browsers that manage the server (docs/server/31). Each is also a device; a row here is what makes it one
+     that manages, never one that reads notebooks. Rows stay, so the log can say "in a browser". */ `
+-- additive
+CREATE TABLE panel (
+  device_id TEXT PRIMARY KEY REFERENCES device(id),
+  person_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  seen_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  ended_at INTEGER
+);
+CREATE INDEX panel_person ON panel(person_id);
+ALTER TABLE code ADD COLUMN panel INTEGER NOT NULL DEFAULT 0;
+`,
 ];
