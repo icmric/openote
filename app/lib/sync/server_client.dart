@@ -721,6 +721,44 @@ class ServerClient {
     return r.body;
   }
 
+  /// The most one downloaded file may be when the server does not say how long
+  /// it is. Files are held in memory by the rest of the app, so this is far
+  /// beyond anything owners set (200 MB unless they said more).
+  /// Whether this platform can write an answer straight to a file.
+  bool get canDownload => _http is ServerHttpDownloads;
+
+  static const int mostFileBytes = 4 << 30;
+
+  /// A file's bytes written to [toPath] as they arrive, so a large one is
+  /// never held in memory here. True when it was saved, false when the server
+  /// does not have it. Only where [canDownload].
+  Future<bool> getFileTo(String nb, String id, String toPath,
+      {int most = mostFileBytes}) async {
+    if (!canDownload) throw UnsupportedError('no disk here');
+    final ServerHttpDownloads h = _http as ServerHttpDownloads;
+    final hs = <String, String>{
+      'Openote-Protocol': '1',
+      'Openote-App': '$appVersion ${_http.platform}',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+    try {
+      final r = await h.download(
+          'GET',
+          Uri.parse('$origin${_n(nb)}/files/$id'),
+          hs,
+          const Duration(minutes: 30),
+          toPath,
+          most);
+      if (r.status == 404) return false;
+      if (r.status != 200) _answer(r.status, r.body);
+      return true;
+    } on ServerProblem {
+      rethrow;
+    } on Object {
+      throw ServerProblem('offline');
+    }
+  }
+
   /// A segment file by the `url` a `segment` message gave (spec 15 §8).
   Future<Uint8List> segment(String url) async {
     final path = url.startsWith(origin) ? url.substring(origin.length) : url;

@@ -41,3 +41,18 @@ abstract interface class ServerHttp {
 
   void close();
 }
+
+/// What a platform with a disk adds: an answer that is written to a file as it
+/// arrives instead of being held in memory. Used for a file that may be larger
+/// than anything else a server sends. A platform without one (the browser)
+/// does not implement it, and the caller reads the answer into memory.
+abstract interface class ServerHttpDownloads {
+  /// Sends one request. An answer with status 200 is written to [toPath] and
+  /// the returned body is empty; any other answer comes back whole, like
+  /// [ServerHttp.send], and nothing is written. The answer is cut off, and
+  /// [toPath] removed, when it is longer than the server said it would be, or
+  /// longer than [most] when it did not say. Throws [ServerProblem]
+  /// `bad_answer` for that.
+  Future<HttpAnswer> download(String method, Uri url,
+      Map<String, String> headers, Duration timeout, String toPath, int most);
+}

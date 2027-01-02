@@ -9,8 +9,10 @@ import 'package:openote/markdown/md_syntax.dart';
 /// nothing but openers. Each opener used to be read on to the end of the line
 /// looking for its closer, so forty thousand characters kept the app busy for
 /// minutes every time the page was drawn, counted or searched. A line past
-/// [kLongLine] is now read with a pattern that looks only so far for a closer;
-/// every other line is read by the same pattern as before.
+/// [kLongLine] is now read by a quick pattern and a second look that together
+/// give what the ordinary pattern gives for any run however long, with the
+/// work on one hostile line counted; every other line is read by the same
+/// pattern as before.
 void main() {
   const crowds = {
     'colour': '{{#112233 ',
@@ -25,7 +27,7 @@ void main() {
   };
   for (final e in crowds.entries) {
     test('${e.key} openers without closers are read in a moment', () {
-      final text = e.value * (40000 ~/ e.value.length);
+      final text = e.value * (80000 ~/ e.value.length);
       final sw = Stopwatch()..start();
       inlineSpans(text, const TextStyle(), false);
       expect(sw.elapsedMilliseconds, lessThan(8000));
@@ -54,8 +56,7 @@ void main() {
 
     String run(int len) {
       final kind = rnd.nextInt(14);
-      // A coloured run is looked for up to 1,000 characters, the rest to 3,000.
-      final t = text(kind == 9 || kind == 10 ? min(len, 900) : len);
+      final t = text(len);
       return switch (kind) {
         0 => '**$t**',
         1 => '*$t*',
@@ -74,21 +75,53 @@ void main() {
       };
     }
 
+    var total = 0;
     for (var round = 0; round < 60; round++) {
       final b = StringBuffer();
-      while (b.length < 3500 + rnd.nextInt(3000)) {
+      while (b.length < 3500 + rnd.nextInt(9000)) {
         b.write(text(20 + rnd.nextInt(300)));
         b.write(' ');
-        // Mostly short runs, now and then one of a paragraph's length that is
-        // still inside what the long-line pattern looks for.
-        b.write(run(rnd.nextInt(8) == 0 ? 400 + rnd.nextInt(1000) : 5 + rnd.nextInt(150)));
+        // Mostly short runs, now and then one of a paragraph's length and
+        // beyond what the quick pattern looks as far as.
+        b.write(run(rnd.nextInt(6) == 0 ? 300 + rnd.nextInt(5000) : 5 + rnd.nextInt(150)));
         b.write(' ');
       }
       final line = b.toString();
       final usual = [for (final m in usualInlineRe.allMatches(line)) (m.start, m.end)];
-      final bounded = [for (final m in boundedInlineRe.allMatches(line)) (m.start, m.end)];
-      expect(bounded, usual, reason: 'round $round');
-      expect(usual.length, greaterThan(2));
+      final read = [for (final m in mdInlineRe.allMatches(line)) (m.start, m.end)];
+      expect(read, usual, reason: 'round $round');
+      total += usual.length;
     }
+    expect(total, greaterThan(100));
+  });
+
+  // A paragraph (or a whole page pasted or imported as one line) that is one
+  // run from end to end is shown as that run, whatever its length.
+  for (final n in [5000, 20000, 100000]) {
+    for (final open in const {
+      'colour': ['{{#C63838 ', '}}'],
+      'highlight': ['{{=F7E27A ', '}}'],
+      'bold': ['**', '**'],
+      'italic': ['*', '*'],
+      'strike': ['~~', '~~'],
+    }.entries) {
+      test('a line of $n characters that is all ${open.key} is one run', () {
+        final body = ('word ' * (n ~/ 5)).trimRight();
+        final line = '${open.value[0]}$body${open.value[1]}';
+        final sw = Stopwatch()..start();
+        final read = [for (final m in mdInlineRe.allMatches(line)) (m.start, m.end)];
+        final usual = [for (final m in usualInlineRe.allMatches(line)) (m.start, m.end)];
+        expect(read, usual);
+        expect(read, [(0, line.length)]);
+        expect(sw.elapsedMilliseconds, lessThan(8000));
+      });
+    }
+  }
+
+  test('a long paragraph with a few stray markers keeps its closed runs', () {
+    final para = '${'plain text here ' * 400}a * b ${'more plain ' * 300}**bold ${'inside ' * 400}** and a_b_c ${'tail ' * 200}{{#112233 ${'coloured ' * 300}end}}';
+    final usual = [for (final m in usualInlineRe.allMatches(para)) (m.start, m.end)];
+    expect([for (final m in mdInlineRe.allMatches(para)) (m.start, m.end)], usual);
+    expect(usual, isNotEmpty);
   });
 }

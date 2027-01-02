@@ -367,7 +367,7 @@ final String _inlineSource = [
   for (final e in _order) ..._alternativesFor(e.key)
 ].join('|');
 
-/// A line longer than this is read with [_boundedSource]. Under it the
+/// A line longer than this is read by [InlineScanner] in two parts. Under it the
 /// pattern is the one written above, so what an ordinary paragraph looks like
 /// cannot have changed.
 const int kLongLine = 3000;
@@ -379,48 +379,164 @@ const int kLongLine = 3000;
 /// shared notebook can therefore put a line of nothing but openers in it, and
 /// the time to read it grows with the square of its length: forty thousand
 /// characters of `{{#112233 ` kept the app busy for 37 seconds each time the
-/// page was drawn, counted or searched. Used only for a line past
-/// [kLongLine], and only its longest runs differ: a coloured or highlighted
-/// run past 1,500 characters (one inside it, 300), any other past 3,000, a
-/// wiki link label past 300. Such a run is shown with its markers, as typed.
+/// page was drawn, counted or searched. This pattern looks no further than
+/// [kLongRun] characters (a colour run's inner run, [kLongInner]); [_scan]
+/// then finds the longer runs that really are closed.
 String _boundedSource(String source) {
   var s = source
       .replaceAll(r'(.+?)', '(.{1,$kLongRun}?)')
-      .replaceAll(r'(?:(?!\}\})[^\n])+\}\}', r'(?:(?!\}\})[^\n]){1,100}\}\}')
-      .replaceAll(r'|(?!\}\})[^\n])+?)', '|(?!\\}\\})[^\\n]){1,1000}?)')
-      .replaceAll(r'[^\]|]+)', r'[^\]|]{1,300})')
-      .replaceAll(r'(?:\|([^\]]+))?', r'(?:\|([^\]]{1,300}))?')
+      .replaceAll(r'(?:(?!\}\})[^\n])+\}\}', '(?:(?!\\}\\})[^\\n]){1,$kLongInner}\\}\\}')
+      .replaceAll(r'|(?!\}\})[^\n])+?)', '|(?!\\}\\})[^\\n]){1,$kLongRun}?)')
+      .replaceAll(r'[^\]|]+)', '[^\\]|]{1,$kLongRun})')
+      .replaceAll(r'(?:\|([^\]]+))?', '(?:\\|([^\\]]{1,$kLongRun}))?')
       .replaceAll(r'[^*\n]+?', '[^*\\n]{1,$kLongRun}?')
       .replaceAll(r'[^_\n]+?', '[^_\\n]{1,$kLongRun}?');
-  s = s.replaceAllMapped(RegExp(r'\[\^\\n\]\)\*\?'), (_) => r'[^\n]){0,' '$kLongRun' r'}?');
+  s = s.replaceAllMapped(RegExp(r'\[\^\\n\]\)\*\?'), (_) => '[^\\n]){0,$kLongRun}?');
   return s;
 }
 
-const int kLongRun = 3000;
+/// How far the quick pattern looks for a closer.
+const int kLongRun = 200;
 
-/// [mdInlineRe]: the pattern for an ordinary line, and the bounded one for a
-/// long line. It answers what a [RegExp] answers where this is used.
+/// How far it looks inside a colour run for the run nested in it.
+const int kLongInner = 50;
+
+/// What a long line may cost the second look, in steps. It is a count and not
+/// a time, so the same line is always read the same way.
+const int kLongWork = 4000000;
+
+/// [mdInlineRe]: the pattern for an ordinary line, and for a long line a
+/// quick one followed by a look at the few places where a longer run may start.
+///
+/// **A line of up to [kLongLine] characters is read with the pattern as it
+/// always was.** A longer one is read in two parts that together give exactly
+/// what that pattern would, for a run of any length: the quick pattern (which
+/// gives up on a run when its closer is further than [kLongRun]) finds the
+/// next run that is near, and each place before it that could open a run is
+/// tried with the full pattern, because only a long run can start there.
+///
+/// Trying a place costs up to the rest of the line (and for a `{{` run, that
+/// many times the runs nested in it). A place with no closer after it is not
+/// tried, and the cost of the others is counted before each try: when a
+/// hostile line has used up [kLongWork] the remaining long runs are shown as
+/// typed, the same every time. Ordinary long lines, even a whole page as one
+/// line or one run of a million characters, stay well inside it.
 class InlineScanner {
-  InlineScanner._(this._usual, this._long);
+  InlineScanner._(this._usual, this._quick);
   final RegExp _usual;
-  final RegExp _long;
+  final RegExp _quick;
 
-  RegExp _for(String s) {
+  /// The character that must come after an opener for a run to close, by the
+  /// opener's first character. `h` (a bare address) needs none.
+  static const Map<String, String> _closer = {
+    '*': '*', '_': '_', '+': '+', '~': '~', '=': '=', '{': '}', '[': ']',
+    '!': ']', r'$': r'$', '^': '^', '`': '`', 'h': '',
+  };
+
+  bool _long(String s) {
     var run = 0;
     for (var i = 0; i < s.length; i++) {
       if (s.codeUnitAt(i) == 10) {
         run = 0;
       } else if (++run > kLongLine) {
-        return _long;
+        return true;
       }
     }
-    return _usual;
+    return false;
   }
 
   Iterable<RegExpMatch> allMatches(String input, [int start = 0]) =>
-      _for(input).allMatches(input, start);
-  RegExpMatch? firstMatch(String input) => _for(input).firstMatch(input);
-  bool hasMatch(String input) => _for(input).hasMatch(input);
+      _long(input) ? _scan(input, start) : _usual.allMatches(input, start);
+
+  Iterable<RegExpMatch> _scan(String input, int start) sync* {
+    var at = start;
+    var work = kLongWork;
+    // The line being looked at: where it ends, the last place each closer
+    // character is on it, and where its `{{` are.
+    var lineFrom = -1, lineEnd = -1;
+    final last = <String, int>{};
+    final braces = <int>[];
+    void enter(int i) {
+      if (i >= lineFrom && i < lineEnd) return;
+      lineFrom = input.lastIndexOf('\n', i) + 1;
+      final e = input.indexOf('\n', i);
+      lineEnd = e < 0 ? input.length : e;
+      last.clear();
+      braces.clear();
+      for (var k = lineFrom; k < lineEnd; k++) {
+        final c = input[k];
+        if (_closer.containsKey(c) || c == '}' || c == ']') last[c] = k;
+        if (c == '{' && k + 1 < lineEnd && input[k + 1] == '{') braces.add(k);
+      }
+    }
+
+    int nestedAfter(int i) {
+      var lo = 0, hi = braces.length;
+      while (lo < hi) {
+        final mid = (lo + hi) >> 1;
+        if (braces[mid] <= i) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+      return braces.length - lo;
+    }
+
+    RegExpMatch? next;
+    var nextFrom = -1;
+    while (at <= input.length) {
+      if (nextFrom < 0 || (next != null && next.start < at)) {
+        next = _first(_quick, input, at);
+        nextFrom = at;
+      }
+      final stop = next?.start ?? input.length;
+      RegExpMatch? long;
+      for (var i = at; i <= stop && i < input.length; i++) {
+        final c = input[i];
+        final want = _closer[c];
+        if (want == null) continue;
+        enter(i);
+        if (c == 'h') {
+          if (!input.startsWith('http', i)) continue;
+        } else if ((last[want] ?? -1) <= i) {
+          continue; // nothing after it can close it
+        }
+        final cost = (lineEnd - i) * (c == '{' ? 1 + nestedAfter(i) : 8);
+        if (cost > work) continue;
+        final m = _usual.matchAsPrefix(input, i) as RegExpMatch?;
+        if (m != null) {
+          work -= (m.end - i) * (c == '{' ? 1 + nestedAfter(i) : 8);
+          long = m;
+          break;
+        }
+        work -= cost;
+      }
+      final m = long ?? next;
+      if (m == null) return;
+      yield m;
+      at = m.end > m.start ? m.end : m.end + 1;
+      if (at > input.length) return;
+      // A quick match still ahead stays good; one inside a long run is dropped
+      // at the top of the loop.
+    }
+  }
+
+  RegExpMatch? _first(RegExp re, String input, int at) {
+    for (final m in re.allMatches(input, at)) {
+      return m;
+    }
+    return null;
+  }
+
+  RegExpMatch? firstMatch(String input) {
+    for (final m in allMatches(input)) {
+      return m;
+    }
+    return null;
+  }
+
+  bool hasMatch(String input) => firstMatch(input) != null;
 }
 
 /// For the test: the pattern of an ordinary line, and the bounded one of a long line.

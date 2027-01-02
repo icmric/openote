@@ -37,7 +37,7 @@ import 'package:path/path.dart' as p;
 // [blobBytesMatch] is that the two must be the same function.
 import '../core/open_target.dart' show ensureNotebookPointer;
 import '../l10n/l10n.dart' show L;
-import '../core/bytes.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex, sha256HexOfStream;
 import '../core/off_thread.dart' show offThreadUnlessTesting;
 import 'op.dart';
 import '../store/atomic_write.dart';
@@ -241,6 +241,35 @@ class OpLogStore {
     final target = blobFileCanonical(hash);
     if (target == null || hasBlob(hash)) return;
     atomicWriteBytesSync(target.path, bytes, createParent: true);
+  }
+
+  /// Where a blob that is being downloaded is written first, or null when it
+  /// is not a blob hash or is already here. Next to its final place and named
+  /// so that nothing reads it as a blob until [takeDownloadedBlob] has checked it.
+  File? downloadTarget(String hash) {
+    final target = blobFileCanonical(hash);
+    if (target == null || hasBlob(hash)) return null;
+    target.parent.createSync(recursive: true);
+    return atomicTempFor(target.path);
+  }
+
+  /// Gives [part] the name of blob [hash] when its bytes hash to [hash]. The
+  /// bytes are read in pieces, so a large file is never whole in memory. A file
+  /// that does not match is deleted and the answer is false.
+  Future<bool> takeDownloadedBlob(String hash, File part) async {
+    final target = blobFileCanonical(hash);
+    try {
+      if (target == null) return false;
+      if (await sha256HexOfStream(part.openRead()) != validBlobHash(hash)) {
+        return false;
+      }
+      if (!hasBlob(hash)) part.renameSync(target.path);
+      return true;
+    } finally {
+      try {
+        if (part.existsSync()) part.deleteSync();
+      } catch (_) {}
+    }
   }
 
   /// Files in `blobs/` whose name BEGINS with a blob hash but is not exactly

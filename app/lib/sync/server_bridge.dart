@@ -48,8 +48,16 @@ abstract interface class ServerLink {
   Future<Uint8List> segment(String url);
 }
 
+/// What a link adds where answers can be written straight to a file.
+abstract interface class ServerLinkDownloads {
+  bool get canDownload;
+
+  /// True when saved to [toPath], false when the server has no such file.
+  Future<bool> getFileTo(String nb, String id, String toPath);
+}
+
 /// [ServerLink] over a [ServerAccount].
-class AccountLink implements ServerLink {
+class AccountLink implements ServerLink, ServerLinkDownloads {
   AccountLink(this.account);
   final ServerAccount account;
   ServerClient get _c => account.client;
@@ -80,6 +88,11 @@ class AccountLink implements ServerLink {
 
   @override
   Future<Uint8List?> getFile(String nb, String id) => _c.getFile(nb, id);
+  @override
+  bool get canDownload => _c.canDownload;
+  @override
+  Future<bool> getFileTo(String nb, String id, String toPath) =>
+      _c.getFileTo(nb, id, toPath);
   @override
   Future<Uint8List> segment(String url) => _c.segment(url);
 }
@@ -1099,6 +1112,21 @@ class ServerBridge implements NotebookBridge {
       _pictures.want(hash, arrived);
 
   Future<bool> _fetch(String hash) async {
+    final ServerLinkDownloads? l =
+        link is ServerLinkDownloads ? link as ServerLinkDownloads : null;
+    if (l != null && l.canDownload) {
+      // Written to a file as it arrives and checked from there, so a large
+      // file is never held in memory and no size limit on answers reaches it.
+      final part = store.downloadTarget(hash);
+      if (part == null) return true;
+      if (!await l.getFileTo(notebook, hash, part.path)) {
+        throw ServerProblem('not_found', status: 404);
+      }
+      if (!await store.takeDownloadedBlob(hash, part)) {
+        throw StateError('picture $hash did not match its name');
+      }
+      return true;
+    }
     final bytes = await link.getFile(notebook, hash);
     if (bytes == null) throw ServerProblem('not_found', status: 404);
     if (sha256Hex(bytes) != hash) {
