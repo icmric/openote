@@ -640,8 +640,11 @@ CREATE TABLE passkey_ask (
   expires_at INTEGER NOT NULL
 );
 `,
-  /* 5: what one notebook uses, found without reading everyone's: each notebook being written in reports every minute */ `
+  /* 5: finds without reading a whole table what is asked every minute or two: what one notebook uses (each one being
+     written in reports it), whether joining was blocked (an admin's app) and who waits to join (every app) */ `
 -- additive
 CREATE INDEX usage_notebook ON usage(notebook_id);
+CREATE INDEX audit_action ON audit(action, id);
+CREATE INDEX join_request_state ON join_request(state, created_at);
 `,
 ];

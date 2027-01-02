@@ -26,6 +26,9 @@ export const Q = {
   logCoverage: 'SELECT COUNT(*) AS n, COALESCE(SUM(last_seq - first_seq + 1), 0) AS seqs, COALESCE(MIN(first_seq), 0) AS first FROM batch WHERE log_id = ?',
   logWhole: 'UPDATE log SET whole = 1 WHERE log_id = ?',
   logsAll: 'SELECT log_id, device_id, person_id, last_seq, withdrawn_at, origin FROM log ORDER BY log_id',
+  logIsBy: 'SELECT 1 AS n FROM log WHERE log_id = ? AND person_id = ? AND withdrawn_at IS NULL',
+  logAnyBy: 'SELECT 1 AS n FROM log WHERE person_id = ? AND withdrawn_at IS NULL LIMIT 1',
+  accessRole: 'SELECT role FROM access WHERE person_id = ?',
   logWriters: 'SELECT DISTINCT person_id FROM log WHERE withdrawn_at IS NULL',
 
   batchInsert: 'INSERT INTO batch (pos, log_id, first_seq, last_seq, codec, key_id, nonce, size, digest, refs, received_at, bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

@@ -282,27 +282,52 @@ export class NotebookActor {
   // ------------------------------------------------------------ welcome and catching up
 
   /** Spec §6.2. `people` follows 04 §4: who this person may see named here. */
+  /** Whether everyone here may see everyone, whoever they are (04 §4). */
+  private allSeen(meta: MetaRow): boolean {
+    return meta.see_each_other === 1 || meta.kind === 'personal';
+  }
+
+  /** Whether people see who has written here, as they do in a notebook they share. */
+  private writersSeen(meta: MetaRow): boolean {
+    return meta.kind === 'shared' || meta.kind === 'group';
+  }
+
   /** Whom this caller may see named, and see present (04 §4). */
-  visibleTo(c: Pick<Caller, 'person' | 'role'>): (person: string) => boolean {
+  visibleTo(c: Pick<Caller, 'person' | 'role'>, people?: { person_id: string; role: string }[]): (person: string) => boolean {
     const meta = this.meta()!;
-    if (c.role === 'lead' || meta.see_each_other === 1 || meta.kind === 'personal') return () => true;
+    if (c.role === 'lead' || this.allSeen(meta)) return () => true;
     const sql = this.env.sql;
-    const leads = new Set(sql.all<{ person_id: string; role: string }>(Q.accessAll).filter((p) => p.role === 'lead').map((p) => p.person_id));
-    const writers = meta.kind === 'shared' || meta.kind === 'group' ? new Set(sql.all<{ person_id: string }>(Q.logWriters).map((r) => r.person_id)) : new Set<string>();
+    const leads = new Set((people ?? sql.all<{ person_id: string; role: string }>(Q.accessAll)).filter((p) => p.role === 'lead').map((p) => p.person_id));
+    const writers = this.writersSeen(meta) ? new Set(sql.all<{ person_id: string }>(Q.logWriters).map((r) => r.person_id)) : new Set<string>();
     return (p) => p === c.person || leads.has(p) || writers.has(p);
+  }
+
+  /**
+   * The same rule the other way round: who may see this person present. Asked for every move of a caret, for
+   * everyone connected, so what it needs to know of the person is found once.
+   */
+  seenBy(person: string, device: string): (viewer: string, role: () => 'lead' | 'member' | undefined) => boolean {
+    const meta = this.meta()!;
+    const sql = this.env.sql;
+    const everyone =
+      this.allSeen(meta) ||
+      sql.one<{ role: string }>(Q.accessRole, person)?.role === 'lead' ||
+      (this.writersSeen(meta) && (sql.one(Q.logIsBy, device, person) ?? sql.one(Q.logAnyBy, person)) !== undefined);
+    return (viewer, role) => everyone || viewer === person || role() === 'lead';
   }
 
   welcome(c: Caller) {
     const meta = this.meta()!;
     const sql = this.env.sql;
-    const sees = this.visibleTo(c);
+    const people = sql.all<{ person_id: string; name: string; role: 'lead' | 'member' }>(Q.accessAll);
+    const sees = this.visibleTo(c, people);
     const named = new Map(
-      sql
-        .all<{ person_id: string; name: string; role: 'lead' | 'member' }>(Q.accessAll)
+      people
         .filter((p) => sees(p.person_id))
         .map((p) => [p.person_id, p]),
     );
     const devices = sql.all<{ device_id: string; person_id: string }>(Q.accessDevicesAll);
+    const known = new Set(devices.map((d) => d.device_id));
     return {
       t: 'welcome',
       epoch: meta.epoch,
@@ -316,7 +341,7 @@ export class NotebookActor {
           log: l.log_id,
           device: l.device_id,
           lastSeq: l.last_seq,
-          retired: !devices.some((d) => d.device_id === l.device_id),
+          retired: !known.has(l.device_id),
           // An imported log may have holes that never fill (spec §7.6); a client must know which.
           ...(l.origin === 'live' ? {} : { imported: true }),
           // This device may write its own imported log as its own and carry it on (`carriesOn`).

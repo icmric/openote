@@ -272,7 +272,7 @@ export const Q = {
   updateInstalling: "UPDATE server_update SET phase = 'installing', previous = ?, backup = ?, by_person = ? WHERE id = 1",
   updateChecked: 'UPDATE server_update SET available = ?, checked_at = ? WHERE id = 1',
   updateNext: 'UPDATE server_update SET next_check = ? WHERE id = 1',
-  updateHistory: "SELECT at, action, detail FROM audit WHERE action LIKE 'server.update.%' ORDER BY id DESC LIMIT 20",
+  updateHistory: "SELECT at, action, detail FROM audit WHERE action >= 'server.update.' AND action < 'server.update/' ORDER BY id DESC LIMIT 20",
   // Sign in with Google or Microsoft (docs/server/21-setup-joining-admin-plan.md).
   signinConfigGet: 'SELECT * FROM signin_config WHERE id = 1',
   signinConfigPut: 'INSERT INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET provider = excluded.provider, tenant = excluded.tenant, client_id = excluded.client_id, client_secret = excluded.client_secret, domains = excluded.domains, required = excluded.required, updated_by = excluded.updated_by, updated_at = excluded.updated_at',

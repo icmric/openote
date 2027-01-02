@@ -57,6 +57,15 @@ describe('everyday work never reads a whole growing table', () => {
     const org = c.s.actorOf('org', 'org') as OrgActor;
     expect(await wholeReads(org, () => sam.signIn())).toEqual([]);
   });
+
+  it('what an open app asks every few minutes, and the overview page', async () => {
+    const c = await aClass();
+    const sam = await c.student('Sam Lee');
+    const org = c.s.actorOf('org', 'org') as OrgActor;
+    const get = async (d: typeof sam, path: string) => expect((await d.req('GET', `/api/v1/org/${path}`)).status).toBeLessThan(404);
+    expect(await wholeReads(org, () => get(sam, 'requests'))).toEqual([]);
+    for (const p of ['requests', 'limits', 'updates', 'backups', 'audit']) expect(await wholeReads(org, () => get(c.teacher, p)), p).toEqual([]);
+  });
 });
 
 describe('who may open a notebook', () => {
@@ -80,5 +89,53 @@ describe('who may open a notebook', () => {
     expect(written).toEqual(['DELETE FROM access', 'DELETE FROM access_device']);
     expect((await kids[0]!.since(shared)).status).toBe(404);
     expect((await kids[1]!.since(shared)).status).toBe(200);
+  });
+});
+
+describe('who sees whom present', () => {
+  it('is the same rule asked either way round', async () => {
+    const c = await aClass();
+    const kids = [await c.student('Sam Lee'), await c.student('Kim Ng'), await c.student('Ana Ruiz')];
+    const all = await notebooks(c.teacher);
+    const shared = all.find((n) => n.kind === 'shared')!.id;
+    const material = all.find((n) => n.kind === 'material')!.id;
+    await kids[0]!.push(shared, line(1), { firstSeq: 1 }); // Sam has written in the shared one; Kim and Ana have not
+    const people = [c.teacher, ...kids].map((d, i) => ({ person: d.person!.id, device: d.id, role: i === 0 ? ('lead' as const) : ('member' as const) }));
+    for (const id of [shared, material]) {
+      const nb = c.s.actorOf('notebook', id) as NotebookActor;
+      for (const everyone of [0, 1]) {
+        nb.env.sql.run('UPDATE meta SET see_each_other = ?', everyone);
+        for (const viewer of people)
+          for (const p of people)
+            expect(nb.seenBy(p.person, p.device)(viewer.person, () => viewer.role)).toBe(nb.visibleTo(viewer)(p.person));
+      }
+      nb.env.sql.run('UPDATE meta SET see_each_other = 0');
+    }
+    const nb = c.s.actorOf('notebook', shared) as NotebookActor;
+    const [, sam, kim, ana] = people as [never, (typeof people)[0], (typeof people)[0], (typeof people)[0]];
+    expect(nb.seenBy(sam.person, sam.device)(kim.person, () => 'member')).toBe(true);
+    expect(nb.seenBy(ana.person, ana.device)(kim.person, () => 'member')).toBe(false);
+  });
+
+  it('moving a caret does not read everyone again for each person connected', async () => {
+    const c = await aClass();
+    const shared = (await notebooks(c.teacher)).find((n) => n.kind === 'shared')!.id;
+    const lives = [];
+    for (let i = 0; i < 6; i++) {
+      const d = await c.student(`Student ${i}`);
+      if (i === 0) await d.push(shared, line(1), { firstSeq: 1 });
+      const l = await d.live(shared);
+      l.json({ t: 'hello', have: 1, epoch: null, live: true });
+      await l.until('caughtUp');
+      lives.push(l);
+    }
+    const nb = c.s.actorOf('notebook', shared) as NotebookActor;
+    let reads = 0;
+    const sql = nb.env.sql;
+    const real = { all: sql.all.bind(sql), one: sql.one.bind(sql) };
+    Object.assign(sql, { all: (q: string, ...p: never[]) => (reads++, real.all(q, ...p)), one: (q: string, ...p: never[]) => (reads++, real.one(q, ...p)) });
+    lives[0]!.json({ t: 'here', page: crypto.randomUUID(), box: null, x: 0.5, y: 0.5, sharing: true });
+    for (const l of lives.slice(1)) await l.until('here');
+    expect(reads).toBeLessThan(10);
   });
 });

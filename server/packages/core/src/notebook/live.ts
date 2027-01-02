@@ -227,11 +227,9 @@ function hello(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: { 
   s.attach(ready);
   if (m.live) {
     // Who is already here, that this person may see.
-    const sees = a.visibleTo(c);
-    for (const o of a.env.live!.sockets()) {
-      const oa = att(o);
-      if (oa && oa.s !== at.s && oa.here && sees(oa.p)) sendJson(s, { ...oa.here, device: oa.d });
-    }
+    const others = a.env.live!.sockets().map(att).filter((o) => o?.here && o.s !== at.s);
+    const sees = others.length ? a.visibleTo(c) : () => false;
+    for (const o of others) if (sees(o!.p)) sendJson(s, { ...o!.here, device: o!.d });
   }
 }
 
@@ -246,23 +244,22 @@ function here(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: Rec
   if (name) mine.name = name;
   const first = at.here === null;
   s.attach({ ...at, here: mine });
-  for (const o of a.env.live!.sockets()) {
-    const oa = att(o);
-    if (!oa || oa.s === at.s || !oa.ready || !oa.live) continue;
-    const row = a.env.sql.one<{ role: 'lead' | 'member' }>(Q.accessOfDevice, oa.d);
-    if (row && a.visibleTo({ person: oa.p, role: row.role })(c.person)) sendJson(o, { ...mine, device: c.device });
-  }
+  tellOthers(a, { s: at.s, p: c.person, d: c.device }, { ...mine, device: c.device });
   if (first) void ensureSweep(a);
 }
 
-function tellGone(a: NotebookActor, gone: Attachment): void {
+/** Sends `m`, about whoever is behind `from`, to everyone connected who may see them present. */
+function tellOthers(a: NotebookActor, from: Pick<Attachment, 's' | 'p' | 'd'>, m: Record<string, unknown>): void {
+  const sees = a.seenBy(from.p, from.d);
+  const text = JSON.stringify(m);
   for (const o of a.env.live!.sockets()) {
     const oa = att(o);
-    if (!oa || oa.s === gone.s || !oa.ready || !oa.live) continue;
-    const row = a.env.sql.one<{ role: 'lead' | 'member' }>(Q.accessOfDevice, oa.d);
-    if (row && a.visibleTo({ person: oa.p, role: row.role })(gone.p)) sendJson(o, { t: 'gone', device: gone.d });
+    if (!oa || oa.s === from.s || !oa.ready || !oa.live) continue;
+    if (sees(oa.p, () => a.env.sql.one<{ role: 'lead' | 'member' }>(Q.accessOfDevice, oa.d)?.role)) o.send(text);
   }
 }
+
+const tellGone = (a: NotebookActor, gone: Attachment): void => tellOthers(a, gone, { t: 'gone', device: gone.d });
 
 async function ensureSweep(a: NotebookActor): Promise<void> {
   await wantAlarm(a, a.env.clock.now() + GONE_AFTER / 2);

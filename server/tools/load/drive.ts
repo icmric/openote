@@ -20,6 +20,7 @@ const raw = fetcher(origin);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const device = (i: number) => TestDevice.fromKeys(raw, origin, seed.people[i]!.keys, { socketOf });
 
+const PAGE = '0d2c4f0e-6a1b-4c1d-8e2f-3a4b5c6d7e8f';
 /** Times, by name. */
 const times = new Map<string, number[]>();
 const bad = new Map<string, number>();
@@ -163,7 +164,7 @@ const scenarios: Record<string, () => Promise<void>> = {
     await Promise.all(all.map(async (x, i) => {
       await sleep((i * 500) / count);
       let at = 0;
-      const mover = carets ? setInterval(() => x.c.send({ t: 'here', page: 'p', box: 'b', x: ++at, y: 1, sharing: true }), 1000 / carets) : null;
+      const mover = carets ? setInterval(() => x.c.send({ t: 'here', page: PAGE, box: PAGE, x: 0.5, y: 0.5, bx: ++at, by: 10, h: 20, sharing: true }), 1000 / carets) : null;
       while (Date.now() < end) {
         const t = performance.now();
         const first = ++x.seq;
@@ -176,6 +177,38 @@ const scenarios: Record<string, () => Promise<void>> = {
     }));
     report({ memory: memory() });
     for (const x of all) x.c.close();
+  },
+  /** What an open app asks every two minutes while nobody touches it, once for each of `people`. */
+  async idle() {
+    const all = await Promise.all(Array.from({ length: n(0, 30) }, async (_, i) => { const d = await device(400 + i); await d.signIn(); return d; }));
+    await fetch(`${origin}/__meter`).catch(() => null);
+    for (let k = 0; k < n(1, 4); k++) for (const d of all) await timed('who is waiting', () => d.req('GET', '/api/v1/org/requests'));
+    report();
+  },
+  /** Many classes of 30 at once, each in its own notebook. Only some listen for how soon others see an edit. */
+  async classes() {
+    const many = n(0, 10), seconds = n(1, 20), carets = n(2, 2), skip = n(3, 0);
+    const teams = seed.notebooks.filter((x) => x.what === 'team' && x.kind === 'shared').slice(10 + skip, 10 + skip + many);
+    const all = (await Promise.all(teams.map((t) => Promise.all(t.people.slice(1).map(async (p) => {
+      const d = await device(p);
+      await d.signIn();
+      const c = await timed('connect', () => Conn.open(d, t.id, have(t.id)));
+      return { d, c, seq: seqOf(c.welcome, d.id) };
+    }))))).flat();
+    const end = Date.now() + seconds * 1000;
+    await Promise.all(all.map(async (x, i) => {
+      await sleep((i * 500) / all.length);
+      let at = 0;
+      const mover = carets ? setInterval(() => x.c.send({ t: 'here', page: PAGE, box: PAGE, x: 0.5, y: 0.5, bx: ++at, by: 10, h: 20, sharing: true }), 1000 / carets) : null;
+      while (Date.now() < end) {
+        const t = performance.now();
+        const a = await timed('save one edit', () => x.c.push(x.d.id, randomBytes(400), ++x.seq));
+        if (a.t !== 'ack') { bad.set(`save ${a.error}`, (bad.get(`save ${a.error}`) ?? 0) + 1); x.seq--; }
+        await sleep(Math.max(0, 500 - (performance.now() - t)));
+      }
+      if (mover) clearInterval(mover);
+    }));
+    report({ writing: all.length, memory: memory() });
   },
   /** What an admin's app asks for. */
   async admin() {
@@ -250,7 +283,7 @@ const scenarios: Record<string, () => Promise<void>> = {
             const a = await timed('save one edit', () => c.push(d.id, randomBytes(300), ++seq));
             if (a.t !== 'ack') throw new Error(String(a.error));
             saves++;
-            c.send({ t: 'here', page: 'p', box: 'b', x: k, y: 1, sharing: true });
+            c.send({ t: 'here', page: PAGE, box: PAGE, x: 0.5, y: 0.5, bx: k, by: 10, h: 20, sharing: true });
             await sleep(1000);
           }
           c.close();

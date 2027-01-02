@@ -15,9 +15,9 @@ export OPENOTE_ADDRESS=http://127.0.0.1:\${PORT:-8790} OPENOTE_PORT=\${PORT:-879
 cd $work; exec node \${NODE_ARGS:-} server.mjs
 UP
 chmod +x "$work/up.sh"
-up() { "$work/up.sh" > "$work/log" 2>&1 & echo $! > "$work/pid"; for _ in $(seq 100); do curl -s --noproxy 127.0.0.1 -o /dev/null http://127.0.0.1:8790/status && return; sleep 0.2; done; exit 1; }
+up() { "$work/up.sh" > "$work/log" 2>&1 & echo $! > "$work/pid"; for _ in $(seq 100); do curl -s --noproxy 127.0.0.1 -o /dev/null http://127.0.0.1:${PORT:-8790}/status && return; sleep 0.2; done; exit 1; }
 up
-curl -s --noproxy 127.0.0.1 -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"code":"load-test","kind":"organisation","name":"Load test","timeZone":"Australia/Sydney","updatesTime":"03:00","adminName":"First","recoveryCode":"ABCDEFGHJKMNPQRSTUVWXYZ2","saved":true}' http://127.0.0.1:8790/setup > "$work/setup.json"
+curl -s --noproxy 127.0.0.1 -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"code":"load-test","kind":"organisation","name":"Load test","timeZone":"Australia/Sydney","updatesTime":"03:00","adminName":"First","recoveryCode":"ABCDEFGHJKMNPQRSTUVWXYZ2","saved":true}' http://127.0.0.1:${PORT:-8790}/setup > "$work/setup.json"
 kill "$(cat "$work/pid")"; wait
 node "$work/seed.mjs" "$work/data" "$work/seed.json" "$@"
 echo "Filled $work/data: $(du -sh "$work/data" | cut -f1)"
