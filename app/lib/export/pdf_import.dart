@@ -163,7 +163,7 @@ Future<PdfImportResult> importPdfFile(
           firstPageId ??= node.id;
 
           const w = kPdfPageWidth;
-          final h = item.page.height / item.page.width * w;
+          final h = pdfSlideHeight(item.page.width, item.page.height, w);
           app.importPage(
             nb,
             node.id,
@@ -213,8 +213,8 @@ Block _slideBlock(
         'mime': 'application/pdf',
         // The PDF's own geometry, so aspect and proportional resize never
         // need the pixels.
-        'naturalW': page.width,
-        'naturalH': page.height,
+        'naturalW': _size(page.width),
+        'naturalH': _size(page.height),
         // The two properties that make this an annotation surface rather
         // than a picture someone dropped on the page.
         'locked': true,
@@ -222,6 +222,21 @@ Block _slideBlock(
         if (text != null && text.isNotEmpty) 'sourceText': text,
       },
     );
+
+/// A page's size as its file says it, which is somebody else's word: a page
+/// that says it is nothing wide, or not a number, would otherwise make a
+/// slide of no height, or infinitely high.
+double _size(double v) => v.isFinite && v > 0 ? v : 0;
+
+/// How high a slide [width] wide is for a page [pageW] by [pageH]. A page that
+/// gives no usable size is taken for A4, and the shape is kept within what a
+/// real page can be (a long receipt is about 1 to 6, a banner 20 to 1).
+double pdfSlideHeight(double pageW, double pageH, double width) {
+  if (!pageW.isFinite || !pageH.isFinite || pageW <= 0 || pageH <= 0) {
+    return width * 1.4142;
+  }
+  return width * (pageH / pageW).clamp(0.02, 50.0);
+}
 
 Future<String?> _textOf(PdfPage page) async {
   try {
@@ -288,7 +303,7 @@ Future<PdfImportResult> _importOntoCurrentPage(
   for (var i = 0; i < total; i++) {
     final page = doc.pages[i];
     final text = await _textOf(page);
-    final h = page.height / page.width * width;
+    final h = pdfSlideHeight(page.width, page.height, width);
     final block = app.addBlock(
       _slideBlock(pdfHash, page, i, text,
           x: AppState.pageLeftMargin, y: y, w: width)

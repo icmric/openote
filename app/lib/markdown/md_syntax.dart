@@ -100,17 +100,17 @@ class MdMatch {
 // space) and stop `snake_case_name` and `a_1` from losing their underscores
 // (an underscore marker may not sit against a word character, which is
 // CommonMark's own rule and why `**` is the safe emphasis marker mid-word).
-const String _bi = r'(\*\*\*(?![\s*])(.+?)(?<![\s*])\*\*\*)';
+const String _bi = r'(\*\*\*(?![\s*])(.{1,' + _runLong + r'}?)(?<![\s*])\*\*\*)';
 // `___both___`, the underscore spelling of the same thing — what bold wrapped
 // round italic comes out as when both are written with underscores. Without it
 // `__` claimed the outer pair and left `_both_` on the page. Same flanking
 // rule as the other underscore forms, so `snake___case` is left alone.
 const String _biU =
-    r'((?<![\w\\])___(?![\s_])(.+?)(?<![\s_])___(?![\w]))';
-const String _b = r'(\*\*(?![\s*])(.+?)(?<![\s*])\*\*)';
-const String _i = r'(\*(?![\s*])(.+?)(?<![\s*])\*)';
-const String _bU = r'((?<![\w\\])__(?![\s_])(.+?)(?<![\s_])__(?![\w]))';
-const String _iU = r'((?<![\w\\])_(?![\s_])(.+?)(?<![\s_])_(?![\w]))';
+    r'((?<![\w\\])___(?![\s_])(.{1,' + _runLong + r'}?)(?<![\s_])___(?![\w]))';
+const String _b = r'(\*\*(?![\s*])(.{1,' + _runLong + r'}?)(?<![\s*])\*\*)';
+const String _i = r'(\*(?![\s*])(.{1,' + _runLong + r'}?)(?<![\s*])\*)';
+const String _bU = r'((?<![\w\\])__(?![\s_])(.{1,' + _runLong + r'}?)(?<![\s_])__(?![\w]))';
+const String _iU = r'((?<![\w\\])_(?![\s_])(.{1,' + _runLong + r'}?)(?<![\s_])_(?![\w]))';
 // **A run at the edge of a run made of the same character.** Italicising
 // the last word of a bold phrase writes `**big *word***`, and the closing
 // `**` then sits against the italic's `*` — which the flanking rule above
@@ -144,10 +144,10 @@ const String _iUBStart =
 // because `~~~` is how a code fence starts and the Ctrl+~ ladder stops at two.
 const String _sSubEnd = r'(~~((?!~)(?:(?!~~)[^\n])+?~(?!~)[^\s~]+~)~~)';
 const String _sSubStart = r'(~~(~(?!~)[^\s~]+~(?:(?!~~)[^\n])+?(?<!~))~~)';
-const String _code = r'(`(.+?)`)';
-const String _strike = r'(~~(.+?)~~)';
-const String _high = r'(==(.+?)==)';
-const String _under = r'(\+\+(.+?)\+\+)';
+const String _code = r'(`(.{1,' + _runLong + r'}?)`)';
+const String _strike = r'(~~(.{1,' + _runLong + r'}?)~~)';
+const String _high = r'(==(.{1,' + _runLong + r'}?)==)';
+const String _under = r'(\+\+(.{1,' + _runLong + r'}?)\+\+)';
 // Pandoc's subscript and superscript: `H~2~O`, `x^2^`.
 //
 // TWO rules, and both are load-bearing.
@@ -240,9 +240,23 @@ const String _colour =
 ///
 /// One level, which is what the toolbar can produce; the inner run's own text
 /// may not contain `}}`.
+/// The longest a bold, italic, code, strike or similar run may be. Past it the
+/// markers are shown as they were typed. The same reason as [_runMost].
+const String _runLong = '2000';
+
+/// The most a coloured or highlighted run may hold. Without a bound, text with
+/// many openers and no closer is read again from each opener to its end, and
+/// forty thousand characters of it keep the app busy for minutes (anyone who can
+/// write in a shared notebook can make that). Nobody colours 400 characters of
+/// one run at a time.
+const String _runMost = '400';
+
+/// And the one run that may sit inside another.
+const String _innerMost = '100';
+
 const String _braceBody =
-    r'((?:\{\{[#=][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})? (?:(?!\}\})[^\n])+\}\}'
-    r'|(?!\}\})[^\n])+?)';
+    r'((?:\{\{[#=][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})? (?:(?!\}\})[^\n]){1,' + _innerMost + r'}\}\}'
+    r'|(?!\}\})[^\n]){1,' + _runMost + r'}?)';
 
 /// `{{=RRGGBB text}}` — [_colour]'s shape, `=` for `#`, and the same
 /// one-level body so that highlighting part of a highlighted phrase reads
@@ -250,7 +264,7 @@ const String _braceBody =
 const String _highColour =
     r'(\{\{=([0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?) ' + _braceBody + r'\}\})';
 
-const String _wiki = r'(\[\[([^\]|]+)(?:\|([^\]]+))?\]\])';
+const String _wiki = r'(\[\[([^\]|]{1,300})(?:\|([^\]]{1,300}))?\]\])';
 
 /// **An inline atom: a thing that is not text, living in a sentence.**
 ///

@@ -130,7 +130,8 @@ void main() {
 
     test('programs are recognised, documents are not', () {
       for (final n in ['a.exe', 'a.BAT', 'setup.msi', 'x.ps1', 'y.lnk',
-                       'invoice.pdf.exe', 'notes.sh', 'app.AppImage']) {
+                       'invoice.pdf.exe', 'notes.sh', 'app.AppImage', 'budget.xlsm',
+                       'letter.DOCM', 'slides.pptm', 'run.psc1', 'go.ahk']) {
         expect(PlatformOpen.isExecutableName(n), isTrue, reason: n);
       }
       for (final n in ['notes.pdf', 'slides.pptx', 'photo.png', 'a.exe.pdf',

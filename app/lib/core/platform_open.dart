@@ -70,6 +70,11 @@ abstract final class PlatformOpen {
     '.diagcab', '.ws', '.wsc', '.sct', '.shb', '.shs', '.vb', '.ps1xml',
     '.psd1', '.job', '.theme', '.themepack', '.rdp', '.xll', '.wll', '.iqy',
     '.slk', '.ade', '.adp', '.mde', '.accde',
+    // Documents that carry macros, and more scripts and shortcuts Windows runs.
+    '.docm', '.dotm', '.xlsm', '.xltm', '.xlam', '.pptm', '.potm', '.ppam',
+    '.ppsm', '.sldm', '.msh', '.msh1', '.msh2', '.mshxml', '.msh1xml',
+    '.msh2xml', '.psc1', '.psc2', '.ps2', '.ps2xml', '.cdxml', '.ahk', '.au3',
+    '.xbap', '.vsto', '.vba', '.hlp', '.website', '.ica', '.pcd',
     // Disk images: opening one mounts it.
     '.iso', '.img', '.vhd', '.vhdx',
     // Scripts whose installed language runs them on a double-click.

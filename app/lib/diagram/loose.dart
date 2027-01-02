@@ -237,8 +237,17 @@ String unmarked(String markdown, String Function(String) plain) =>
       return m == null ? words : '${m[2] ?? '•'} $words';
     }).join('\n').trim();
 
+/// More shapes and arrows than this is not a drawing anybody made. Working out
+/// which is inside which, and what lies over what, takes far longer than the
+/// number grows (a few thousand shapes drawn over each other take a minute),
+/// so a file that holds more is kept as a file instead of being read.
+const int kDiagramMostParts = 2000;
+
 DiagramPlan planOf(List<LooseBox> boxes, List<LooseArrow> arrows,
     {List<PlanLine> lines = const [], String? page}) {
+  if (boxes.length + arrows.length > kDiagramMostParts) {
+    return const DiagramPlan([], []);
+  }
   boxes = [...boxes]..sort((a, b) => a.order.compareTo(b.order));
   double area(LooseBox b) => b.at.width * b.at.height;
   bool inside(Rect a, Rect b) =>
